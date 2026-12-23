@@ -10,14 +10,15 @@ import { Race } from './ai.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
 import { loadCrew } from './sailor3d.js';
+import { Post } from './post.js';
 import { UI, $, it, mmss } from './ui.js';
 
 const KEY = 'ventinove-1', load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, store = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { } };
 const cfg = { mode: 'regata', role: 'timoniere', holder: 'crew', preset: 'medio', wind: { ...PRESETS.medio }, help: 'normale', mate: 'buono', rival: 'buono', len: 260, laps: 1, sound: true, voice: false, remind: null, quality: 'auto', ex: 'piatta', step: 0, best: {}, done: {}, seed: 1, ...load() };
-const QUAL = { bassa: { pr: .85, mirror: 0, shadow: 0 }, media: { pr: 1.25, mirror: 768, shadow: 1024 }, alta: { pr: 2, mirror: 1280, shadow: 2048 } };
+const QUAL = { bassa: { pr: .85, mirror: 0, shadow: 0, post: 0 }, media: { pr: 1.25, mirror: 768, shadow: 1024, post: 4 }, alta: { pr: 2, mirror: 1280, shadow: 2048, post: 4 } };
 const touch = matchMedia('(pointer:coarse)').matches; if (touch) document.body.classList.add('touch');
 
-let R, scene, cam, world, model, rival, rwake, spray, course, far, S = null, ui, input, snd = new Sound(), state = 'load', acc = 0, last = 0, forces = false, fp = false, dyn = 1, fpsA = 60, fpsT = 0, menuS = null;
+let R, scene, cam, world, model, rival, rwake, spray, course, far, S = null, ui, input, snd = new Sound(), state = 'load', acc = 0, last = 0, forces = false, fp = false, dyn = 1, fpsA = 60, fpsT = 0, menuS = null, post = null;
 const W0 = { h: 0, sx: 0, sy: 0 }, hull = b => ({ x: b.x, y: b.y, psi: b.psi, u: b.mode === 'sail' ? b.u : 0, on: true, draft: b.mode === 'sail' ? lerp(.13, .085, smooth(3, 7, b.u)) : .16 }), boats = () => (S.rb && Math.hypot(S.rb.x - S.b.x, S.rb.y - S.b.y) < 26 ? [hull(S.b), hull(S.rb)] : [hull(S.b)]);
 const effects = dt => { const b = S.b, f = S.field; spray.wind = [(f.ax ?? 0) * b.w.tws, (f.ay ?? 1) * b.w.tws]; spray.boat(b, dt, model); if (S.rb) spray.boat(S.rb, dt, null); spray.spindrift(b, dt, b.w.tws); spray.step(dt); for (const h of spray.hits) world.field.splash(...h); spray.hits.length = 0; };
 const orb = { x: 0, y: 0, z: 1 }, C = { yaw: 0, r: 8.4, look: new THREE.Vector3(), init: false, h: 0 };
@@ -29,11 +30,11 @@ async function boot() {
     R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .82; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(48, 1, .08, 30000);
     try { await Promise.race([document.fonts.load('700 40px "Titillium Web"'), new Promise(r => setTimeout(r, 1800))]); } catch { }
     await bar(18, 'Alzo le montagne del Garda…'); const q = QUAL[cfg.quality] || QUAL.media; world = new World(R, scene, { shadow: 1024, env: 256, seg: 210, rings: 150, mirror: touch ? 512 : 768 });
-    await bar(52, 'Chiamo l’equipaggio…'); await loadCrew(); await bar(64, 'Armo la barca…'); model = new BoatModel(scene, { num: '2947' }); rival = new BoatModel(scene, { num: '3106', gen: ['#ffd02e', '#f3a712'], helm: '#c9ced2', crew: '#4a5fc4' }); rwake = new Wake(scene, world); spray = new Spray(scene, touch ? 1800 : 3600); spray.u.uSun.value = SUN; spray.water = (x, y) => S.waves.at(x, y, S.b.t, W0).h; far = new FarSails(scene, Math.PI); ui = new UI();
+    await bar(52, 'Chiamo l’equipaggio…'); await loadCrew(); await bar(64, 'Armo la barca…'); model = new BoatModel(scene, { num: '2947', noise: world.noise }); rival = new BoatModel(scene, { num: '3106', noise: world.noise, gen: ['#ffd02e', '#f3a712'], helm: '#c9ced2', crew: '#4a5fc4' }); rwake = new Wake(scene, world); spray = new Spray(scene, touch ? 1800 : 3600); spray.u.uSun.value = SUN; spray.water = (x, y) => S.waves.at(x, y, S.b.t, W0).h; far = new FarSails(scene, Math.PI); ui = new UI();
     await bar(85, 'Controllo il vento…'); input = new Input($('c'), act); input.bindPads($('tL'), $('tB'), $('tR')); buttons(); setQuality(); resize(); addEventListener('resize', resize); buildMenu(); toMenu(true); if (window.__hold) state = 'held'; last = performance.now(); requestAnimationFrame(frame); await bar(100); $('load').hidden = true;
   } catch (e) { console.error(e); $('loadt').textContent = 'Qualcosa è andato storto durante il caricamento: ' + (e.message || e); }
 }
-function resize() { const w = innerWidth, h = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio || 1, (QUAL[cfg.quality] || QUAL.media).pr) * dyn); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); spray && (spray.u.uH.value = h * R.getPixelRatio() * 1.1); }
+function resize() { const w = innerWidth, h = innerHeight, Q = QUAL[cfg.quality] || QUAL.media; R.setPixelRatio(Math.min(devicePixelRatio || 1, Q.pr) * dyn); R.setSize(w, h, false); if (Q.post) { post ??= new Post(R); post.on = true; post.setSize(R.domElement.width, R.domElement.height, Q.post); } else if (post) post.on = false; cam.aspect = w / h; cam.updateProjectionMatrix(); spray && (spray.u.uH.value = h * R.getPixelRatio() * 1.1); }
 function setQuality() { const q = QUAL[cfg.quality] || QUAL.media; world.sun.castShadow = !!q.shadow; world.mirOn = !!q.mirror; const D0 = world.waterMat.defines; if (!!D0.MIRROR !== !!q.mirror) { if (q.mirror) D0.MIRROR = 1; else delete D0.MIRROR; world.waterMat.needsUpdate = true; } if (q.mirror && world.mirRT) world.mirRT.setSize(q.mirror, q.mirror >> 1); if (q.shadow && world.sun.shadow.mapSize.x !== q.shadow) { world.sun.shadow.mapSize.set(q.shadow, q.shadow); world.sun.shadow.map?.dispose(); world.sun.shadow.map = null; } dyn = 1; resize(); }
 
 // ---------- partite ----------
@@ -119,7 +120,7 @@ function frame(now) {
 }
 function render(dt) {
   const b = S.b; camera(dt); cam.updateMatrixWorld(); model.viewSun = rival.viewSun = SUN.clone().transformDirection(cam.matrixWorldInverse); if (dt) { model.update(b, dt, SUN); if (S.rb) { rival.update(S.rb, dt, SUN); rwake.update(S.rb); } effects(dt); far.update(b.t); course?.update(b.t, S.waves); if (fp) camera(0); }
-  showForces(); const cast = [model.root]; if (S.rb) cast.push(rival.root); if (course) cast.push(course.g); world.update(b.t, b.x, b.y, cam, cast, boats(), dt); R.render(scene, cam); snd.update(b, state === 'play'); if (state !== 'menu') ui.update(S, dt || .016);
+  showForces(); const cast = [model.root]; if (S.rb) cast.push(rival.root); if (course) cast.push(course.g); world.update(b.t, b.x, b.y, cam, cast, boats(), dt); post?.on ? post.render(scene, cam) : R.render(scene, cam); snd.update(b, state === 'play'); if (state !== 'menu') ui.update(S, dt || .016);
 }
 window.__v = { get S() { return S; }, get state() { return state; }, get cam() { return cam; }, get model() { return model; }, get spray() { return spray; }, get world() { return world; }, get fps() { return fpsA; }, cfg, act, begin, toMenu, setup, render, orb, step: (sec, inp, hook) => { for (let i = 0; i < Math.round(sec / DT); i++) { S.step(DT, typeof inp === 'function' ? inp(S) : inp || {}); if (hook) hook(S); if (S.rb && i % 12 === 0) rwake.update(S.rb); if (i % 4 === 0) { model.update(S.b, DT * 4, SUN); if (S.rb && i % 8 === 0) rival.update(S.rb, DT * 8, SUN); if (sec / DT - i < 240) effects(DT * 4); for (const e of S.ev) if (e[0] === 'capsize') { const b = S.b, sd = Math.sign(b.phi) || 1; for (let q = 0; q < 7; q++) spray.splash(b.x + Math.cos(b.psi) * sd * q * .95, b.y - Math.sin(b.psi) * sd * q * .95, q < 2 ? 1.5 : .8); } S.ev.length = 0; if (sec / DT - i < 560 && i % 4 === 0) { cam.updateMatrixWorld(); world.update(S.b.t, S.b.x, S.b.y, cam, [model.root], boats(), DT * 4, true); } } } }, hold: v => { state = v ? 'held' : 'play'; }, shot: () => { for (let i = 0; i < 3; i++) { world.foam.update(R, .4, world.foamTh); world.cA.update(R, S.b.t + i * .4 - .8); } C.init = false; render(.004); render(.004); for (let i = 0; i < 12; i++) ui.update(S, .25); }, set forces(v) { forces = v; }, set fp(v) { fp = v; }, get R() { return R; } };
 boot();
