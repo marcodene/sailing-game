@@ -21,7 +21,7 @@ export const P = {
 
 // --- profilo di una striscia di vela ------------------------------------
 // a in gradi (>=0), camber 0 piatta .. 1 grassa. Scrive S.cl, S.cd, S.fill
-const S = { cl: 0, cd: 0, fill: 0 };
+const S = { cl: 0, cd: 0, fill: 0, st: 0 };
 function sail(a, camber, AR, kInd, ged) {
   // oltre 90 gradi il flusso arriva dalla balumina: la spinta cala e si inverte
   if (a > 90) a = 90 + (a - 90) * 1.8;
@@ -33,7 +33,7 @@ function sail(a, camber, AR, kInd, ged) {
   const st = 1.12 * Math.sin(2 * r), dst = (ged ? 1.35 : 1.28) * Math.sin(r) ** 2;
   S.cl = att * (1 - s) + st * s;
   S.cd = .022 + .022 * camber + .07 * (1 - fill) + att * att * (1 - s) / (Math.PI * AR) * kInd + dst * s;
-  S.fill = fill; return S;
+  S.fill = fill; S.st = smooth(aMax + .8, aMax + 6.5, a); return S;
 }
 // --- pinne ---------------------------------------------------------------
 const F = { cl: 0, cd: 0 };
@@ -67,7 +67,7 @@ export class Boat {
     this.w = { tws: 0, twd: 0, g: 0 }; this.wave = { h: 0, sx: 0, sy: 0 };
     this.aw = { x: 0, y: 0 }; this.AWA = 0; this.AWS = 0; this.TWA = 0; this.q = { heel: 0, right: 0, crew: 0, hull: 0 };
     this.f = { main: [0, 0], jib: [0, 0], gen: [0, 0], board: 0, rud: 0, drag: 0, mainZ: 2.7, genZ: 3 };
-    this.ear = 0; this.al = { main: 0, jib: 0, gen: 0, genTop: 0 }; this.shade = 0; this.load = { main: 0, gen: 0 };
+    this.ear = 0; this.al = { main: 0, jib: 0, gen: 0, genTop: 0 }; this.shade = 0; this.load = { main: 0, gen: 0 }; this.tt = { main: Array.from({ length: 4 }, () => ({ lu: 0, st: 0, V: 0 })), jib: Array.from({ length: 2 }, () => ({ lu: 0, st: 0, V: 0 })) };
     this.aft = 0; this.plane = 0; this.onPlane = false; this.pumpT = 0; this.pumpRest = 0; this.push = 0; this.pl = { vel: false, piatta: false, pesi: false, vele: false, need: 0 }; this.planeT = 0; // planata
     this.mainLim = 0; this.genLim = 0; this.twist = 0; this.rm = 1000; this.lastTackSide = 0;
   }
@@ -125,6 +125,7 @@ export class Boat {
       const cam = clamp((i < 2 ? .95 - .85 * this.out : .72 - .25 * this.out) - flatV, 0, 1);
       if (a > 140) { sg = -sg; a = Math.min(60, (a - 140) * 1.8); } // preso dalla balumina: la vela spinge verso l'altro lato
       sail(a, cam, 4.1, 1 + 9 * (twT * .5) ** 2 * 2, false);
+      const T = this.tt.main[i], kt = Math.min(1, dt * 6); T.lu += ((sg !== bs ? 1 : 1 - S.fill) - T.lu) * kt; T.st += ((sg !== bs ? 0 : S.st) - T.st) * kt; T.V = V;
       const back = sg !== bs && !(this.boomV * bs < -1) && Math.abs(this.boom) > .06 ? .2 : 1;  // striscia presa di rovescio: sbatte, non spinge
       const q = .5 * RA * V * s.a * up * pmp, L = Math.abs(S.cl) * q * sg * back, Dg = S.cd * q;
       const Fx = L * ay + Dg * ax, Fy = -L * ax + Dg * ay;
@@ -158,6 +159,7 @@ export class Boat {
       const V = Math.hypot(ax, ay) + 1e-6; let a = wrap(Math.atan2(ay, -ax) - ang) / D; const sg = Math.sign(a) || 1; a = Math.abs(a);
       sail(a, .2, 3.6, 1, false);
       const q = .5 * RA * V * s.a * up * jShade, L = Math.abs(S.cl) * q * sg, Dg = S.cd * q, Fx = L * ay + Dg * ax, Fy = -L * ax + Dg * ay;
+      { const T = this.tt.jib[i], kt = Math.min(1, dt * 6), lf = sg !== (Math.sign(this.jibA) || 1); T.lu += ((lf ? 1 : 1 - S.fill) - T.lu) * kt; T.st += ((lf ? 0 : S.st) - T.st) * kt; T.V = V; }
       fx += Fx; fy += Fy; Kheel += Fy * s.z; jc += S.cl * .5 * S.fill; al += a / 2; fl += S.fill / 2;
       N += cx * Fy * cph - (.4 * s.c * Math.sin(ang) * cph + s.z * sph) * Fx;
     }

@@ -149,16 +149,18 @@ export class Computer {
     if (b.genBusy) this.trapWant = false;
     // ripartizione: ognuno guarda dov'e' l'altro
     const outPos = b.trap > .02 || (this.trapWant && b.trapPhase !== 'in');
+    // in assetto nessuno insegue ogni oscillazione: ci si sposta solo se serve davvero, il resto lo fa il busto
+    const quiet = !(tacking || gybing || this.man) && Math.abs(b.p) < .13, hold = (o, v, band) => (quiet && Math.abs(v - o) < band && Math.sign(v) === Math.sign(o) ? o : v);
     let hw, cw; // posizioni sopravvento desiderate
     const cNow = b.crewPos * w, hNow = b.helmY * w;
     if (crewAI) {
       const hh = helmAI ? clamp(nd > 1.85 ? nd - 1.8 : .55, .25, P.yCinghie) : hNow;
       cw = clamp(nd - hh, -.8, P.yTrap); if (this.trapWant && Math.abs(cw) < .86) cw = Math.max(cw, .86);
     } else cw = cNow;
-    if (helmAI) { hw = clamp(nd - (crewAI ? (outPos || this.trapWant ? cNow : lerp(cNow, clamp(cw, -.8, .88), .5)) : cNow), tacking || gybing ? -P.yCinghie : -.75, P.yCinghie); c.helmY = hw * w; }
+    if (helmAI) { hw = clamp(nd - (crewAI ? (outPos || this.trapWant ? cNow : lerp(cNow, clamp(cw, -.8, .88), .5)) : cNow), tacking || gybing ? -P.yCinghie : -.75, P.yCinghie); c.helmY = hold(c.helmY, hw * w, .20); }
     if (crewAI) {
       const canTrap = this.trapWant && Math.sign(b.crewY || w) === w; c.trap = canTrap && (cw > .8 || b.trap > 0);
-      if (b.trapPhase === 'in') c.crewY = clamp(cw, -.88, .88) * w;
+      if (b.trapPhase === 'in') c.crewY = hold(c.crewY, clamp(cw, -.88, .88) * w, .20);
       c.trapExt = clamp((cw - .85) / (P.yTrap - .85), .15, 1);
     }
     // il timoniere con la randa chiama il prodiere umano
