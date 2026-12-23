@@ -128,6 +128,8 @@ export class Computer {
     this.pot = this.pot === undefined ? pot : this.pot + (pot - this.pot) * Math.min(1, dt / .35); const heel = -s.phi * w / D;
     let Y;
     if (tacking || gybing) Y = clamp(-(K + hull) / m, -1.7, 1.7); else Y = upw && !this.goal.hold ? w * Math.min(this.pot, -(this.kF + hull) * w / m + lerp(1.85, .35, smooth(7, 20, Math.abs(heel - tgt) + .45 * Math.abs(s.p) / D))) : -(this.kF + hull) / m;
+    const run = !gen && !tacking && !gybing && Math.abs(s.TWA) > 112 * D; // in poppa senza gennaker si smorza il rollio, non lo si insegue
+    if (run) Y = clamp(Y, -.7, .9) - k.gain * (.9 * (s.phi - pt) + 1.15 * s.p) - this.nz.h * .02; else
     Y -= k.gain * ((heel < -2 ? 3.4 : 2.1) * (s.phi - pt) + (this.kd ?? 1.7) * s.p) - this.nz.h * .02;
     if (tacking || gybing) this.lvl *= 1 - dt; else this.lvl = clamp(this.lvl - (s.phi - pt) * dt * .7, -.6, .6); Y += this.lvl;
     this.need = Y * w;                                        // >0 = serve peso sopravvento
@@ -166,12 +168,12 @@ export class Computer {
 
   // --- planata: pesi indietro e una pompata, quando ci sono vento, velocita' e barca piatta ---
   planata(dt, s, c) {
-    const b = this.b; this.planT += dt; if (!this.ctl.aft) return;
+    const b = this.b; this.planT += dt; if (!this.ctl.aft) return; if (this.planOff > 0) { this.planOff -= dt; this.plan = false; c.aft = b.hoist > .5 && s.u > 2.8 ? .25 : 0; return; }
     const kn = this.twsF / KN, x = Math.abs(s.TWA) / D, gen = b.hoist > .5, heel = Math.abs(s.phi) / D, tack = this.turning === 'virata' || (this.man && this.man.type === 'virata');
     const pot = gen ? kn > 7.3 && x > 95 : x > 70 ? kn > 9.5 : kn > 14.3 && x < 66;
     if (tack || b.genBusy) this.plan = false; else if (b.onPlane) { this.plan = true; this.planT = 0; } else if (this.plan) { if (this.planT > 5) { this.plan = false; this.planT = 0; } }
     else if (pot && heel < 14 && s.u > 3.0 && this.planT > 3.5 / this.k.trim) { this.plan = true; this.planT = 0; this.say(this.ctl.rud ? 'timoniere' : 'prodiere', 'Planata!', 9); }
-    c.aft = this.plan ? 1 : gen && s.u > 2.8 ? .4 : 0; if (this.plan && !b.onPlane && b.aft > .55 && heel < 13 && (s.u > 3.5 || this.planT > 1.5)) b.pump();
+    c.aft = this.plan ? 1 : gen && s.u > 2.8 ? .25 : 0; if (this.plan && !b.onPlane && b.aft > .55 && heel < 13 && (s.u > 3.5 || this.planT > 1.5)) b.pump();
   }
   // --- vele ---------------------------------------------------------------
   trims(dt, s, c) {
@@ -188,8 +190,9 @@ export class Computer {
     else if (this.man && this.man.type === 'virata') jib = .55;
     if (this.turning === 'strambata') main = Math.abs(s.TWA) > 165 * D && Math.sign(b.boom) === -w ? .55 : .30;  // recupera, poi lasca
     if (this.ctl.main) { const lateG = Math.abs(s.TWA) > 160 * D && Math.sign(b.boom) === w; c.boomPull = lateG ? w * -1 : 0; if (lateG) main = Math.max(main, .45); }
+    if (Math.abs(s.TWA) > 112 * D && !gen && !this.turning && !this.man) main = clamp(a.main, .12, .5) + (heel < -6 ? .05 : 0); // niente gioco di scotta in poppa: alimenta il rollio
     if (this.goal.hold && this.ctl.rud) { main = 0; }
-    if (heel < -4) main = Math.max(main, a.main + .04);       // cade sopravvento: cazza
+    else if (heel < -4 && Math.abs(s.TWA) < 112 * D) main = Math.max(main, a.main + .04);       // cade sopravvento: cazza
     if (this.ctl.main && b.passT <= 0) c.main = slow(c.main, clamp(main, 0, .97), (main < c.main ? 2.2 : .75) * k.trim ** .5);
     if (this.ctl.jib) c.jib = slow(c.jib, clamp((this.goal.hold && this.ctl.rud ? .1 : jib) + this.nz.tr * .02 - (heel > hm + 6 ? .2 : 0), 0, 1), .8 * k.trim);
     if (this.ctl.out) c.out = slow(c.out, a.out, .12); if (this.ctl.vang) c.vang = slow(c.vang, a.vang, .12);
@@ -219,7 +222,9 @@ this.genE = clamp(this.genE + ((s.curl > .30 ? 1.1 * (s.curl - .25) : 0) - this.
     const sp = Math.sin(b.psi), cp = Math.cos(b.psi); this.nextEv = this.field.next ? this.field.next(b.x, b.y, b.u * sp + b.v * cp, b.u * cp - b.v * sp, b.t) : null;
     const e = this.nextEv, who = this.ctl.rud ? 'timoniere' : 'prodiere'; if (e && e.eta < 4) this.say(who, e.kind === 'raffica' ? 'Raffica!' : 'Buco!', 7);
     const w = b.windSide, heel = -b.phi * w / D;
-    if (heel > 22 && !this.turning) this.say(who, b.hoist > .5 ? 'Poggia e lasca!' : 'Lasca!', 4); else if (heel < -9 && !this.turning && b.t > 3) this.say(who, 'Cazza!', 4);
+    if (this.solo || this.turning || b.t < 3) return; const helmH = !this.ctl.rud, mainH = (b.holder === 'helm') === helmH, up = Math.abs(b.TWA) < 100 * D, gen = b.hoist > .5; // H: comanda il giocatore
+    if (heel > 22) this.say(who, gen ? (helmH ? (mainH ? 'Poggia e lasca!' : 'Poggia!') : 'Lasca il gennaker!') : mainH ? 'Lasca!' : helmH ? (up ? 'Orza!' : 'Poggia!') : 'Fuori il peso!', 4);
+    else if (heel < -9) this.say(who, mainH && up ? 'Cazza!' : helmH ? (up ? 'Poggia!' : 'Orza!') : 'Rientra!', 4);
   }
 }
 
@@ -242,12 +247,14 @@ export class Race {
     if (e.leg === 'via') {
       if (clock < 0) { if (crossUp) { e.ocs = true; } if (q[0] >= 0 && a < 0) e.ocs = false; }
       else if (e.ocs) { if (a < 0) { e.ocs = false; return 'ripulita'; } }
-      else if (crossUp || (a >= 0 && q[0] < 0 && Math.abs(r) < this.w)) { e.leg = 'bolina'; e.wp = 0; return 'partito'; }
+      else if (crossUp) { e.leg = 'bolina'; e.wp = 0; return 'partito'; } else if (q[0] < 0 && a >= 0) return 'fuori';
     } else if (e.leg === 'bolina') { // boa a sinistra: passa sopra la boa da destra a sinistra
       if (a > this.len && a < this.len + 90 && q[1] > 0 && r <= 0) { e.leg = 'poppa'; e.wp = 0; return 'boa'; }
+      if (q[0] < this.len + 22 && a >= this.len + 22) return 'nongirata';
     } else if (e.leg === 'poppa') {   // passa sotto la boa da sinistra a destra
       if (a < -this.low && a > -this.low - 90 && q[1] < 12 && r >= 12) { e.wp = 0; if (e.lap < this.laps) { e.lap++; e.leg = 'bolina'; return 'boa'; } e.leg = 'arrivo'; return 'boa'; }
-    } else if (e.leg === 'arrivo' && crossUp) { e.leg = 'fine'; e.done = true; e.time = clock; return 'arrivo'; }
+      if (q[0] > -this.low - 22 && a <= -this.low - 22) return 'nongirata';
+    } else if (e.leg === 'arrivo') { if (crossUp) { e.leg = 'fine'; e.done = true; e.time = clock; return 'arrivo'; } if (q[0] < 0 && a >= 0) return 'mancato'; }
     return null;
   }
   // imposta la meta del computer

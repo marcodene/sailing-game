@@ -46,7 +46,7 @@ function foil(a, slope, AR) { // a in rad con segno
   return F;
 }
 // resistenza d'onda in rapporto al peso: in dislocamento cresce ripida (la barca e' prigioniera della sua onda), in planata resta bassa
-const crDisl = (u, aft) => .030 * smooth(1.1, 3.6, u) + .010 * Math.exp(-(((u - 3.0) / .65) ** 2)) + .026 * smooth(3.1, 4.5, u) + .016 * Math.max(0, u - 4.2) + .014 * aft * smooth(.6, 2, u) * smooth(4.4, 2.6, u);
+const crDisl = (u, aft) => .030 * smooth(1.1, 3.6, u) + .010 * Math.exp(-(((u - 3.0) / .65) ** 2)) + .026 * smooth(3.1, 4.5, u) + .085 * Math.max(0, u - 4.2) + .014 * aft * smooth(.6, 2, u) * smooth(4.4, 2.6, u);
 const crPlan = (u, aft) => .0225 + .0045 * u + .012 * smooth(5.0, 3.3, u) + .016 * (1 - aft) * smooth(3.8, 6.2, u);
 const bodyMove = (y, want, v, dt) => y + clamp(want - y, -v * dt, v * dt);
 
@@ -75,7 +75,7 @@ export class Boat {
   passMain() { // cambia SOLO quando richiesto
     if (this.passT > 0 || this.mode !== 'sail') return false;
     if (this.hoist > .02 && this.holder === 'helm') return false; // il prodiere ha in mano la scotta del gennaker
-    this.passTo = this.holder === 'helm' ? 'crew' : 'helm'; this.passT = 1; this.ev.push(['pass', this.passTo]); return true;
+    this.passTo = this.holder === 'helm' ? 'crew' : 'helm'; this.passT = 1; if (this.passTo === 'crew') this.cmd.gen_up = false; this.ev.push(['pass', this.passTo]); return true;
   }
   pump() { // una sola tirata di scotta per far partire la planata: una per onda o raffica (regola 42.3c)
     if (this.mode !== 'sail' || this.pumpT > 0 || this.pumpRest > 0 || this.onPlane || this.passT > 0) return false; this.pumpT = .75; this.pumpRest = 6; this.ev.push(['pump']); return true;
@@ -196,7 +196,7 @@ export class Boat {
 
     // === ROLLIO ===
     const rel = wrap(this.phi + Math.atan(ss) * .55), ar = Math.abs(rel) / D, s = Math.sign(rel);
-    const yB = .44 * Math.tanh(ar / 15) * (1 - smooth(42, 80, ar));
+    const yB = .44 * Math.tanh(ar / 15) * (1 - smooth(40, 72, ar));
     let Kh = -s * mt * G * yB + P.mBoat * G * .42 * Math.sin(this.phi);
     // coricata: albero e ala tengono a galla la barca finche' non si riempiono
     if (deg > 80) Kh -= Math.sign(this.phi) * 620 * smooth(82, 98, deg) * (1 - .97 * this.wet) * Math.sin(Math.min(Math.PI, Math.abs(this.phi)));
@@ -231,7 +231,7 @@ export class Boat {
     const on = this.onPlane, c = this.pl; if (this.mode !== 'sail') { this.plane = Math.max(0, this.plane - dt * 2); this.onPlane = false; this.planeT = 0; return this.plane; }
     this.aft += clamp(clamp(this.cmd.aft, 0, 1) - this.aft, -1.5 * dt, 1.5 * dt); this.push += (push - this.push) * Math.min(1, dt / .9);
     const v = Math.max(au, 3.6), need = .5 * RW * .0043 * 2.15 * v * v + W * crPlan(v, Math.max(this.aft, .6)); c.need = need;
-    c.vel = au > (on ? P.planeOff : P.planeOn); c.piatta = deg < (on ? P.planeHeel + 8 : P.planeHeel); c.pesi = this.aft > (on ? .30 : .55) * smooth(7.0, 5.8, au); c.vele = this.push > (on ? need * .55 : Math.max(need, 206) * 1.03); // N
+    c.vel = au > (on ? P.planeOff : P.planeOn); c.piatta = deg < (on ? P.planeHeel + 8 : P.planeHeel); c.pesi = this.aft > (on ? .42 : .55); c.vele = this.push > (on ? need * .55 : Math.max(need, 214) * 1.02); // N
     if (!on) { if (c.vel && c.piatta && c.pesi && c.vele) { this.planeT += dt; if (this.planeT > .25) { this.onPlane = true; this.planeT = 0; this.ev.push(['plane']); } } else this.planeT = 0; }
     else { const bad = !c.vel ? 'vel' : !c.piatta ? 'piatta' : !c.pesi ? 'pesi' : null; if (bad) { this.planeT += dt; if (this.planeT > (bad === 'pesi' ? 1.1 : .55)) { this.onPlane = false; this.planeT = 0; this.ev.push(['planeoff', bad]); } } else this.planeT = 0; }
     return this.plane += clamp((this.onPlane ? 1 : 0) - this.plane, -dt / 1.1, dt / .9);
@@ -267,7 +267,8 @@ export class Boat {
       this.curl[i] += (c - this.curl[i]) * Math.min(1, dt * (c > this.curl[i] ? 5 : 2.2));
       const cu = this.curl[i]; sail(neg ? 0 : a, .9, 2.7, 1, true);
       const eff = (1 - .92 * cu), q = .5 * RA * V * k * s.a * open * up * (1 + .22 * Math.sin(Math.PI * clamp(this.pumpT / .75, 0, 1)));
-      const L = S.cl * eff * q * dir, Dg = (S.cd * (.35 + .65 * eff) + .10 * cu) * q;
+      const flog = smooth(62, 38, Math.abs(free) / D) * cu, jerk = 1 + .8 * flog * Math.sin(this.t * 11 + i * 1.3);
+      const L = S.cl * eff * q * dir, Dg = (S.cd * (.35 + .65 * eff) + (.10 + .42 * flog) * jerk * cu) * q;
       add(L * ay + Dg * ax, -L * ax + Dg * ay, s.z, cx, cy);
       fl += (1 - cu) * s.a / 16.8; avg += a * s.a / 16.8; if (i === 2) { top = a; const e = open < 1 || this.genSwap < 1 ? 1 : 1 - smooth(crit - 4, crit + 4.5, a); this.ear += (e - this.ear) * Math.min(1, dt * 7); } qtot += Math.abs(L) * V;
     }
@@ -317,7 +318,7 @@ export class Boat {
   capsize(dt) {
     const deg = Math.abs(this.phi) / D;
     if (this.mode === 'sail') {
-      if (deg > 70) {
+      if (deg > 63) {
         this.mode = 'capsized'; this.capT = 0; this.wet = 0; this.aboard = 0; this.righting = null; this.capsizes++;
         this.capSide = Math.sign(this.phi); this.cause = diagnose(this); this.ev.push(['capsize', this.cause]);
         this.cmd.trap = false; this.cmd.gen_up = false; this.cmd.aft = 0; this.aft = 0; if (this.passT > 0) { this.passT = 0; this.passTo = null; }
@@ -343,39 +344,37 @@ export class Boat {
   record(dt) { // ultimi 5 s, per spiegare la scuffia
     this.histT -= dt; if (this.histT > 0 || this.mode !== 'sail') return; this.histT = .1;
     this.hist.push({ t: this.t, phi: this.phi, TWA: this.TWA, AWA: this.AWA, tws: this.w.tws, trap: this.trap, crew: this.crewPos, helm: this.helmY, main: this.sMain, gen: this.hoist, r: this.r, u: this.u, al: this.al.main, fill: this.fill.gen });
-    if (this.hist.length > 60) this.hist.shift();
+    if (this.hist.length > 130) this.hist.shift();
   }
 }
 
 // Una riga in italiano che dice perche', letta dai dati e non da un copione
 export function diagnose(b) {
   const h = b.hist; if (h.length < 5) return { id: 'altro', txt: 'Scuffia: la barca ha perso l’equilibrio.' };
-  const last = h[h.length - 1], at = s => h[Math.max(0, h.length - 1 - Math.round(s * 10))];
-  const side = Math.sign(b.phi), ws = Math.sign(last.TWA) || 1, toWind = side === ws; // cade verso il vento
-  const past = h.slice(-45), sw = past.some((k, i) => i && Math.sign(k.TWA) !== Math.sign(past[i - 1].TWA));
-  const flip = past.findIndex((k, i) => i && Math.sign(k.TWA) !== Math.sign(past[i - 1].TWA));
-  const gybed = sw && Math.abs(past[flip].TWA) > 1.6, tacked = sw && !gybed;
-  const weightIn = side * (last.crew + last.helm);   // >0: pesi dal lato che affonda
-  const a4 = at(3.5), maxW = Math.max(...past.map(k => k.tws)), minW = Math.min(...past.map(k => k.tws));
-  const first = past[0].tws, kn = v => Math.round(v / KN);
-  const T = (id, txt) => ({ id, txt });
-  if (gybed) return Math.abs(weightIn) > .5 && weightIn > 0 ? T('strambata-peso', 'Scuffia in strambata: i pesi erano ancora dal lato sbagliato quando il boma è passato.')
-    : T('strambata', 'Scuffia in strambata: troppo stretta e troppo vento nelle vele all’uscita. Esci più poggiato e lasca subito.');
-  if (tacked) return last.trap > .15 || past.some(k => k.trap > .5 && Math.sign(k.crew) === side) ? T('virata-trapezio', 'Scuffia in virata: il prodiere era ancora al trapezio, finito sottovento.')
-    : weightIn > .3 ? T('virata-peso', 'Scuffia in virata: l’equipaggio non è passato in tempo sull’altro lato.')
-    : T('virata', 'Scuffia in virata: barca girata troppo in fretta con la randa ancora cazzata.');
+  const T = (id, txt) => ({ id, txt }), kn = v => Math.round(v / KN), last = h[h.length - 1], at = s => h[Math.max(0, h.length - 1 - Math.round(s * 10))];
+  const side = Math.sign(b.phi), ws = Math.sign(last.TWA) || 1, toWind = side === ws; // side: il lato che affonda
+  let f = -1; for (let i = h.length - 1; i > 0; i--) if (Math.sign(h[i].TWA) !== Math.sign(h[i - 1].TWA)) { f = i; break; } // ultimo passaggio della prua o della poppa nel vento
+  const since = f < 0 ? 99 : (h.length - f) / 10, gybed = f >= 0 && Math.abs(h[f].TWA) > 1.6, m = at(.8), a4 = at(3.5);
+  // dov'erano i corpi mentre la barca andava giu'; e chi e' rimasto fermo da prima della manovra
+  const crewBad = m.crew * side > .5, helmBad = m.helm * side > .5, trapBad = crewBad && m.trap > .25, stuck = k => f > 3 && Math.sign(h[f - 3][k]) === side && h.slice(f - 3).every(q => q[k] * side > .3);
+  const recent = since < 5 || (since < 11 && (stuck('crew') || stuck('helm')));
+  if (recent && gybed) return crewBad || helmBad ? T('strambata-peso', 'Scuffia in strambata: i pesi erano ancora dal lato sbagliato quando il boma è passato.') : T('strambata', 'Scuffia in strambata: uscita troppo stretta e troppo vento nelle vele. Esci più poggiato e lasca subito.');
+  if (recent && f >= 0) { if (trapBad || (stuck('crew') && h.slice(f - 3).some(q => q.trap > .4))) return T('virata-trapezio', 'Scuffia in virata: il prodiere era ancora al trapezio, finito sottovento.'); if (crewBad || helmBad) return T('virata-peso', `Scuffia in virata: ${crewBad && helmBad ? 'l’equipaggio non è passato' : crewBad ? 'il prodiere non è passato' : 'il timoniere non è passato'} in tempo sull’altro lato.`); if (since < 5 && !toWind) return m.main > .45 ? T('virata', 'Scuffia in virata: barca girata troppo in fretta con la randa ancora cazzata.') : T('virata', 'Scuffia in virata: barca girata troppo in fretta, sbandata prima di riprendere velocità.'); }
+  const past = h.slice(-60), maxW = Math.max(...past.map(k => k.tws)), first = Math.min(...past.slice(0, 25).map(k => k.tws));
   if (toWind) {
-    if (last.tws < first * .82 || minW < maxW * .72) return T('buco', `Scuffia sopravvento: il vento è calato da ${kn(maxW)} a ${kn(last.tws)} nodi e i pesi erano ancora fuori.`);
+    if (last.tws < maxW * .82) return T('buco', `Scuffia sopravvento: il vento è calato da ${kn(maxW)} a ${kn(last.tws)} nodi e i pesi erano ancora fuori.`);
     if (a4.trap < last.trap - .3) return T('trapezio-presto', 'Scuffia sopravvento: il prodiere è uscito al trapezio prima che la randa desse potenza.');
     if (last.main < a4.main - .15) return T('lasca-fuori', 'Scuffia sopravvento: randa lascata con i pesi ancora fuori. Prima rientra, poi lasca.');
     return T('sopravvento', 'Scuffia sopravvento: troppo peso fuori per la spinta delle vele.');
   }
-  if (last.gen > .6 && Math.abs(last.TWA) < 1.92) return T('gennaker-orza', 'Scuffia sottovento: gennaker a riva con la prua troppo vicina al vento. In raffica si poggia.');
-  if (maxW > first * 1.18) return last.gen > .6 ? T('raffica-gennaker', `Scuffia in raffica (${kn(maxW)} nodi) sotto gennaker: bisognava poggiare e lascare.`)
-    : T('raffica', `Scuffia in raffica: ${kn(maxW)} nodi con la randa troppo cazzata. Lasca e orza.`);
-  if (last.main > a4.main + .12 && last.trap < .6) return T('cazza-presto', 'Scuffia sottovento: randa cazzata prima che il prodiere fosse fuori al trapezio.');
-  if (last.trap < .4 && last.main > .55) return T('randa', 'Scuffia sottovento: randa troppo cazzata per il peso che avevate fuori.');
-  if (weightIn > .4) return T('peso', 'Scuffia sottovento: i pesi erano dal lato sbagliato.');
+  if (trapBad) return T('trapezio-sotto', 'Scuffia sottovento: il prodiere era al trapezio dal lato che affondava.');
+  if (crewBad || helmBad) return T('peso', `Scuffia sottovento: ${crewBad && helmBad ? 'i pesi erano dal lato che affondava' : crewBad ? 'il prodiere era dal lato che affondava' : 'il timoniere era dal lato che affondava'}.`);
+  if (m.gen > .6 && Math.abs(m.TWA) < 1.80) return T('gennaker-orza', 'Scuffia sottovento: gennaker a riva con la prua troppo vicina al vento. In raffica si poggia.');
+  const tight = Math.max(m.main, at(1.8).main) > .5;
+  if (maxW > first * 1.18) return m.gen > .6 ? T('raffica-gennaker', `Scuffia in raffica (${kn(maxW)} nodi) sotto gennaker: bisognava poggiare e lascare.`)
+    : tight ? T('raffica', `Scuffia in raffica: ${kn(maxW)} nodi con la randa troppo cazzata. Lasca e orza.`) : T('raffica', `Scuffia in raffica: ${kn(maxW)} nodi, troppi per i pesi che avevate fuori. Orza prima e porta fuori il peso.`);
+  if (tight && m.main > a4.main + .12 && m.trap < .6) return T('cazza-presto', 'Scuffia sottovento: randa cazzata prima che il prodiere fosse fuori al trapezio.');
+  if (tight && m.trap < .4) return T('randa', 'Scuffia sottovento: randa troppo cazzata per il peso che avevate fuori.');
   return T('sottovento', 'Scuffia sottovento: le vele sbandavano più di quanto i pesi raddrizzassero.');
 }
 
@@ -391,7 +390,7 @@ export function advice(b, o = {}) {
   o.gen = clamp(1 - (awa + 1.2 - twg - top - 14) / 66, 0, 1);
   o.out = clamp(tws < 5 ? .55 : lerp(.15, .97, (tws - 6) / 9.5), 0, 1);
   o.vang = clamp(tws < 7 ? .08 : tws < 19 ? lerp(.12, .92, (tws - 7) / 9.5) : .7, 0, 1);
-  if (awa > 100 || b.hoist > .5) { o.out *= .6; o.vang = Math.min(o.vang, .5); }
+  if (b.hoist > .5) { o.out *= .6; o.vang = Math.min(o.vang, .5); } else if (awa > 100) { o.out *= .6; o.vang = Math.max(o.vang, .72); } // in poppa il vang ferma la balumina e il rollio
   return o;
 }
 export { D as DEG };

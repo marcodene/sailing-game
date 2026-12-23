@@ -40,6 +40,9 @@ S["occhi_gp"]=S["orecchia"].replace("v.orb.x=-1.9; v.orb.z=1.0;","v.fp=true; v.s
 S["bassa"]=S["planata"].replace("; info()","; v.cfg.quality='bassa'; document.querySelector('#x_quality [data-v=bassa]').click(); info()")
 S["occhi_p"]=S["trapezio"].replace("; info()","; v.fp=true; v.step(.2,{}); info()")
 S["occhi_gen"]=S["planata"].replace("; info()","; v.fp=true; v.step(.2,{}); info()")
+S["rovescia"]=S["scuffia"].replace("v.step(3.5,{})","v.step(3,{}); let w0=0; while(Math.abs(v.S.b.phi)<2.6&&w0++<80) v.tick(1); v.step(1.5,{}); v.orb.z=.7; v.orb.x=.6")
+S["vento18"]="P({kn:18,w:.7}); v.step(14,kb(50)); v.orb.x=-.6; v.orb.y=.05; info()"
+S["orecchia_n"]=S["orecchia"].replace("v.orb.x=-1.9; v.orb.z=1.0;","")
 S["via"]="Object.assign(v.cfg,{mode:'regata',role:'timoniere',holder:'crew',help:'normale',mate:'esperto',quality:'media',len:260}); v.cfg.wind={mean:12,gust:.3,gustFreq:.5,lull:.25,lullFreq:.3,shift:4,waves:.45}; v.begin(true); v.hold(true); v.tick(28); v.step(5,kb(48)); v.orb.x=-.5; info()"
 S["boa"]="Object.assign(v.cfg,{mode:'regata',role:'prodiere',holder:'crew',help:'normale',mate:'esperto',quality:'media',len:180}); v.cfg.wind={mean:12,gust:.3,gustFreq:.5,lull:.25,lullFreq:.3,shift:4,waves:.45}; v.begin(true); v.hold(true); let g0=0; while(v.S.me.leg!=='poppa'&&g0++<300) v.tick(1); v.step(1.5,{}); info()"
 S["gen_vicino"]=S["gennaker"].replace("; info()","; v.orb.z=.55; v.orb.x=-.6; info()")

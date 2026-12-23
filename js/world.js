@@ -190,7 +190,7 @@ export class World {
           col*=mix(vec3(1.),vec3(.46,.55,.66),smoothstep(.03,.26,gv)); col=mix(col,col*1.10+vec3(.030,.040,.044),smoothstep(.05,.30,-gv));
           // schiuma: creste rotte + scia + impatti
           float cv=texture2D(tF,q/uLA).r*(1.-smoothstep(60.,700.,dist)*.55); float ph=clamp(crest*.9+.1,0.,1.)*smoothstep(4.4,8.5,U); float wc=cv*ph*clamp(1.+gv*1.8,.2,2.); float bu=texture2D(tBub,p*.42+sl*.05).r*.6+texture2D(tBub,p*1.37+.3).r*.4, bn=texture2D(uNoise,p*.33).r; bu=mix(bu,.55,smoothstep(20.,120.,dist));
-          float nr=1.-smoothstep(22.,110.,dist); float b3=texture2D(tBub,p*3.1+.6+sl*.04).r, b4=texture2D(uNoise,p*1.13).r; wc=min(wc,.92)*(.25+1.25*smoothstep(.25,.75,b4*.6+bn*.5)); float cov=max(wc*.95,LF.z); float net=bu*.50+bn*.26+mix(.5,b3,nr)*.18+b4*.16; float fo=smoothstep(1.06-cov*.86,1.30-cov*.62,net)*smoothstep(.02,.14,cov); fo=max(fo*.92,smoothstep(1.0,1.5,cov+(b4-.5)*.8)*.95);
+          float nr=1.-smoothstep(22.,110.,dist); float b3=texture2D(tBub,p*3.1+.6+sl*.04).r, b4=texture2D(uNoise,p*1.13).r; wc=min(wc,1.05)*(.35+1.25*smoothstep(.25,.75,b4*.6+bn*.5)); float cov=max(wc*.95,LF.z); float net=bu*.50+bn*.26+mix(.5,b3,nr)*.18+b4*.16; float fo=smoothstep(1.06-cov*.86,1.30-cov*.62,net)*smoothstep(.02,.14,cov); fo=max(fo*.92,smoothstep(1.0,1.5,cov+(b4-.5)*.8)*.95);
           float rel=(texture2D(tBub,p*1.37+.3+uSun.xz*vec2(.045,-.045)).r-texture2D(tBub,p*1.37+.3-uSun.xz*vec2(.045,-.045)).r)*.55+(texture2D(uNoise,p*1.13+uSun.xz*vec2(.03,-.03)).r-b4)*1.7; vec3 fc=vec3(.50,.60,.66)*(.52+.30*N.y)+sunC*(.50+.50*sunN)*shadow*(.62-rel*1.1*nr); fc*=.70+.36*mix(.6,b3,nr)+.14*bn; fc=mix(vec3(.10,.30,.30)+fc*.45,fc,smoothstep(.10,.70,fo)); col=mix(col,fc,clamp(fo,0.,1.)*.95);
           col=haze(col,-V,dist*1.15); gl_FragColor=vec4(col,1.);
           #include <tonemapping_fragment>
@@ -200,12 +200,12 @@ export class World {
   }
   setWind(field, waves) {
     this.wf = field; this.waves = waves; const U = this.wu; waves.c.forEach((c, i) => { U.uW.value[i].set(c.kx, c.ky, c.w, c.a); U.uP.value[i] = c.p; }); U.uH.value = Math.max(.05, waves.H * .6);
-    U.uDrift.value.set(field.ax ?? 0, field.ay ?? 1); const Uw = U.uU.value = (field.U ?? field.cfg.mean * KN); this.cA.wind(.0135 * Uw); this.cB.wind(.03 + .0105 * Uw); this.foamTh = .0135 * Uw * lerp(3.5, 1.95, smooth(4.8, 9.5, Uw)); this.field.reset(); this.windU.uAx.value.set(field.ax ?? 0, field.ay ?? 1, field.bx ?? 1, field.by ?? 0);
+    U.uDrift.value.set(field.ax ?? 0, field.ay ?? 1); const Uw = U.uU.value = (field.U ?? field.cfg.mean * KN); this.cA.wind(.0135 * Uw); this.cB.wind(.03 + .0105 * Uw); this.foamTh = .0135 * Uw * lerp(3.4, 1.45, smooth(4.9, 8.8, Uw)); this.field.reset(); this.windU.uAx.value.set(field.ax ?? 0, field.ay ?? 1, field.bx ?? 1, field.by ?? 0);
   }
   // boats: scafi vicini; dt per far avanzare campo e schiuma
   update(t, x, y, cam, casters, boats, dt, only) {
     const U = this.wu; U.uT.value = t; if (dt > 0 || !U.tF.value) { if (!only || !U.tF.value) { this.cA.update(this.r, t); this.cB.update(this.r, t); this.foam.update(this.r, Math.max(dt, .004), this.foamTh); } if (boats) { this.acc = Math.min(.05, (this.acc || 0) + dt); const n = Math.floor(this.acc * 60 + .02); this.acc -= n / 60; this.field.update(this.r, boats, t, n); } U.tF.value = this.foam.tex; U.tL.value = this.field.tex; U.uLC.value.set(this.field.c[0] * this.field.dx, this.field.c[1] * this.field.dx); }
-    if (boats) { const h = (v, b) => (b ? v.set(b.x, b.y, b.psi, b.on ? 1 : 0) : v.set(0, 0, 0, 0)); h(U.uHull.value, boats[0]); h(U.uHull2.value, boats[1]); } this.waterM.position.set(Math.round(x * 2) / 2, 0, Math.round(-y * 2) / 2);
+    if (boats) { const h = (v, b) => (b ? v.set(b.x, b.y, b.psi, b.mask ?? 1) : v.set(0, 0, 0, 0)); h(U.uHull.value, boats[0]); h(U.uHull2.value, boats[1]); } this.waterM.position.set(Math.round(x * 2) / 2, 0, Math.round(-y * 2) / 2);
     if (only) return; if (this.wf.list) { const n = this.wf.list(x, y, t, this.windSize * .62, 32, this.patches), P = this.patches, W = this.windU; for (let i = 0; i < n; i++) { W.uA.value[i].set(P[i * 6], P[i * 6 + 1], P[i * 6 + 2], P[i * 6 + 3]); W.uB.value[i].set(P[i * 6 + 4], P[i * 6 + 5]); } W.uN.value = n; W.uC.value.set(x, y); U.uWC.value.set(x, y); const o = this.r.getRenderTarget(); this.r.setRenderTarget(this.windRT); this.r.render(this.windScene, this.windCam); this.r.setRenderTarget(o); }
     this.sun.target.position.set(x, 2.2, -y); this.sun.position.copy(this.sun.target.position).addScaledVector(SUN, 30);
     if (this.mirRT && this.mirOn !== false) this.passes(x, y, cam, casters);
