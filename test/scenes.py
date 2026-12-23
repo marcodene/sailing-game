@@ -28,6 +28,16 @@ S["scuf_1"]=S["scuffia"].replace("v.step(3.5,{})","v.step(.7,{}); v.orb.z=.7; v.
 S["scuf_0"]=S["scuffia"].replace("v.step(3.5,{})","v.step(.25,{}); v.orb.z=.8; v.orb.x=.7")
 S["scuf_2"]=S["scuffia"].replace("v.step(3.5,{})","v.step(3.5,{}); v.orb.z=.6; v.orb.x=1.4")
 S["volti"]=S["trapezio"].replace("v.orb.x=-.9; v.orb.z=.55","v.orb.x=-2.4; v.orb.y=-.05; v.orb.z=.32")
+S["chiazze"]="P({kn:12,g:.9,l:.6}); v.step(9,kb(48)); v.orb.y=.35; v.orb.z=2.6; v.orb.x=-2.4; info()"
+S["raf_avanti"]="P({kn:12,g:1}); let t=0; const f=kb(47); v.step(6,f); while(t++<900&&!(v.S.ai.nextEv&&v.S.ai.nextEv.kind===\"raffica\"&&v.S.ai.nextEv.eta<3.6&&v.S.ai.nextEv.eta>2.2)) v.tick(.1); v.step(.6,f); info()"
+S["raf_rosso"]=S["raf_avanti"].replace("P({kn","const wm=v.world.waterMat; wm.fragmentShader=wm.fragmentShader.replace('col=haze(col,-V','col=mix(col,vec3(1.,0.,0.),clamp(gv*2.,0.,1.)); col=mix(col,vec3(0.,1.,0.),clamp(-gv*2.,0.,1.)); col=haze(col,-V'); wm.needsUpdate=true; P({kn",1)
+def cu(base,who,dx,dy,dz,f=32):
+    return base.rsplit("; info()",1)[0]+"; const RR=()=>{ v.shot(); const T=v.model."+who+", E=T.eye.clone().applyMatrix4(v.model.root.matrixWorld), c=v.cam; c.fov=%g; c.updateProjectionMatrix(); c.position.set(E.x+(%g),E.y+(%g),E.z+(%g)); c.up.set(0,1,0); c.lookAt(E.x,E.y-.12,E.z); c.updateMatrixWorld(); v.R.setRenderTarget(null); v.R.render(v.world.scene,c); }; window.RR=RR; info()"%(f,dx,dy,dz)
+S["viso_p"]=cu(S["trapezio"],"crew",-1.3,.15,-1.0)
+S["viso_t"]=cu(S["cinghie"],"helm",-1.2,.2,-1.1)
+S["viso_g"]=cu(S["planata"],"helm",1.6,.3,1.2,50)
+S["via"]="Object.assign(v.cfg,{mode:'regata',role:'timoniere',holder:'crew',help:'normale',mate:'esperto',quality:'media',len:260}); v.cfg.wind={mean:12,gust:.3,gustFreq:.5,lull:.25,lullFreq:.3,shift:4,waves:.45}; v.begin(true); v.hold(true); v.tick(28); v.step(5,kb(48)); v.orb.x=-.5; info()"
+S["boa"]="Object.assign(v.cfg,{mode:'regata',role:'prodiere',holder:'crew',help:'normale',mate:'esperto',quality:'media',len:180}); v.cfg.wind={mean:12,gust:.3,gustFreq:.5,lull:.25,lullFreq:.3,shift:4,waves:.45}; v.begin(true); v.hold(true); let g0=0; while(v.S.me.leg!=='poppa'&&g0++<300) v.tick(1); v.step(1.5,{}); info()"
 S["gen_vicino"]=S["gennaker"].replace("; info()","; v.orb.z=.55; v.orb.x=-.6; info()")
 S["gen_prua"]=S["gennaker"].replace("; info()","; v.orb.z=.55; v.orb.x=2.3; info()")
 S["bol_lato"]=S["cinghie"].replace("v.orb.x=-.55; v.orb.z=.62","v.orb.x=-1.2; v.orb.z=.6")
@@ -35,4 +45,4 @@ S["bol_sotto"]=S["cinghie"].replace("v.orb.x=-.55; v.orb.z=.62","v.orb.x=1.9; v.
 names=sys.argv[2:] or list(S); w,h=(1280,720)
 if os.environ.get('NOHUD'): pre+="document.getElementById('hud').style.opacity=0; "
 
-json.dump({"w":w,"h":h,"scenes":[[n,"(()=>{"+pre+S[n].rsplit('; info()',1)[0]+"; v.shot(); return info(); })()",300] for n in names]},open(sys.argv[1],'w'))
+json.dump({"w":w,"h":h,"scenes":[[n,"(()=>{"+pre+S[n].rsplit('; info()',1)[0]+("; RR(); return info(); })()" if n.startswith('viso') else "; v.shot(); return info(); })()"),300] for n in names]},open(sys.argv[1],'w'))

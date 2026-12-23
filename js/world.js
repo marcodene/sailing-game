@@ -183,9 +183,11 @@ export class World {
           float hh=h+(vP.y-h*vF)*1.4; float crest=clamp(hh/max(uH,.12)*.55+.38,0.,1.35); float sunN=max(dot(N,uSun),0.); vec3 sunC=vec3(1.,.87,.66);
           vec3 deep=vec3(.0035,.030,.040), sss=vec3(.012,.165,.150); float back=pow(max(dot(-V,normalize(uSun+N*.35)),0.),4.);
           vec3 body=deep*(.75+.7*sunN*shadow)+sss*(.17+.20*crest*crest)*(.35+.9*sunN*shadow)*pow(nv,.6)*1.35+sss*back*crest*(.35+uH*1.3)*shadow*1.5; body+=vec3(.045,.21,.195)*smoothstep(0.,1.3,LF.w)*(.35+.65*shadow*sunN)*.60;
-          body*=mix(vec3(1.),vec3(.50,.60,.72),clamp(gv*1.6,0.,1.)); body=mix(body,vec3(.10,.235,.262),clamp(-gv*.70,0.,.42));
-          vec3 col=mix(body,refl,F*mix(1.,.84,clamp(gv*2.,0.,1.)));
+          body*=mix(vec3(1.),vec3(.36,.46,.60),clamp(gv*2.6,0.,1.)); body=mix(body,vec3(.10,.235,.262),clamp(-gv*.70,0.,.42));
+          vec3 col=mix(body,refl,F*mix(1.,.62,clamp(gv*2.8,0.,1.))*mix(1.,1.25,clamp(-gv*2.,0.,1.)));
           vec3 H=normalize(V+uSun); float nh=max(dot(N,H),0.); float al=clamp(.045+sg*.75,.045,.34); float sp=D_GGX(nh,al*al+.002)*F*.20/max(nv,.12); col+=sunC*min(sp*3.2,28.)*shadow*max(sunN,.15);
+          // la raffica si legge da lontano: acqua increspata e scura; il buco e' liscio e chiaro
+          col*=mix(vec3(1.),vec3(.46,.55,.66),smoothstep(.03,.26,gv)); col=mix(col,col*1.10+vec3(.030,.040,.044),smoothstep(.05,.30,-gv));
           // schiuma: creste rotte + scia + impatti
           float cv=texture2D(tF,q/uLA).r*(1.-smoothstep(60.,700.,dist)*.55); float ph=clamp(crest*.9+.1,0.,1.)*smoothstep(4.4,8.5,U); float wc=cv*ph*clamp(1.+gv*1.8,.2,2.); float bu=texture2D(tBub,p*.42+sl*.05).r*.6+texture2D(tBub,p*1.37+.3).r*.4, bn=texture2D(uNoise,p*.33).r; bu=mix(bu,.55,smoothstep(20.,120.,dist));
           float nr=1.-smoothstep(22.,110.,dist); float b3=texture2D(tBub,p*3.1+.6+sl*.04).r, b4=texture2D(uNoise,p*1.13).r; wc=min(wc,.92)*(.25+1.25*smoothstep(.25,.75,b4*.6+bn*.5)); float cov=max(wc*.95,LF.z); float net=bu*.50+bn*.26+mix(.5,b3,nr)*.18+b4*.16; float fo=smoothstep(1.06-cov*.86,1.30-cov*.62,net)*smoothstep(.02,.14,cov); fo=max(fo*.92,smoothstep(1.0,1.5,cov+(b4-.5)*.8)*.95);

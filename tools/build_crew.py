@@ -121,9 +121,9 @@ def build(mix, skin, hair, who):
         br=np.exp(-(((np.abs(x)-.031)/.016)**4+((y-(eY+.0215+.004*np.cos((np.abs(x)-.03)*60)))/.0045)**2))*face; c=c*(1-br[:,None]*.8)+np.array(hair)*br[:,None]*.8
         ear=ss(.062,.076,np.abs(x))*(head>.8)*(y>eY-.06)*(y<eY+.03); c*=1+(np.array([1.06,.84,.80])-1)*ear[:,None]; c*=(1+rng.normal(0,.018,(NB,1))); return np.clip(c,0,1)
     sc=skincol(); add=lambda t,p,uv,c,m,ww: out.append((p,t,uv,c,m,ww))
-    t,(p,c,ww)=clip(tri,fsk,P,sc,w); add(t,p,np.zeros((len(p),2)),c,'face',ww); t,(p,c,ww)=clip(tri[(hand[tri]>.4).all(1)],tips-.5,gl,sc,w); add(t,p,np.zeros((len(p),2)),c,'skin',ww)
+    scalp=np.where(head>.5,.016-(y-(eY+.043+(z-eZ)*.16)),1); t,(p,c,ww)=clip(tri,np.minimum(fsk,scalp),P,sc,w); add(t,p,np.zeros((len(p),2)),c,'face',ww); t,(p,c,ww)=clip(tri[(hand[tri]>.4).all(1)],tips-.5,gl,sc,w); add(t,p,np.zeros((len(p),2)),c,'skin',ww)
     # muta: pannelli neri e grigi
-    lat=np.abs(N[:,0]); blk=np.array([.020,.021,.025]); gry=np.array([.075,.080,.092]); k=np.zeros(NB); k=np.maximum(k,ss(.55,.9,wa('uarmL','uarmR','farmL','farmR'))*.9*who['sleeve']); kn=np.exp(-(((y-seg['shinL'][0][1]-.01)/.085)**2))*ss(-.2,.35,N[:,2])*(leg>.5); k=np.maximum(k,kn*.75); sideP=ss(.72,.86,lat)*(leg>.4)*ss(.05,.25,y-low-.1); k=np.maximum(k,sideP*.55*who['side']); col=blk*(1-k[:,None])+gry*k[:,None]; ank=np.minimum(y-(seg['footL'][0][1]+.095),9); body=~((hand[tri]>.62).all(1))&~((y[tri]<seg['footL'][0][1]+.05).all(1)); t,(p,c,ww)=clip(tri[body],-fsk+.004,suit,col,w); add(t,p,np.zeros((len(p),2)),c,'suit',ww)
+    lat=np.abs(N[:,0]); blk=np.array([.020,.021,.025]); gry=np.array([.075,.080,.092]); k=np.zeros(NB); k=np.maximum(k,ss(.55,.9,wa('uarmL','uarmR','farmL','farmR'))*.9*who['sleeve']); kn=np.exp(-(((y-seg['shinL'][0][1]-.01)/.085)**2))*ss(-.2,.35,N[:,2])*(leg>.5); k=np.maximum(k,kn*.75); sideP=ss(.72,.86,lat)*(leg>.4)*ss(.05,.25,y-low-.1); k=np.maximum(k,sideP*.55*who['side']); col=blk*(1-k[:,None])+gry*k[:,None]; ank=np.minimum(y-(seg['footL'][0][1]+.095),9); body=~((hand[tri]>.62).all(1))&~((y[tri]<seg['footL'][0][1]+.05).all(1)); suit_=(tri[body],-fsk+.004,suit,col,w)
     # guanti a mezze dita, con polsino
     cg=np.tile(np.array(who['glove']),(NB,1))*(.72+.28*ss(0,.5,np.abs(N[:,2])))[:,None]; th=tri[(hand[tri]>.02).any(1)]; gp=gl+N*(.0016+.0030*np.exp(-((hand-.45)/.14)**2))[:,None]; t,(p,c,ww,g2)=clip(th,hand-.30,gp,cg,w,tips[:,None]); t,(p,c,ww)=clip(t,.5-g2[:,0],p,c,ww); add(t,p,np.zeros((len(p),2)),c,'glove',ww)
     # calzari: gambale sulla caviglia, scarpa dalla forma chiusa del piede
@@ -137,6 +137,8 @@ def build(mix, skin, hair, who):
     armh=np.hypot((ax_-(shx+.008))/.074,(y-(shy-.036))/.112)-1; armh=np.where(ax_>shx+.012,-1,armh); fneck=np.hypot(P[:,0]/.082,(y-(yT+.050-.10*ss(-.02,.06,z-nk[2])))/.085)-1; hem=(y-yB)/.05; fv=np.minimum.reduce([armh*.075,fneck*.08,hem*.05]); wv=w.copy()
     for q in ('uarmL','uarmR'): wv[:,ix[q]]*=.25
     wv/=wv.sum(1,keepdims=True); wv=smooth(wv,tm*1.,10); ang=np.arctan2(P[:,0],z-np.median(z[(torso>.9)])); uvv=np.c_[ang/(2*np.pi)+.5,(y-yB)/(yT+.06-yB)]
+    # sotto il giubbino la muta non serve: toglierla evita che spunti fuori quando il braccio si alza
+    ht_,hf_,*ha_=suit_; under=np.where((torso+arm)>.5,.016-fv,1); t,(p,c,ww)=clip(ht_,np.minimum(hf_,under),*ha_); add(t,p,np.zeros((len(p),2)),c,'suit',ww)
     d_=np.clip(fv,0,1); gap=np.maximum(0,((P-B)*Nv).sum(1)); gap=smooths(np.minimum(gap,.03),70); th_=gap+.012+.024*np.sqrt(ss(0,.055,d_)); sel=tri[((torso+arm)[tri]>.5).all(1)&(ax_[tri]<shx+.02).all(1)&~((ang[tri].max(1)-ang[tri].min(1))>3)]; seamT=tri[((torso+arm)[tri]>.5).all(1)&(ax_[tri]<shx+.02).all(1)&((ang[tri].max(1)-ang[tri].min(1))>3)]
     uv2=uvv.copy(); uv2[uv2[:,0]<.5,0]+=1.0 # cucitura dietro
     for tt,uu in ((np.vstack([sel]),uvv),(seamT,np.minimum(uv2,.9999))):
