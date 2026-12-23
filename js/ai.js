@@ -8,12 +8,14 @@ export const SKILL = {
   buono:        { delay: .30, noise: 1.0, gain: 1.0, trim: 1.0, hmax: 8, pred: .7 },
   esperto:      { delay: .20, noise: .45, gain: 1.1, trim: 1.5, hmax: 7, pred: .9 },
 };
+export const MATE = { delay: 1.0, pred: 1, trim: .55, h: 4, slow: 7 };
 export const upTWA = kn => (kn < 7 ? 45 : kn < 13 ? 44 : lerp(44, 49, clamp((kn - 13) / 7, 0, 1))) * D;
 export const dnTWA = kn => lerp(126, 141, clamp((kn - 6) / 11, 0, 1)) * D;
 
 export class Computer {
   constructor(boat, field, o = {}) {
-    this.b = boat; this.field = field; this.k = SKILL[o.skill || 'buono']; this.solo = !!o.solo; // solo = tutto computer (rivale)
+    this.b = boat; this.field = field; this.k = SKILL[o.skill || 'buono']; if (o.mate) { const m = this.k; this.k = { ...m, delay: m.delay * MATE.delay, pred: m.pred * MATE.pred, trim: m.trim * MATE.trim, hmax: m.hmax + MATE.h, slow: MATE.slow }; } // accanto al giocatore reagisce da persona: la raffica si deve sentire
+     this.solo = !!o.solo; // solo = tutto computer (rivale)
     this.ctl = { rud: true, helmY: true, main: true, out: true, vang: true, crewY: true, jib: true, gen: true, hoist: true, aft: true }; this.plan = false; this.planT = 0;
     this.goal = { mode: 'bolina', side: 1, twa: null, hold: false }; // bolina | lasco | libero(twa) | punto
     this.man = null; this.manReq = null; this.buf = []; this.bi = 0; this.n = 0; this.I = 0; this.ease = 0; this.trapWant = false; this.trapCall = null;
@@ -125,7 +127,7 @@ export class Computer {
     const upw = Math.abs(s.TWA) < 100 * D && !gen, q = .5 * 1.225 * s.AWS * s.AWS, ca = Math.cos(s.AWA) + .3 * Math.abs(Math.sin(s.AWA));
     let pot = upw ? q * 46 * Math.max(0, ca) / m - .5 : -(this.kF * w) / m - .3; const raw = pot; pot = clamp(pot, -.6, 2.9);
     this.over = (this.over || 0) + ((upw ? clamp(raw - 2.75, 0, 3) : 0) - (this.over || 0)) * Math.min(1, dt / .5);
-    this.pot = this.pot === undefined ? pot : this.pot + (pot - this.pot) * Math.min(1, dt / .35); const heel = -s.phi * w / D;
+    this.pot = this.pot === undefined ? pot : this.pot + (pot - this.pot) * Math.min(1, dt / (.35 * (k.slow || 1))); const heel = -s.phi * w / D;
     let Y;
     if (tacking || gybing) Y = clamp(-(K + hull) / m, -1.7, 1.7); else Y = upw && !this.goal.hold ? w * Math.min(this.pot, -(this.kF + hull) * w / m + lerp(1.85, .35, smooth(7, 20, Math.abs(heel - tgt) + .45 * Math.abs(s.p) / D))) : -(this.kF + hull) / m;
     const run = !gen && !tacking && !gybing && Math.abs(s.TWA) > 112 * D; // in poppa senza gennaker si smorza il rollio, non lo si insegue
@@ -181,7 +183,7 @@ export class Computer {
     const slow = (cur, want, rate) => cur + clamp(want - cur, -rate * dt, rate * dt);
     // randa: potenza finche' i pesi tengono, poi lasca
     const lever = (b.helmY + b.crewPos) * w, maxLev = P.yCinghie + (this.trapWant || b.trap > .1 ? P.yTrap : .88), res = clamp((maxLev - lever) / .9, 0, 1);
-    const pwr = !gen && (b.onPlane || this.plan), hm = k.hmax + (gen ? 2 : pwr ? 3 : 0) + 3 * res, over = heel - hm;   // finche' c'e' peso da portare fuori si tiene, poi si lasca
+    const pwr = !gen && (b.onPlane || this.plan), hm = pwr ? Math.min(k.hmax + 3, 11) + 2 * res : k.hmax + (gen ? 2 : 0) + 3 * res, over = heel - hm;   // finche' c'e' peso da portare fuori si tiene, poi si lasca
     const kq = clamp(42 / Math.max(10, .6125 * s.AWS * s.AWS), .42, 1.25) * k.gain; // piu' vento, meno scotta serve
     this.ease = clamp(this.ease + (over > 0 ? over * .05 * kq : -(heel < hm - 2 ? .14 : .04)) * dt, 0, .8);
     let main = a.main - this.ease - (pwr ? .045 : .085) * (this.over || 0) * smooth(1.6, 2.7, lever) - clamp((over + clamp(hr - 4, 0, 30) * .30 * (1 - .6 * res)) * .018, -.05, .5) * kq + this.nz.tr * .012;
