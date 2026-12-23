@@ -62,7 +62,7 @@ export class BoatModel {
     this.main = new Sail(18, 26, cloth(mainTex(o.num || '2947'), { clear: true, thru: 1.3, rough: .28, env: 1.1 })); this.jib = new Sail(12, 18, cloth(jibTex(), { clear: true, thru: 1.3, rough: .28, env: 1.1 })); const [c1, c2] = o.gen || ['#1f55e0', '#0f3bb8']; this.gen = new Sail(26, 26, cloth(genTex(c1, c2), { thru: 1.5, rough: .55 })); this.root.add(this.gen.m, this.main.m, this.jib.m); this.main.m.renderOrder = 3; this.jib.m.renderOrder = 2;
     // cime
     this.ms1 = this.cyl(.0055, rope); this.ms2 = this.cyl(.0055, rope); this.ms3 = this.cyl(.0055, rope); this.gs1 = this.cyl(.006, S(0x39d0a0, .8)); this.gs2 = this.cyl(.006, S(0x39d0a0, .8)); this.lazy = this.cyl(.005, S(0x39d0a0, .8)); this.js = this.cyl(.005, S(0xe8c33a, .8)); this.wires = [-1, 1].map(() => this.cyl(.0035, alu)); this.handles = [-1, 1].map(() => add(new THREE.CylinderGeometry(.012, .012, .12, 8), S(0xe9ff57, .7))); this.ext = this.cyl(.011, black);
-    this.helm = new Sailor(o.helm || 0x18a999); this.crew = new Sailor(o.crew || 0xffb81c, 0xe0ab85); this.root.add(this.helm.root, this.crew.root);
+    this.helm = new Sailor('timoniere', o.helm || '#129c8c'); this.crew = new Sailor('prodiere', o.crew || '#f0a916'); this.root.add(this.helm.root, this.crew.root);
     this.belly = { m: 0, j: 0, g: -1 }; this.t = 0; this.puff = 0; this.side = 1; this.curl = [0, 0, 0]; this.stand = 0; this.fore = 0; this.swim = 0; this.m4 = new THREE.Matrix4(); this.shake = 0; this.water = () => 0;
     // telltale (filetti) sul fiocco
     this.tell = [-1, 1].map(s => this.cyl(.004, S(s < 0 ? 0xe63946 : 0x2dbb5f, .8)));
@@ -77,6 +77,8 @@ export class BoatModel {
     if (this.main.m.material.userData.sun) { for (const s of [this.main, this.jib, this.gen]) if (s.m.material.userData.sun) s.m.material.userData.sun.value.copy(this.viewSun || sun); }
     this.rud.rotation.y = b.rud; this.boom.rotation.y = b.boom;
     this.mainSail(b, dt, t); this.jibSail(b, dt, t); this.genSail(b, dt, t); this.people(b, dt, t, k); this.ropes(b, t);
+    // punti che toccano l'acqua: corpi fuori bordo, ala sottovento, boma
+    this.touch = []; if (b.mode === 'sail') { const tp = (v, r) => { const p = v.clone().applyMatrix4(R.matrixWorld), d = this.water(p.x, -p.z) + r - p.y; if (d > 0) this.touch.push([p.x, -p.z, p.y + d - r + .03, clamp(d * 5, 0, 1)]); }; tp(this.crew.waist, .16); tp(this.helm.waist, .16); tp(V(-1.2, .40, Math.sign(b.phi) * .88), .02); tp(V(-.3, .40, Math.sign(b.phi) * .88), .02); }
   }
   mainSail(b, dt, t) {
     const S = this.main, side = Math.sign(b.boom) || 1, load = clamp(Math.abs(b.f.main[1]) / 260, 0, 1), sgn = Math.abs(b.f.main[1]) > 6 ? Math.sign(b.f.main[1]) : side; this.belly.m += (sgn - this.belly.m) * Math.min(1, dt * 9); const fl = 1 - b.fill.main, tw = b.twist, flat = 1 - .55 * b.vang * .5;

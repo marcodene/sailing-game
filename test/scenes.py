@@ -20,5 +20,12 @@ S={
 "occhi":"P({kn:13}); v.step(14,kb(45)); v.fp=true; v.step(.2,kb(45)); info()",
 "forze":"P({kn:13}); v.step(14,kb(45)); v.forces=true; v.orb.x=-.4; info()",
 }
+import os
+S["gen_vicino"]=S["gennaker"].replace("; info()","; v.orb.z=.55; v.orb.x=-.6; info()")
+S["gen_prua"]=S["gennaker"].replace("; info()","; v.orb.z=.55; v.orb.x=2.3; info()")
+S["bol_lato"]=S["cinghie"].replace("v.orb.x=-.55; v.orb.z=.62","v.orb.x=-1.2; v.orb.z=.6")
+S["bol_sotto"]=S["cinghie"].replace("v.orb.x=-.55; v.orb.z=.62","v.orb.x=1.9; v.orb.z=.7")
 names=sys.argv[2:] or list(S); w,h=(1280,720)
-json.dump({"w":w,"h":h,"scenes":[[n,"(()=>{"+pre+S[n].rsplit('; info()',1)[0]+"; return info(); })()",1500] for n in names]},open(sys.argv[1],'w'))
+if os.environ.get('NOHUD'): pre+="document.getElementById('hud').style.opacity=0; "
+
+json.dump({"w":w,"h":h,"scenes":[[n,"(()=>{"+pre+S[n].rsplit('; info()',1)[0]+"; v.shot(); return info(); })()",300] for n in names]},open(sys.argv[1],'w'))
