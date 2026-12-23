@@ -4,7 +4,11 @@ const D = Math.PI / 180, AR = [2.75, 2.55, 2.15, 1.45], TOT = 8.9;
 export function readTells(b) {
   const T = b.tt.main, a = Math.abs(b.TWA) / D, heel = b.heelLee / D; let lu = 0, st = 0; T.forEach((t, i) => { lu += t.lu * AR[i] / TOT; st += t.st * AR[i] / TOT; }); const top = T[3], lo = (T[0].lu + T[1].lu) / 2, sIn = b.sMain; const R = (id, parola, perche) => ({ id, parola, perche, lu, st });
   if (b.mode !== 'sail') return R('no', '', ''); if (a < 27) return R('prua', 'Poggia', 'Prua al vento: la vela sbatte e non spinge'); if (a > 158) return R('poppa', 'Poppa piena', 'Qui i filetti non dicono niente: orza un po’ e tornano a correre');
-  if (lu > .42) { if (heel > 11) return R('scarica', 'Così, scarica', 'Ballano sopravvento: stai buttando via la raffica'); if (a < 50 && sIn > .80) return R('poggia', 'Poggia un filo', 'Ballano sopravvento: prua troppo vicina al vento'); return R('cazza', 'Cazza', 'Ballano sopravvento: randa troppo lasca'); }
+  if (lu > .42) { if (heel > 11) return R('scarica', 'Così, scarica', 'Ballano sopravvento: stai buttando via la raffica'); if (a < 50 && sIn > .80) return R('poggia', 'Poggia un filo', 'Ballano sopravvento: prua troppo vicina al vento'); 
+    // la randa e' lasca perche' la barca non regge di piu': prima il peso, poi la scotta
+    if (a < 115 && b.q.sb > 650 && b.q.sb > b.q.ra - 260) return b.q.ra < b.rm * .86 ? R('peso', 'Fuori il peso', 'Ballano sopravvento: più peso fuori, poi puoi cazzare') : R('forte', 'Tieni così', 'Vento forte e peso già tutto fuori: un po’ di ballo è giusto');
+    return R('cazza', 'Cazza', 'Ballano sopravvento: randa troppo lasca'); }
+  if (st > .55 && a > 92 && sIn < .21) return R('piena', 'Randa già aperta', 'Più fuori non va: a questa andatura la vela spinge e basta');
   if (st > .55) { if (a < 62 && sIn > .90 && a > 47) return R('orza', 'Orza o lasca', 'Ballano sottovento: aria staccata, sei troppo poggiato'); return R('lasca', 'Lasca', 'Ballano sottovento: randa troppo cazzata'); }
   if (top.lu > .55 && lo < .25) return R('alto-lu', 'Più vang', 'Balla solo quello in alto: la penna è troppo aperta'); if (top.st > .6 && st < .45) return R('alto-st', 'Lasca un dito', 'Stalla solo in alto: penna troppo chiusa'); return R('bene', 'A posto', 'Corrono tutti dritti: vela regolata bene');
 }
