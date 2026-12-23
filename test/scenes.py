@@ -36,6 +36,10 @@ def cu(base,who,dx,dy,dz,f=32):
 S["viso_p"]=cu(S["trapezio"],"crew",-1.3,.15,-1.0)
 S["viso_t"]=cu(S["cinghie"],"helm",-1.2,.2,-1.1)
 S["viso_g"]=cu(S["planata"],"helm",1.6,.3,1.2,50)
+S["occhi_gp"]=S["orecchia"].replace("v.orb.x=-1.9; v.orb.z=1.0;","v.fp=true; v.step(.2,{});")
+S["bassa"]=S["planata"].replace("; info()","; v.cfg.quality='bassa'; document.querySelector('#x_quality [data-v=bassa]').click(); info()")
+S["occhi_p"]=S["trapezio"].replace("; info()","; v.fp=true; v.step(.2,{}); info()")
+S["occhi_gen"]=S["planata"].replace("; info()","; v.fp=true; v.step(.2,{}); info()")
 S["via"]="Object.assign(v.cfg,{mode:'regata',role:'timoniere',holder:'crew',help:'normale',mate:'esperto',quality:'media',len:260}); v.cfg.wind={mean:12,gust:.3,gustFreq:.5,lull:.25,lullFreq:.3,shift:4,waves:.45}; v.begin(true); v.hold(true); v.tick(28); v.step(5,kb(48)); v.orb.x=-.5; info()"
 S["boa"]="Object.assign(v.cfg,{mode:'regata',role:'prodiere',holder:'crew',help:'normale',mate:'esperto',quality:'media',len:180}); v.cfg.wind={mean:12,gust:.3,gustFreq:.5,lull:.25,lullFreq:.3,shift:4,waves:.45}; v.begin(true); v.hold(true); let g0=0; while(v.S.me.leg!=='poppa'&&g0++<300) v.tick(1); v.step(1.5,{}); info()"
 S["gen_vicino"]=S["gennaker"].replace("; info()","; v.orb.z=.55; v.orb.x=-.6; info()")
