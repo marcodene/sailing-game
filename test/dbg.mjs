@@ -1,0 +1,3 @@
+import { ScriptWind, D, KN, lee } from './lib.mjs'; import { rig } from './aiprobe.mjs';
+const kn=+process.argv[2]||12; const r=rig({wind:new ScriptWind(()=>kn)}); let nx=0;
+r.go(8,(b,t)=>{ if(t>=nx){nx+=.25; console.log(t.toFixed(2),'twa',(b.TWA/D).toFixed(0),'kn',b.speedKn.toFixed(1),'heel',lee(b).toFixed(1),'Kh',b.q.heel.toFixed(0),'Kc',b.q.crew.toFixed(0),'hull',b.q.hull.toFixed(0),'hy',b.helmY.toFixed(2),'cy',b.crewPos.toFixed(2),'cmdM',b.cmd.main.toFixed(2),'main',b.sMain.toFixed(2),'adv',r.ai.adv.main?.toFixed(2),'ease',r.ai.ease.toFixed(2),'boom',(b.boom/D).toFixed(0),'al',b.al.main.toFixed(0),'rud',(b.rud/D).toFixed(0),'lee',(b.lee/D).toFixed(1),'need',r.ai.need.toFixed(2),'lvl',r.ai.lvl.toFixed(2));}});
