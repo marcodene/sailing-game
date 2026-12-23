@@ -131,7 +131,7 @@ export class Computer {
     this.need = Y * w;                                        // >0 = serve peso sopravvento
     const nd = this.need;
     // chi decide il trapezio
-    const crewAI = this.ctl.crewY, helmAI = this.ctl.helmY, holderHelmHuman = b.holder === 'helm' && !this.ctl.rud && !this.solo;
+    const crewAI = this.ctl.crewY, helmAI = this.ctl.helmY, holderHelmHuman = b.holder === 'helm' && !this.ctl.rud && !this.solo; // autoTrapHuman: in modalita' principiante trapCall e' gia' vero
     const settled = !this.turning && !this.man && this.upT > 1.5 && Math.abs(s.TWA) > 30 * D && Math.abs(s.TWA) < 158 * D;
     if (this.man || tacking || gybing) { this.trapWant = false; this.trapT = 0; }
     else { this.trapT += dt;

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<title>Ventinove sul Garda</title>
+<meta name="claude:search" content="Un gioco di vela in 3D nel browser: si porta uno skiff 29er sul Lago di Garda con l'Ora del pomeriggio. Si gioca da timoniere o da prodiere, si passa la randa, si esce al trapezio, si issa il gennaker e si evitano le scuffie in raffiche e buchi di vento. Simulatore di vela, regata, tutorial ed esercizi, tutto in italiano. 3D sailing simulator game, 29er skiff.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"></head>
+<body class="menu">
+<canvas id="c" aria-label="Scena di gioco"></canvas>
+<div id="load"><b>Ventinove sul Garda</b><span id="loadt">Preparo il lago, le montagne e il vento…</span><i id="loadb"><i></i></i></div>
+
+<div id="hud" hidden>
+  <section id="nav"><div id="spd"><b id="kn">0,0</b><span>nodi</span></div><p id="anda">Bolina</p>
+    <dl><dt>VMG</dt><dd id="vmg">0,0</dd><dt>Vento reale</dt><dd id="tw">0</dd><dt>Apparente</dt><dd id="aw">0</dd></dl></section>
+  <section id="race" hidden><b id="clk">0:00</b><span id="leg"></span><span id="gap"></span></section>
+  <section id="task" hidden><p id="tname"></p><p id="ttext"></p><div class="pbar"><i id="tbar"></i></div></section>
+  <div id="msg" role="status" aria-live="polite" hidden><em id="who"></em><span id="mtxt"></span></div>
+  <section id="right"><canvas id="map" width="340" height="400" aria-label="Mappa del vento, vento in alto"></canvas><p id="gust" hidden><i id="garr"></i><span id="gtxt"></span></p></section>
+  <section id="trim" aria-label="Regolazioni"></section>
+  <section id="mid"><canvas id="gauge" width="840" height="330" aria-label="Sbandamento e momenti"></canvas></section>
+  <section id="act">
+    <p id="rem" hidden></p>
+    <button id="bpass" type="button"><small id="phold"></small><span id="plabel">Passa la randa</span><kbd>G</kbd></button>
+    <div class="two"><button id="btrap" type="button"><span>Trapezio!</span><kbd>T</kbd></button><button id="bgen" type="button"><span>Issa</span><kbd>Spazio</kbd></button></div>
+    <div class="two"><button id="bturn" type="button" hidden><span>Vira</span><kbd>X</kbd></button><button id="brole" type="button"><span>Passa a prodiere</span><kbd>Tab</kbd></button></div>
+  </section>
+  <button id="bright" type="button" hidden>Raddrizza<kbd>R</kbd></button>
+  <div id="keys"></div>
+  <nav id="top"><button id="bcam" type="button" title="Cambia vista">Vista <kbd>V</kbd></button><button id="bfor" type="button" title="Mostra le forze">Forze <kbd>F</kbd></button><button id="bauto" type="button" title="Ridai le regolazioni al computer">Auto <kbd>Z</kbd></button><button id="bpause" type="button">Pausa <kbd>Esc</kbd></button></nav>
+  <div id="labels"></div>
+  <div id="touch" hidden><div id="tL" class="pad"><span></span><i></i></div><div id="tB" class="pad thin"><span>Peso</span><i></i></div><div id="tR" class="pad tall"><span>Scotta</span><i></i><em>cazza</em><em>lasca</em></div></div>
+</div>
+
+<main id="menu" hidden>
+  <div id="panel">
+    <header><h1>Ventinove sul Garda</h1><p>Uno skiff 29er, due persone, una scotta della randa da dividere. Il computer fa l’altro.</p></header>
+    <div class="seg big" id="oMode" role="radiogroup" aria-label="Modalità"></div>
+    <div id="modex"></div>
+    <div class="row"><div><h2>Il tuo ruolo</h2><div class="seg" id="oRole" role="radiogroup" aria-label="Il tuo ruolo"></div></div><div><h2>Randa alla partenza</h2><div class="seg" id="oHold" role="radiogroup" aria-label="Chi tiene la randa"></div></div></div>
+    <div id="windbox"><h2>Vento</h2><div class="seg" id="oWind" role="radiogroup" aria-label="Vento"></div>
+      <canvas id="prev" width="880" height="190" aria-label="Anteprima del vento"></canvas><p id="warn" role="status"></p>
+      <details id="wd"><summary>Regola il vento</summary><div id="sliders"></div></details></div>
+    <details id="more"><summary>Aiuti, compagno, grafica e suono</summary><div id="opts"></div></details>
+    <div id="go"><button id="bgo" type="button">Salpa</button><button id="bagain" type="button" hidden>Stesso vento di prima</button><p id="best"></p></div>
+  </div>
+</main>
+<div id="end" class="sheet" hidden><div><h2 id="etit"></h2><p id="etxt"></p><dl id="estat"></dl><div class="btns" id="ebtn"></div></div></div>
+<div id="pause" class="sheet" hidden><div><h2>Pausa</h2><div id="phelp"></div><div class="btns"><button id="presume" type="button" class="pri">Riprendi</button><button id="pagain" type="button">Ricomincia, stesso vento</button><button id="pmenu" type="button">Menu</button></div></div></div>
+<script type="module" src="js/main.js"></script>
+</body></html>

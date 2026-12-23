@@ -288,7 +288,7 @@ export class Boat {
       else if (this.trapT <= 0) { this.trapPhase = 'out'; this.ev.push(['trapout']); }
     } else if (this.trapPhase === 'out') {
       const want = c.trap ? clamp(c.trapExt, .12, 1) : 0;
-      this.trap += clamp(want - this.trap, -1.7 * dt, 1.45 * dt);
+      this.trap += clamp(want - this.trap, -1.45 * dt, .92 * dt);
       if (!c.trap && this.trap <= .001) { this.trap = 0; this.trapPhase = 'unhook'; this.trapT = .3; }
     } else { this.trapT -= dt; if (this.trapT <= 0) { this.trapPhase = 'in'; this.ev.push(['trapin']); } }
     this.crewY = Math.abs(this.crewY) < .001 && this.trap > 0 ? side * .8 : this.crewY;
