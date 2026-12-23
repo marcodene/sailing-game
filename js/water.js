@@ -37,7 +37,7 @@ export class Field { // superficie locale: altezza, velocita', schiuma, bolle so
           float w=wid(a.x), e=abs(a.y)-w; float k=smoothstep(1.1,6.5,v);
           float bow=smoothstep(1.95,1.2,a.x)*smoothstep(-2.4,-.6,a.x)*smoothstep(-.10,.0,e)*smoothstep(.16+.26*k,.02,e); f.z+=bow*(.02+.30*k)*smoothstep(.42,.62,n1*.6+n2*.5)*.5; f.y+=bow*.0045*k*smoothstep(-.4,1.2,a.x);
           float st=smoothstep(-1.85,-2.1,a.x)*smoothstep(-3.0,-2.3,a.x)*smoothstep(.62,.30,abs(a.y)); float jet=.55+.75*smoothstep(.40,.62,texture(uNoise,vec2(a.y*.42+uT*.35,uT*.9)).r); f.z+=st*(.02+.40*k)*smoothstep(.34,.70,n1*.5+n2*.55)*jet; f.y+=st*(n2-.5)*.026*k; f.w+=(st*.42+bow*.16)*k; }
-        for(int i=0;i<12;i++){ if(i>=uXn) break; vec2 d=p-uX[i].xy; float g=exp(-dot(d,d)/(uX[i].z*uX[i].z)); f.y-=g*uX[i].w*.05*(.6+.8*n2); f.z+=g*clamp(uX[i].w,0.,1.)*smoothstep(.35,.6,n1*.5+n2*.55)*.9; f.w+=g*uX[i].w*.5; }
+        for(int i=0;i<12;i++){ if(i>=uXn) break; vec2 d=p-uX[i].xy; float g=exp(-dot(d,d)/(uX[i].z*uX[i].z)); f.y-=g*uX[i].w*.05*(.6+.8*n2); f.z+=g*clamp(uX[i].w,0.,1.)*(.35+smoothstep(.35,.6,n1*.5+n2*.55))*1.25; f.w+=g*uX[i].w*.8; }
         float ed=smoothstep(0.,.05,vU.x)*smoothstep(0.,.05,vU.y)*smoothstep(1.,.95,vU.x)*smoothstep(1.,.95,vU.y); f.xy*=mix(.90,1.,ed); f.x=clamp(f.x,-.6,.6); f.y=clamp(f.y,-.2,.2); f.z=clamp(f.z,0.,1.6); f.w=clamp(f.w,0.,1.5); o=f; }`, this.u);
   }
   splash(x, y, r, k) { if (this.spl.length < 12) this.spl.push([x, y, r, k]); }

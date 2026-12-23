@@ -1,7 +1,7 @@
 # scene richieste, ognuna preparata con la fisica vera e fotografata
 import json,sys
 D="(Math.PI/180)"
-pre="const v=__v,D=Math.PI/180; v.hold(false); const P=(o)=>{ Object.assign(v.cfg,{mode:o.mode||'libera',role:o.role||'timoniere',holder:o.holder||'crew',help:o.help||'normale',mate:'esperto',quality:'media'}); v.cfg.wind={mean:o.kn||12,gust:.3,gustFreq:o.g??0,lull:.3,lullFreq:o.l??0,shift:3,waves:o.w??.45}; v.begin(true); v.hold(true); }; const kb=(a)=>s=>{const b=s.b,e=Math.abs(b.TWA-b.r*.5)-a*D;return {rud:Math.abs(e)>4*D?Math.sign(e)*(Math.sign(b.TWA)||1):0}}; const info=()=>{const b=v.S.b;return JSON.stringify({kn:+b.speedKn.toFixed(1),twa:+(b.TWA/D).toFixed(0),heel:+(b.heelLee/D).toFixed(0),trap:+b.trap.toFixed(2),gen:+b.hoist.toFixed(2),plane:+b.plane.toFixed(2),ear:+b.ear.toFixed(2),holder:b.holder,mode:b.mode,msg:v.S.msg&&v.S.msg.txt,rem:v.S.reminder})}; v.orb.x=0;v.orb.y=0;v.orb.z=1;v.forces=false;v.fp=false;"
+pre="const v=__v,D=Math.PI/180; const P=(o)=>{ Object.assign(v.cfg,{mode:o.mode||'libera',role:o.role||'timoniere',holder:o.holder||'crew',help:o.help||'normale',mate:'esperto',quality:'media'}); v.cfg.wind={mean:o.kn||12,gust:.3,gustFreq:o.g??0,lull:.3,lullFreq:o.l??0,shift:3,waves:o.w??.45}; v.begin(true); v.hold(true); }; const kb=(a)=>s=>{const b=s.b,e=Math.abs(b.TWA-b.r*.5)-a*D;return {rud:Math.abs(e)>4*D?Math.sign(e)*(Math.sign(b.TWA)||1):0}}; const info=()=>{const b=v.S.b;return JSON.stringify({kn:+b.speedKn.toFixed(1),twa:+(b.TWA/D).toFixed(0),heel:+(b.heelLee/D).toFixed(0),trap:+b.trap.toFixed(2),gen:+b.hoist.toFixed(2),plane:+b.plane.toFixed(2),ear:+b.ear.toFixed(2),holder:b.holder,mode:b.mode,msg:v.S.msg&&v.S.msg.txt,rem:v.S.reminder})}; v.orb.x=0;v.orb.y=0;v.orb.z=1;v.forces=false;v.fp=false;"
 S={
 "bolina":"P({kn:9}); v.step(14,kb(45)); info()",
 "cinghie":"P({kn:13}); v.step(14,kb(45)); v.orb.x=-.55; v.orb.z=.62; info()",
@@ -24,6 +24,10 @@ import os
 S["planata"]="P({kn:12,holder:'helm'}); v.S.b.psi=50*D; v.S.b.TWA=130*D; v.S.b.u=4; v.step(3,kb(130)); v.S.hoistKey(); v.step(9,kb(130)); v.S.planeKey(); v.step(4,kb(130)); info()"
 S["plan_bolina"]="P({kn:17}); v.step(12,kb(46)); v.S.planeKey(); v.step(7,kb(52)); v.orb.x=-.6; v.orb.z=.7; info()"
 S["plan_attesa"]="P({kn:12,holder:'helm'}); v.S.b.psi=50*D; v.S.b.TWA=130*D; v.S.b.u=4; v.step(3,kb(130)); v.S.hoistKey(); v.step(9,kb(130)); v.orb.z=.7; info()"
+S["scuf_1"]=S["scuffia"].replace("v.step(3.5,{})","v.step(.7,{}); v.orb.z=.7; v.orb.x=.5")
+S["scuf_0"]=S["scuffia"].replace("v.step(3.5,{})","v.step(.25,{}); v.orb.z=.8; v.orb.x=.7")
+S["scuf_2"]=S["scuffia"].replace("v.step(3.5,{})","v.step(3.5,{}); v.orb.z=.6; v.orb.x=1.4")
+S["volti"]=S["trapezio"].replace("v.orb.x=-.9; v.orb.z=.55","v.orb.x=-2.4; v.orb.y=-.05; v.orb.z=.32")
 S["gen_vicino"]=S["gennaker"].replace("; info()","; v.orb.z=.55; v.orb.x=-.6; info()")
 S["gen_prua"]=S["gennaker"].replace("; info()","; v.orb.z=.55; v.orb.x=2.3; info()")
 S["bol_lato"]=S["cinghie"].replace("v.orb.x=-.55; v.orb.z=.62","v.orb.x=-1.2; v.orb.z=.6")

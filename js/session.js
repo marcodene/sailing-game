@@ -56,7 +56,7 @@ export class Session {
   switchRole() { // si continua esattamente dalle posizioni e regolazioni attuali
     this.role = this.role === 'timoniere' ? 'prodiere' : 'timoniere'; const b = this.b, c = b.cmd, ai = this.ai; if (this.help.auto) this.manual = {}; Object.assign(c, { main: b.sMain, jib: b.sJib, gen: b.sGen, out: b.out, vang: b.vang, helmY: b.helmY, crewY: b.crewY, trap: b.trapPhase === 'out' || b.trapPhase === 'hook', trapExt: b.trap || 1 }); this.steerHold = null; this.rk = b.rud;
     if (this.role === 'prodiere') { const t = Math.abs(b.TWA); ai.goal = { mode: 'libero', side: b.windSide, twa: t, hold: false }; this.setAsk(t); ai.I = 0; ai.man = null; ai.hoistReq = undefined; ai.trapCall = null; } else { ai.hoistReq = b.hoist > .3 || c.gen_up; ai.trapCall = c.trap; ai.man = null; }
-    this.sync(); this.ev.push(['role', this.role]);
+    this.msgs.length = 0; if (this.msg && this.msg.prio < 4) this.msg = null; this.rem.hide(); this.sync(); this.ev.push(['role', this.role]);
   }
   pass() { const b = this.b, r = b.passMain(); if (r) { this.rem.hide(); this.manual.main = this.help.auto ? false : true; this.say(b.passTo === 'crew' ? 'Randa al prodiere…' : 'Randa al timoniere…', 2, 1.1); } else if (b.mode === 'sail' && b.passT <= 0 && b.hoist > .02) this.say('Il prodiere ha in mano la scotta del gennaker: prima ammaina', 3, 2.6); this.sync(); return r; }
   trapKey() {
@@ -148,7 +148,8 @@ export class Session {
     if (this.role === 'timoniere' && b.holder === 'helm' && this.ai.trapCall !== true && this.ai.need > 1.4 && Math.abs(b.TWA) > 36 * D && heel > 7 && this.msgIdle('ct', 14)) this.say('Troppo sbandati: chiama «Trapezio!» (T) e cazza mentre esce', 2, 3.4, null, 'ct');
     if (this.role === 'prodiere' && b.holder === 'crew' && this.manual.crewY && b.trapPhase === 'in' && this.ai.need > 1.5 && heel > 7 && this.msgIdle('ct', 14)) this.say('Esci al trapezio (T) e cazza la randa insieme', 2, 3.4, null, 'ct');
     if (Math.abs(b.u) < .7 && Math.abs(b.TWA) < 30 * D && this.msgIdle('iron', 9)) this.say('Fermi in prua al vento: lasca, timone tutto da un lato e aspetta che la prua cada', 3, 4, null, 'iron');
-    if (!this.ai.ctl.aft && !this.planeReq && !b.onPlane && b.pl.piatta && b.pl.vele && b.u > 3.55 && !this.ai.man && this.msgIdle('pl', 16)) this.say('Ci siamo quasi: planata! (P)', 3, 2, this.role === 'timoniere' ? 'prodiere' : 'timoniere');
+    const a = Math.abs(b.TWA) / D, rdy = !this.ai.ctl.aft && !this.planeReq && !b.onPlane && b.pl.piatta && b.pl.vele && b.u > 3.5 && !this.ai.man && (a > 70 || (a > 47 && b.w.tws / KN > 14)); this.rdy = rdy ? (this.rdy || 0) + .5 : 0;
+    if (this.rdy >= 1.5 && this.msgIdle('pl', 18)) this.say('Ora si può planare (P)', 2, 2.2, this.role === 'timoniere' ? 'prodiere' : 'timoniere');
     if (this.gen && this.role === 'prodiere' && this.manual.gen && b.ear < .03 && b.al.genTop > 20 && this.msgIdle('ged', 10)) this.say('Gennaker troppo cazzato: lasca (S) finché fa l’orecchia', 2, 3, null, 'ged'); if (this.gen && this.role === 'prodiere' && this.manual.gen && b.curl[1] > .6 && this.msgIdle('ged2', 7)) this.say('Il gennaker si chiude: cazza (W)', 3, 2.2, null, 'ged2');
   }
   msgIdle(id, gap) { this.seen = this.seen || {}; if (this.t - (this.seen[id] ?? -99) < gap) return false; this.seen[id] = this.t; return true; }
