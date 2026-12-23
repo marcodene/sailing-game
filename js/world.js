@@ -104,12 +104,16 @@ export class World {
           vec3 wood=mix(vec3(.020,.041,.018),vec3(.072,.098,.030),mixT); wood=mix(wood,vec3(.105,.115,.045),smoothstep(.55,.70,r2)*.45); wood*=.38+1.05*crown; wood*=.8+.5*(r3-.3); 
           float mead=smoothstep(.56,.66,a+(r1-.5)*.25)*smoothstep(.34,.16,slope); vec3 meadow=mix(vec3(.110,.138,.046),vec3(.165,.160,.070),r2); wood=mix(wood,meadow,mead*.85);
           float shr=smoothstep(.55,.64,mix(texture2D(tC,axB*.012+.1).r,texture2D(tC,axA*.012+.1).r,kx)*.4+r3*.5+.10)*(1.-smoothstep(.75,1.,rock)*.35); rock=clamp(rock-shr*.16*step(vP.y,1500.),0.,1.);
-          vec3 al=mix(wood,lime,rock); float shore=smoothstep(8.,2.,vP.y+(r4-.5)*4.); al=mix(al,vec3(.30,.285,.25)*(.7+.6*r4),shore*.8);
+          
+          // pareti: costoloni e canaloni larghi, cespugli sulle cenge
+          vec2 wa=vec2((r1-.5)*210.+(b-.5)*260.+vP.y*(a-.42)*1.1,(r1-.5)*90.); vec2 qa=axA+wa, qb=axB+wa; float rA=N(vec2(qa.x*.0021,qa.y*.0008+.21))*.6+N(vec2(qa.x*.0067+.4,qa.y*.0021+.7))*.4, rB=N(vec2(qb.x*.0021,qb.y*.0008+.21))*.6+N(vec2(qb.x*.0067+.4,qb.y*.0021+.7))*.4; float rib=mix(rB,rA,kx); float gul=smoothstep(.34,.66,rib+(r2-.5)*.30+(cr-.5)*.16);
+          float green=smoothstep(.50,.60,st2*.46+(1.-gul)*.10+r3*.36+(r4-.5)*.22+.055)*smoothstep(1500.,900.,vP.y); lime*=.80+.30*gul;
+          vec3 al=mix(wood,lime,rock); al=mix(al,vec3(.030,.050,.020)*(.55+.9*r4)+vec3(.030,.030,.006)*r2,green*rock*.88); float shore=smoothstep(8.,2.,vP.y+(r4-.5)*4.); al=mix(al,vec3(.30,.285,.25)*(.7+.6*r4),shore*.8);
           float fade=1.-smoothstep(2500.,7000.,dist); float px=max(length(dFdx(vP)),length(dFdy(vP))); 
 #define FA(c) (1.-smoothstep(.22,.85,px*(c)))
- n=bump(vP,n0,(crown*7.5*FA(.16)*(1.-mead)*(1.-rock)+((cr-.5)*30.*FA(.53)+(cr2-.5)*9.*FA(1.95)+(st2-.5)*4.*FA(1.4)+(r3-.5)*9.*FA(1.3))*rock)*(.35+.65*fade)+((r1-.5)*60.*FA(.10)+(r2-.5)*18.*FA(.36))*.55);
+ n=bump(vP,n0,(crown*7.5*FA(.16)*(1.-mead)*(1.-rock)+((cr-.5)*30.*FA(.53)+(cr2-.5)*9.*FA(1.95)+(st2-.5)*4.*FA(1.4)+(r3-.5)*9.*FA(1.3)+(rib-.5)*110.*FA(.42))*rock)*(.35+.65*fade)+((r1-.5)*60.*FA(.10)+(r2-.5)*18.*FA(.36))*.55);
           float cs=smoothstep(.40,.60,N(p*.00021+vec2(.13,.62))*.7+N(p*.00063)*.3); float L=max(dot(n,uSun),0.)*smoothstep(0.,1.,vS)*mix(.42,1.,cs);
-          float ao=mix(.62+.45*crown,.70+.45*cr,rock); vec3 amb=mix(vec3(.10,.125,.12),vec3(.21,.30,.44),n.y*.5+.5)*ao; vec3 trans=vec3(.05,.07,.01)*(1.-rock)*pow(max(dot(V/dist,uSun),0.),3.)*crown*vS;
+          float ao=mix(.62+.45*crown,(.62+.45*cr)*(.74+.38*gul),rock); vec3 amb=mix(vec3(.10,.125,.12),vec3(.21,.30,.44),n.y*.5+.5)*ao; vec3 trans=vec3(.05,.07,.01)*(1.-rock)*pow(max(dot(V/dist,uSun),0.),3.)*crown*vS;
           vec3 col=al*(vec3(3.15,2.62,1.95)*L+amb*1.15)+trans; col=haze(col,V/dist,dist*1.55); gl_FragColor=vec4(col,1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
