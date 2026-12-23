@@ -80,7 +80,7 @@ export class BoatModel {
   line(a, b, r, mat) { const m = this.cyl(r, mat); this.seg(m, a, b); return m; }
 
   update(b, dt, sun, detail = true) {
-    this.t += dt; this.hu.uTm.value = this.t % 600; const t = this.t, k = 1 - Math.exp(-dt * 9), R = this.root; R.position.set(b.x, b.heave - .015 + .05 * smooth(3, 7, b.u), -b.y); R.rotation.set(b.phi, Math.PI / 2 - b.psi, b.pitch * Math.cos(b.phi)); if (b.mode !== 'sail') R.position.y += .16 * Math.abs(Math.sin(b.phi)) - .12 * smooth(110, 170, Math.abs(b.phi) / D);
+    this.t += dt; this.hu.uTm.value = this.t % 600; const t = this.t, k = 1 - Math.exp(-dt * 9), R = this.root; R.position.set(b.x, b.heave - .015 + .012 * smooth(3, 7, b.u) + .07 * b.plane, -b.y); R.rotation.set(b.phi, Math.PI / 2 - b.psi, b.pitch * Math.cos(b.phi)); if (b.mode !== 'sail') R.position.y += .16 * Math.abs(Math.sin(b.phi)) - .12 * smooth(110, 170, Math.abs(b.phi) / D);
     R.updateMatrixWorld(); const inv = this.m4.copy(R.matrixWorld).invert(); this.inv = inv;
     if (this.main.m.material.userData.sun) { for (const s of [this.main, this.jib, this.gen]) if (s.m.material.userData.sun) s.m.material.userData.sun.value.copy(this.viewSun || sun); }
     this.rud.rotation.y = b.rud; this.boom.rotation.y = b.boom;
@@ -112,7 +112,7 @@ export class BoatModel {
     S.done(); this.clew = V(S.p[S.nu * 3], S.p[S.nu * 3 + 1], S.p[S.nu * 3 + 2]);
   }
   people(b, dt, t, k) {
-    const gen = b.hoist > .5, w = b.windSide; this.fore += ((gen && b.u > 3.2 ? 1 : gen ? .45 : 0) - this.fore) * Math.min(1, dt * 1.3); const busy = b.cmd.gen_up !== (b.hoist > .98) && (b.hoist > .01 || b.cmd.gen_up); this.stand += (((gen && Math.abs(b.helmY) < .5) || busy ? 1 : 0) - this.stand) * Math.min(1, dt * 3);
+    const gen = b.hoist > .5, w = b.windSide; this.fore += (b.aft - this.fore) * Math.min(1, dt * 6); const busy = b.cmd.gen_up !== (b.hoist > .98) && (b.hoist > .01 || b.cmd.gen_up); this.stand += (((gen && Math.abs(b.helmY) < .5) || busy ? 1 : 0) - this.stand) * Math.min(1, dt * 3);
     const turning = Math.abs(b.r) > .22 && (Math.abs(b.TWA) < .6 || Math.abs(b.TWA) > 2.7), hx = lerp(-.94, -1.62, this.fore), cx = lerp(.08, -1.02, this.fore), look = V(1, .04, -w * .12);
     if (b.mode === 'sail') {
       this.swim = Math.max(0, this.swim - dt); const kk = Math.min(1, k * (this.swim > 0 ? .5 : 1.4));

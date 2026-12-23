@@ -14,7 +14,7 @@ export const dnTWA = kn => lerp(126, 141, clamp((kn - 6) / 11, 0, 1)) * D;
 export class Computer {
   constructor(boat, field, o = {}) {
     this.b = boat; this.field = field; this.k = SKILL[o.skill || 'buono']; this.solo = !!o.solo; // solo = tutto computer (rivale)
-    this.ctl = { rud: true, helmY: true, main: true, out: true, vang: true, crewY: true, jib: true, gen: true, hoist: true };
+    this.ctl = { rud: true, helmY: true, main: true, out: true, vang: true, crewY: true, jib: true, gen: true, hoist: true, aft: true }; this.plan = false; this.planT = 0;
     this.goal = { mode: 'bolina', side: 1, twa: null, hold: false }; // bolina | lasco | libero(twa) | punto
     this.man = null; this.manReq = null; this.buf = []; this.bi = 0; this.n = 0; this.I = 0; this.ease = 0; this.trapWant = false; this.trapCall = null;
     this.calls = []; this.callT = {}; this.seed = o.seed || 7; this.nz = { h: 0, tr: 0, g: 0, st: 0 }; this.lvl = 0; this.adv = {}; this.lastSide = 0;
@@ -38,7 +38,7 @@ export class Computer {
     this.twsF = this.twsF === undefined ? s.tws : this.twsF + (s.tws - this.twsF) * dt / 1.2;
     this.kF = this.kF === undefined ? s.K : this.kF + (s.K - this.kF) * Math.min(1, dt / .12);
     advice(b, this.adv);
-    this.steer(dt, s, c); this.bodies(dt, s, c); this.trims(dt, s, c); this.watch(dt, s);
+    this.steer(dt, s, c); this.bodies(dt, s, c); this.planata(dt, s, c); this.trims(dt, s, c); this.watch(dt, s);
   }
 
   // --- timone -----------------------------------------------------------
@@ -60,9 +60,11 @@ export class Computer {
       twa = upTWA(kn); if (g.twa) twa = Math.max(twa, g.twa);
       if (Math.abs(twa - upTWA(kn)) < .2) twa -= clamp((heel - 7) * 1.0, 0, 11) * D * smooth(3, 7, kn);   // orza un po' in raffica
       twa += clamp((-heel - 1) * 1.2, 0, 10) * D + clamp((1.9 - s.u) * 7, 0, 12) * D;                       // buco: poggia un po'
+      if (b.onPlane) twa += 6.5 * D; else if (this.plan) twa += 9 * D;                                      // per planare di bolina si poggia qualche grado
     } else if (g.mode === 'lasco') {
       const gen = b.hoist > .5; twa = g.twa || (gen ? dnTWA(kn) : 140 * D);
       if (gen) twa += clamp((heel - 5) * 1.7, -4, 26) * D - clamp((Math.abs(s.AWA) / D - 92) * .55, 0, 24) * D; // poggia in raffica, orza se rallenta
+      if (gen && (b.onPlane || this.plan)) twa -= clamp((4.5 - s.u) * 9, 0, 11) * D;                       // vicino alla soglia orza per restare in planata
       twa = clamp(twa, 100 * D, 165 * D);
     } else { twa = g.twa; if (twa > 100 * D && b.hoist > .5) twa += clamp((heel - 6) * 1.7, 0, 25) * D; else twa -= clamp((heel - 12) * 1, 0, 14) * D; }
     if (g.hold) twa = 58 * D;
@@ -162,16 +164,25 @@ export class Computer {
     }
   }
 
+  // --- planata: pesi indietro e una pompata, quando ci sono vento, velocita' e barca piatta ---
+  planata(dt, s, c) {
+    const b = this.b; this.planT += dt; if (!this.ctl.aft) return;
+    const kn = this.twsF / KN, x = Math.abs(s.TWA) / D, gen = b.hoist > .5, heel = Math.abs(s.phi) / D, tack = this.turning === 'virata' || (this.man && this.man.type === 'virata');
+    const pot = gen ? kn > 7.3 && x > 95 : x > 70 ? kn > 9.5 : kn > 14.3 && x < 66;
+    if (tack || b.genBusy) this.plan = false; else if (b.onPlane) { this.plan = true; this.planT = 0; } else if (this.plan) { if (this.planT > 5) { this.plan = false; this.planT = 0; } }
+    else if (pot && heel < 14 && s.u > 3.0 && this.planT > 3.5 / this.k.trim) { this.plan = true; this.planT = 0; this.say(this.ctl.rud ? 'timoniere' : 'prodiere', 'Planata!', 9); }
+    c.aft = this.plan ? 1 : gen && s.u > 2.8 ? .4 : 0; if (this.plan && !b.onPlane && b.aft > .55 && heel < 13 && (s.u > 3.5 || this.planT > 1.5)) b.pump();
+  }
   // --- vele ---------------------------------------------------------------
   trims(dt, s, c) {
     const b = this.b, k = this.k, a = this.adv, w = Math.sign(s.TWA) || 1, heel = -s.phi * w / D + this.nz.h * .4, hr = -s.p * w / D, gen = b.hoist > .5;
     const slow = (cur, want, rate) => cur + clamp(want - cur, -rate * dt, rate * dt);
     // randa: potenza finche' i pesi tengono, poi lasca
     const lever = (b.helmY + b.crewPos) * w, maxLev = P.yCinghie + (this.trapWant || b.trap > .1 ? P.yTrap : .88), res = clamp((maxLev - lever) / .9, 0, 1);
-    const hm = k.hmax + (gen ? 2 : 0) + 3 * res, over = heel - hm;   // finche' c'e' peso da portare fuori si tiene, poi si lasca
+    const pwr = !gen && (b.onPlane || this.plan), hm = k.hmax + (gen ? 2 : pwr ? 3 : 0) + 3 * res, over = heel - hm;   // finche' c'e' peso da portare fuori si tiene, poi si lasca
     const kq = clamp(42 / Math.max(10, .6125 * s.AWS * s.AWS), .42, 1.25) * k.gain; // piu' vento, meno scotta serve
     this.ease = clamp(this.ease + (over > 0 ? over * .05 * kq : -(heel < hm - 2 ? .14 : .04)) * dt, 0, .8);
-    let main = a.main - this.ease - .085 * (this.over || 0) * smooth(1.6, 2.7, lever) - clamp((over + clamp(hr - 4, 0, 30) * .30 * (1 - .6 * res)) * .018, -.05, .5) * kq + this.nz.tr * .012;
+    let main = a.main - this.ease - (pwr ? .045 : .085) * (this.over || 0) * smooth(1.6, 2.7, lever) - clamp((over + clamp(hr - 4, 0, 30) * .30 * (1 - .6 * res)) * .018, -.05, .5) * kq + this.nz.tr * .012;
     let jib = a.jib;                                          // in virata: stringi la randa, lasca il fiocco (tutorial UK 29er)
     if (this.turning === 'virata') { const out = Math.sign(b.boom) !== w || Math.abs(s.TWA) > 20 * D; const past = s.r * w < 0; main = past ? (out ? .62 : .8) : heel > 13 ? .55 : heel > 9 ? .75 : .90; jib = past ? .85 : .5; }
     else if (this.man && this.man.type === 'virata') jib = .55;
