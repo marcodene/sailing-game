@@ -15,11 +15,13 @@ import { UI, $, it, mmss } from './ui.js';
 
 const KEY = 'ventinove-1', load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, store = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { } };
 const cfg = { mode: 'regata', role: 'timoniere', holder: 'crew', preset: 'medio', wind: { ...PRESETS.medio }, help: 'normale', mate: 'buono', rival: 'buono', len: 260, laps: 1, sound: true, voice: false, remind: null, quality: 'auto', ex: 'piatta', step: 0, best: {}, done: {}, seed: 1, ...load() };
+// Diagnosi: aprendo la pagina con #prova l'indirizzo racconta a che punto e' l'avvio
+const probe = location.hash.startsWith('#prova'), forced = (location.hash.match(/^#prova-(minima|bassa|media|alta)$/) || [])[1], tell = t => { if (probe) try { location.hash = 'prova-' + String(t).replace(/[^a-z0-9]+/gi, '-').slice(0, 90); } catch { } };
 // Le qualita' cambiano solo misure e passaggi, mai gli shader: passare dall'una all'altra non ferma il gioco
 const QUAL = { minima: { pr: .75, mirror: 0, shadow: 512, every: 4, msaa: 0, glow: false, low: 1 }, bassa: { pr: 1, mirror: 0, shadow: 512, every: 3, msaa: 0, glow: false, low: 1 }, media: { pr: 1.25, mirror: 768, shadow: 1024, every: 1, msaa: 4, glow: true, low: 0 }, alta: { pr: 2, mirror: 1280, shadow: 2048, every: 1, msaa: 4, glow: true, low: 0 } };
 // Se un avvio non arriva in fondo, il successivo parte ridotto
-const BKEY = 'ventinove-avvio', fails = (() => { try { return +localStorage.getItem(BKEY) || 0; } catch { return 0; } })(), mark = n => { try { localStorage.setItem(BKEY, n); } catch { } }, safe = fails > 0, tiny = fails > 1;
-let autoT = 'bassa', topT = safe ? 'bassa' : 'media', upT = 0, cap = 1, capT = 0, slow = 0, lockT = 0, fps0 = 0; const tierName = () => (tiny && !freeQ ? 'minima' : safe && !freeQ ? 'bassa' : cfg.quality === 'auto' ? autoT : cfg.quality), tier = () => QUAL[tierName()] || QUAL.bassa; let freeQ = false; // freeQ: il giocatore ha scelto lui dopo l'avvio
+const BKEY = 'ventinove-avvio', fails = (() => { try { return +localStorage.getItem(BKEY) || 0; } catch { return 0; } })(), mark = n => { try { localStorage.setItem(BKEY, n); } catch { } }, safe = fails > 0, tiny = fails > 1; let started = false; addEventListener('pagehide', () => { if (!started) mark(fails); }); // chiudere la pagina a meta' non e' un avvio fallito
+let autoT = 'bassa', topT = safe ? 'bassa' : 'media', upT = 0, cap = 1, capT = 0, slow = 0, lockT = 0, fps0 = 0; const tierName = () => (forced && started ? forced : tiny && !freeQ ? 'minima' : safe && !freeQ ? 'bassa' : cfg.quality === 'auto' ? autoT : cfg.quality), tier = () => QUAL[tierName()] || QUAL.bassa; let freeQ = false; // freeQ: il giocatore ha scelto lui dopo l'avvio
 const touch = matchMedia('(pointer:coarse)').matches; if (touch) document.body.classList.add('touch');
 
 let R, scene, cam, world, model, rival, rwake, spray, course, far, S = null, ui, input, snd = new Sound(), state = 'load', acc = 0, last = 0, forces = false, fp = false, dyn = 1, fpsA = 60, fpsT = 0, menuS = null, post = null, held = false, nf = 0;
@@ -28,8 +30,6 @@ const effects = dt => { const b = S.b, f = S.field; spray.wind = [(f.ax ?? 0) * 
 const orb = { x: 0, y: 0, z: 1 }, C = { yaw: 0, r: 8.4, look: new THREE.Vector3(), init: false, h: 0 };
 const bar = async (p, t) => { $('loadb').firstElementChild.style.width = p + '%'; if (t) $('loadt').textContent = t; await new Promise(r => setTimeout(r, 30)); };
 
-// Diagnosi: aprendo la pagina con #prova l'indirizzo racconta a che punto e' l'avvio
-const probe = location.hash.startsWith('#prova'), tell = t => { if (probe) try { location.hash = 'prova-' + String(t).replace(/[^a-z0-9]+/gi, '-').slice(0, 90); } catch { } };
 const later = () => new Promise(r => setTimeout(r, 0)), fatal = t => { $('load').hidden = false; $('loadt').textContent = t; $('loadr').hidden = false; };
 // Compila gli shader in sottofondo e aspetta che siano pronti: la pagina non si blocca e la barra avanza davvero
 async function ready(scn, p0, p1, camera = cam, target = warmRT, label) {
@@ -50,11 +50,13 @@ async function boot() {
     await bar(42, 'Chiamo l’equipaggio…'); tell('equipaggio'); await loadCrew(); await bar(48, 'Armo la barca…'); tell('barca'); model = new BoatModel(scene, { num: '2947', noise: world.noise }); await bar(52); rival = new BoatModel(scene, { num: '3106', noise: world.noise, gen: ['#ffd02e', '#f3a712'], helm: '#c9ced2', crew: '#4a5fc4' }); await bar(55); rwake = new Wake(scene, world); spray = new Spray(scene, tiny ? 900 : small ? 1800 : 3600); spray.u.uSun.value = SUN; spray.water = (x, y) => S.waves.at(x, y, S.b.t, W0).h; far = new FarSails(scene, Math.PI); ui = new UI(); post = new Post(R);
     await bar(58, 'Controllo il vento…'); input = new Input($('c'), act); input.bindPads($('tL'), $('tB'), $('tR')); buttons(); buildMenu(); toMenu(true); const cs = new Course(scene, S.race); setQuality();
     tell('luce'); await ready(scene, 60, 92, cam, warmRT, 'Preparo la luce sull’acqua:'); for (const [a, c] of world.passList) await ready(a, 92, 95, c); await ready(post.warm(), 95, 98, post.c, warmRT); scene.remove(cs.g);
-    tell('primo-disegno'); render(.016); await later(); render(.016); await bar(100); held = !!window.__hold; last = performance.now(); let drawn = 0; onFrame = () => { if (++drawn === 40) { mark(0); onFrame = null; } }; requestAnimationFrame(frame); $('load').hidden = true; tell('menu');
+    tell('primo-disegno'); render(.016); await later(); render(.016); { const g = R.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); } started = true; mark(0); if (forced) setQuality(); await bar(100); held = !!window.__hold; last = performance.now(); requestAnimationFrame(frame); $('load').hidden = true; tell('menu');
     if (probe) setInterval(() => { const g = R.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); tell(`${tierName()}-${Math.round(fpsA)}fps-${Math.round(dyn * 100)}pc-${R.domElement.width}x${R.domElement.height}-${x ? String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)).replace(/ANGLE|Metal Renderer|Unspecified Version|Apple,/g, '') : ''}`); }, 4000);
   } catch (e) { console.error(e); tell('errore-' + (e.message || e)); fatal('Qualcosa è andato storto durante il caricamento: ' + (e.message || e)); }
 }
 let onFrame = null, rsT = 0;
+// prima di salire di qualita' si lascia un segno: se la scheda si ferma proprio li', la volta dopo si resta sul leggero
+function tryUp() { mark(1); autoT = 'media'; setQuality(); let n = 0; onFrame = () => { if (++n === 60) { mark(0); onFrame = null; } }; }
 function resize() { const w = innerWidth, h = innerHeight, Q = tier(); if (!w || !h) return; R.setPixelRatio(Math.min(devicePixelRatio || 1, Q.pr) * dyn); R.setSize(w, h, false); post.setSize(R.domElement.width, R.domElement.height, Q.msaa, Q.glow); cam.aspect = w / h; cam.updateProjectionMatrix(); spray.u.uH.value = h * R.getPixelRatio() * 1.1; }
 addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if (post) resize(); }, 120); }); // trascinando il bordo si ridisegna solo alla fine
 function setQuality() { const q = tier(); world.mirOn = !!q.mirror; world.shared.uLow.value = q.low; if (q.mirror) world.mirRT.setSize(q.mirror, q.mirror >> 1); if (world.sun.shadow.mapSize.x !== q.shadow) { world.sun.shadow.mapSize.set(q.shadow, q.shadow); world.sun.shadow.map?.dispose(); world.sun.shadow.map = null; } dyn = 1; resize(); }
@@ -154,7 +156,7 @@ function frame(now) {
     if (fpsA < 47 && lockT <= 0) { upT = 0;
       if (dyn > .62) { if (dyn < .99 && fpsA < fps0 * 1.06) { dyn = 1; cap = 1; lockT = 90; resize(); return; } fps0 = fpsA; cap = dyn * .92; capT = 40; dyn = Math.max(.6, dyn * .85); resize(); } // meno pixel e nessun guadagno: il limite e' altrove (schermo a 30 Hz, risparmio energia)
       else if (autoT === 'media' && ++slow > 1) { autoT = topT = 'bassa'; cap = 1; setQuality(); } }
-    else { slow = 0; if (fpsA > 55 && dyn < (capT > 0 ? cap : 1)) { dyn = Math.min(capT > 0 ? cap : 1, dyn * 1.07); resize(); } else if (fpsA > 55 && autoT === 'bassa' && topT === 'media' && ++upT > 0) { autoT = 'media'; setQuality(); } } } // si parte leggeri e si sale quando c'e' margine
+    else { slow = 0; if (fpsA > 55 && dyn < (capT > 0 ? cap : 1)) { dyn = Math.min(capT > 0 ? cap : 1, dyn * 1.07); resize(); } else if (fpsA > 55 && autoT === 'bassa' && topT === 'media' && ++upT > 0) tryUp(); } } // si parte leggeri e si sale quando c'e' margine
 }
 function render(dt) {
   const b = S.b; camera(dt); cam.updateMatrixWorld(); model.viewSun = rival.viewSun = SUN.clone().transformDirection(cam.matrixWorldInverse); if (dt) { model.update(b, dt, SUN); if (S.rb) { rival.update(S.rb, dt, SUN); rwake.update(S.rb); } effects(dt); far.update(b.t); course?.update(b.t, S.waves); if (fp) camera(0); }
