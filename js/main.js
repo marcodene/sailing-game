@@ -64,7 +64,7 @@ function setQuality() { const q = tier(); world.mirOn = !!q.mirror; world.shared
 const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement, fsOk = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
 async function fullscreen() {
   try { if (fsEl()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const d = document.documentElement; await (d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : d.webkitRequestFullscreen()); navigator.keyboard?.lock?.(['Escape']).catch(() => { }); } }
-  catch { const t = 'Qui il browser non permette lo schermo intero: apri il gioco nella sua pagina'; if (state === 'play') S.say(t, 3, 4); else $('fsmsg').textContent = t + '.'; }
+  catch (e) { tell('schermo-' + (document.fullscreenEnabled ? 'si' : 'no') + '-' + (navigator.userActivation?.isActive ? 'att' : 'inatt') + '-' + (e.name || '') + '-' + String(e.message || e).slice(0, 60)); const mac = /Mac/.test(navigator.platform || ''), t = document.fullscreenEnabled === false ? 'Da qui lo schermo intero non si può aprire: apri il gioco nella sua pagina' : `Il browser ha rifiutato lo schermo intero. Premi ${mac ? 'Ctrl + Cmd + F' : 'F11'}: la finestra riempie lo schermo`; if (state === 'play') S.say(t, 3, 4); else $('fsmsg').textContent = t + '.'; }
 }
 for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { const on = !!fsEl(); document.body.classList.toggle('fs', on); $('mfull').textContent = on ? 'Esci dallo schermo intero' : 'Schermo intero'; if (!on && state === 'play') pause(true); });
 
