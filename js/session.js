@@ -10,13 +10,13 @@ export class Reminder {
   constructor(on = true) { this.on = on; this.leg = null; this.st = 0; this.cand = null; this.done = false; this.show = 0; this.text = ''; this.count = 0; }
   static text(leg, role) { return leg === 'bolina' ? (role === 'timoniere' ? 'Bolina: passa la randa al prodiere (G)' : 'Bolina: prendi la randa (G)') : (role === 'timoniere' ? 'Prima di issare: riprendi la randa (G)' : 'Prima di issare: ridai la randa al timoniere (G)'); }
   hide() { this.show = 0; }
-  update(dt, b, role, busy) { // busy: virata, strambata, scuffia, passaggio
-    const a = Math.abs(b.TWA) / D, kind = a > 33 && a < 62 ? 'bolina' : a > 86 ? 'portanti' : null; if (this.show > 0) { this.show -= dt; if (busy) this.show = 0; }
+  update(dt, b, role, busy, msg) { // busy: virata, strambata, scuffia, passaggio
+    const a = Math.abs(b.TWA) / D, kind = a > 33 && a < 62 ? 'bolina' : a > 86 ? 'portanti' : null; if (this.show > 0) { if (!msg) this.show -= dt; if (busy) this.show = 0; }
     if (busy || !kind || Math.abs(b.r) > .16) { this.st = 0; this.cand = kind; return; }
     if (kind !== this.cand) { this.cand = kind; this.st = 0; } this.st += dt; if (this.st < 3) return;
     if (this.leg !== kind) { this.leg = kind; this.done = false; }
     const wrong = kind === 'bolina' ? b.holder === 'helm' && b.w.tws / KN > 6.5 && b.hoist < .02 : b.holder === 'crew'; // con pochissimo vento in bolina la tiene il timoniere
-    if (this.on && !this.done && wrong && b.passT <= 0) { this.done = true; this.show = 6; this.count++; this.text = Reminder.text(kind, role); }
+    if (this.on && !this.done && !msg && wrong && b.passT <= 0) { this.done = true; this.show = 6; this.count++; this.text = Reminder.text(kind, role); }
   }
 }
 
@@ -109,7 +109,7 @@ export class Session {
     if (this.rb) { this.rai.step(dt); this.rb.step(dt, this.field, this.waves); if (this.rb.mode === 'capsized' && !this.rb.righting && this.rb.capT > 2.5) this.rb.startRighting(); this.rb.ev.length = 0; this.rai.calls.length = 0; this.contact(); }
     for (const e of b.ev) this.onBoat(e); b.ev.length = 0;
     for (const k of ai.calls) { const safety = /Raffica|Buco|Lasca|Cazza|Poggia/.test(k.txt); if (!this.help.hints && this.role === k.who) continue; this.say(k.txt, safety ? 4 : 3, 1.7, k.who); if (k.txt === 'Trapezio!') this.ev.push(['aicall', true]); } ai.calls.length = 0;
-    const busy = b.mode !== 'sail' || b.passT > 0 || !!ai.man || (Math.abs(b.r) > .25) || Math.abs(b.TWA) < 33 * D || Math.abs(b.TWA) > 165 * D; if (!this.tut || this.tut.remind) this.rem.update(dt, b, this.role, busy);
+    const busy = b.mode !== 'sail' || b.passT > 0 || !!ai.man || (Math.abs(b.r) > .25) || Math.abs(b.TWA) < 33 * D || Math.abs(b.TWA) > 165 * D; if (!this.tut || this.tut.remind) this.rem.update(dt, b, this.role, busy, this.msg);
     this.stats.top = Math.max(this.stats.top, b.speedKn); if (this.ex) this.ex.step(dt); if (this.tut) this.tut.step(dt); this.hint(dt); this.pump(dt);
   }
   onBoat(e) { this.ev.push(e); const [k, v] = e, b = this.b; if (k === 'capsize') { this.stats.caps++; this.ai.trapCall = null; this.say(v.txt, 6, 7, null, 'cause'); this.lastCause = v; this.rem.hide(); this.ask = null; } else if (k === 'righted') { this.say('Di nuovo in assetto: vele lasche, riparti con calma', 3, 3); if (this.help.auto) this.manual = {}; const c = b.cmd; c.main = b.sMain; c.jib = b.sJib; c.helmY = b.helmY; c.crewY = b.crewY; this.ai.goal = { mode: 'bolina', side: b.windSide, twa: null, hold: false }; this.ai.hoistReq = this.role === 'timoniere' ? false : undefined; this.sync(); } else if (k === 'passed') this.sync(); else if (k === 'hoisted') this.say('Gennaker a riva', 1, 1.4); else if (k === 'dropped') this.say('Gennaker giù', 1, 1.4); }
@@ -132,8 +132,8 @@ export class Session {
   }
   msgIdle(id, gap) { this.seen = this.seen || {}; if (this.t - (this.seen[id] ?? -99) < gap) return false; this.seen[id] = this.t; return true; }
   pump(dt) { // un messaggio alla volta, il piu' importante
-    if (this.msg) { this.msg.dur -= dt; if (this.msg.dur <= 0) this.msg = null; } if (!this.msgs.length) return; this.msgs.sort((a, b) => b.prio - a.prio); const n = this.msgs[0]; if (!this.msg || n.prio > this.msg.prio || (n.prio === this.msg.prio && n.prio >= 3 && this.msg.prio < 6)) this.msg = n; this.msgs.length = 0; }
-  get reminder() { return this.rem.show > 0 && !(this.msg && this.msg.prio >= 4) ? this.rem.text : null; }
+    if (this.msg) { this.msg.dur -= dt; if (this.msg.dur <= 0) this.msg = null; } if (!this.msgs.length) return; this.msgs.sort((a, b) => b.prio - a.prio); const n = this.msgs[0]; if (n.prio < 3 && this.rem.show > 0) { this.msgs.length = 0; return; } if (!this.msg || n.prio > this.msg.prio || (n.prio === this.msg.prio && n.prio >= 3 && this.msg.prio < 6)) this.msg = n; this.msgs.length = 0; }
+  get reminder() { return this.rem.show > 0 && !this.msg ? this.rem.text : null; }
   good() { // fasce consigliate, attenuate
     const b = this.b, a = advice(b, this._a || (this._a = {})), g = this._g || (this._g = { ...a }), heel = b.heelLee / D; const m = clamp(a.main - clamp((heel - 9) * .018, 0, .35), 0, .97); for (const k of ['jib', 'gen', 'out', 'vang']) g[k] += (a[k] - g[k]) * .06; g.main += (m - g.main) * .06; return g; }
 }

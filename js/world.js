@@ -88,7 +88,7 @@ export class World {
         vec3 bump(vec3 P, vec3 n, float h){ vec3 dx=dFdx(P), dy=dFdy(P); vec3 r1=cross(dy,n), r2=cross(n,dx); float det=dot(dx,r1); return normalize(abs(det)*n-sign(det)*(dFdx(h)*r1+dFdy(h)*r2)); }
         void main(){ vec3 n0=normalize(vN), n=n0; vec2 p=vP.xz; vec3 V=vP-cameraPosition; float dist=length(V); vec3 w=pow(abs(n0),vec3(3.)); w/=w.x+w.y+w.z; vec2 ax=vec2(w.x>w.z?vP.z:vP.x,vP.y);
           float a=M(p*.00037), b=M(p*.0019+.3), r1=T3(vP,w,.0031), r2=T3(vP,w,.0112), r3=T3(vP,w,.041), r4=T3(vP,w,.16);
-          float lay=vP.y+ax.x*.16+(b-.5)*160.+(r2-.5)*26.; float st=N(vec2(ax.x*.0009+a,lay*.0105)), st2=N(vec2(ax.x*.0031+b,lay*.043+.3)); // strati inclinati
+          float lay=vP.y+ax.x*.16+(b-.5)*190.+(r2-.5)*60.+(r3-.5)*14.; float st=N(vec2(ax.x*.0009+a,lay*.0105)), st2=N(vec2(ax.x*.0031+b,lay*.043+.3)); // strati inclinati
           float cr=N(vec2(ax.x*.0165+r2*.35,ax.y*.0042+a)), cr2=N(vec2(ax.x*.061+r3*.3,ax.y*.017+.4)); // spaccature
           float slope=1.-n0.y; float ledge=smoothstep(.56,.70,st*.6+st2*.4+(r3-.5)*.25);
           float rock=smoothstep(.36,.60,slope+(r1-.5)*.62+(r2-.5)*.42+(b-.5)*.30+smoothstep(1250.,2100.,vP.y)*.42-ledge*.30); 
@@ -98,9 +98,9 @@ export class World {
           float c1=1.-texture2D(tC,p*.0088).r, c2=1.-texture2D(tC,mat2(.83,.56,-.56,.83)*p*.0147+.23).r; float crown=c1*.6+c2*.5; float mixT=clamp(b*1.5+r2*.9-.72,0.,1.);
           vec3 wood=mix(vec3(.020,.041,.018),vec3(.072,.098,.030),mixT); wood=mix(wood,vec3(.105,.115,.045),smoothstep(.55,.70,r2)*.45); wood*=.38+1.05*crown; wood*=.8+.5*(r3-.3); 
           float mead=smoothstep(.56,.66,a+(r1-.5)*.25)*smoothstep(.34,.16,slope); vec3 meadow=mix(vec3(.110,.138,.046),vec3(.165,.160,.070),r2); wood=mix(wood,meadow,mead*.85);
-          float shr=smoothstep(.55,.64,texture2D(tC,ax*.012+.1).r*.4+r3*.5+.10)*(1.-smoothstep(.75,1.,rock)*.35); rock=clamp(rock-shr*.35*step(vP.y,1500.),0.,1.);
+          float shr=smoothstep(.55,.64,texture2D(tC,ax*.012+.1).r*.4+r3*.5+.10)*(1.-smoothstep(.75,1.,rock)*.35); rock=clamp(rock-shr*.22*step(vP.y,1500.),0.,1.);
           vec3 al=mix(wood,lime,rock); float shore=smoothstep(8.,2.,vP.y+(r4-.5)*4.); al=mix(al,vec3(.30,.285,.25)*(.7+.6*r4),shore*.8);
-          float fade=1.-smoothstep(2500.,7000.,dist); n=bump(vP,n0,(crown*7.5*(1.-mead)*(1.-rock)+((cr-.5)*30.+(cr2-.5)*9.+(st2-.5)*9.+(r3-.5)*6.)*rock)*(.35+.65*fade)+((r1-.5)*60.+(r2-.5)*18.)*.55);
+          float fade=1.-smoothstep(2500.,7000.,dist); n=bump(vP,n0,(crown*7.5*(1.-mead)*(1.-rock)+((cr-.5)*30.+(cr2-.5)*9.+(st2-.5)*4.+(r3-.5)*9.)*rock)*(.35+.65*fade)+((r1-.5)*60.+(r2-.5)*18.)*.55);
           float cs=smoothstep(.40,.60,N(p*.00021+vec2(.13,.62))*.7+N(p*.00063)*.3); float L=max(dot(n,uSun),0.)*smoothstep(0.,1.,vS)*mix(.42,1.,cs);
           float ao=mix(.62+.45*crown,.70+.45*cr,rock); vec3 amb=mix(vec3(.10,.125,.12),vec3(.21,.30,.44),n.y*.5+.5)*ao; vec3 trans=vec3(.05,.07,.01)*(1.-rock)*pow(max(dot(V/dist,uSun),0.),3.)*crown*vS;
           vec3 col=al*(vec3(3.15,2.62,1.95)*L+amb*1.15)+trans; col=haze(col,V/dist,dist*1.55); gl_FragColor=vec4(col,1.);
