@@ -1,3 +1,0 @@
-import { WindField, Waves, D, KN } from './lib.mjs'; import { PRESETS } from '../js/wind.js'; import { rig } from './aiprobe.mjs';
-const cfg=PRESETS.medio; const go=(o)=>{ let R=[0,0,0,0,0]; for(const sd of [3,11,27]){ const w=new WindField(cfg,sd),wv=new Waves(cfg,sd),r=rig({wind:w,waves:wv,twa:135,gen:true,u:5,skill:'esperto'}); Object.assign(r.ai,o); if(o.noE) Object.defineProperty(r.ai,'genE',{get:()=>0,set(){}}); r.go(75,(b,t)=>{ if(t>15) [b.u*-Math.cos(b.TWA)/KN,b.u/KN,Math.abs(b.TWA)/D,b.curl[2],b.sGen].forEach((v,i)=>R[i]+=v/3/(60*120)); }); } return R.map(x=>x.toFixed(2)).join('  '); };
-for(const noE of [0,1]) for(const gTau of [.1,.5,1.2,2.5]) for(const gOff of [-.04,0,.04]) console.log(noE?'noE':'E  ',gTau,gOff,go({gTau,gOff,noE}));
