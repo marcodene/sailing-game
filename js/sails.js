@@ -63,7 +63,11 @@ function cloth(map, o) {
       #include <opaque_fragment>`); }; return m;
 }
 class Sail { constructor(nu, nv, mat) { this.nu = nu; this.nv = nv; const g = this.g = new THREE.PlaneGeometry(1, 1, nu, nv); g.attributes.position.setUsage(THREE.DynamicDrawUsage); const uv = g.attributes.uv; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) uv.setXY(j * (nu + 1) + i, i / nu, j / nv); this.p = g.attributes.position.array; this.m = new THREE.Mesh(g, mat); this.m.castShadow = true; this.m.frustumCulled = false; }
-  put(i, j, x, y, z) { const k = (j * (this.nu + 1) + i) * 3; this.p[k] = x; this.p[k + 1] = y; this.p[k + 2] = z; } done() { this.g.attributes.position.needsUpdate = true; this.g.computeVertexNormals(); }
+  put(i, j, x, y, z) { const k = (j * (this.nu + 1) + i) * 3; this.p[k] = x; this.p[k + 1] = y; this.p[k + 2] = z; } done() {
+    const { nu, nv, p } = this, A = this.g.attributes, n = A.normal.array, w = nu + 1; // normali dalle differenze fra i vicini della griglia: le stesse di computeVertexNormals, dieci volte piu' in fretta. Con sei barche sono diciotto vele a fotogramma
+    for (let j = 0, k = 0; j <= nv; j++) { const su = (j < nv ? w : 0) * 3, giu = (j ? w : 0) * 3; for (let i = 0; i <= nu; i++, k += 3) { const a = k + (i < nu ? 3 : 0), b = k - (i ? 3 : 0), c = k + su, d = k - giu, ux = p[a] - p[b], uy = p[a + 1] - p[b + 1], uz = p[a + 2] - p[b + 2], vx = p[c] - p[d], vy = p[c + 1] - p[d + 1], vz = p[c + 2] - p[d + 2], x = vy * uz - vz * uy, y = vz * ux - vx * uz, z = vx * uy - vy * ux, l = 1 / (Math.sqrt(x * x + y * y + z * z) || 1); n[k] = x * l; n[k + 1] = y * l; n[k + 2] = z * l; } }
+    A.position.needsUpdate = A.normal.needsUpdate = true;
+  }
   // vela strappata: i due lembi si allontanano, sventolano ognuno per conto suo e l'angolo libero cade
   taglio(T, v0, t, V, nx, nz) {
     const U = this.m.material.userData.str.value; if (!T) { U.y = 2; return; } const L = clamp(T.u, .04, 1), ut = 1 - L * .985, sl = (T.seme % 1 - .5) * .24, f = 1.1 + .30 * V, W = clamp(V / 8, .25, 1.6); U.set(v0, ut, sl, T.seme);
