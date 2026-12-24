@@ -69,7 +69,7 @@ export class Duo {
     this.peso = {}; for (const r of RUOLI) this.peso[r] = { i: 0, da: 0, d: 0, fermo: 0, lato: 0, passa: null }; this.siedi(); this.w0 = s.b.windSide; this.M = null; this.hv = []; this.sg = {};
     const p = () => ({ ritardo: 0, manovre: 0, vuoti: 0, mosse: 0, timonate: 0, colpe: 0, voci: 0, tuffi: 0, prese: 0 }); this.st = { sx: p(), dx: p(), manovre: [], passaggi: [], scuffie: [], piatta: [0, 0], gen: [0, 0], issate: [], insieme: 0, testate: 0, plan: 0, tim: 0 };
     s.ai.muto = true; s.ai.noPump = true;
-    this.sfida = this.gioco === 'virate' ? { id: 'virate', n: 0, via: -3, t: 0 } : this.gioco === 'planata' ? { id: 'planata', m: 0, su: false, giu: 0, via: 0 } : null;
+    this.sfida = this.gioco === 'virate' ? { id: 'virate', n: 0, via: -3, t: 0 } : this.gioco === 'planata' ? { id: 'planata', m: 0, su: false, giu: 0, via: -3 } : null;
   }
   siedi() { const b = this.s.b; for (const r of RUOLI) { const q = this.peso[r]; q.i = vicino(r, r === 'timoniere' ? b.helmY : b.crewPos); q.d = 0; } } // si riparte da dove sono i corpi
   persona(r) { return this.st[this.chi[r]]; }
@@ -95,12 +95,13 @@ export class Duo {
   }
   // una tirata secca di scotta coi pesi gia' indietro: e' la pompata che fa partire la planata
   pompa(r, mia, gen) { const b = this.s.b, a = this.s.ai; if ((gen || (mia && b.hoist < .02)) && a.plan && !b.onPlane && b.aft > .5 && b.u > 3.2) b.pump(); }
-  // peso: tenere premuto = ci si sposta, lasciare = ci si ferma al primo posto; un colpetto = un posto. Oltre il bordo, il prodiere va al trapezio da solo
+  // peso: tenere premuto = ci si sposta, lasciare = ci si ferma al primo posto; un colpetto = un posto. Oltre il bordo, il prodiere va al trapezio da solo.
+  // In manovra un colpetto basta: si passa dall'altra parte e ci si rimette dov'era, cosi' le dita restano poche e conta solo il momento
   pesi(dt, I) {
-    const b = this.s.b, c = b.cmd, w = b.windSide, giro = this.M && this.M.t < 2.5 || Math.abs(b.r) > .3;
+    const b = this.s.b, c = b.cmd, w = b.windSide, a = Math.abs(b.TWA) / D; this.attraversa = (this.M && this.M.t < 2) || ((a < 34 || a > 150) && Math.abs(b.r) > .12); const giro = this.M && this.M.t < 2.5 || Math.abs(b.r) > .3;
     for (const r of RUOLI) {
       const q = this.peso[r], n = POSTI[r].length - 1, helm = r === 'timoniere', y = helm ? b.helmY : b.crewPos; q.fermo = Math.max(0, q.fermo - dt); const d = q.fermo > 0 ? 0 : Math.sign(I[r]?.peso || 0);
-      if (d && d !== q.d) { q.da = q.i; this.persona(r).mosse++; } if (d) q.i = d * n; else if (q.d) { let i = q.da + q.d; while (i * q.d < n && posto(r, i) * q.d < y * q.d - .06) i += q.d; q.i = clamp(i, -n, n); } q.d = d;
+      if (d && d !== q.d) { q.da = q.i; this.persona(r).mosse++; } if (d) q.i = d * n; else if (q.d && q.da * q.d < 0 && this.attraversa) q.i = -q.da; else if (q.d) { let i = q.da + q.d; while (i * q.d < n && posto(r, i) * q.d < y * q.d - .06) i += q.d; q.i = clamp(i, -n, n); } q.d = d;
       // gambe e busto lavorano da soli attorno al posto scelto: poco, quanto basta a non inseguire ogni onda
       const A = this.gambe * (helm ? .14 : .30), g = d || giro ? 0 : clamp(-(GA.kp * (b.phi + w * 3 * D) + GA.kd * b.p) * (helm ? .4 : 1), -A, A), m = posto(r, q.i) + g;
       if (helm) { c.helmY = m; c.vH = 0; } else { const f = Math.abs(q.i) > 2; c.trap = f && Math.sign(b.crewY || m) === Math.sign(m) && Math.abs(b.crewY) > .70 && !b.genBusy; c.crewY = clamp(m, -.88, .88); if (f) c.trapExt = clamp((Math.abs(m) - .88) / (P.yTrap - .88), .12, 1); }
