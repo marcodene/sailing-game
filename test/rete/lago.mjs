@@ -41,5 +41,5 @@ export class Lago {
   }
 }
 // due barche con gli stessi danni: colpi uguali, vele uguali a meno dell'arrotondamento con cui viaggiano (1/255)
-export const stessi = (a, b) => { const f = q => JSON.stringify([danniDi(q).replace(/"vele".*?\},/, '')]), A = a.dn.str, B = b.dn.str; return f(a) === f(b) && Object.keys(A).every(k => A[k].every((t, j) => Math.abs(t - B[k][j]) < .012)); };
+export const stessi = (a, b, tol = .012) => { const f = q => JSON.stringify([danniDi(q).replace(/"vele".*?\},/, '')]), A = a.dn.str, B = b.dn.str; return f(a) === f(b) && Object.keys(A).every(k => A[k].every((t, j) => Math.abs(t - B[k][j]) < tol)); };
 export const danniDi = b => JSON.stringify({ segni: b.dn.segni.map(s => [s.x, s.y, s.tipo, +s.Q.toFixed(3), s.seme]), palo: b.dn.palo, timone: b.dn.timone, vele: Object.fromEntries(Object.entries(b.dn.str).map(([k, T]) => [k, T.map(t => +t.toFixed(2))])), tagli: Object.fromEntries(Object.entries(b.dn.tagli).map(([k, g]) => [k, g && [g.i, g.seme]])) });
