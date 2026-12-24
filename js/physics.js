@@ -4,6 +4,7 @@
 import { clamp, lerp, smooth, wrap, KN } from './wind.js';
 import { T as tr } from './lingua.js';
 import { Danni } from './danni.js';
+import { Influssi, vela } from './influssi.js';
 export const DT = 1 / 120;
 const D = Math.PI / 180, G = 9.81, RA = 1.225, RW = 1000;
 
@@ -28,8 +29,6 @@ export const P = {
 // g: kg per metro dall'albero, z: gli stessi per la quota, I: inerzia attorno all'albero; ag, az, aI: l'aria
 export const GIRA = (() => { const o = { kg: 0, g: 0, z: 0, I: 1.9, ag: 0, az: 0, aI: 0 }; for (const [m, r, z] of [[4.2, 1.25, 1.0], [1.5, 1.01, 1.35], [1.4, .88, 2.40], [1.2, .70, 3.70], [.8, .47, 5.05]]) { o.kg += m; o.g += m * r; o.z += m * r * z; o.I += m * r * r; }
   for (const s of P.main) { const m = RA * Math.PI / 4 * s.c * s.a; o.ag += m * s.c / 2; o.az += m * s.c / 2 * s.z; o.aI += m * s.c * s.c * .28; } return o; })();
-const GIRA_ALTO = [.55, .85, 1.25, 1.75]; // in alto la randa e' stretta e il gennaker vicino: li' l'aria gira tre volte piu' che alla base, percio' col gennaker la balumina va tenuta chiusa col vang
-export const GIRO_GEN = 1.3; // vortice legato e vortici di scia del gennaker, specchio dell'acqua compreso: stima buona a un terzo circa, presa alta perche' chi va in 29er tiene la randa sopra lo spigolo di poppa
 export const GIRO = { d: 12 }; // resistenza dell'aria a boma e vela che girano
 const BOMA = { L: 2.35, z: 1.0, d: .07 }; // lunghezza, quota sull'acqua, diametro
 
@@ -48,7 +47,7 @@ function sail(a, camber, AR, kInd, ged, mem = a) { // mem: angolo a cui il fluss
   const s = smooth(aMax + 2, aMax + (ged ? 24 : 16), a), r = Math.min(a, 180) * D;
   const st = 1.12 * Math.sin(2 * r), dst = (ged ? 1.35 : 1.28) * Math.sin(r) ** 2;
   S.cl = att * (1 - s) + st * s;
-  S.cd = .022 + .022 * camber + .07 * (1 - fill) + att * att * (1 - s) / (Math.PI * AR) * kInd + dst * s;
+  S.cd = .014 + .018 * camber + .07 * (1 - fill) + att * att * (1 - s) / (Math.PI * AR) * kInd + dst * s;
   S.fill = fill; S.st = smooth(aMax + .8, aMax + 6.5, a); return S;
 }
 // --- pinne ---------------------------------------------------------------
@@ -87,7 +86,7 @@ export const bordoY = x => { const q = clamp((x - FETTE.x0) / FETTE.d, 0, NF - 1
 const comandi = () => ({ rud: 0, main: .6, jib: .75, gen: .35, out: .5, vang: .4, helmY: 0, crewY: 0, trap: false, trapExt: 1, gen_up: false, boomPull: 0, get aft() { return (this.aftH + this.aftC) / 2; }, set aft(v) { this.aftH = this.aftC = v; }, aftH: 0, aftC: 0, cun: 0, der: 1, farf: false }); // cun: cunningham, der: deriva (1 tutta giu', 0 tutta su)
 const bodyMove = (y, want, v, dt) => y + clamp(want - y, -v * dt, v * dt);
 
-export const FIOCCO = 9.5; // gradi del fiocco tutto cazzato
+export const FIOCCO = 11.5; // gradi del fiocco tutto cazzato: un filo troppo chiuso di bolina, dove la randa gli porta aria piu' larga. Il punto buono e' tre gradi piu' fuori
 // dove ci si tiene in acqua: allo specchio di poppa e alla deriva (avanti, verso dritta; s = lato dell'albero)
 export const POPPA = s => [-2.62, s * .60], DERIVA = s => [.02, -s * 1.28];
 export const RES = { giu: 1.6, su: 2.2, mg: .24, ms: .40, p0: 165, p1: 330, on: 360 }; // riserva di planata: quanto in fretta si consuma e si ricarica; spinta minima (N) senza e con gennaker, che tiene giu' la prua
@@ -108,6 +107,7 @@ export class Boat {
     this.w = { tws: 0, twd: 0, g: 0 }; this.wave = { h: 0, sx: 0, sy: 0 };
     this.aw = { x: 0, y: 0 }; this.AWA = 0; this.AWS = 0; this.TWA = 0; this.q = { heel: 0, right: 0, crew: 0, hull: 0 };
     this.dn = new Danni(); this._C = { main: [0, 0, 0, 0], jib: [0, 0], gen: [0, 0, 0] }; this.im = { randa: 0, fiocco: 0, gen: 0, sband: 0, timone: 0 }; this.noRud = false; this.f = { main: [0, 0], jib: [0, 0], gen: [0, 0], board: 0, rud: 0, drag: 0, mainZ: 2.7, genZ: 3 };
+    this.inf = new Influssi(); this.nInf = 0; this.Gs = { main: [0, 0, 0, 0], jib: [0, 0], gen: [0, 0, 0] }; this.gir = 0; this.giusto = { main: 30, jib: 30 }; // le vele che piegano l'aria l'una per l'altra; gir: gradi che la randa vede piu' da prua per colpa di fiocco e gennaker
     this.ear = 0; this.al = { main: 0, jib: 0, gen: 0, genTop: 0 }; this.shade = 0; this.copre = 0; this.load = { main: 0, gen: 0 }; this.tt = { main: Array.from({ length: 4 }, () => ({ lu: 0, st: 0, V: 0 })), jib: Array.from({ length: 2 }, () => ({ lu: 0, st: 0, V: 0 })), gen: Array.from({ length: 3 }, () => ({ lu: 0, st: 0, V: 0 })) }; // per ogni striscia: quanto sbatte, quanto stalla, aria, angolo (ang) e circolazione (G, m2/s): da qui i filetti e l'aria che si vede (flusso.js)
     this.aftH = this.aftC = this.sv = 0; this.plane = 0; this.onPlane = false; this.pumpT = 0; this.pumpRest = 0; this.push = 0; this.pl = { vel: false, piatta: false, pesi: false, vele: false, need: 0 }; this.planeT = 0; this.res = 0; // planata; res: riserva, 1 = barca lanciata, 0 = sta per ricadere
     this.mainLim = 0; this.genLim = 0; this.twist = 0; this.rm = 1000; this.lastTackSide = 0;
@@ -146,6 +146,11 @@ export class Boat {
   }
   get genBusy() { return this.cmd.gen_up !== (this.hoist > .5) || (this.hoist > .02 && this.hoist < .98); }
 
+  // ogni quattro passi, dalle circolazioni di adesso, l'aria in piu' che ogni striscia riceve dalle altre vele. L'aria ci mette un paio di decimi a prendere la nuova strada
+  parlano(dt) {
+    if ((this.nInf++ & 3) !== 0) return; const T = this.tt, G = this.Gs, I = this.inf, A = this.geo || (this.geo = { main: vela(P.alb, P.main, T.main), jib: vela(P.str, P.jib, T.jib), gen: vela(P.gx, P.gen, T.gen) }), e = Math.min(1, dt * 4 / .18), su = this.mode === 'sail' && !this.dn.albero; for (const k in G) { const q = T[k], ok = su && (k !== 'gen' || this.hoist > .5); for (let i = 0; i < q.length; i++) G[k][i] += ((ok ? q[i].G || 0 : 0) - G[k][i]) * e; }
+    if (!su) { I.zero(); this.gir = 0; return; } const V = Math.max(.5, this.AWS); I.calcola(this.hoist > .5 ? A : { main: A.main, jib: A.jib }, G, this.aw.x / V, this.aw.y / V);
+  }
   // quanto e' piegato l'albero da vang e cunningham, 0..1
   get piega() { return clamp(.45 * this.vang + .55 * this.cun, 0, 1); }
   // albero in acqua: niente vele, niente trapezio. I due stanno bassi e tengono la barca in piedi col peso, il vento la porta dove vuole
@@ -172,6 +177,7 @@ export class Boat {
     const up = dn.albero ? 0 : this.mode === 'sail' ? 1 : smooth(80, 45, Math.abs(this.phi) / D) * .35 * lerp(1, .3, smooth(11, 18, w.tws)); // vele in acqua o gocciolanti; in burrasca si raddrizza con le scotte in bando
     // vento apparente a 3 m per strumenti e computer
     { const s = 1, ax = wx * s - this.u, ay = (wy * s - this.v) * cph; this.aw.x = ax; this.aw.y = ay; this.AWS = Math.hypot(ax, ay); this.AWA = Math.atan2(-ay, -ax); }
+    this.parlano(dt); const IM = this.inf.o.main, IJ = this.inf.o.jib;
 
     // la pompata: per tre quarti di secondo le vele incontrano piu' aria
     this.pumpRest = Math.max(0, this.pumpRest - dt); if (this.pumpT > 0) this.pumpT = Math.max(0, this.pumpT - dt); const pmp = 1 + .42 * Math.sin(Math.PI * clamp(this.pumpT / .75, 0, 1));
@@ -185,29 +191,26 @@ export class Boat {
     const cu = this.cun, twV = (2.5 + 27 * (1 - down) * (.35 + .65 * smooth(5, 55, qA))) * D, apre = 6.5 * D * cu * smooth(6, 50, qA), twT = twV + apre; this.twist = twT;
     this.alzo += (.27 * (1 - down) * (.25 + .75 * smooth(4, 45, qA)) * (.35 + .65 * this.fill.main) - this.alzo) * Math.min(1, dt * 6);
     const bs = Math.sign(this.boom) || 1;
-    // il gennaker, davanti e sottovento, piega l'aria prima che arrivi alla randa: la vede piu' da prua, circa 6-9 gradi quando si corre, 4 quando il vento apparente e' al traverso. Per questo col gennaker la randa si tiene piu' cazzata. Quello che la randa perde lo prende il gennaker (vedi ombra)
-    const gir = this.gir = (this._gcl || 0) * GIRO_GEN * Math.max(0, 1.7 - 5.1 * this.aw.x / Math.max(.5, this.AWS)); // gradi
-    let tq = 0, fx = 0, fy = 0, mz = 0, ma = 0, al = 0, fl = 0; const jcl = this._jcl || 0;
+    let tq = 0, fx = 0, fy = 0, mz = 0, ma = 0, al = 0, fl = 0, gi = 0, gu = 0;
     for (let i = 0; i < 4; i++) {
       const s = P.main[i], g = Math.pow(s.z / 3, .11), ang = this.boom + bs * (twV * s.f + apre * s.f * s.f);
       const cp0 = .40 - .035 * cu + .13 * this.tt.main[i].st, cx = P.alb(s.z) - cp0 * s.c * Math.cos(ang), cy = cp0 * s.c * Math.sin(ang); // centro di spinta al 40% della corda, che scivola indietro quando la vela stalla: troppo cazzata = piu' orziera
-      const ax = wx * g - this.u + this.pitchV * s.z, ay = (wy * g - this.v - this.r * cx) * cph - this.p * s.z;
-      const V2 = ax * ax + ay * ay, V = Math.sqrt(V2) + 1e-6;
-      let a = wrap(Math.atan2(ay, -ax) - ang) / D; let sg = Math.sign(a) || 1; a = Math.abs(a);
-      if (i < 2) a = Math.max(0, a - 2.2 * jcl);               // svento del fiocco
-      if (sg === bs) a = Math.max(0, a - gir * GIRA_ALTO[i]);
+      // vento della striscia: quello della sua quota, piu' l'aria che fiocco e gennaker le mandano. L'angolo si decide a tre quarti di corda, la spinta nasce a un quarto
+      const lx = wx * g - this.u + this.pitchV * s.z, ly = (wy * g - this.v - this.r * cx) * cph - this.p * s.z, ax = lx + IM[i * 4 + 2], ay = ly + IM[i * 4 + 3], qui = Math.atan2(ly + IM[i * 4 + 1], -(lx + IM[i * 4]));
+      const V2 = ax * ax + ay * ay, V = Math.sqrt(V2) + 1e-6; gi += wrap(Math.atan2(ly, -lx) - qui) * bs / D * s.a / 8.9; gu += (wrap(qui * bs) - bs * (ang - this.boom)) / D * s.a / 8.9;
+      let a = wrap(qui - ang) / D; let sg = Math.sign(a) || 1; a = Math.abs(a);
       const cam = clamp(i < 2 ? .95 - .85 * this.out - .42 * this.vang - .10 * cu : .72 - .25 * this.out - .24 * this.vang - .40 * cu, 0, 1);
       if (a > 140) { sg = -sg; a = Math.min(60, (a - 140) * 1.8); } // preso dalla balumina: la vela spinge verso l'altro lato
-      sail(a, cam, 4.1, 1 + 9 * (twT * .5) ** 2 * 2, false);
+      sail(a, cam, 6.0, 1 + 9 * (twT * .5) ** 2 * 2, false);
       const T = this.tt.main[i], kt = Math.min(1, dt * 6); T.lu += ((sg !== bs ? 1 : 1 - S.fill) - T.lu) * kt; T.st += ((sg !== bs ? 0 : S.st) - T.st) * kt; T.V = V;
       const back = sg !== bs && !(this.boomV * bs < -1) && Math.abs(this.boom) > .06 ? .2 : 1;  // striscia presa di rovescio: sbatte, non spinge
-      const ef = EF.main[i], q = .5 * RA * V * s.a * up * pmp, L = Math.abs(S.cl) * q * sg * back * ef * cade, Dg = q * (S.cd * ef + .20 * (1 - ef)); T.ang = ang; T.G = L * s.c / (RA * s.a); CA.main[i] = V2 * Math.hypot(S.cl * back, S.cd) * (.35 + .65 * ef) * up; // brandelli che sventolano: solo resistenza
+      const ef = EF.main[i], q = .5 * RA * V * s.a * up * pmp, L = Math.abs(S.cl) * q * sg * back * ef * cade, Dg = q * (S.cd * ef + .20 * (1 - ef)); T.ang = ang; T.vento = qui; T.G = L * s.c / (RA * s.a); CA.main[i] = V2 * Math.hypot(S.cl * back, S.cd) * (.35 + .65 * ef) * up; // brandelli che sventolano: solo resistenza
       const Fx = L * ay + Dg * ax, Fy = -L * ax + Dg * ay;
       tq += (Fx * Math.sin(ang) + Fy * Math.cos(ang)) * cp0 * s.c;
       fx += Fx; fy += Fy; if (Fy * bs > 0) { mz += Fy * s.z; ma += Fy; } Kheel += Fy * s.z; Mb += Fx * s.z; al += a * s.a / 8.9; fl += S.fill * s.a / 8.9;
       N += cx * Fy * cph - (cy * cph + s.z * sph) * Fx; Ns -= s.z * sph * Fx;
     }
-    const nRanda = N - Ns;
+    const nRanda = N - Ns; this.gir += (gi - this.gir) * Math.min(1, dt * 6); this.giusto.main += (gu - this.giusto.main) * Math.min(1, dt * 5); // giusto: da dove arriva il vento alla vela, in media su tutte le altezze e tolto lo svergolamento. Tolto l'angolo d'attacco che si vuole, e' l'angolo da dare al boma
     X += fx; Yh += fy * cph; f.main[0] = fx; f.main[1] = fy; f.mainZ = Math.abs(ma) > 5 ? clamp(mz / ma, 1, 5.2) : 2.7;
     this.al.main = al; this.fill.main += (fl - this.fill.main) * Math.min(1, dt * 10); if (this.mode === 'sail') dn.vela(dt, 'main', CA.main, this.AWS, smooth(.45, .95, this.sMain), this.fill.main, this.ev);
     // boma: gira libero finche' la scotta non lo ferma
@@ -234,19 +237,19 @@ export class Boat {
     // In poppa la randa gli toglie l'aria: il fiocco pende, sbatte piano e ogni tanto passa dall'altra parte; col vento dal lato del boma ci va da solo e si gonfia. In farfalla lo tiene fuori il prodiere col braccio
     const far = this.farf, lato = Math.sign(this.boom) || 1, beta = (180 - Math.abs(free) / D) * (free * lato > 0 ? 1 : -1), cop = this.copJ = smooth(-13, 3, beta) * smooth(42, 15, beta) * smooth(.35, .9, Math.abs(this.boom)) * (1 - smooth(.3, .9, this.hoist)) * (1 - far), aF = -lato * clamp(24 + (beta > 0 ? beta : 0) * .9, 34, 47) * D * smooth(0, 1, far);
     { const giu = smooth(48, 74, Math.abs(this.phi) / D), t = this.t, pende = lato * jl * (.40 + .32 * Math.sin(.93 * t + 1.3) + .20 * Math.sin(2.3 * t) - .5 * smooth(9, -3, beta)); let q = lerp(clamp(free, -jl, jl), pende, smooth(.45, .95, cop)); if (far > 0) q = lerp(q, aF, smooth(0, .5, far)); this.jibA += (lerp(q, Math.sign(this.phi) * jl, giu) - this.jibA) * Math.min(1, dt * lerp(lerp(7, 2.2, cop), 3, giu)); }
-    fx = fy = al = fl = 0; let jc = 0, nFi = 0, nGe = 0; const jShade = 1 - lerp(.92 * cop, .45 + .5 * smooth(130, 165, Math.abs(this.AWA) / D), smooth(.7, 1, this.hoist));
+    fx = fy = al = fl = 0; let jc = 0, nFi = 0, nGe = 0, gj = 0; const js = Math.sign(free) || 1; const jShade = 1 - lerp(.92 * cop, .08 + .80 * smooth(125, 160, Math.abs(this.AWA) / D), smooth(.7, 1, this.hoist));
     for (let i = 0; i < 2; i++) {
       const s = P.jib[i], g = Math.pow(s.z / 3, .11), ang = this.jibA + Math.sign(this.jibA) * (3 + 8 * (1 - this.sJib)) * D * s.f;
-      const cp0 = .38 + .12 * this.tt.jib[i].st, cx = P.str(s.z) - cp0 * s.c * Math.cos(ang), ax = wx * g - this.u + this.pitchV * s.z, ay = (wy * g - this.v - this.r * cx) * cph - this.p * s.z;
-      const V = Math.hypot(ax, ay) + 1e-6; let a = wrap(Math.atan2(ay, -ax) - ang) / D; const sg = Math.sign(a) || 1; a = Math.abs(a);
-      sail(a, .2, 3.6, 1, false);
-      const ef = EF.jib[i], q = .5 * RA * V * s.a * up * jShade, L = Math.abs(S.cl) * q * sg * ef * cade, Dg = q * (S.cd * ef + .20 * (1 - ef)); this.tt.jib[i].ang = ang; this.tt.jib[i].G = L * s.c / (RA * s.a); let Fx = L * ay + Dg * ax, Fy = -L * ax + Dg * ay;
+      const cp0 = .38 + .12 * this.tt.jib[i].st, cx = P.str(s.z) - cp0 * s.c * Math.cos(ang), lx = wx * g - this.u + this.pitchV * s.z, ly = (wy * g - this.v - this.r * cx) * cph - this.p * s.z, ax = lx + IJ[i * 4 + 2], ay = ly + IJ[i * 4 + 3], qui = Math.atan2(ly + IJ[i * 4 + 1], -(lx + IJ[i * 4]));
+      const V = Math.hypot(ax, ay) + 1e-6; let a = wrap(qui - ang) / D; const sg = Math.sign(a) || 1; a = Math.abs(a);
+      sail(a, .5, 7.6, 1, false);
+      const ef = EF.jib[i], q = .5 * RA * V * s.a * up * jShade, L = Math.abs(S.cl) * q * sg * ef * cade, Dg = q * (S.cd * ef + .20 * (1 - ef)); this.tt.jib[i].ang = ang; this.tt.jib[i].vento = qui; gj += (qui * js - (3 + 8 * (1 - this.sJib)) * D * s.f) / D * s.a / 3.6; this.tt.jib[i].G = L * s.c / (RA * s.a); let Fx = L * ay + Dg * ax, Fy = -L * ax + Dg * ay;
       if (far > .02) { const n = (ax * Math.sin(ang) + ay * Math.cos(ang)) * Math.sign(ang), k = q * V * clamp(2.1 * n / V, 0, 1.2) * ef * far * Math.sign(ang); Fx = Fx * (1 - far) + k * Math.sin(ang); Fy = Fy * (1 - far) + k * Math.cos(ang); this.piena = clamp((n / V - .10) / .2, 0, 1); } // farfalla: il vento arriva da dietro e lo riempie come un sacco, spinge perpendicolare alla tela
       { const T = this.tt.jib[i], kt = Math.min(1, dt * 6), lf = sg !== (Math.sign(this.jibA) || 1); const a0 = a + 1.8 * s.f; T.lu += ((lf ? 1 : 1 - smooth(10.2, 14, a0)) - T.lu) * kt; T.st += ((lf ? 0 : smooth(17.4, 20.6, a0)) - T.st) * kt; T.V = V; T.a = lf ? -a : a; if (cop > .4) T.lu = Math.max(T.lu, cop); if (far > .5) { T.lu = 1 - this.piena; T.st = 0; } } // filetti: la finestra buona e' stretta, serve a cercare la bolina
       fx += Fx; fy += Fy; Kheel += Fy * s.z; { const z = GAL.sf * Math.max(0, Fx); Mb += Fx * s.z - z * cx; Zb += z; } jc += S.cl * .5 * S.fill * ef; al += a / 2; CA.jib[i] = V * V * Math.hypot(S.cl, S.cd) * (.35 + .65 * ef) * up; fl += S.fill / 2;
       N += cx * Fy * cph - (cp0 * s.c * Math.sin(ang) * cph + s.z * sph) * Fx; Ns -= s.z * sph * Fx; nFi += cx * Fy * cph - cp0 * s.c * Math.sin(ang) * cph * Fx;
     }
-    X += fx; Yh += fy * cph; f.jib[0] = fx; f.jib[1] = fy; this._jcl = jc; this.al.jib = al; this.fill.jib += (fl - this.fill.jib) * Math.min(1, dt * 10); if (this.mode === 'sail') dn.vela(dt, 'jib', CA.jib, this.AWS, smooth(.4, .9, this.sJib), this.fill.jib, this.ev);
+    this.giusto.jib += (gj - this.giusto.jib) * Math.min(1, dt * 5); X += fx; Yh += fy * cph; f.jib[0] = fx; f.jib[1] = fy; this._jcl = jc; this.al.jib = al; this.fill.jib += (fl - this.fill.jib) * Math.min(1, dt * 10); if (this.mode === 'sail') dn.vela(dt, 'jib', CA.jib, this.AWS, smooth(.4, .9, this.sJib), this.fill.jib, this.ev);
     // === GENNAKER ===
     f.gen[0] = f.gen[1] = 0; this.load.gen = 0;
     if (this.hoist > .01) this.gennaker(dt, wx, wy, cph, sph, up, free, (Fx, Fy, z, cx, cy) => {
@@ -394,20 +397,20 @@ export class Boat {
     for (let i = 0; i < 3; i++) {
       const s = P.gen[i], g = Math.pow(s.z / 3, .11), ang = dir * (this.genA + tw * s.f);
       const cx = P.gx(s.z) - .40 * s.c * Math.cos(ang), cy = .40 * s.c * Math.sin(ang);
-      const ax = wx * g - this.u + this.pitchV * s.z, ay = (wy * g - this.v - this.r * cx) * cph - this.p * s.z;
+      const IG = this.inf.o.gen, lx = wx * g - this.u + this.pitchV * s.z, ly = (wy * g - this.v - this.r * cx) * cph - this.p * s.z, ax = lx + IG[i * 4 + 2], ay = ly + IG[i * 4 + 3], qui = Math.atan2(ly + (IG[i * 4 + 1] + IG[i * 4 + 3]) / 2, -(lx + (IG[i * 4] + IG[i * 4 + 2]) / 2));
       const k = 1 - this.shade, V = Math.hypot(ax, ay) * k + 1e-6;
-      let a = wrap(Math.atan2(ay, -ax) - ang) / D * dir; const neg = a < 0; a = Math.max(0, a);
+      let a = wrap(qui - ang) / D * dir; const neg = a < 0; a = Math.max(0, a);
       // orecchia: l'inferitura si piega quando l'angolo cala, e si riapre solo con un po' di margine
       const crit = 10.5 + (this.curl[i] > .5 ? 3.5 : 0);
       let c = 1 - smooth(crit - 5, crit, a); if (this.genSwap < 1 || open < .5) c = 1;
       if (i < 2) c = Math.max(c, smooth(.72, 1, this.curl[i + 1]) * smooth(24, 14, a)); // si propaga verso il basso
       this.curl[i] += (c - this.curl[i]) * Math.min(1, dt * (c > this.curl[i] ? 5 : 2.2));
       { const M = this.gmem; M[i] += (a - M[i]) * Math.min(1, dt / (a > M[i] ? DIN.giu : DIN.su)); }
-      const cu = this.curl[i]; sail(neg ? 0 : a, .9, 2.7, 1, true, neg ? 0 : this.gmem[i]);
+      const cu = this.curl[i]; sail(neg ? 0 : a, .9, 5.2, 1, true, neg ? 0 : this.gmem[i]);
       const eff = (1 - .92 * cu), q = .5 * RA * V * k * s.a * open * up * (1 + .22 * Math.sin(Math.PI * clamp(this.pumpT / .75, 0, 1)));
       const flog = smooth(62, 38, Math.abs(free) / D) * cu, jerk = 1 + .8 * flog * Math.sin(this.t * 11 + i * 1.3);
       const L = S.cl * eff * q * dir, Dg = (S.cd * (.35 + .65 * eff) + (.10 + .42 * flog) * jerk * cu) * q;
-      const ef = this.dn.eff.gen[i], Dr = Dg * ef + .10 * q * (1 - ef); { const T = this.tt.gen[i], kt = .06; T.ang = ang; T.G = L * ef * s.c / (RA * s.a); T.V = V; T.st += ((neg ? 0 : S.st) * open - T.st) * kt; T.lu += (cu - T.lu) * kt; } add(L * ef * ay + Dr * ax, -L * ef * ax + Dr * ay, s.z, cx, cy); this._C.gen[i] = V * V * (Math.hypot(S.cl * eff, S.cd) + .5 * flog * jerk) * open * up * (.35 + .65 * ef);
+      const ef = this.dn.eff.gen[i], Dr = Dg * ef + .10 * q * (1 - ef); { const T = this.tt.gen[i], kt = .06; T.ang = ang; T.vento = qui; T.G = L * ef * s.c / (RA * s.a); T.V = V; T.st += ((neg ? 0 : S.st) * open - T.st) * kt; T.lu += (cu - T.lu) * kt; } add(L * ef * ay + Dr * ax, -L * ef * ax + Dr * ay, s.z, cx, cy); this._C.gen[i] = V * V * (Math.hypot(S.cl * eff, S.cd) + .5 * flog * jerk) * open * up * (.35 + .65 * ef);
       gcl += S.cl * eff * ef * k * s.a / 16.8; fl += (1 - cu) * s.a / 16.8; avg += a * s.a / 16.8; if (i === 2) { top = a; const e = open < 1 || this.genSwap < 1 ? 1 : 1 - smooth(crit - 4, crit + 4.5, a); this.ear += (e - this.ear) * Math.min(1, dt * 7); } qtot += Math.abs(L) * V;
     }
     if (open < 1) add(.5 * RA * this.AWS * this.aw.x * 1.2 * h * (1 - open), .5 * RA * this.AWS * this.aw.y * 1.2 * h * (1 - open), 2, 2.4, 0); // sventola mentre sale
@@ -566,17 +569,17 @@ export function diagnose(b) {
 export function advice(b, o = {}) {
   const awa = Math.abs(b.AWA) / D, tws = b.w.tws / KN;
   const lim2s = d => clamp(1 - Math.pow(clamp((d - 3) / 77, 0, 1), 1 / 1.35), 0, 1);
-  const tw = b.twist / D * .42;
-  o.main = lim2s(awa - 17 - tw - (b.gir || 0));                    // angolo d'attacco medio ~15
-  o.jib = clamp(lerp(1, 1 - (awa - 16.5 - FIOCCO) / 28, smooth(29, 36, awa)), 0, 1); // di bolina cazzato al massimo e non si tocca piu'
+  // nessun angolo deciso prima: si guarda da dove arriva davvero il vento a ogni altezza della vela, con quello che le altre vele gli fanno, e gli si mette davanti la vela a 16 gradi, dove tira di piu' senza stallare
+  o.main = lim2s(b.giusto.main - 16.3);
+  o.jib = clamp(1 - (b.giusto.jib - 16 - FIOCCO) / 28, 0, awa < 38 ? 1 - .32 * smooth(11.5, 14.5, tws) : 1); // di bolina, quando c'e' forza da buttare, il fiocco si apre un filo
   // gennaker: la striscia alta appena sopra la soglia dell'orecchia
   const twg = 3.5 + 9 * (1 - b.sGen), top = 12.3;
   o.gen = clamp(1 - (awa + 1.2 - twg - top - 14) / 66, 0, 1);
   // tesabase, vang, cunningham e deriva, da docs/FONTI.md e dalle prove (test/onde.test.mjs, test/regola.mjs). Con pochissima aria la vela grassa stacca: si tiene piatta; fra 6 e 10 nodi grassa; poi via via piatta
   const g = b.hoist > .5, largo = smooth(40, 60, awa), forte = smooth(13, 18, tws);
   o.out = clamp(tws < 6 ? lerp(.60, .15, smooth(3.5, 6, tws)) : lerp(.15, .97, (tws - 7) / 8.5), 0, 1) * lerp(1, .35 + .55 * forte, largo);
-  o.vang = g ? lerp(.15, .40, smooth(8, 16, tws)) : lerp(tws < 6 ? .04 : tws < 16 ? lerp(.05, .84, (tws - 6) / 10) : lerp(.84, .62, (tws - 16) / 6), awa > 105 ? .75 : .48, largo); // in poppa il vang ferma la balumina e il rollio
-  o.vang = clamp(o.vang, 0, 1); o.cun = smooth(g ? 16 : 12.5, g ? 22 : 18.5, tws) * (g ? .5 : awa > 105 ? 0 : 1);
+  o.vang = g ? lerp(.15, .40, smooth(8, 16, tws)) : lerp(tws < 6 ? .04 : tws < 15 ? lerp(.05, .80, (tws - 6) / 9) : lerp(.80, .66, smooth(16, 20, tws)), awa > 105 ? .75 : .48, largo); // in poppa il vang ferma la balumina e il rollio
+  o.vang = clamp(o.vang, 0, 1); o.cun = smooth(g ? 16 : 12.2, g ? 22 : 16.2, tws) * (g ? .5 : awa > 105 ? 0 : 1);
   o.der = g ? .62 : awa > 105 ? .45 : awa > 62 ? .60 : lerp(1, .82, smooth(14.5, 19, tws));
   if (g) o.main = Math.max(o.main, .24);
   return o;

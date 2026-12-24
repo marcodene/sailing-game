@@ -273,7 +273,8 @@ export class Computer {
     this.ease = clamp(this.ease + (over > 0 ? over * (gen ? .03 : .05) * kq : -(heel < hm - 2 ? .14 : .04)) * dt, 0, .8);
     // trapezio e randa insieme: la scotta va dentro man mano che il peso esce davvero, non prima
     const manca = up && !this.turning && !this.man ? clamp(Math.min(this.pot ?? 0, 2.8) - lever - .30, 0, 2.4) * .20 : 0;
-    let main = a.main - manca - this.ease - (pwr ? .045 : .085) * (this.over || 0) * smooth(1.6, 2.7, lever) - clamp((over + clamp(hr - 4, 0, 30) * .30 * (1 - .6 * res) * (this.ovG > 2 ? .3 : 1)) * .018 * (this.km ?? 1), -.05, .5) * kq + this.nz.tr * .012;
+    const calmo = up && Math.abs(s.TWA) < 70 * D && !this.turning && !this.man; this.aM = this.aM === undefined || !calmo ? a.main : this.aM + (a.main - this.aM) * dt / 2.5; // di bolina la scotta non insegue ogni accostata: quella la sente gia' il timone
+    let main = this.aM - manca - this.ease - (pwr ? .045 : .085) * (this.over || 0) * smooth(1.6, 2.7, lever) - clamp((over + clamp(hr - 4, 0, 30) * .30 * (1 - .6 * res) * (this.ovG > 2 ? .3 : 1)) * .018 * (this.km ?? 1), -.05, .5) * kq + this.nz.tr * .012;
     let jib = a.jib;                                          // in virata: stringi la randa, lasca il fiocco (tutorial UK 29er)
     if (this.turning === 'virata') { const out = Math.sign(b.boom) !== w || Math.abs(s.TWA) > 20 * D; const past = s.r * w < 0; main = past ? (out ? .62 : .8) : heel > 13 ? .55 : heel > 9 ? .75 : .90; jib = past ? .85 : .5; }
     else if (this.man && this.man.type === 'virata') jib = .55;
