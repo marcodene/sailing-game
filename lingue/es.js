@@ -699,4 +699,6 @@ export default {
 "una ogni {0} s": "una cada {0} s",
 "Albero rotto": "Mástil roto",
 "Il rivale ha rotto l’albero": "El rival ha roto el mástil",
+"aria sulle vele": "aire en las velas",
+"Aria sulle vele": "Aire en las velas",
 };

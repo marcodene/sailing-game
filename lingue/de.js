@@ -699,4 +699,6 @@ export default {
 "una ogni {0} s": "eine alle {0} s",
 "Albero rotto": "Mast gebrochen",
 "Il rivale ha rotto l’albero": "Gegner hat Mastbruch",
+"aria sulle vele": "Luft an den Segeln",
+"Aria sulle vele": "Luft an den Segeln",
 };

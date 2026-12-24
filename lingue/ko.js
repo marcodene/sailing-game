@@ -699,4 +699,6 @@ export default {
 "una ogni {0} s": "{0}초마다 하나",
 "Albero rotto": "마스트 부러짐",
 "Il rivale ha rotto l’albero": "상대의 마스트가 부러졌습니다",
+"aria sulle vele": "세일 주변 공기",
+"Aria sulle vele": "세일 주변 공기",
 };

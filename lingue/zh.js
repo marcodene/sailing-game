@@ -699,4 +699,6 @@ export default {
 "una ogni {0} s": "每 {0} 秒一个",
 "Albero rotto": "桅杆折断",
 "Il rivale ha rotto l’albero": "对手的桅杆断了",
+"aria sulle vele": "帆面气流",
+"Aria sulle vele": "帆面气流",
 };

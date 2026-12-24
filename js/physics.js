@@ -77,7 +77,7 @@ const NF = FETTE.n, XF = FETTE.k.map((_, i) => FETTE.x0 + i * FETTE.d), AF = FET
 export const LUNGO = { H: [-1.6, 1.5], C: [-2.6, 1.5] }, xTim = f => (f > 1 ? -1.62 - (f - 1) * .66 : f >= 0 ? lerp(-.98, -1.62, f) : f >= -1 ? lerp(-.98, -.62, -f) : -.62 + Math.min(.6, -f - 1) * .55), xPro = (f, trap = 0, sv = 0) => { const c = lerp(-.42, -.36, trap); return f > 1 ? -1.02 - (f - 1) : f >= 0 ? lerp(c, -1.02, f) : f >= -1 ? lerp(c, -.14, -f) : lerp(-.14, lerp(lerp(.80, .22, sv), .62, trap), Math.min(1, -f - 1)) + inPunta(f, trap, sv); }, inPunta = (f, trap, sv) => clamp(-f - 2, 0, .6) * (1 - sv) * lerp(.75, .45, trap);
 // Avanti e indietro coi tasti. Tenendo premuto il prodiere si ferma un attimo alla sartia, poi passa davanti all'albero, e ancora avanti fino in punta; indietro lo stesso. Fra la sartia e l'albero non ci si ferma. o: memoria di chi preme
 export const versoPrua = (b, c, f, nuovo, dt = 0, o = {}) => { const a = b.aftC, q = c.aftC; if (nuovo) o.t = 0; const passa = () => nuovo || (o.t = (o.t || 0) + dt) > .40;
-  if (a < -1.01 || q < -1.01) return f > 0 ? (a > -1.97 ? Math.min(q, -2) : clamp(a - .3, LUNGO.C[0], -2)) : a < -2.03 ? Math.min(-2, a + .3) : a <= -1.97 && !passa() ? -2 : -1;
+  if (a < -1.01 || q < -1.01) return f > 0 ? (a > -1.97 ? Math.min(q, -2) : clamp(a - .3, LUNGO.C[0], -2)) : a < -2.03 ? Math.min(-2, a + .3) : a <= -1.97 && q !== -1 && !passa() ? -2 : -1;
   return f > 0 && a < -.97 ? (passa() ? -2 : -1) : clamp(a - f * .3, -1, LUNGO.C[1]); };
 // tasto lasciato: ci si ferma dove si e', tranne che a meta' fra sartia e albero
 export const lasciato = (b, c) => (Math.min(b.aftC, c.aftC) >= -1 || b.aftC <= -2 ? b.aftC : c.aftC);

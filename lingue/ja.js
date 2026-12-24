@@ -699,4 +699,6 @@ export default {
 "una ogni {0} s": "{0} 秒に1つ",
 "Albero rotto": "マストが折れた",
 "Il rivale ha rotto l’albero": "ライバルのマストが折れた",
+"aria sulle vele": "帆の空気の流れ",
+"Aria sulle vele": "帆の空気の流れ",
 };

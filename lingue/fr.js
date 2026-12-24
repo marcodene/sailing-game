@@ -699,4 +699,6 @@ export default {
 "una ogni {0} s": "une toutes les {0} s",
 "Albero rotto": "Mât cassé",
 "Il rivale ha rotto l’albero": "Le rival a cassé son mât",
+"aria sulle vele": "air sur les voiles",
+"Aria sulle vele": "Air sur les voiles",
 };
