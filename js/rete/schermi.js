@@ -82,7 +82,7 @@ class Schermi {
   // i comandi del vento sono quelli del menu: qui dentro li muove solo chi comanda, e poi tornano al loro posto
   rimetti() { const w = $('windbox'); if (w.parentElement?.className === 'rvento') $('more').before(w); }
   // il menu si e' ridisegnato: se il vento e' cambiato lo sanno tutti
-  cambiato() { const m = this.S0; if (!this.dentro || !m || m.stato !== 'attesa' || m.capo !== this.filo.io) return; if (this.lingua !== lang()) this.disponi(); clearTimeout(this.tV); this.tV = setTimeout(() => { const v = this.G.cfg.wind, a = this.S0?.conf.vento; if (a && Object.keys(a).some(k => Math.abs(a[k] - v[k]) > 1e-6)) this.filo.manda({ t: 'conf', conf: { vento: { ...v } } }); }, 250); }
+  cambiato() { const m = this.S0; if (!this.dentro || !m || m.stato !== 'attesa' || m.capo !== this.filo.io) return; if (this.lingua !== lang()) this.disponi(); clearTimeout(this.tV); this.tV = setTimeout(() => { const v = this.G.cfg.wind, a = this.S0?.conf.vento; if (a && Object.keys(a).some(k => Math.abs((a[k] ?? -1) - (v[k] ?? -1)) > 1e-6)) this.filo.manda({ t: 'conf', conf: { vento: { ...v } } }); }, 250); }
   parti(forza) { this.G.suono(); this.filo.manda({ t: 'via', forza: !!forza }); }
   async copia() { const u = location.origin + location.pathname + '#' + this.filo.codice; try { await navigator.clipboard.writeText(u); } catch { const t = E('textarea', null, u); document.body.append(t); t.select(); try { document.execCommand('copy'); } catch { } t.remove(); } this.copiato = true; this.disponi(); clearTimeout(this.tC); this.tC = setTimeout(() => { this.copiato = false; if (this.G.state === 'menu') this.disponi(); }, 1800); }
 

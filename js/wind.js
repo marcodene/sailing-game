@@ -28,6 +28,7 @@ export const PRESETS = {
   medio:     { nome: 'Medio',          mean: 11, gust: .25, gustFreq: .45, lull: .25, lullFreq: .35, shift: 5, waves: .45 },
   fresco:    { nome: 'Fresco',         mean: 16, gust: .25, gustFreq: .50, lull: .20, lullFreq: .30, shift: 5, waves: .65 },
   rafficato: { nome: 'Rafficato',      mean: 13, gust: .50, gustFreq: .75, lull: .50, lullFreq: .65, shift: 9, waves: .50 },
+  burrasca:  { nome: 'Burrasca',       mean: 32, gust: .30, gustFreq: .60, lull: .20, lullFreq: .30, shift: 7, waves: .60, onda: 2.5 },
 };
 
 const CA = 170, CB = 150;            // celle: lungo il vento, di traverso
@@ -126,7 +127,7 @@ export class WindField {
   }
   difficulty() { // avviso prima della partenza
     const c = this.cfg, peak = c.mean * (1 + c.gust), low = c.mean * (1 - c.lull), r = [];
-    if (peak >= 24) r.push(T('Raffiche fino a {0} nodi: scuffia molto probabile.', Math.round(peak)));
+    if (c.mean >= 26) r.push(T('Burrasca: si scuffia spesso e le vele si strappano.')); else if (peak >= 24) r.push(T('Raffiche fino a {0} nodi: scuffia molto probabile.', Math.round(peak)));
     else if (peak >= 19) r.push(T('Raffiche fino a {0} nodi: servono riflessi pronti.', Math.round(peak)));
     if (c.lull >= .4 && c.lullFreq > .25 && c.mean >= 9) r.push(T('Buchi fino a {0} nodi: rischio di scuffia sopravvento al trapezio.', Math.round(low)));
     if (c.mean < 6) r.push(T('Poco vento: virate lente, si rischia di restare fermi in prua al vento.'));
@@ -147,18 +148,21 @@ export class ScriptWind {
 // Tre onde corte di traverso le increspano. Le lunghe hanno la cresta piu' aguzza del cavo (Stokes, secondo ordine).
 // Altezza e periodo sono quelli dell'Ora a Torbole: curve di Bretschneider con 9 km d'acqua libera (Favaretto e altri, Water 2022, 14, 1087).
 // cfg.waves: 0 lago piatto, .5 l'onda che quel vento fa di solito a Torbole, 1 il doppio (e un po' piu' lunga).
+// cfg.onda: altezza significativa in metri scelta da chi gioca, senza limiti di lago: le onde alte sono anche lunghe, una ogni venti altezze, come in mare aperto. Le corte che le increspano restano quelle del vento.
 export const LUNGHE = 4, TUTTE = 7, G0 = 9.81;
 export const oraTorbole = U => { const q = G0 * 9070 / (U * U); return { H: .283 * U * U / G0 * Math.tanh(.0125 * Math.pow(q, .42)), T: 7.54 * U / G0 * Math.tanh(.077 * Math.pow(q, .25)) }; }; // U in m/s: altezza significativa (m) e periodo (s)
 const NF = 9, sB = new Float64Array(NF), cB = new Float64Array(NF), dB = new Float64Array(NF), eB = new Float64Array(NF), fB = new Float64Array(NF), gB = new Float64Array(NF); // appoggio di fila(): niente memoria nuova a ogni passo
 export class Waves {
   constructor(cfg, seed = 1, dir = 180) {
-    const U = Math.max(1.5, (cfg.mean || 10) * KN), s = 2 * (cfg.waves || 0), o = oraTorbole(U), H = this.H = Math.tanh(o.H * s), T = this.T0 = o.T * Math.cbrt(Math.max(.064, s)), w0 = 2 * Math.PI / T, L0 = this.L0 = 2 * Math.PI * G0 / (w0 * w0); this.c = []; // H altezza significativa, L0 lunghezza, T0 periodo delle onde da cavalcare
+    const U = Math.max(1.5, (cfg.mean || 10) * KN), o = oraTorbole(U), mia = cfg.onda != null, H = this.H = mia ? cfg.onda : Waves.altezza(cfg), s = mia ? H / o.H : 2 * (cfg.waves || 0), T = this.T0 = Math.max(o.T * Math.cbrt(clamp(s, .064, 4)), mia ? Math.sqrt(2 * Math.PI * H / (.05 * G0)) : 0), w0 = 2 * Math.PI / T, L0 = this.L0 = 2 * Math.PI * G0 / (w0 * w0); this.c = []; // H altezza significativa, L0 lunghezza, T0 periodo delle onde da cavalcare
     const add = (w, a, turn) => { const k = w * w / G0, t = (dir + 180 + turn) * D; this.c.push({ kx: k * Math.sin(t), ky: k * Math.cos(t), w, a, p: hash(this.c.length, 3, 9, seed) * 6.28 }); };
     // le corte non crescono piu' di tanto: si rompono. Quello che manca all'altezza ce lo mettono le lunghe
-    const rc = [.50, .34, .24], tc = [-29, 33, -15], q = Math.min(1, s * 1.2), ac = rc.map(r => .0115 * r * L0 * q), m0 = (H / 4) ** 2, vc = ac.reduce((a, x) => a + x * x / 2, 0), vl = Math.max(.6 * m0, m0 - vc), kc = vc > 0 ? Math.min(1, Math.sqrt((m0 - vl) / vc)) : 0;
-    const f = [.88, .97, 1.06, 1.17], a = [.62, 1, .92, .60], tl = [5, -7, 4, -12], n = Math.sqrt(2 * vl / a.reduce((p, x) => p + x * x, 0)); f.forEach((r, i) => add(w0 * r, n * a[i], tl[i])); rc.forEach((r, i) => add(Math.sqrt(G0 * 2 * Math.PI / (r * L0)), ac[i] * kc, tc[i]));
+    const rc = [.50, .34, .24], tc = [-29, 33, -15], Lc = Math.min(L0, Math.max(14, 9 * o.T)), q = Math.min(1, s * 1.2), ac = rc.map(r => .0115 * r * Lc * q), m0 = (H / 4) ** 2, vc = ac.reduce((a, x) => a + x * x / 2, 0), vl = Math.max(.6 * m0, m0 - vc), kc = vc > 0 ? Math.min(1, Math.sqrt((m0 - vl) / vc)) : 0;
+    const f = [.88, .97, 1.06, 1.17], a = [.62, 1, .92, .60], tl = [5, -7, 4, -12], n = Math.sqrt(2 * vl / a.reduce((p, x) => p + x * x, 0)); f.forEach((r, i) => add(w0 * r, n * a[i], tl[i])); rc.forEach((r, i) => add(Math.sqrt(G0 * 2 * Math.PI / (r * Lc)), ac[i] * kc, tc[i]));
     this.k0 = w0 * w0 / G0; this.c0 = G0 / w0; this.q2 = .8 * this.k0; const t = (dir + 177) * D; this.dx = Math.sin(t); this.dy = Math.cos(t); // velocita' (m/s) e verso delle onde lunghe
   }
+  // quanto e' alta l'onda che quel vento alza sul lago
+  static altezza(cfg) { return Math.tanh(oraTorbole(Math.max(1.5, (cfg.mean || 10) * KN)).H * 2 * (cfg.waves || 0)); }
   // un'onda sola, sempre uguale: serve alle prove
   static regolari(H, L, dir = 180) { const W = new Waves({ mean: 10, waves: 0 }, 1, dir), k = 2 * Math.PI / L, w = Math.sqrt(G0 * k), t = (dir + 180) * D; W.c.forEach((c, i) => Object.assign(c, { kx: k * Math.sin(t), ky: k * Math.cos(t), w, a: i ? 0 : H / 2, p: 0 })); Object.assign(W, { H, L0: L, T0: 2 * Math.PI / w, k0: k, c0: w / k, q2: .5 * k, dx: Math.sin(t), dy: Math.cos(t) }); return W; }
   at(x, y, t, out) { // quota e pendenze

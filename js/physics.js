@@ -158,7 +158,7 @@ export class Boat {
     const cph = Math.cos(this.phi), sph = Math.sin(this.phi);
     // Mb: le vele spingono in alto e tengono giu' la prua. Zb: strallo e inferitura del gennaker pendono all'indietro, percio' una parte della spinta va in su, davanti
     let X = 0, Yh = 0, N = 0, K = 0, Kheel = 0, Ns = 0, Mb = 0, Zb = 0; const f = this.f, I0 = this.im, dn = this.dn, EF = dn.eff, CA = this._C;
-    const up = this.mode === 'sail' ? 1 : smooth(80, 45, Math.abs(this.phi) / D) * .35; // vele in acqua o gocciolanti
+    const up = this.mode === 'sail' ? 1 : smooth(80, 45, Math.abs(this.phi) / D) * .35 * lerp(1, .3, smooth(11, 18, w.tws)); // vele in acqua o gocciolanti; in burrasca si raddrizza con le scotte in bando
     // vento apparente a 3 m per strumenti e computer
     { const s = 1, ax = wx * s - this.u, ay = (wy * s - this.v) * cph; this.aw.x = ax; this.aw.y = ay; this.AWS = Math.hypot(ax, ay); this.AWA = Math.atan2(-ay, -ax); }
 
@@ -443,9 +443,9 @@ export class Boat {
   capsize(dt) {
     const deg = Math.abs(this.phi) / D;
     if (this.mode === 'sail') { this.gatto(dt, deg);
-      if (deg > 63 || (this.gat && this.gat.t >= this.gat.d)) {
+      if (deg > 63 || this.pitch < -.95 || (this.gat && this.gat.t >= this.gat.d)) { // oltre 55 gradi di prua sotto si va per occhio
         this.mode = 'capsized'; this.capT = 0; this.wet = 0; this.righting = null; this.wantR = false; this.capsizes++;
-        this.capSide = Math.sign(this.phi); this.cause = diagnose(this); this.ev.push(['capsize', this.cause]); this.overboard();
+        this.capSide = Math.sign(this.phi) || 1; if (this.pitch < -.95) { this.ingT = 0; this.p += this.capSide * 1.6; } this.cause = diagnose(this); this.ev.push(['capsize', this.cause]); this.overboard();
         this.cmd.trap = false; this.cmd.gen_up = false; this.cmd.aft = 0; this.aft = this.sv = 0; if (this.passT > 0) { this.passT = 0; this.passTo = null; }
       }
       return;
@@ -455,6 +455,7 @@ export class Boat {
     this.u *= 1 - .25 * dt; this.r *= 1 - .8 * dt; if (this.wantR) this.rightT += dt;
     const { helm: H, crew: C } = this.mob; this.person(H, 'helm', dt, deg); this.person(C, 'crew', dt, deg);
     if (C.st === 'deriva' || C.st === 'scavalca') this.wet = Math.max(0, this.wet - dt * .08);
+    if (C.st === 'deriva' || C.st === 'scavalca' || C.st === 'bordo') { const q = smooth(11, 16, this.w.tws); if (q) { const e = Math.abs(this.TWA) - 34 * D; this.r += (clamp(e * .6, -.15, .34) * (Math.sign(this.TWA) || 1) - this.r) * Math.min(1, dt * 5 * q); } } // col vento forte si gira la prua al vento prima di alzare l'albero, altrimenti ricade subito
     this.righting = C.st === 'bordo' || C.st === 'scavalca' ? 'board' : C.st === 'deriva' ? 'pull' : C.st === 'sale' ? 'climb' : this.wantR ? 'swim' : null;
     if (C.st === 'bordo' && this.phi * this.capSide < 24 * D) { // uno e' gia' a bordo e tiene su la barca mentre l'altro rientra
       this.p *= 1 - 1.2 * dt; const y = clamp(-(this.phi * 3.6 + this.p * 1.3), -.85, .85); this.crewY = bodyMove(this.crewY, y, 1.3, dt); }
@@ -500,7 +501,7 @@ export class Boat {
   // momento di chi sta sulla deriva o a cavallo della falchetta
   mobMoment(m, deg) {
     if (!this.mob) return this.gat ? -Math.sign(this.phi) * m * .25 * clamp(this.gat.t / this.gat.d, 0, 1) : 0; const C = this.mob.crew, s = Math.sign(this.phi) || 1, a = Math.abs(this.phi);
-    const board = deg > 120 ? .95 : 1.2 * Math.sin(Math.min(Math.PI / 2, a + .12)); if (C.st === 'deriva') return -s * m * board * smooth(0, .6, C.t + (C.cat ? .35 : 0)); if (C.st === 'scavalca') return -s * m * lerp(board, .86 * Math.cos(Math.min(1.2, a)), smooth(0, .5, C.q)) * (1 - this.abC); if (C.st === 'sale') return -s * m * .55 * smooth(.45, 1, C.t / C.d) * (deg > 120 ? .7 : 1); return 0;
+    const board = deg > 120 ? .95 : 1.2 * Math.sin(Math.min(Math.PI / 2, a + .12)); if (C.st === 'deriva') return -s * m * board * smooth(0, .6, C.t + (C.cat ? .35 : 0)); if (C.st === 'scavalca') return -s * m * lerp(board, .86 * Math.cos(Math.min(1.2, a)), smooth(0, .5, C.q)) * (1 - this.abC) - s * 160 * clamp(C.t - 3, 0, 8); if (C.st === 'sale') return -s * m * .55 * smooth(.45, 1, C.t / C.d) * (deg > 120 ? .7 : 1); return 0; // con la burrasca nelle vele resterebbe a mezz'aria per sempre: dopo tre secondi la prua gira al vento e l'albero si alza
   }
 
   record(dt) { // ultimi 5 s, per spiegare la scuffia
