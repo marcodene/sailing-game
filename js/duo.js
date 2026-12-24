@@ -60,7 +60,7 @@ export function opzioniDuo(id, base, chi) { const g = GIOCHI[id] || GIOCHI.regat
 // posti dove ci si ferma, metri dal centro. Per il prodiere gli ultimi due sono al trapezio: ginocchia piegate, tutto fuori
 export const POSTI = { timoniere: [0, .42, .76, P.yCinghie], prodiere: [0, .45, .88, 1.34, P.yTrap] };
 const posto = (r, i) => Math.sign(i) * POSTI[r][Math.abs(i)], vicino = (r, y) => { let m = 9, k = 0; POSTI[r].forEach((v, i) => { const d = Math.abs(Math.abs(y) - v); if (d < m) { m = d; k = i; } }); return k * (Math.sign(y) || 1); };
-export const VOLO = .45, INSIEME = .5, OFFERTA = 3.2; // secondi: presa al volo, corpi che passano insieme, quanto resta tesa la mano con la scotta
+export const VOLO = .45, INSIEME = .5, PERFETTI = .15, OFFERTA = 3.2; // secondi: presa al volo, corpi che passano insieme, cosi' insieme da farlo notare, quanto resta tesa la mano con la scotta
 
 export const GA = { kp: .9, kd: 2.5 };
 export class Duo {
@@ -139,7 +139,7 @@ export class Duo {
 
   // --- quello che i due fanno insieme ---
   sente(v) { this.intesa = clamp(this.intesa + v, 0, 1); this.mossa = { v, t: this.t }; } // intesa: cresce con le manovre riuscite, e chi ne ha si passa la scotta piu' in fretta
-  insieme(tipo, txt = 'Insieme!') { this.sente(.10); this.st.insieme++; this.lampo = { txt: T(txt), t: this.t, tipo }; this.fatto = { t: this.t, bene: true }; this.ev.push(['insieme', tipo]); }
+  insieme(tipo, txt = 'Insieme!') { this.sente(txt === 'Perfetti!' ? .16 : .10); this.st.insieme++; this.lampo = { txt: T(txt), t: this.t, tipo }; this.fatto = { t: this.t, bene: true }; this.ev.push(['insieme', tipo]); }
   step(dt, ev) {
     const s = this.s, b = s.b; this.t += dt; this.n++; for (const e of ev) this.evento(e); if (this.off && this.t - this.off.t > OFFERTA) { const a = ALTRO[this.off.r]; if (this.off.da) { this.persona(a).vuoti++; this.sente(-.04); } this.off = null; } if (this.lampo && this.t - this.lampo.t > 1.6) this.lampo = null;
     if (this.coda !== null && b.holder === 'helm' && b.passT <= 0) { if (this.t - this.coda < 6) { this.coda = null; this.gennaker('prodiere'); } else this.coda = null; }
@@ -158,7 +158,7 @@ export class Duo {
   manovra(dt) {
     const b = this.s.b, w = b.windSide, su = Math.abs(b.TWA) < 90 * D; if (w !== this.w0) { if (this.M) this.chiudi(); this.w0 = w; const h = this.hv, rif = h.length > 20 ? h.slice(0, -22) : h, m = rif.length ? rif.reduce((a, x) => a + x, 0) / rif.length : 0; this.M = { tipo: su ? 'virata' : 'strambata', t: 0, t0: this.t, w, rif: Math.max(.4, m), min: 99, persi: h.slice(-22).reduce((a, x) => a + (m - x) * .1, 0), detto: this.t - (this.detto ?? -99) < 9 }; }
     const M = this.M; if (!M) return; M.t += dt; M.min = Math.min(M.min, b.speedKn); M.persi += (M.rif - this.vmg()) * dt; const p = r => { const q = this.peso[r].passa; return q && q.a === w && q.t > M.t0 - 4 ? q.t - M.t0 : null; }, h = p('timoniere'), c = p('prodiere');
-    if (!M.detta && h !== null && c !== null) { M.detta = true; M.h = h; M.c = c; const d = Math.abs(h - c), chi = h > c ? 'timoniere' : 'prodiere'; M.d = d; for (const r of RUOLI) this.persona(r).manovre++; if (d <= INSIEME && M.t < 6) { M.insieme = true; this.insieme(M.tipo); } else { this.persona(chi).ritardo += d; M.chi = chi; this.fatto = { t: this.t, bene: false, chi }; if (d > 1) this.sente(-.05); this.ev.push(['tardi', chi, d]); this.tardi = { chi, d, t: this.t }; } }
+    if (!M.detta && h !== null && c !== null) { M.detta = true; M.h = h; M.c = c; const d = Math.abs(h - c), chi = h > c ? 'timoniere' : 'prodiere'; M.d = d; for (const r of RUOLI) this.persona(r).manovre++; if (d <= INSIEME && M.t < 6) { M.insieme = true; this.insieme(M.tipo, d <= PERFETTI ? 'Perfetti!' : 'Insieme!'); } else { this.persona(chi).ritardo += d; M.chi = chi; this.fatto = { t: this.t, bene: false, chi }; if (d > 1) this.sente(-.05); this.ev.push(['tardi', chi, d]); this.tardi = { chi, d, t: this.t }; } }
     if (M.t > 9) this.chiudi();
   }
   vmg() { const b = this.s.b, v = b.vmg * KN; return Math.abs(b.TWA) < 90 * D ? v : -v; }
@@ -197,7 +197,7 @@ export class Duo {
     R.push(['Condotta', voto(10 - 2 * nS - .5 * S.testate), nS + S.testate ? [nS && (nS > 1 ? T('{0} scuffie', nS) : T('una scuffia')), S.testate && (S.testate > 1 ? T('{0} testate', S.testate) : T('una testata'))].filter(Boolean).join(', ') : T('asciutti e senza lividi')]);
     const vv = R.concat([R[R.length - 1]]).map(r => r[1]).filter(v => v !== null), media = vv.reduce((a, v) => a + v, 0) / vv.length, giudizio = media >= 9 ? 'Promossi con lode' : media >= 6.8 ? 'Promossi' : media >= 5.2 ? 'Rimandati a settembre' : 'Bocciati';
     const chi = {}; for (const l of LATI) { const r = this.chi.timoniere === l ? 'timoniere' : 'prodiere'; chi[l] = { ruolo: r, premio: this.premio(r, S[l], S[l === 'sx' ? 'dx' : 'sx'], { min, pi, S }), colpe: S[l].colpe, ritardo: S[l].manovre ? S[l].ritardo / S[l].manovre : null }; }
-    return { materie: R.map(([m, v, n]) => ({ nome: T(m), voto: v, nota: n })), media, giudizio: T(giudizio), chi, migliore: best && { n: V.indexOf(best) + 1, persi: Math.round(best.persi), insieme: !!best.insieme }, persi: Math.round(persi), parole: S.sx.voci + S.dx.voci };
+    return { materie: R.map(([m, v, n]) => ({ nome: T(m), voto: v, nota: n })), media, giudizio: T(giudizio), chi, migliore: best && { n: V.indexOf(best) + 1, persi: Math.round(best.persi), insieme: !!best.insieme }, persi: Math.round(persi), parole: S.sx.voci + S.dx.voci, zitti: S.manovre.filter(m => !m.detto).length };
   }
   premio(r, q, altro, { min, pi, S }) { // il piu' calzante, non il primo della lista
     const rit = q.manovre ? q.ritardo / q.manovre : 0, L = [], P = (v, t, ...n) => { if (v > 0) L.push([v, t, T(...n)]); }, mm = q.mosse / min, tm = q.timonate / min; P(q.colpe > 1 && q.colpe > altro.colpe ? 2 + q.colpe : 0, 'Addetto alle scuffie', '{0} portano la sua firma', q.colpe); P(q.vuoti > 1 ? 1.6 + q.vuoti * .6 : 0, 'Mani di burro', 'gli porgono la randa, {0} volte guarda altrove', q.vuoti); P(q.manovre > 1 && rit > .8 ? 1.4 + rit * .8 : 0, 'Ritardatario', 'in manovra arriva {0} secondi dopo', num(rit)); P(q.manovre > 2 && rit < .12 ? 2.3 : 0, 'Orologio svizzero', 'in manovra non fa mai aspettare'); P(q.voci / min > 5 ? 1.5 + q.voci / min * .1 : 0, 'Altoparlante', '{0} urla in {1} minuti', q.voci, Math.max(1, Math.round(min)));
