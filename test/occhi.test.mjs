@@ -1,7 +1,7 @@
 // La prima persona senza browser: l'occhio sta nella testa vera del corpo, la vista balla come una testa vera, niente attraversa la faccia, e l'acqua arriva sulla lente quando deve.
 // node test/occhi.test.mjs        (circa un minuto)
 import { Scena, THREE, KN } from './finta.mjs';
-import { Occhi, COLLO } from '../js/occhi.js'; import { Gocce } from '../js/gocce.js'; import { Spray } from '../js/fx.js';
+import { Occhi, COLLO, anticipa } from '../js/occhi.js'; import { Gocce } from '../js/gocce.js'; import { Spray } from '../js/fx.js';
 const D = Math.PI / 180, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), FR = 1 / 60;
 let ok = 0, bad = 0; const T = (n, p, i = '') => { p ? ok++ : bad++; console.log((p ? '  ok   ' : '  FAIL ') + n + (i !== '' ? '  →  ' + i : '')); };
 let seme = 12345; Math.random = () => (seme = (seme * 16807) % 2147483647) / 2147483647; // gli schizzi sono a caso: qui sempre lo stesso caso
@@ -58,6 +58,9 @@ console.log('La vista balla come una testa vera');
 T('mai piu’ di 145 gradi al secondo, nemmeno cadendo in acqua', Math.max(...tutti.map(r => r.wm)) < 145, `${Math.max(...tutti.map(r => r.wm)).toFixed(0)} gradi/s`);
 T('andando dritti gira la meta’ dello scafo', dritti.every(r => r.wr < r.wBr * .72 || r.wBr < 6), dritti.map(r => `${r.wr.toFixed(1)}/${r.wBr.toFixed(1)}`).join('  '));
 T('andando dritti l’orizzonte resta quasi in piano', dritti.every(r => r.roll99 < 10), dritti.map(r => r.roll99.toFixed(1) + '°').join('  '));
+
+{ const lancia = si => { const s = new Scena({ role: 'prodiere', holder: 'helm', wind: W(16), start: 'lasco', gen: true }), S = s.S, O = new Occhi(), dt = 1 / 100, A = []; lasco(S); let e0 = null, v0 = null, ac = 0, uguale = true; for (let i = 0; i < 900; i++) { ac += dt; while (ac >= 1 / 120 - 1e-9) { S.step(1 / 120, {}); ac -= 1 / 120; } S.ev.length = 0; const b = S.b, prima = JSON.stringify([b.t, b.x, b.y, b.psi, b.phi, b.pitch, b.heave, b.wave]), resto = si ? anticipa(S, Math.max(0, ac)) : null; s.m.update(b, dt, V(0, 1, 0)); s.m.people.occhio = O.io; O.passo(b, s.m, true, dt, {}); resto?.(); if (JSON.stringify([b.t, b.x, b.y, b.psi, b.phi, b.pitch, b.heave, b.wave]) !== prima) uguale = false; const e = O.p.clone(), v = e0 ? e.clone().sub(e0).divideScalar(dt) : null; if (v && v0 && i > 400) A.push(v.clone().sub(v0).length()); e0 = e; v0 = v; } return [rms(A), uguale]; }, [senza] = lancia(false), [con, uguale] = lancia(true);
+  T('a cento fotogrammi al secondo l’acqua scorre senza scatti', con < senza * .3 && con < .5, `da un fotogramma all'altro la velocita' cambia di ${con.toFixed(2)} m/s, senza anticipo ${senza.toFixed(2)}`); T('  e la fisica non se ne accorge', uguale); }
 
 console.log('Niente attraversa la faccia');
 { const [a, na] = peggio('corpo'), [c, nc] = peggio('comp'), [d, nd] = peggio('boma'), [e, ne] = peggio('albero'); T('il proprio corpo', a > .09, `${(a * 100).toFixed(1)} cm (${na})`); T('il compagno', c > .06, `${(c * 100).toFixed(1)} cm (${nc})`); T('il boma', d > .10, `${(d * 100).toFixed(1)} cm (${nd})`); T('l’albero', e > .10, `${(e * 100).toFixed(1)} cm (${ne})`); }

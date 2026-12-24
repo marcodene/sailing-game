@@ -14,6 +14,13 @@ export const molla = (s, a, w, dt) => { const d = s.x - a, j = s.v + w * d, e = 
 const gira = (s, a, w, dt) => molla(s, s.x + wrap(a - s.x), w, dt), m0 = () => ({ x: 0, v: 0 });
 const morbido = (v, l) => { const k = l * .78; return v <= k ? v : k + (l - k) * Math.tanh((v - k) / (l - k)); }; // si ferma piano invece di sbattere contro il limite
 
+// La fisica va a passi di un centoventesimo di secondo. Il tempo che avanza fra l'ultimo passo e il fotogramma (h) si disegna lo stesso, con la velocita' che le barche hanno: senza, a cento fotogrammi al secondo l'acqua scorre a scatti, 8 8 8 8 16 centimetri.
+// Vale solo per il disegno: torna la funzione che rimette tutto com'era
+export function anticipa(S, h) {
+  if (!(h > 1e-5) || h > .02) return null; const onda = b => S.waves.at(b.x, b.y, b.t, W0).h; const L = [S.b, ...S.altri.map(q => q.b)].map(b => { const c = [b, b.t, b.x, b.y, b.psi, b.phi, b.pitch, b.heave, b.wave.h], s = Math.sin(b.psi), k = Math.cos(b.psi), h0 = onda(b); b.t += h; b.x += (b.u * s + b.v * k) * h; b.y += (b.u * k - b.v * s) * h; b.psi += b.r * h; if (b.mode === 'sail') { b.phi += b.p * h; b.pitch += b.pitchV * h; b.heave += b.heaveV * h; } b.wave.h += onda(b) - h0; return c; });
+  return () => { for (const [b, t, x, y, psi, phi, pitch, heave, onda] of L) { Object.assign(b, { t, x, y, psi, phi, pitch, heave }); b.wave.h = onda; } };
+}
+
 export class Occhi {
   constructor() { this.p = V(); this.q = new THREE.Quaternion(); this.dir = V(1, 0, 0); this.e = V(); this.mx = this.my = 0; this.fermo = 9; this.io = { chi: null, dir: V(1, 0, 0), capo: .62 }; this.reset(); }
   reset() { this.ok = false; this.az = this.el = 0; this.s = { x: m0(), y: m0(), z: m0(), psi: m0(), az: m0(), el: m0(), mx: m0(), my: m0(), roll: m0(), pit: m0(), nod: m0(), r: m0() }; this.phL = this.thL = 0; this.sc = 0; this.tg = 0; this.vy = null; this.ay = 0; }
@@ -61,4 +68,4 @@ export class Occhi {
     io.chi = pro ? 'crew' : 'helm'; io.dir.set(Math.sin(az) * ce, Math.sin(el), -Math.cos(az) * ce).transformDirection(m.inv); this.azV = az; this.elV = el; this.ok = true; if (!Number.isFinite(Q.w + this.p.x + this.p.y + this.p.z)) { this.mx = this.my = 0; this.ok = false; Q.identity(); this.p.copy(E).applyMatrix4(M); } return this; // un numero storto non deve lasciare lo schermo nero: si riparte da capo
   }
 }
-const ZERO = V(), AV = V(0, 0, 1), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = V(), _r = V(), _w = V(), _f = V();
+const W0 = { h: 0, sx: 0, sy: 0 }, ZERO = V(), AV = V(0, 0, 1), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = V(), _r = V(), _w = V(), _f = V();
