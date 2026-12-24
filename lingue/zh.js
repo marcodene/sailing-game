@@ -701,4 +701,6 @@ export default {
 "Consigli accesi": "建议已开",
 "Consigli spenti": "建议已关",
 "Spinta": "推力",
+"bassa pressione": "低压",
+"alta pressione": "高压",
 };

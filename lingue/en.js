@@ -701,4 +701,6 @@ export default {
 "Consigli accesi": "Hints on",
 "Consigli spenti": "Hints off",
 "Spinta": "Drive",
+"bassa pressione": "low pressure",
+"alta pressione": "high pressure",
 };

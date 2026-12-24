@@ -17,7 +17,7 @@ export class Flusso {
   // un punto della tela: k vela, z quota, u parte di corda dall'inferitura
   punto(k, z, u, o) { const S = VELE[k], A = this.att[k], a = A.ang(z), c = corda(S, z), n = c * lerp(S.f[0], S.f[1], clamp((z - 1) / 4, 0, 1)) * grasso(u) * A.lato, ca = Math.cos(a), sa = Math.sin(a); o[0] = S.x(z) - ca * c * u + sa * n; o[1] = sa * c * u + ca * n; o[2] = z; return o; }
   // Legge la barca e trova i vortici. solo: usa soltanto queste vele (per le prove); ideale: non riportare alla portanza del gioco
-  aggiorna(b, o = {}) {
+  aggiorna(b, o = {}) { this.n = (this.n || 0) + 1;
     const w = b.w, W = this.W = { x: -w.tws * Math.cos(b.TWA), y: -w.tws * Math.sin(b.TWA), u: b.u, v: b.v, c: Math.cos(b.phi), s: Math.sin(b.phi) }, T = b.tt, att = this.att = {}; this.b = b;
     const lin = (L, k) => z => { let i = 0; while (i < L.length - 2 && P[k][i + 1].z < z) i++; const a = P[k][i].z, d = P[k][i + 1].z; return L[i] + (L[i + 1] - L[i]) * clamp((z - a) / (d - a), -.4, 1.4); };
     const usa = k => !o.solo || o.solo.includes(k), G = k => T[k].map(t => t.G || 0), lato = (L, r) => { const g = L.reduce((a, x) => a + x, 0); return Math.abs(g) > .2 ? Math.sign(g) : r; };

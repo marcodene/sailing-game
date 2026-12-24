@@ -701,4 +701,6 @@ export default {
 "Consigli accesi": "힌트 켜짐",
 "Consigli spenti": "힌트 꺼짐",
 "Spinta": "추진력",
+"bassa pressione": "저압",
+"alta pressione": "고압",
 };

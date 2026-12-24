@@ -279,7 +279,7 @@ export class Session {
   pump(dt) { // un messaggio alla volta, il piu' importante, e un po' di silenzio fra uno e l'altro: chi porta la barca non deve leggere di continuo
     this.zitto = Math.max(0, (this.zitto || 0) - dt); if (this.msg) { this.msg.dur -= dt; if (this.msg.dur <= 0) { this.msg = null; this.zitto = 1.4; } } if (!this.msgs.length) return; this.msgs.sort((a, b) => b.prio - a.prio); const n = this.msgs[0], subito = n.prio >= 5 || n.who === this.role; this.msgs.length = 0;
     if (n.prio < 3 && this.rem.show > 0) return; if (this.zitto > 0 && !subito) return; if (!this.msg || n.prio > this.msg.prio || (n.prio === this.msg.prio && n.prio >= 5 && this.msg.prio < 6) || (subito && this.msg.prio < 5)) this.msg = n; }
-  get reminder() { return this.rem.show > 0 && !this.msg ? this.rem.text : null; }
+  get reminder() { return this.rem.show > 0 && !this.msg && !this.aiuto()?.cur ? this.rem.text : null; }
   good() { // fasce consigliate, attenuate
     const b = this.b, a = advice(b, this._a || (this._a = {})), g = this._g || (this._g = { ...a }), heel = b.heelLee / D; const m = clamp(a.main - clamp((heel - 9) * .018, 0, .35), 0, .97); for (const k of ['jib', 'gen', 'out', 'vang', 'cun', 'der']) g[k] += (a[k] - g[k]) * .06; g.main += (m - g.main) * .06; return g; }
 }

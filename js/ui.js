@@ -46,7 +46,7 @@ export class UI {
     const V = this.vola(s, b), sh = b.onPlane && s.help.gauges; this.show($('plan'), sh || V.dopo); if (sh || V.dopo) { $('plan').className = b.onPlane ? 'on' : 'on fine'; this.set($('pst'), b.onPlane ? T('In planata') : T(V.rec ? 'Record: {0} s, {1} nodi' : 'Planata: {0} s, {1} nodi', Math.round(V.d), it(V.max))); $('pres').firstElementChild.style.width = clamp(b.res, 0, 1) * 100 + '%'; $('pres').className = b.res < .3 ? 'poca' : ''; }
     // messaggi: uno alla volta
     const m = s.msg, mb = $('msg'); this.show(mb, !!m); if (m) { mb.className = m.prio >= 6 ? 'p6' : m.prio >= 4 ? 'p4' : ''; this.set($('who'), m.who ? T(m.who === role ? 'Tu' : m.who === 'timoniere' ? 'Timoniere' : 'Prodiere') : ''); this.set($('mtxt'), m.txt); }
-    this.aiuta(s);
+    this.aiuta(s); this.show($('lege'), this.lege && !s.demo);
     const e = s.ai.nextEv; const gv = !!e && b.mode === 'sail' && s.help.gauges; this.show($('gust'), gv); if (gv) { $('gust').className = e.kind; this.set($('gtxt'), e.eta < 1 ? T(e.kind === 'raffica' ? 'Raffica!' : 'Buco!') : T(e.kind === 'raffica' ? 'Raffica fra {0} s' : 'Buco fra {0} s', Math.round(e.eta))); $('garr').style.transform = `rotate(${(e.brg - b.psi) / D}deg)`; }
     // regata
     const R = s.o.mode === 'regata'; this.show($('race'), R); if (R) { const p = s.me.pen > 0 && (s.clock > 0 || s.me.penId === 'comitato'); this.show($('pen'), p); if (p) this.set($('pen'), '360°: ' + clamp(s.giroFatto, 0, 360) + '°'); this.set($('clk'), mmss(s.clock)); this.set($('leg'), s.race.legName(s.me) + (s.race.laps > 1 && s.me.leg !== 'via' ? ' · ' + T('giro {0}/{1}', s.me.lap, s.race.laps) : '')); this.set($('gap'), s.altri.length ? this.gap(s) : ''); }

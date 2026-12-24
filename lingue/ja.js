@@ -701,4 +701,6 @@ export default {
 "Consigli accesi": "ヒント オン",
 "Consigli spenti": "ヒント オフ",
 "Spinta": "推進力",
+"bassa pressione": "低圧",
+"alta pressione": "高圧",
 };

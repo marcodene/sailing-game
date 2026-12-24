@@ -701,4 +701,6 @@ export default {
 "Consigli accesi": "Conseils activés",
 "Consigli spenti": "Conseils coupés",
 "Spinta": "Poussée",
+"bassa pressione": "basse pression",
+"alta pressione": "haute pression",
 };

@@ -701,4 +701,6 @@ export default {
 "Consigli accesi": "Tipps an",
 "Consigli spenti": "Tipps aus",
 "Spinta": "Vortrieb",
+"bassa pressione": "Unterdruck",
+"alta pressione": "Überdruck",
 };

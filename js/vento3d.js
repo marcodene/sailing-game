@@ -1,8 +1,8 @@
 // Il vento che si vede: fili d'aria che corrono col vento vero attorno alla barca, e i nastri alle sartie che segnano l'apparente
 import * as THREE from '../vendor/three.module.min.js';
 import { clamp, lerp, smooth } from './wind.js';
-import { V, HOUNDS, mastX } from './hull3d.js';
-import { Ribbons } from './sails.js';
+import { V, HOUNDS, mastX, BOOM } from './hull3d.js';
+import { Ribbons, SAILTOP, HEADGEN } from './sails.js';
 import { P } from './physics.js';
 import { Flusso } from './flusso.js';
 // bit di cfg.vis: 1 strumento, 2 aria, 4 nastri, 8 aria sulle vele
@@ -51,7 +51,15 @@ export class AriaVele {
       fragmentShader: `varying vec3 vD; varying float vW,vA; uniform float uA,uF; void main(){ float p=fract(uF-vD.x), h=pow(1.-p,2.2)*smoothstep(0.,.05,p), a=vA*uA*(1.-vW*vW*.8)*(.30+.70*h)*(1.-.45*vD.z); if(a<.004) discard; float q=clamp(vD.y,-1.,1.); vec3 c=mix(vec3(.92,.98,1.),q<0.?vec3(.05,.42,1.):vec3(1.,.20,.06),smoothstep(.05,.42,abs(q))); gl_FragColor=vec4(c*(1.+.5*h),a);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-      }` })); this.m.frustumCulled = false; this.m.renderOrder = 8; this.m.visible = false; root.add(this.m); this.o = [0, 0, 0]; this.p = [0, 0, 0]; this.q = [0, 0]; this.v = [0, 0, 0];
+      }` })); this.m.frustumCulled = false; this.m.renderOrder = 8; this.m.visible = false; root.add(this.m); this.o = [0, 0, 0]; this.p = [0, 0, 0]; this.q = [0, 0]; this.v = [0, 0, 0]; this.pr = null; this.giro = 0;
+  }
+  // le vele si colorano con la pressione che hanno addosso: una griglia per vela, due facce. rig: SailRig di sails.js
+  veste(rig) {
+    this.pr = [['main', rig.main, 10, 12, BOOM, SAILTOP], ['jib', rig.jib, 8, 9, .55, HOUNDS - .16], ['gen', rig.gen, 9, 10, .55, HEADGEN]].map(([k, S, nu, nv, z0, z1]) => { const d = new Uint8Array(nu * nv * 4).fill(182), t = new THREE.DataTexture(d, nu, nv); t.magFilter = t.minFilter = THREE.LinearFilter; const u = S.m.material.userData.pr; u.map.value = t; const q = { k, nu, nv, z0, z1, d, t, u, c: new Float32Array(nu * nv * 2), o: new Float32Array(nu * nv * 2), l: new THREE.Vector3(0, 0, 1), sec: 0 }; S.m.onBeforeRender = (r, s, cam) => { if (u.k.value > .004) u.lee.value.copy(q.l).transformDirection(S.m.matrixWorld).transformDirection(cam.matrixWorldInverse); }; return q; });
+  }
+  colora(dt) { // una vela per fotogramma, solo dopo un conto nuovo dell'aria: mezzo millesimo di secondo
+    const F = this.F; if (!this.pr) return; for (const q of this.pr) { const c = !!F.att[q.k] && this.f > .02; q.u.k.value += ((c ? this.f : 0) - q.u.k.value) * Math.min(1, dt * 6); } if (!F.g || !Object.keys(F.att).length || this.f < .02) return; if (this.visto !== F.n) { this.visto = F.n; this.giro = 3; } if (this.giro <= 0) return;
+    const q = this.pr[--this.giro], A = F.att[q.k]; if (!A) { q.sec = 0; return; } F.pressione(q.k, q.nu, q.nv, q.z0, q.z1, q.o); const e = q.sec++ ? .45 : 1, a = A.ang((q.z0 + q.z1) / 2); q.l.set(Math.sin(a) * A.lato, 0, Math.cos(a) * A.lato); for (let i = 0; i < q.o.length; i++) { q.c[i] += (q.o[i] - q.c[i]) * e; q.d[(i >> 1) * 4 + (i & 1)] = clamp((q.c[i] + 2.5) / 3.5, 0, 1) * 255; } q.t.needsUpdate = true;
   }
   // una linea che passa vicino all'inferitura della vela piu' avanti, a `sc` metri di lato: all'indietro fin dove l'aria e' ancora libera, poi avanti fino alla scia
   traccia(l, k0, z, sc) {
@@ -70,7 +78,7 @@ export class AriaVele {
     let t = (b[i0] * ex + b[i0 + 2] * ey) / 1.5; for (let i = 0; i < NP; i++) { const k = i0 + i * 6; if (i) { const h = Math.hypot(b[k] - b[k - 6], b[k + 1] - b[k - 5], b[k + 2] - b[k - 4]), q = Math.sqrt(Math.max(.05, 1 - (b[k + 4] + b[k - 2]) / 2.5)); t += h / q / 1.5; } b[k + 3] = t; }
   }
   update(b, dt, on) {
-    const va = on && b.mode === 'sail' && !b.dn.albero && b.AWS > 1.2 && (b.hoist < .02 || b.hoist > .98); this.f += ((va ? 1 : 0) - this.f) * Math.min(1, dt * 3.5); this.m.visible = this.f > .02; if (!this.m.visible) { this.nuovo = true; return; } const F = this.F, U = this.u; U.uT.value = (U.uT.value + dt) % 3600; U.uF.value = (U.uF.value + b.AWS / 1.5 * dt) % 1; U.uA.value = this.f * .85;
+    const va = on && b.mode === 'sail' && !b.dn.albero && b.AWS > 1.2 && (b.hoist < .02 || b.hoist > .98); this.f += ((va ? 1 : 0) - this.f) * Math.min(1, dt * 3.5); this.m.visible = this.f > .02; this.colora(dt); if (!this.m.visible) { this.nuovo = true; return; } const F = this.F, U = this.u; U.uT.value = (U.uT.value + dt) % 3600; U.uF.value = (U.uF.value + b.AWS / 1.5 * dt) % 1; U.uA.value = this.f * .85;
     if (va) { if ((this.calc += dt) > .16 || this.nuovo) { this.calc = 0; F.aggiorna(b); } const sc = this.scosti, gen = !!F.att.gen; if (Object.keys(F.att).length) for (let q = this.nuovo ? this.n : Math.ceil(this.n / 9); q > 0; q--) { const l = this.i = (this.i + 1) % this.n, j = Math.floor(l / sc.length), z = this.quote[j], k0 = gen ? 'gen' : F.att.jib && z < 4.0 ? 'jib' : 'main'; if (!F.att[k0]) { this.vivo[l] = 0; continue; } this.traccia(l, k0, z, sc[l % sc.length] * (gen ? 1.25 : 1)); if (!this.vivo[l]) { this.a[l] = 0; this.c.set(this.t.subarray(l * NP * 6, (l + 1) * NP * 6), l * NP * 6); } this.vivo[l] = 1; } this.nuovo = false; }
     // le linee si spostano piano verso quelle nuove
     const { c, t, P: A, T: G, D } = this, e = Math.min(1, dt * 7); for (let l = 0; l < this.n; l++) { this.a[l] += (this.vivo[l] - this.a[l]) * Math.min(1, dt * 4); for (let i = 0; i < NP; i++) { const k = (l * NP + i) * 6; for (let q = 0; q < 6; q++) c[k + q] += (t[k + q] - c[k + q]) * e; } const orlo = i => smooth(0, 7, i) * smooth(NP - 1, NP - 16, i) * this.a[l] * (Math.abs(this.scosti[l % this.scosti.length]) > 1.5 ? .65 : 1); for (let i = 0; i < NP; i++) { const k = (l * NP + i) * 6, a = i ? k - 6 : k, z = i < NP - 1 ? k + 6 : k, tx = c[z] - c[a], ty = c[z + 1] - c[a + 1], tz = c[z + 2] - c[a + 2], al = orlo(i); for (let s = 0; s < 2; s++) { const v = (l * NP + i) * 2 + s; A[v * 3] = c[k]; A[v * 3 + 1] = c[k + 1]; A[v * 3 + 2] = c[k + 2]; G[v * 3] = tx; G[v * 3 + 1] = ty; G[v * 3 + 2] = tz; D[v * 4] = c[k + 3]; D[v * 4 + 1] = c[k + 4]; D[v * 4 + 2] = c[k + 5]; D[v * 4 + 3] = al; } } } for (const a of ['position', 'aT', 'aD']) this.g.attributes[a].needsUpdate = true;
