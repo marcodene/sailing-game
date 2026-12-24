@@ -14,7 +14,7 @@ async def main(names):
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'])
         c=await b.new_context(viewport={'width':200,'height':120}); await c.add_init_script('window.__hold=1'); pg=await c.new_page(); er=[]; pg.on('pageerror',lambda e:er.append(str(e)[:500]))
-        await pg.goto('http://localhost:8125/index.html'); await pg.wait_for_function("window.__v&&document.getElementById('load').hidden",timeout=100000)
+        await pg.goto('http://localhost:'+__import__('os').environ.get('PORTA','8125')+'/index.html'); await pg.wait_for_function("window.__v&&document.getElementById('load').hidden",timeout=100000)
         for nm,js,sec in names:
             await pg.evaluate("(()=>{window.F=null;window.done=0;window.ctl=null;"+q.pre+js+"; const W=v.world; W.update=()=>{}; })()"); r=await pg.evaluate(JS,sec); print('==',nm); [print('  ',k,v) for k,v in r.items()]
         print(er[:5]); await b.close()

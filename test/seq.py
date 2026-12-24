@@ -19,7 +19,7 @@ async def main(out,scene,t0,dt,n,views,zoom=1.,w=int(os.environ.get('W',460)),h=
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'])
         c=await b.new_context(viewport={'width':w,'height':h}); await c.add_init_script('window.__hold=1'); pg=await c.new_page(); er=[]; pg.on('pageerror',lambda e:er.append(str(e)[:500])); pg.on('console',lambda m:er.append(m.text[:400]) if m.type=='error' and 'ERR_' not in m.text and '404' not in m.text else None)
-        await pg.goto('http://localhost:8125/index.html'); await pg.wait_for_function("(window.__v&&document.getElementById('load').hidden)||/storto/.test(document.getElementById('loadt').textContent)",timeout=100000)
+        await pg.goto('http://localhost:'+__import__('os').environ.get('PORTA','8125')+'/index.html'); await pg.wait_for_function("(window.__v&&document.getElementById('load').hidden)||/storto/.test(document.getElementById('loadt').textContent)",timeout=100000)
         await pg.evaluate("(()=>{"+pre+S[scene].rsplit('; info()',1)[0]+"; v.step(%g,window.F); const W=v.world; for(const o of [W.waterM,W.landM]) o.visible=false; v.spray.m.visible=false; })()"%max(t0,.02))
         im=[]
         for i in range(n):
