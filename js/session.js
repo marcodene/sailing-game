@@ -38,7 +38,7 @@ export class Session {
   static tocco = false; // si gioca col dito: niente frecce
   constructor(o) {
     this.o = o = { mode: 'libera', role: 'timoniere', holder: 'crew', wind: PRESETS.medio, seed: 1, help: 'normale', mate: 'buono', rival: 'buono', laps: 1, len: 260, remind: null, ...o };
-    this.help = HELP[o.help]; this.det = !!o.det; this.consigli = !!o.consigli; this.aiuti = []; this.field = o.field || new WindField(o.wind, o.seed); this.waves = new Waves(o.wind, o.seed); this.role = o.role; this.t = 0; this.msgs = []; this.ev = []; this.msg = null; this.stats = { caps: 0, top: 0 };
+    this.help = HELP[o.help]; this.det = !!o.det; this.consigli = !!o.consigli; this.aiuti = []; this.lez = null; this.field = o.field || new WindField(o.wind, o.seed); this.waves = new Waves(o.wind, o.seed); this.role = o.role; this.t = 0; this.msgs = []; this.ev = []; this.msg = null; this.stats = { caps: 0, top: 0 };
     this.race = new Race({ len: o.len, laps: o.laps }); const [x, y] = o.dove || this.race.pt(...(o.griglia || (o.mode === 'regata' ? [-42, 14] : [60, -20])));
     const down = o.start === 'lasco', b = this.b = new Boat({ x, y, psi: (180 - (down ? 128 : o.mode === 'regata' ? 58 : 50)) * D, u: o.mode === 'regata' ? .8 : down ? 4.5 : 2.6 }); b.TWA = (180 - b.psi / D) * D; b.holder = o.holder;
     const a = advice(b); this.field.sample(x, y, 0, b.w); advice(b, a); b.cmd.out = b.out = a.out; b.cmd.vang = b.vang = a.vang; b.cmd.cun = b.cun = a.cun; if (o.mode === 'regata') { b.cmd.main = b.sMain = 0; b.cmd.jib = b.sJib = .1; } else { b.cmd.main = b.sMain = .45; } b.helmY = b.cmd.helmY = .55; b.crewY = b.cmd.crewY = .3; if (o.mode === 'regata') b.inAttesa(b.w.tws); else b.boom = -b.windSide * (down ? 50 : 14) * D;
@@ -80,7 +80,7 @@ export class Session {
   get rb() { return this.altri[0]?.b; } get rai() { return this.altri[0]?.ai; } get rv() { return this.altri[0]?.e; }
   get gen() { return this.b.hoist > .5; }
   get meHolds() { return (this.b.holder === 'helm') === (this.role === 'timoniere'); }
-  say(txt, prio = 2, dur = 2.6, who = null, id = null) { this.msgs.push({ txt, prio, dur: Math.max(dur, prio >= 7 ? 1.3 : 1.7), who, id }); }
+  say(txt, prio = 2, dur = 2.6, who = null, id = null) { if (this.lez && prio < 6) return; this.msgs.push({ txt, prio, dur: Math.max(dur, prio >= 7 ? 1.3 : 1.7), who, id }); }
   // l'assistente (js/aiuto.js) si accende e si spegne quando si vuole
   consigliKey(on = !this.consigli) { this.consigli = this.ai.consigli = on; for (const a of this.aiuti) a.reset(); this.say(T(on ? 'Consigli accesi' : 'Consigli spenti'), 3, 1.8); return on; }
   aiuto(r = this.role) { return this.consigli ? this.aiuti.find(a => a.ruolo === r) || null : null; }
@@ -181,7 +181,7 @@ export class Session {
   }
 
   step(dt, input) {
-    const b = this.b, ai = this.ai; this.t += dt; this.flotta.aria(dt); this.inp = input || {}; if (!this.auto) { this.sync(); if (this.duo) this.duo.comandi(dt, this.inp); else this.controls(dt, this.inp); this.comp?.comandi(); } ai.autoTrapHuman = this.help.autoTrap;
+    const b = this.b, ai = this.ai; this.t += dt; this.flotta.aria(dt); this.inp = input || {}; if (!this.auto) { this.sync(); if (this.duo) this.duo.comandi(dt, this.inp); else this.controls(dt, this.inp); this.comp?.comandi(); } if (this.lez) for (const l of this.lez) l.step(dt, this.due ? this.inp[l.ruolo] : this.inp); ai.autoTrapHuman = this.help.autoTrap;
     if (this.help.autoTrap && this.role === 'timoniere' && b.holder === 'helm' && ai.trapCall !== false) ai.trapCall = true;
     const R = this.o.mode === 'regata'; if (R) this.raceTick(dt); else if (this.role === 'prodiere' && this.ask === null && !ai.man && ai.goal.mode === 'bolina') { /* prosegue di bolina */ }
     if (this.role === 'prodiere' && !R && !ai.man && ai.goal.mode !== 'bolina' && this.ask !== null && this.b.hoist > .4 && ai.goal.mode === 'libero' && this.ask >= 116 * D) this.setAsk(this.ask);
@@ -281,7 +281,7 @@ export class Session {
   pump(dt) { // un messaggio alla volta, il piu' importante, e un po' di silenzio fra uno e l'altro: chi porta la barca non deve leggere di continuo
     this.zitto = Math.max(0, (this.zitto || 0) - dt); if (this.msg) { this.msg.dur -= dt; if (this.msg.dur <= 0) { this.msg = null; this.zitto = 1.4; } } if (!this.msgs.length) return; this.msgs.sort((a, b) => b.prio - a.prio); const n = this.msgs[0], subito = n.prio >= 5 || n.who === this.role; this.msgs.length = 0;
     if (n.prio < 3 && this.rem.show > 0) return; if (this.zitto > 0 && !subito) return; if (!this.msg || n.prio > this.msg.prio || (n.prio === this.msg.prio && n.prio >= 5 && this.msg.prio < 6) || (subito && this.msg.prio < 5)) this.msg = n; }
-  get reminder() { return this.rem.show > 0 && !this.msg && !this.aiuto()?.cur ? this.rem.text : null; }
+  get reminder() { return !this.lez && this.rem.show > 0 && !this.msg && !this.aiuto()?.cur ? this.rem.text : null; }
   good() { // fasce consigliate, attenuate
     const b = this.b, a = advice(b, this._a || (this._a = {})), g = this._g || (this._g = { ...a }), heel = b.heelLee / D; const m = clamp(a.main - clamp((heel - 9) * .018, 0, .35), 0, .97); for (const k of ['jib', 'gen', 'out', 'vang', 'cun', 'der']) g[k] += (a[k] - g[k]) * .06; g.main += (m - g.main) * .06; return g; }
 }

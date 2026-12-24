@@ -11,7 +11,7 @@ export { $, it, mmss };
 const TR = [['main', 'Randa', 'W cazza, S lasca'], ['jib', 'Fiocco', 'E cazza, Q lasca'], ['gen', 'Gennaker', 'W cazza, S lasca'], ['out', 'Tesabase', '2 cazza, 1 lasca'], ['vang', 'Vang', '4 cazza, 3 lasca'], ['cun', 'Cunningham', '6 cazza, 5 lasca'], ['der', 'Deriva', '8 giù, 7 su']];
 const EQ = [['randa', 'Randa'], ['fiocco', 'Fiocco'], ['gen', 'Gennaker'], ['sband', 'Sbandamento'], ['timone', 'Timone']]; // momenti che fanno orzare o poggiare
 // quale tasto fa il gesto che l'assistente chiede, col vento da quel lato (1 dritta)
-const TASTO = { orza: w => (w > 0 ? '→' : '←'), poggia: w => (w > 0 ? '←' : '→'), cazza: () => 'W', lasca: () => 'S', cazzaF: () => 'E', lascaF: () => 'Q', fuori: w => (w > 0 ? 'D' : 'A'), dentro: w => (w > 0 ? 'A' : 'D'), trapezio: () => 'T', poppa: () => '↓', prua: () => '↑', issa: () => 'Spazio' };
+const TASTO = { orza: w => (w > 0 ? '→' : '←'), poggia: w => (w > 0 ? '←' : '→'), cazza: () => 'W', lasca: () => 'S', cazzaF: () => 'E', lascaF: () => 'Q', fuori: w => (w > 0 ? 'D' : 'A'), dentro: w => (w > 0 ? 'A' : 'D'), trapezio: () => 'T', poppa: () => '↓', prua: () => '↑', issa: () => 'Spazio', sin: () => '←', des: () => '→' };
 export class UI {
   constructor() {
     this.testi();
@@ -46,7 +46,7 @@ export class UI {
     const V = this.vola(s, b), sh = b.onPlane && s.help.gauges; this.show($('plan'), sh || V.dopo); if (sh || V.dopo) { $('plan').className = b.onPlane ? 'on' : 'on fine'; this.set($('pst'), b.onPlane ? T('In planata') : T(V.rec ? 'Record: {0} s, {1} nodi' : 'Planata: {0} s, {1} nodi', Math.round(V.d), it(V.max))); $('pres').firstElementChild.style.width = clamp(b.res, 0, 1) * 100 + '%'; $('pres').className = b.res < .3 ? 'poca' : ''; }
     // messaggi: uno alla volta
     const m = s.msg, mb = $('msg'); this.show(mb, !!m); if (m) { mb.className = m.prio >= 6 ? 'p6' : m.prio >= 4 ? 'p4' : ''; this.set($('who'), m.who ? T(m.who === role ? 'Tu' : m.who === 'timoniere' ? 'Timoniere' : 'Prodiere') : ''); this.set($('mtxt'), m.txt); }
-    this.aiuta(s); this.show($('lege'), this.lege && !s.demo);
+    this.lezione(s); this.aiuta(s); this.show($('lege'), this.lege && !s.demo);
     const e = this.arriva(s, dt * 3); const gv = !!e && b.mode === 'sail' && s.help.gauges; this.show($('gust'), gv); if (gv) { $('gust').className = e.kind; this.set($('gtxt'), e.eta < .5 ? T(e.kind === 'raffica' ? 'Raffica!' : 'Buco!') : T(e.kind === 'raffica' ? 'Raffica fra {0} s' : 'Buco fra {0} s', Math.ceil(e.eta))); $('garr').style.transform = `rotate(${(e.brg - b.psi) / D}deg)`; }
     // regata
     const R = s.o.mode === 'regata'; this.show($('race'), R); if (R) { const p = s.me.pen > 0 && (s.clock > 0 || s.me.penId === 'comitato'); this.show($('pen'), p); if (p) this.set($('pen'), '360°: ' + clamp(s.giroFatto, 0, 360) + '°'); this.set($('clk'), mmss(s.clock)); this.set($('leg'), s.race.legName(s.me) + (s.race.laps > 1 && s.me.leg !== 'via' ? ' · ' + T('giro {0}/{1}', s.me.lap, s.race.laps) : '')); this.set($('gap'), s.altri.length ? this.gap(s) : ''); }
@@ -57,6 +57,11 @@ export class UI {
   arriva(s, dt) {
     const n = s.ai.nextEv, G = this.gu; if (G && G.s === s) { G.eta -= dt; if (n && n.kind === G.kind && n.eta < G.eta + 1.5) { G.eta = Math.min(G.eta, n.eta); G.brg = n.brg; } if (G.eta < -1.2) this.gu = null; return this.gu; }
     const ok = n && n.eta < 9 && n.eta > 1.5 && Math.abs(n.st ?? 1) > .12; this.guT = ok && this.guK === n.kind ? (this.guT || 0) + dt : 0; this.guK = n?.kind; if (this.guT > 1) this.gu = { s, kind: n.kind, eta: n.eta, brg: n.brg }; return this.gu && this.gu.s === s ? this.gu : null;
+  }
+  // i comandi la prima volta: i tasti grandi, la frase, a che punto si e'
+  lezione(s) {
+    const on = !!s.lez, L = $('lez'); this.show(L, on); if (this.lzOn !== on) { this.lzOn = on; document.body.classList.toggle('lezione', on); } if (!on) return; const c = s.lez[0].cur, w = s.b.windSide; if (!c || s.due) { this.set(L.querySelector('.pie i'), ''); return; }
+    const t = c.gesti.map(g => T(TASTO[g](w))).join('|'); if (this.lzT !== t) { this.lzT = t; L.querySelector('.tas').replaceChildren(...c.gesti.map(g => { const k = document.createElement('kbd'); k.textContent = T(TASTO[g](w)); return k; })); } this.set(L.querySelector('p b'), T(c.txt)); this.set(L.querySelector('.pie i'), '●'.repeat(c.k + (c.ok ? 1 : 0)) + '○'.repeat(c.n - c.k - (c.ok ? 1 : 0))); if (this.lzK !== c.ok) { this.lzK = c.ok; L.classList.toggle('ok', c.ok); }
   }
   // l'assistente: il tasto e la frase. A cosa fatta un segno, poi silenzio
   aiuta(s) {

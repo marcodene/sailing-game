@@ -17,7 +17,7 @@ export async function chiavi() {
     // T('…'): il primo argomento e' sempre un testo, anche se e' una parola sola
     for (const m of s.matchAll(/\bT\(/g)) { const a = m.index + 1, z = chiude(s, a), p = s.slice(a + 1, z); for (const l of p.matchAll(lit)) { const t = puli(l[1] ?? l[2]), prima = p.slice(0, l.index).trimEnd(), dopo = p.slice(l.index + l[0].length).trimStart(); if (/(===|!==|\[)$/.test(prima) || /^(===|!==)/.test(dopo) || (/^:/.test(dopo) && !/\?[^:]*$/.test(prima)) || PROPRI.has(t) || TASTI.test(t) || !/\p{L}{2}/u.test(t.replace(/\{\d\}/g, ''))) continue; if (PICCOLE.has(t) || !/^[a-z]+$/.test(t)) add(t, f); } }
     // tutto il resto: frasi negli elenchi, cause di scuffia, chiamate
-    if (/\/(ai|aiuto|physics|filetti|main|ui|session|wind|flotta|danni|urti|duo\w*|schermi|rete)\.js$/.test(f)) for (const l of s.matchAll(lit)) { const t = puli(l[1] ?? l[2]); if (testo(t)) add(t, f); }
+    if (/\/(ai|aiuto|lezione|physics|filetti|main|ui|session|wind|flotta|danni|urti|duo\w*|schermi|rete)\.js$/.test(f)) for (const l of s.matchAll(lit)) { const t = puli(l[1] ?? l[2]); if (testo(t)) add(t, f); }
   }
   const h = fs.readFileSync(R + '/index.html', 'utf8'); for (const m of h.matchAll(/data-t[^>]*>([^<]+)</g)) add(m[1], 'index.html'); for (const m of h.matchAll(/(?:aria-label|title)="([^"]+)"/g)) add(m[1], 'index.html');
   for (const [t, d] of [...K]) { const v = touchy(t); if (v !== t && !K.has(v)) K.set(v, new Set([...d, 'tocco'])); } return K;
