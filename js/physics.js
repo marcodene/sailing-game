@@ -63,7 +63,7 @@ function foil(a, slope, AR, tardi = 0) { // a in rad con segno. tardi: pinna cor
 }
 // aft sotto zero = pesi avanti: piano e con poca aria la poppa esce e si va un filo meglio, forte si spinge la prua nell'acqua
 // resistenza d'onda in rapporto al peso: in dislocamento cresce ripida (la barca e' prigioniera della sua onda), in planata resta bassa
-const crDisl = (u, aft) => .030 * smooth(1.1, 3.6, u) + .010 * Math.exp(-(((u - 3.0) / .65) ** 2)) + .026 * smooth(3.1, 4.5, u) + .085 * Math.max(0, u - 4.2) + .014 * Math.max(-.45, aft) * (aft < 0 ? .5 : 1) * smooth(.6, 2, u) * smooth(4.4, 2.6, u) + .010 * Math.max(0, -aft) * smooth(3.4, 4.8, u);
+const crDisl = (u, aft) => .030 * smooth(1.1, 3.6, u) + .010 * Math.exp(-(((u - 3.0) / .65) ** 2)) + .026 * smooth(3.1, 4.5, u) + .085 * Math.max(0, u - 4.2) + .014 * Math.max(-.45 - .95 * smooth(2.1, 1.3, u), aft) * (aft < 0 ? .5 : 1) * smooth(.6, 2, u) * smooth(4.4, 2.6, u) + .010 * Math.max(0, -aft) * smooth(3.4, 4.8, u);
 const crPlan = (u, aft) => .0225 + .0045 * u + .012 * smooth(5.0, 3.3, u) + .016 * (1 - aft) * smooth(3.8, 6.2, u);
 // --- lo scafo a fette ------------------------------------------------------
 // Sette fette lunghe 64 cm misurate sul modello vero (tools/boat.py): k quota della chiglia, p sua pendenza (sopra zero = sale verso prua), l mezza larghezza al galleggiamento, w mezza falchetta, g quota della falchetta, r quanta parte della portanza (chi corre preme di piu' sulla parte davanti).
@@ -72,7 +72,10 @@ export const FETTE = { n: 7, d: .6357, x0: -1.832, k: [-.052, -.085, -.115, -.12
 export const GAL = { ca: .50, cw: .5, cl: .45, cs: .4, cd: .5, su: .045, ponte: .85, baffo: .12, zg: .62, I: 300, b0: .96, b1: .84, sf: .25, sg: .35 }; // massa d'acqua che si muove con lo scafo, smorzamento da fermi (m/s), portanza, risucchio, colpo, spessore d'acqua che basta a reggere (m), coperta sott'acqua, quota del baricentro, inerzia di beccheggio, quanto si alza l'onda di prua quando la prua affonda e non si plana, parte bagnata in dislocamento e in planata, quota della spinta di fiocco e gennaker che va in su
 const NF = FETTE.n, XF = FETTE.k.map((_, i) => FETTE.x0 + i * FETTE.d), AF = FETTE.l.map(l => 2 * l * FETTE.d), BF = FETTE.l.map((l, i) => 2.6 * (FETTE.w[i] - l) * FETTE.d), DP = FETTE.g.map((g, i) => g - FETTE.k[i]), MF = FETTE.l.map(l => RW * Math.PI / 2 * l * l * FETTE.d), L3 = FETTE.l.map(l => l ** 3), SL = FETTE.l.reduce((a, l) => a + l, 0), SL3 = L3.reduce((a, l) => a + l, 0);
 // dove stanno i due corpi lungo la barca, metri: 0 al loro posto, 1 tutti a poppa, -1 avanti, il prodiere all'albero
-export const xTim = f => (f >= 0 ? lerp(-.98, -1.62, f) : lerp(-.98, -.62, -f)), xPro = (f, trap = 0) => { const c = lerp(-.42, -.36, trap); return f >= 0 ? lerp(c, -1.02, f) : lerp(c, -.14, -f); };
+// Sotto -1 il prodiere passa fra albero e sartia e va davanti all'albero, a -2 e' accucciato sulla prua (al trapezio cammina sul bordo, fuori dalla sartia)
+export const xTim = f => (f >= 0 ? lerp(-.98, -1.62, f) : lerp(-.98, -.62, Math.min(1, -f))), xPro = (f, trap = 0) => { const c = lerp(-.42, -.36, trap); return f >= 0 ? lerp(c, -1.02, f) : f >= -1 ? lerp(c, -.14, -f) : lerp(-.14, lerp(.80, .62, trap), Math.min(1, -f - 1)); };
+// mezza larghezza della coperta: a prua si stringe
+export const bordoY = x => { const q = clamp((x - FETTE.x0) / FETTE.d, 0, NF - 1.001), i = Math.floor(q); return lerp(FETTE.w[i], FETTE.w[i + 1], q - i); };
 // i comandi. aft muove tutti e due insieme avanti (-1) e indietro (1); aftH e aftC uno alla volta
 const comandi = () => ({ rud: 0, main: .6, jib: .75, gen: .35, out: .5, vang: .4, helmY: 0, crewY: 0, trap: false, trapExt: 1, gen_up: false, boomPull: 0, get aft() { return (this.aftH + this.aftC) / 2; }, set aft(v) { this.aftH = this.aftC = v; }, aftH: 0, aftC: 0, cun: 0, der: 1 }); // cun: cunningham, der: deriva (1 tutta giu', 0 tutta su)
 const bodyMove = (y, want, v, dt) => y + clamp(want - y, -v * dt, v * dt);
@@ -328,7 +331,7 @@ export class Boat {
   // abbastanza veloci, barca piatta, pesi indietro, vele che spingono piu' di quanto serve per restarci.
   planing(dt, deg, au, push, W) {
     const on = this.onPlane, c = this.pl; if (this.mode !== 'sail') { this.plane = Math.max(0, this.plane - dt * 2); this.onPlane = false; this.planeT = 0; this.res = 0; return this.plane; }
-    { const v = 1.67 * dt, q = this.cmd; this.aftH += clamp(clamp(q.aftH, -1, 1) - this.aftH, -v, v); this.aftC += clamp(clamp(q.aftC, -1, 1) - this.aftC, -v, v); } this.push += (push - this.push) * Math.min(1, dt / .9);
+    { const v = 1.67 * dt, q = this.cmd; this.aftH += clamp(clamp(q.aftH, -1, 1) - this.aftH, -v, v); const pr = q.aftC < -1 || this.aftC < -1, fermo = this.aftC <= -1 && this.trap < .05 && Math.abs(this.crewY) > .64, giu = fermo || (q.trap && this.trapPhase === 'in') || this.genBusy || this.passT > 0 ? -1 : -2, vC = pr ? v * .42 : v; this.aftC += clamp(clamp(q.aftC, giu, 1) - this.aftC, -vC, vC); } // per andare a prua bisogna stare dentro la sartia, a mani libere this.push += (push - this.push) * Math.min(1, dt / .9);
     const v = Math.max(au, 3.6), need = .5 * RW * .0043 * 2.15 * v * v + W * crPlan(v, Math.max(this.aft, .6)); c.need = need;
     c.vel = au > (on ? P.planeOff : P.planeOn) * (1 + this.dn.acqua / 220); c.piatta = deg < (on ? P.planeHeel + 8 : P.planeHeel); c.pesi = this.aft > (on ? .42 : .55); c.vele = this.push > (on ? need * .55 : Math.max(need, lerp(214, RES.on, smooth(.5, 1, this.hoist))) * lerp(1.11, 1.02, this.hoist)); // N; col gennaker, alto e avanti, per alzare la prua ci vuole piu' spinta: si parte orzando o in raffica
     if (!on) { if (c.vel && c.piatta && c.pesi && c.vele) { this.planeT += dt; if (this.planeT > .25) { this.onPlane = true; this.planeT = 0; this.res = .55; this.ev.push(['plane']); } } else this.planeT = 0; }
@@ -396,6 +399,7 @@ export class Boat {
     }
     this.out = mv(this.out, clamp(c.out, 0, 1), .4, .4); this.vang = mv(this.vang, clamp(c.vang, 0, 1), .45, .9); this.cun = mv(this.cun, clamp(c.cun, 0, 1), .45, .9);
     // la deriva la muove a mano il prodiere: dal trapezio non ci arriva, e ci vuole piu' tempo
+    if (this.mode === 'sail' && c.aftC < -1.05 && this.holder === 'crew' && this.passT <= 0 && this.trap < .05) this.passMain();
     if (this.mode === 'sail') { const v = this.trap > .3 || this.passT > 0 || this.genBusy ? .35 : .9; this.der = mv(this.der, clamp(c.der, 0, 1), v, v); }
     // drizza: servono le mani del prodiere, che non deve essere al trapezio
     const can = this.mode === 'sail' && this.handsFree && this.trapPhase === 'in' && Math.abs(this.crewY) < .95;
@@ -409,7 +413,7 @@ export class Boat {
     this.helmY = bodyMove(this.helmY, clamp(c.helmY, -P.yCinghie, P.yCinghie), Math.min(v, c.vH || 9, Math.abs(this.helmY) > .82 && Math.abs(c.helmY) > .82 ? .9 : 9), dt);
     const side = Math.sign(this.crewY) || 1;
     if (this.trapPhase === 'in') {
-      this.crewY = bodyMove(this.crewY, clamp(c.crewY, -.88, .88), v, dt);
+      const pr = clamp(-this.aftC - 1, 0, 1), lm = lerp(.88, .40, pr) - (c.aftC < -1 && pr < .05 ? .28 : 0); this.crewY = bodyMove(this.crewY, clamp(c.crewY, -lm, lm), pr > .05 ? .52 : v, dt); // davanti all'albero lo spazio e' poco: ci si sposta bassi, senza scatti
       if (c.trap && Math.abs(this.crewY) > .72) { this.trapPhase = 'hook'; this.trapT = .35; this.ev.push(['hook']); }
     } else if (this.trapPhase === 'hook') {
       this.trapT -= dt; if (!c.trap) this.trapPhase = 'in';

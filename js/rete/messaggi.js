@@ -19,7 +19,7 @@ export function scrivi(u, k, b, e, n, passo, via) {
   B((b.holder === 'helm' ? 1 : 0) | (b.onPlane ? 2 : 0) | (b.genSide > 0 ? 4 : 0) | (c.gen_up ? 8 : 0) | (c.trap ? 16 : 0) | (FASI.indexOf(b.trapPhase) << 5) | (b.mode === 'sail' ? 0 : 128));
   B((b.passT > 0 ? 1 : 0) | (b.wantR ? 2 : 0) | (c.boomPull > 0 ? 4 : c.boomPull < 0 ? 8 : 0) | (b.gat ? 16 : 0) | (dn.palo ? 32 : 0) | (dn.timone ? 64 : 0) | (via ? 128 : 0));
   for (const [q, N] of VELE) for (let i = 0; i < N; i++) B(u8(dn.str[q][i] * 255)); B(u8(dn.acqua / 1.1)); B(m ? GENTE.indexOf(m.helm.st) | (GENTE.indexOf(m.crew.st) << 4) : 0);
-  H(i16(b.heave * 1000)); H(i16(b.pitch * 1e4)); B(i8(b.heaveV * 30)); B(i8(b.pitchV * 50)); B(i8(b.aftC * 125)); B(i8(c.aftC * 125)); B(u8(b.cun * 255)); B(u8(b.der * 255)); if (o !== BYTE) throw new Error('lunghezza ' + o); return u;
+  H(i16(b.heave * 1000)); H(i16(b.pitch * 1e4)); B(i8(b.heaveV * 30)); B(i8(b.pitchV * 50)); B(i8(b.aftC * 60)); B(i8(c.aftC * 60)); B(u8(b.cun * 255)); B(u8(b.der * 255)); if (o !== BYTE) throw new Error('lunghezza ' + o); return u;
 }
 export function leggi(u, k) {
   const v = new DataView(u.buffer, u.byteOffset + TESTA + k * BYTE, BYTE); let o = 0; const B = () => v.getUint8(o++), Bs = () => v.getInt8(o++), H = () => { const x = v.getInt16(o, true); o += 2; return x; }, W = () => { const x = v.getInt32(o, true); o += 4; return x; }, F = () => B() / 255;
@@ -27,7 +27,7 @@ export function leggi(u, k) {
   s.cmd = { rud: Bs() / 170, main: F(), jib: F(), gen: F(), helmY: Bs() / 65, crewY: Bs() / 65, trapExt: F(), aftH: Bs() / 125 }; s.pumpT = F(); const f = B(), g = B();
   s.holder = f & 1 ? 'helm' : 'crew'; s.onPlane = !!(f & 2); s.genSide = f & 4 ? 1 : -1; s.cmd.gen_up = !!(f & 8); s.cmd.trap = !!(f & 16); s.trapPhase = FASI[(f >> 5) & 3]; s.scuffia = !!(f & 128);
   s.passa = !!(g & 1); s.wantR = !!(g & 2); s.cmd.boomPull = g & 4 ? 1 : g & 8 ? -1 : 0; s.gatto = !!(g & 16); s.palo = !!(g & 32); s.timone = !!(g & 64); s.via = !!(g & 128);
-  s.str = {}; for (const [q, N] of VELE) s.str[q] = Array.from({ length: N }, F); s.acqua = B() * 1.1; const m = B(); s.gente = s.scuffia ? [GENTE[m & 15], GENTE[m >> 4]] : null; s.heave = H() / 1000; s.pitch = H() / 1e4; s.heaveV = Bs() / 30; s.pitchV = Bs() / 50; s.aftC = Bs() / 125; s.cmd.aftC = Bs() / 125; s.cun = F(); s.der = F(); return s;
+  s.str = {}; for (const [q, N] of VELE) s.str[q] = Array.from({ length: N }, F); s.acqua = B() * 1.1; const m = B(); s.gente = s.scuffia ? [GENTE[m & 15], GENTE[m >> 4]] : null; s.heave = H() / 1000; s.pitch = H() / 1e4; s.heaveV = Bs() / 30; s.pitchV = Bs() / 50; s.aftC = Bs() / 60; s.cmd.aftC = Bs() / 60; s.cun = F(); s.der = F(); return s;
 }
 // il servitore guarda solo questi pochi campi, senza conoscere la fisica
 export function testata(u, k) { const v = new DataView(u.buffer, u.byteOffset + TESTA + k * BYTE, BYTE), q = v.getUint8(1), g = v.getUint8(63); return { n: v.getUint8(0), leg: GAMBE[q & 7], pen: q >> 6, passo: v.getInt32(2, true), x: v.getInt32(6, true) / 1000, y: v.getInt32(10, true) / 1000, psi: v.getInt16(14, true) / 1e4, phi: v.getInt16(16, true) / 1e4, u: v.getInt16(18, true) / 1000, v: v.getInt16(20, true) / 1000, r: v.getInt16(22, true) / 5000, scuffia: !!(v.getUint8(62) & 128), timone: !!(g & 64) }; }
