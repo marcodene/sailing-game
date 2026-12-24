@@ -18,6 +18,7 @@ export class Persona {
   }
   // chi e' alla randa: lasca se sbanda troppo, ricazza piano quando la barca e' di nuovo piatta
   scotta(v, s, cosa, buona) {
+    this.prua0 = Math.abs(v.TWA) < 32 * D && v.u < 1.6 ? (this.prua0 || 0) + FR : 0; if (this.prua0 > 1.6 && cosa === 'main') { if (v.main > .12 && this.t > (this.sT || 0)) { this.premi('giu', .5); this.sT = this.t + .6; } return; } // fermi in prua: si lasca e si lascia cadere la prua
     if (this.t < (this.sT || 0)) return; const h = this.hP, P = this.g.piano, fuori = v.cy * v.w > 1.5; if (P.aspetta) { if (v[cosa] > .2) { this.premi('giu', .3); this.sT = this.t + .4; } return; }
     const lim = fuori ? 13 : 17, sale = this.pS > 3; if (h > lim && (this.sL !== 1 || sale || this.t > this.sM + 1)) { this.premi('giu', clamp((h - lim + 4) * .013, .08, .24)); this.sL = 1; this.sM = this.t; this.sT = this.t + (sale ? .45 : .8); } else if (h < (this.sL === 1 ? 1 : -6) && v.main < .97) { this.premi('su', clamp((3 - h) * .016, .12, .4)); this.sL = 0; this.sT = this.t + .45; } else { const e = buona - v[cosa]; if (e < -.08) { this.premi('giu', clamp(-e, .08, .3)); this.sT = this.t + .7; } else if (e > .06 && h < 9) { this.premi('su', clamp(e * 1.1, .1, .3)); this.sT = this.t + .7; } }
   }
