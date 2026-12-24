@@ -50,15 +50,15 @@ export class FlottaRete extends Flotta {
   // --- quello che si spedisce --------------------------------------------------------
   // Dieci stati al secondo, e uno subito quando un comando cambia di colpo: e' quello che gli altri non possono prevedere
   spedisci() {
-    if (!this.filo.su) return; const S = this.S, d = this.passo - this.inviato; if (d < PRESTO || (d < OGNI && !this.scatto())) return; const L = [S.io, ...this.mie], u = spedizione(L.length); L.forEach((q, k) => scrivi(u, k, q.b, q.e, q.id, this.passo, q === S.io && !!S.auto)); if (this.filo.manda(u)) { this.inviato = d < OGNI * 2 && d >= OGNI ? this.inviato + OGNI : this.passo; const c = S.b.cmd; this.ultimi = { rud: c.rud, main: c.main, k: this.chiave(S.b) }; }
+    if (!this.filo.su || this.finita) return; const S = this.S, d = this.passo - this.inviato; if (d < PRESTO || (d < OGNI && !this.scatto())) return; const L = [S.io, ...this.mie], u = spedizione(L.length); L.forEach((q, k) => scrivi(u, k, q.b, q.e, q.id, this.passo, q === S.io && !!S.auto)); if (this.filo.manda(u)) { this.inviato = d < OGNI * 2 && d >= OGNI ? this.inviato + OGNI : this.passo; const c = S.b.cmd; this.ultimi = { rud: c.rud, main: c.main, k: this.chiave(S.b) }; }
   }
   chiave(b) { const c = b.cmd; return (c.gen_up ? 1 : 0) | (c.trap ? 2 : 0) | (b.mode === 'sail' ? 4 : 0) | (b.passT > 0 ? 8 : 0) | (b.gat ? 16 : 0) | (b.pumpT > 0 ? 32 : 0); }
   scatto() { const u = this.ultimi, b = this.S.b, c = b.cmd; return !u || Math.abs(c.rud - u.rud) > .14 || Math.abs(c.main - u.main) > .22 || this.chiave(b) !== u.k; }
 
   // --- quello che arriva -------------------------------------------------------------
   stati(u) { for (let k = 0; k < quante(u); k++) { const s = leggi(u, k), q = this.altri.find(q => q.id === s.n); if (!q?.fantasma) continue; q.fantasma.ricevi(s, this.passo); const e = q.e; e.leg = s.leg; e.lap = s.lap; e.ocs = s.ocs; e.pen = s.pen; if (s.leg === 'fine') e.done = true; } }
-  // si rientra a regata iniziata: danni di tutti, poi la mia barca dall'ultimo stato che gli altri hanno visto. I secondi persi li rifa' `corri`
-  riprendi(m) { for (const n in m.danni || {}) { const q = this.trova(+n); if (q) { q.b.dn.applica(m.danni[n], []); } } this.arrivi = m.arrivi || []; this.ritiri = m.ritiri || []; for (const n of this.ritiri) this.togli(n); this.tempi(); }
+  // si rientra a regata iniziata: i danni di tutti che questa pagina non ha ancora visto (fatti: quanti ne ha), poi la mia barca dall'ultimo stato che gli altri hanno visto. I secondi persi li rifa' `corri`
+  riprendi(m) { for (const n in m.danni || {}) { const q = this.trova(+n); if (q) { q.b.dn.applica(m.danni[n].slice(q.fatti || 0), []); q.fatti = m.danni[n].length; } } this.arrivi = m.arrivi || []; this.ritiri = m.ritiri || []; for (const n of this.ritiri) this.togli(n); this.tempi(); }
   miaDa(u) { for (let k = 0; k < quante(u); k++) { const s = leggi(u, k); if (s.n !== this.S.io.id) continue; const S = this.S, b = S.b, e = S.me; metti(b, s, []); this.passo = s.passo; b.t0 = b.t; e.leg = s.leg; e.lap = s.lap; e.ocs = s.ocs; e.pen = s.pen; e.pa = null; e.gira = s.pen ? { S: 0, lo: 0, hi: 0, psi: b.psi } : null; e.done = s.leg === 'fine'; for (const q of this.altri) if (q.fantasma) { q.fantasma.passo = Math.min(q.fantasma.passo, s.passo); } S.pilota(true); S.pilota(this.daSola); return true; } return false; }
   stanza(m) { // qualcuno e' uscito, o il comando e' passato di mano
     this.guido = m.guida === this.filo.io; for (const d of m.barche) if (d.via) this.togli(d.n); for (const q of this.altri) if (q.computer) { if (this.guido && q.fantasma) this.prendi(q); else if (!this.guido && q.ai) this.lascia(q); }
@@ -91,7 +91,7 @@ export class FlottaRete extends Flotta {
   }
   // --- il verdetto: e' lo stesso per tutti e arriva a tutti nello stesso ordine ---------------------
   verdetto(v) {
-    const S = this.S, A = this.trova(v.a), B = v.b < 0 ? null : this.trova(v.b); for (const [q, L] of [[A, v.D[0]], [B, v.D[1]]]) if (q) { q.b.dn.attesa = null; q.b.dn.applica(L, q.fantasma ? q.fantasma.ev : q.b.ev); }
+    const S = this.S, A = this.trova(v.a), B = v.b < 0 ? null : this.trova(v.b); for (const [q, L] of [[A, v.D[0]], [B, v.D[1]]]) if (q) { q.b.dn.attesa = null; q.b.dn.applica(L, q.fantasma ? q.fantasma.ev : q.b.ev); q.fatti = (q.fatti || 0) + L.length; }
     if (v.paga === undefined || !A || !B) return; const chi = this.trova(v.paga); if (this.mia(chi)) S.penalita(chi.e, 'urto'); const io = A === S.io ? 1 : B === S.io ? -1 : 0; if (!io) return; S.noCrash = S.t; S.stats.urti = (S.stats.urti || 0) + 1; const mia = v.chi * io > 0; S.say(this.perche({ id: v.id, chi: v.chi * io }) + '. ' + T(mia ? 'Fai un 360' : 'Il 360 lo fa lui'), 5, 3.6);
   }
 }
