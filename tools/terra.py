@@ -403,7 +403,7 @@ def _cuoci(out, i0, Q, Rk, Ch, V1, V4, W8, Lo, O10, O40, Z20, Z80, lin, mx, my, 
                 else: L = max(0., d) * sh; T = 0.
                 if pe > 634000 and pe < 652000 and pn > 5068000 and pn < 5092000: r0, r1, r2 = diffusa(Z20, pe, pn, 20., 634000., 5092000., nx, nyy, nz, S)
                 else: r0, r1, r2 = diffusa(Z80, pe, pn, 80., 613000., 5126000., nx, nyy, nz, S)
-                a0 += al0 * (3.15 * (L + T * 1.5) + r0 * ao); a1 += al1 * (2.62 * (L + T * 1.7) + r1 * ao); a2 += al2 * (1.95 * (L + T * .7) + r2 * ao)
+                a0 += al0 * (3.15 * (L + T * 1.5) + 1.22 * r0 * ao); a1 += al1 * (2.62 * (L + T * 1.7) + 1.18 * r1 * ao); a2 += al2 * (1.95 * (L + T * .7) + 1.10 * r2 * ao)
             out[j, ii, 0] = a0 / spp; out[j, ii, 1] = a1 / spp; out[j, ii, 2] = a2 / spp
 def roccia10():  # quanta roccia nuda c'e' in ogni maglia da 10 m
     import cv2
@@ -466,8 +466,9 @@ def case():
     R = np.random.default_rng(7); B = []; col = C / 1.0
     for cx, cy, w, h, a, npx in out:
         E, N = KE0 + cx + .5, KN1 - cy - .5; t = np.radians(a); xs, ys = np.meshgrid(np.linspace(-.4, .4, 5) * w, np.linspace(-.4, .4, 5) * h); px = np.clip(cx + xs * np.cos(t) - ys * np.sin(t), 0, KW - 1).astype(int); py = np.clip(cy + xs * np.sin(t) + ys * np.cos(t), 0, KH - 1).astype(int); z = min(qutm(Q, float(KE0 + i), float(KN1 - j)) for i, j in zip(px.ravel()[::3], py.ravel()[::3]))
-        if z < .4: continue
+        if z < .4 or (643600 < E < 645050 and 5081900 < N < 5084300 and z > 85): continue
         gx, gy = gioco(E, N); vecchia = np.hypot(E - 642680, N - 5083020) < 300; pi = (3 + R.integers(0, 3) if vecchia else 3 + (R.random() < .35) if w * h > 330 else 2 + (R.random() < .45)); H = 3.05 * pi + .8 + R.random() * .8; c = np.median(col[py, px].reshape(-1, 3), 0); B.append((E, N, w / 2 + .3, h / 2 + .3, t, z - .6, H, R.integers(0, 12), c[0], c[1], c[2], gx, gy))
+    for E, N, hw, H, k in ((642748., 5082912., 3.6, 34., 4), (642596., 5083075., 2.9, 31., 7), (645622., 5081330., 2.6, 27., 6), (646830., 5081935., 2.6, 26., 7), (642420., 5083330., 2.7, 25., 6)): gx, gy = gioco(E, N); B.append((E, N, hw, hw, .25, qutm(Q, E, N) - .5, H, k, .20, .10, .07, gx, gy))
     B = np.array(B); np.save(F('case.npy'), B); I = np.zeros((KH, KW), np.uint16)
     for i, b in enumerate(B): pts = cv2.boxPoints(((float(b[0] - KE0 - .5), float(KN1 - b[1] - .5)), (float(2 * b[2]), float(2 * b[3])), float(np.degrees(b[4])))); cv2.fillPoly(I, [np.round(pts * 16).astype(np.int32)], i + 1, shift=4)
     np.save(F('case_id.npy'), I); print('case', len(B), 'lati medi', (2 * B[:, 2:4]).mean(0)); s = 3; vis = im.copy(); vis[cv2.morphologyEx(I, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)) > 0] = (0, 255, 255)
@@ -518,6 +519,49 @@ def fronde():  # otto alberi visti di lato: normale (rg), luce ambiente (b) sopr
         for s in (2, 5, 12): w = blur(A, s); fill = np.stack([blur(N[..., c] * A, s) for c in range(3)] + [blur(ao * A, s)], -1) / np.maximum(w, 1e-3)[..., None]; m = (A == 0) & (w > .02) & (np.abs(N).sum(2) == 0); N[m] = fill[m][:, :3]; ao[m] = fill[m][:, 3]
         r, c = (k // 4) * n, (k % 4) * n; T[r:r + n, c:c + n] = np.dstack([N[..., 0] * .5 + .5, N[..., 1] * .5 + .5, ao]); T[2 * n + r:2 * n + r + n, c:c + n] = A[..., None]
     im = Image.fromarray((np.clip(T, 0, 1) * 255 + .5).astype(np.uint8)); im.save(F('fronde.png')); im.save(os.path.join(OUT, 'terra_alberi.webp'), quality=82, method=6); print('fronde', os.path.getsize(os.path.join(OUT, 'terra_alberi.webp')))
+
+# ---------- nuvole: cumuli di bel tempo sopra i monti, resi in volume una volta sola ----------
+@nb.njit(fastmath=True)
+def vn3(x, y, z, k):
+    i = int(np.floor(x)); j = int(np.floor(y)); l = int(np.floor(z)); u = x - i; v = y - j; w = z - l; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w); r = 0.
+    for a in range(2):
+        m = l + a; q = (hsh(i, j, k + 131 * m) * (1 - u) + hsh(i + 1, j, k + 131 * m) * u) * (1 - v) + (hsh(i, j + 1, k + 131 * m) * (1 - u) + hsh(i + 1, j + 1, k + 131 * m) * u) * v; r += q * (w if a else 1 - w)
+    return r
+@nb.njit(fastmath=True)
+def nube(x, y, z, B, dett):  # densita'; x est, y nord di gioco; z quota
+    if z < 1750 or z > 3000: return 0.
+    t = (z - 1750) / 1250.; b = bil(B, (30000 - y) / 250., (x + 30000) / 250.)
+    if b < -1e8: b = 0.
+    a = vn(x / 2100., y / 2100., 201) * .52 + vn(x / 880., y / 880., 202) * .48; c = a + b * .30 - .83 - .12 * sm((5200 - np.sqrt(x * x + y * y)) / 3000) - .46 * t * t - .10 * sm((.10 - t) / .10)
+    if c < -.10: return 0.
+    f = .5; r = 0.; s = 430.
+    for o in range(5 if dett else 3): r += f * (1 - abs(2 * vn3(x / s, y / s, z / s * 1.15, 210 + o) - 1)); f *= .52; s *= .47
+    return max(0., min(1., (c * 2.3 + (r - .55) * .62) * 3.2)) * sm(t / .05)
+@nb.njit(parallel=True, fastmath=True)
+def _nubi(o, B, S, EL):
+    H, W, _ = o.shape
+    for i in nb.prange(H):
+        el = np.radians(EL * ((H - i - .5) / H) ** 1.5); se = np.sin(el); ce = np.cos(el)
+        for j in range(W):
+            az = 2 * np.pi * (j + .5) / W; dx = np.sin(az) * ce; dy = np.cos(az) * ce; tr = 1.; L = 0.; A = 0.; dm = 0.; mu = dx * S[0] + dy * S[1] + se * S[2]; ph = .55 + 1.9 * max(0., mu) ** 10 + .5 * max(0., mu) ** 3
+            t = 1750 / max(se, .02); t = t if se > .02 else 40000.; t -= 60 * hsh(i, j, 5)
+            while t < 46000 and tr > .02:
+                z = se * t + t * t * .87 / 12742000.
+                if z > 3000: break
+                d = nube(dx * t, dy * t, z, B, 1); st = max(45., min(170., t * .009))
+                if d > .01:
+                    q = 0.; sl = 45.
+                    for k in range(5): q += nube(dx * t + S[0] * sl, dy * t + S[1] * sl, z + S[2] * sl, B, 0) * sl * .8; sl *= 1.75
+                    li = (.80 * np.exp(-q * .0085) + .20 * np.exp(-q * .0018)) * ph * (1 - .45 * np.exp(-d * 5)); am = .30 + .34 * sm((z - 1750) / 900.); a = 1 - np.exp(-d * st * .011); L += tr * a * li; A += tr * a * am; dm += tr * a * t; tr *= 1 - a
+                    t += st
+                else: t += st * 1.6
+            al = 1 - tr; o[i, j, 0] = al; o[i, j, 1] = L / max(al, 1e-3); o[i, j, 2] = A / max(al, 1e-3); o[i, j, 3] = dm / max(al, 1e-3)
+def nubi():  # terra_cielo.webp: opacita', sole, distanza
+    from PIL import Image
+    import cv2
+    Q = dem(); y, x = np.mgrid[30000:-30001:-250, -30000:30001:250]; B = np.array([[quota(Q, float(a), float(b)) for a, b in zip(r, t)] for r, t in zip(x, y)]); B = np.clip(cv2.GaussianBlur(np.maximum(B, 0).astype(np.float32), (0, 0), 5) / 1500., 0, 1.15).astype(np.float64); az, el = np.radians(SOLE); S = np.array([np.sin(az) * np.cos(el), np.cos(az) * np.cos(el), np.sin(el)])
+    o = np.zeros((1024, 4096, 4), np.float32); _nubi(o, B, S, 62.); o = cv2.resize(o, (2048, 512), interpolation=cv2.INTER_AREA); np.save(F('nubi.npy'), o); al = o[..., 0]; w = cv2.GaussianBlur(al, (0, 0), 6) + 1e-4; f = lambda a: np.where(al > .02, a, cv2.GaussianBlur(a * al, (0, 0), 6) / w)  # colori allargati oltre i bordi
+    T = np.dstack([al, np.clip(f(o[..., 1]) / 1.6, 0, 1), np.clip(f(o[..., 3]) / 46000, 0, 1)]); im = Image.fromarray((T * 255 + .5).astype(np.uint8)); im.save(os.path.join(OUT, 'terra_cielo.webp'), quality=80, method=6); print('nubi: copertura %.2f' % (al > .3).mean(), 'per fascia', (al > .3)[::-1][::64].mean(1).round(2), os.path.getsize(os.path.join(OUT, 'terra_cielo.webp')))
 
 if __name__ == '__main__':
     t0 = time.time(); globals()[sys.argv[1]](*sys.argv[2:]); print('%.1f s' % (time.time() - t0))

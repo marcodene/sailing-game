@@ -6,7 +6,7 @@ let D = null, attesa = null;
 const image = async u => createImageBitmap(await (await fetch(u)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 const b16 = (t, col) => { const s = atob(t), n = s.length >> 1, o = new Uint16Array(n); for (let i = 0; i < n; i++) o[i] = s.charCodeAt(i * 2) | s.charCodeAt(i * 2 + 1) << 8; for (let i = col; i < n; i++) o[i] += o[i - col]; return o; };
 export function loadTerra(dir = 'data/') { // scarica una volta sola
-  return attesa ??= (async () => { const [j, ...im] = await Promise.all([fetch(dir + 'terra.json').then(r => r.json()), ...['0', '1', '2', '3', '_alberi'].map(k => image(dir + 'terra' + k + '.webp'))]); const w = j.nv + 1; D = { ...j, d: Float32Array.from(b16(j.d, w), v => j.da * Math.exp(j.db * v)), z: Float32Array.from(b16(j.z, w), v => v * j.zb - j.za), case: b16(j.case, 1e9), alberi: b16(j.alberi, 1e9), im }; return D; })().catch(e => { attesa = null; throw e; });
+  return attesa ??= (async () => { const [j, ...im] = await Promise.all([fetch(dir + 'terra.json').then(r => r.json()), ...['0', '1', '2', '3', '_alberi', '_cielo'].map(k => image(dir + 'terra' + k + '.webp'))]); const w = j.nv + 1; D = { ...j, d: Float32Array.from(b16(j.d, w), v => j.da * Math.exp(j.db * v)), z: Float32Array.from(b16(j.z, w), v => v * j.zb - j.za), case: b16(j.case, 1e9), alberi: b16(j.alberi, 1e9), im }; return D; })().catch(e => { attesa = null; throw e; });
 }
 // raggio alla posizione q lungo il giro: base e direzione (x est, y nord)
 function ray(q) { const [sx, s, n] = D.seg, L = n - s, a = PI * R0, P = 2 * (L + a); q = ((q % P) + P) % P; if (q < L) return [sx, s + q, -1, 0]; q -= L; if (q < a) { const t = q / R0 - PI / 2; return [sx, n, Math.sin(t), Math.cos(t)]; } q -= a; if (q < L) return [sx, n - q, 1, 0]; const t = PI / 2 + (q - L) / R0; return [sx, s, Math.sin(t), Math.cos(t)]; }
@@ -28,7 +28,12 @@ export class Terra {
       const t = new THREE.Texture(D.im[s]); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true;
       const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...this.shared, tA: { value: t }, uK: { value: D.luce } }, vertexShader: 'varying vec3 vP; varying vec2 vT; void main(){ vP=position; vT=uv; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
         fragmentShader: this.glsl.SKY + this.glsl.HAZEF + '\n' + /* glsl */`varying vec3 vP; varying vec2 vT; uniform sampler2D tA; uniform float uK;
-          void main(){ vec3 V=vP-cameraPosition; float dist=length(V); vec3 c=texture2D(tA,vT).rgb*uK; c=haze(c,V/dist,dist); gl_FragColor=vec4(c,1.);
+          float N(vec2 p){ return texture2D(uNoise,p).r; }
+          void main(){ vec3 V=vP-cameraPosition; float dist=length(V); vec3 c=texture2D(tA,vT,-.4).rgb*uK;
+            // da vicino la texture non basta: grana ancorata al terreno, sempre larga qualche pixel (mai piu' fine, quindi non sfarfalla)
+            if(uLow<.5){ float px=max(length(dFdx(vP)),1e-4), tp=length(dFdx(vT)*vec2(4096.,1024.)), k=smoothstep(.95,.22,tp); if(k>0.){ float l=log2(.030/px), s=exp2(floor(l)), f=fract(l); vec2 q=vec2(vP.x+vP.z*.71,vP.y*1.1+(vP.x-vP.z)*.33), w=vec2(vP.z-vP.x*.6,vP.y*1.2+(vP.x+vP.z)*.3)+37.;
+              float d=mix(N(q*s)+N(w*s),N(q*s*2.)+N(w*s*2.),f)-1.; float d2=mix(N(q*s*.25)+N(w*s*.25),N(q*s*.5)+N(w*s*.5),f)-1.; c*=1.+k*(d*1.25+d2*.85); } }
+            c=haze(c,V/dist,dist); gl_FragColor=vec4(c,1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           }` });
@@ -37,6 +42,17 @@ export class Terra {
     this.alberi(); this.case(); this.scene.add(this.g); return this;
   }
   tex(im, srgb) { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; }
+  // cielo con le nuvole rese fuori linea; sky: la sfera di World
+  cielo(sky) {
+    const t = this.tex(D.im[5]); t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ...this.shared, tC: { value: t } }, vertexShader: sky.material.vertexShader, fragmentShader: this.glsl.SKY + this.glsl.HAZEF + '\n' + /* glsl */`varying vec3 vD; uniform sampler2D tC;
+      void main(){ vec3 d=normalize(vD); vec3 c=skyBase(d); float s=max(dot(d,uSun),0.); vec2 p=d.xz/(max(d.y,0.)+.16);
+        float ci=smoothstep(.50,.92,cloudN(p*vec2(.050,.12)+.2))*.34*smoothstep(.12,.50,d.y); c=mix(c,vec3(1.0,.985,.96)*(1.+.5*pow(s,8.)),ci);
+        float el=asin(clamp(d.y,0.,1.))/1.0821; if(el<1.&&d.y>0.){ vec2 u=vec2(atan(d.x,-d.z)/6.2831853,1.-pow(el,.66667)); vec4 q=textureLod(tC,u,0.); float e=(texture2D(uNoise,p*.9).r-.5)*.55+(texture2D(uNoise,p*2.7+.4).r-.5)*.35; float a=clamp(q.r+e*4.*q.r*(1.-q.r)*.62,0.,1.); vec3 n=vec3(.50,.585,.70)+vec3(1.18,1.05,.88)*q.g*1.6*.86*(1.+e*.35); n=haze(n,d,q.b*46000.*.75); c=mix(c,n,smoothstep(.02,.95,a)); }
+        c+=vec3(1.,.93,.8)*smoothstep(.99965,.9999,dot(d,uSun))*18.; gl_FragColor=vec4(c,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` }); sky.material.dispose(); sky.material = m; this.mats.push(m);
+  }
   // alberi lungo la riva e nelle piane: sagome girate verso chi guarda, con normali vere
   alberi() {
     const A = D.alberi, n = A.length / 7, a = new Float32Array(n * 4), b = new Float32Array(n * 4), c = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const o = i * 7, x = A[o] / 9 - 3500, y = A[o + 1] / 7 - 4500, h = A[o + 3] / 100, r = A[o + 4] >> 8, pi = A[o + 6] >> 8, r2 = (r * 37 % 256) / 256; a.set([x, A[o + 2] / 10 - 100, -y, h], i * 4); const q = v => (v / 255) ** 2 * .25; b.set([q(A[o + 4] & 255), q(A[o + 5] >> 8), q(A[o + 5] & 255), r / 255], i * 4);

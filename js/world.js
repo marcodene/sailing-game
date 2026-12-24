@@ -34,7 +34,7 @@ export function terrain(x, y) {
 export const SKY = /* glsl */`
 uniform vec3 uSun; uniform sampler2D uNoise; uniform float uLow;
 vec3 skyBase(vec3 d){ float h=max(d.y,0.); float s=max(dot(d,uSun),0.);
-  vec3 c=mix(vec3(.58,.73,.84),vec3(.095,.27,.60),1.-exp(-h*3.1)); c=mix(c,vec3(.80,.80,.76),exp(-h*9.)*(.25+.55*pow(s,3.)));
+  vec3 c=mix(vec3(.50,.70,.87),vec3(.060,.215,.56),1.-exp(-h*2.9)); c=mix(c,vec3(.80,.81,.80),exp(-h*9.)*(.30+.50*pow(s,3.)));
   c+=vec3(1.,.74,.45)*(pow(s,6.)*.12+pow(s,40.)*.35+pow(s,400.)*1.4); return c; }
 float cloudN(vec2 p){ return texture2D(uNoise,p).r*.55+texture2D(uNoise,p*2.7+.3).r*.28+texture2D(uNoise,p*6.1+.7).r*.17; }
 vec3 skyFull(vec3 d){ vec3 c=skyBase(d); if(d.y>.01){ vec2 p=d.xz/(d.y+.16); float s=max(dot(d,uSun),0.);
