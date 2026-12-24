@@ -29,7 +29,8 @@ export class Mare {
     }
   }
   posa(s, p, dt) {
-    const th = V().addVectors(p.fL, p.fR).multiplyScalar(.5).sub(p.hip).normalize(), pu = p.pu || p.up.clone().addScaledVector(th, -.40).normalize(), foot = n => { const toe = p['t' + n].clone().normalize(); let up = p['u' + n]; if (!up) { up = V().subVectors(p.hip, p['f' + n]).normalize(); if (Math.abs(up.dot(toe)) > .94) up = p.face.clone(); } return { p: p['f' + n].clone(), toe, up: up.clone(), bend: 0 }; }, hand = n => ({ p: p['h' + n].clone(), grip: p['g' + n] ?? .3, ax: p['a' + n] || null, th: p['a' + n] || null, pole: p['p' + n] || null, dir: p['d' + n] || null, palm: p['m' + n] || null });
+    const via = (h, E) => { const d = V().subVectors(h, E), l = d.length(); return l < .24 && l > 1e-3 ? h.addScaledVector(d, .24 / l - 1) : h; }; // nemmeno cadendo le mani passano attraverso il viso
+    const th = V().addVectors(p.fL, p.fR).multiplyScalar(.5).sub(p.hip).normalize(), pu = p.pu || p.up.clone().addScaledVector(th, -.40).normalize(), foot = n => { const toe = p['t' + n].clone().normalize(); let up = p['u' + n]; if (!up) { up = V().subVectors(p.hip, p['f' + n]).normalize(); if (Math.abs(up.dot(toe)) > .94) up = p.face.clone(); } return { p: p['f' + n].clone(), toe, up: up.clone(), bend: 0 }; }, E = s.eye, hand = n => ({ p: via(p['h' + n].clone(), E), grip: p['g' + n] ?? .3, ax: p['a' + n] || null, th: p['a' + n] || null, pole: p['p' + n] || null, dir: p['d' + n] || null, palm: p['m' + n] || null });
     s.liscio({ hip: p.hip.clone(), pu, pf: p.face, cu: p.up, cf: p.face, look: p.look || p.face, foot: { L: foot('L'), R: foot('R') }, knee: { L: p.kL.clone(), R: p.kR.clone() }, hand: { L: hand('L'), R: hand('R') }, dt });
   }
   // --- riferimenti
