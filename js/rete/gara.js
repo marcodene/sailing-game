@@ -16,7 +16,7 @@ const AI = { principiante: -3, buono: -1, esperto: .5 }, P0 = new Float64Array(7
 export class FlottaRete extends Flotta {
   // R: { filo, S: stanza (messaggio 'dentro' o 'stanza') }
   constructor(S, R, a) {
-    super(S); this.rete = true; this.filo = R.filo; this.a = a; this.io = R.S.barche.find(b => b.n === R.filo.io); this.guido = R.S.guida === R.filo.io; this.via = R.S.via; this.seme = R.S.seme; this.conf = R.S.conf; this.inviato = -1e9; this.ultimi = null; this.arrivi = []; this.ritiri = []; this.passo = this.ora(); S.io.id = this.io.n; S.io.nome = this.io.nome; S.io.posto = this.io.posto; this.prepara(S.b, this.io.n, this.passo); S.b.dn.nome = this.io.n;
+    super(S); this.rete = true; this.filo = R.filo; this.a = a; this.barche = R.S.barche; this.io = this.barche.find(b => b.n === R.filo.io); this.guido = R.S.guida === R.filo.io; this.via = R.S.via; this.seme = R.S.seme; this.conf = R.S.conf; this.inviato = -1e9; this.ultimi = null; this.arrivi = []; this.ritiri = []; this.passo = this.ora(); S.io.id = this.io.n; S.io.nome = this.io.nome; S.io.posto = this.io.posto; this.prepara(S.b, this.io.n, this.passo); S.b.dn.nome = this.io.n;
     for (const b of R.S.barche) if (b.n !== this.io.n && !b.via) this.aggiungi(b);
   }
   ora() { return this.filo.passo(this.via) ?? 0; }
@@ -61,7 +61,7 @@ export class FlottaRete extends Flotta {
   riprendi(m) { for (const n in m.danni || {}) { const q = this.trova(+n); if (q) { q.b.dn.applica(m.danni[n].slice(q.fatti || 0), []); q.fatti = m.danni[n].length; } } this.arrivi = m.arrivi || []; this.ritiri = m.ritiri || []; for (const n of this.ritiri) this.togli(n); this.tempi(); }
   miaDa(u) { for (let k = 0; k < quante(u); k++) { const s = leggi(u, k); if (s.n !== this.S.io.id) continue; const S = this.S, b = S.b, e = S.me; metti(b, s, []); this.passo = s.passo; b.t0 = b.t; e.leg = s.leg; e.lap = s.lap; e.ocs = s.ocs; e.pen = s.pen; e.pa = null; e.gira = s.pen ? { S: 0, lo: 0, hi: 0, psi: b.psi } : null; e.done = s.leg === 'fine'; for (const q of this.altri) if (q.fantasma) { q.fantasma.passo = Math.min(q.fantasma.passo, s.passo); } S.pilota(true); S.pilota(this.daSola); return true; } return false; }
   stanza(m) { // qualcuno e' uscito, o il comando e' passato di mano
-    this.guido = m.guida === this.filo.io; for (const d of m.barche) if (d.via) this.togli(d.n); for (const q of this.altri) if (q.computer) { if (this.guido && q.fantasma) this.prendi(q); else if (!this.guido && q.ai) this.lascia(q); }
+    this.barche = m.barche; this.guido = m.guida === this.filo.io; for (const d of m.barche) if (d.via) this.togli(d.n); for (const q of this.altri) if (q.computer) { if (this.guido && q.fantasma) this.prendi(q); else if (!this.guido && q.ai) this.lascia(q); }
   }
   togli(n) { const i = this.altri.findIndex(q => q.id === n); if (i < 0) return; const [q] = this.altri.splice(i, 1); if (!q.e.done && !this.S.me.done) this.S.say(T('{0} si ritira', q.nome), 2, 2.4); }
   arrivo(m) { this.arrivi = m.arrivi; const q = this.trova(m.n); this.tempi(); if (q && q !== this.S.io && !this.S.me.done) this.S.say(T('{0}: arrivo', q.nome), 2, 2.5); }

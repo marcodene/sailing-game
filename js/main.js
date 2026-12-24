@@ -87,8 +87,8 @@ for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEven
 
 // ---------- in rete ----------
 // js/rete/schermi.js: stanze e regate con altre persone. Si carica solo dove c'e' il servitore, cioe' dove la costruzione ha lasciato il segno; la copia che sta dentro Claude non ci prova nemmeno
-let online = null; const inRete = () => !!S?.flotta?.rete;
-async function accendiRete() { if (!document.querySelector('meta[name=rete]')) return; try { online = (await import('./rete/schermi.js')).accendi({ cfg, store, refresh, inizia, toMenu, pause, sveglia, THREE, get S() { return S; }, get state() { return state; }, get cam() { return cam; }, suono: () => { snd.start(); snd.on = cfg.sound; snd.voice = cfg.voice; }, fine: () => { state = 'end'; input.enabled = false; }, batti: () => { if (inRete()) { S.flotta.corri({}, performance.now()); S.ev.length = 0; } } }); buildMenu(); refresh(); } catch (e) { console.error(e); } }
+let online = null, eraOnline = cfg.mode === 'online'; const inRete = () => !!S?.flotta?.rete;
+async function accendiRete() { if (!document.querySelector('meta[name=rete]')) return; try { online = (await import('./rete/schermi.js')).accendi({ cfg, store, refresh, inizia, toMenu, pause, sveglia, THREE, get S() { return S; }, get state() { return state; }, get cam() { return cam; }, suono: () => { snd.start(); snd.on = cfg.sound; snd.voice = cfg.voice; }, fine: () => { state = 'end'; input.enabled = false; }, batti: () => { if (inRete()) { S.flotta.corri({}, performance.now()); S.ev.length = 0; } } }); if (eraOnline) cfg.mode = 'online'; buildMenu(); refresh(); } catch (e) { console.error(e); } }
 
 // ---------- partite ----------
 function options(seed) {
