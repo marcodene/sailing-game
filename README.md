@@ -68,11 +68,12 @@ node test/session.test.mjs    # rules, messages
 node test/gioco.test.mjs      # whole games played by a simulated person
 node test/duo.test.mjs        # two people on one keyboard
 node test/lingue.test.mjs     # every text in every language
+node test/occhi.test.mjs      # first person: the eye stays in the head, nothing cuts through the face, water on the lens
 node test/race.mjs            # races at 8, 12 and 16 knots
 npm run prove-rete            # rooms, referee, whole online races
 ```
 
-`test/scenes.py` with `test/play.py` takes pictures of the real page. It needs Python, Playwright and Chrome.
+`test/scenes.py` with `test/play.py` takes pictures of the real page. `test/occhi.py` does the same through the eyes of the sailors. It needs Python, Playwright and Chrome.
 
 ## Credits
 
