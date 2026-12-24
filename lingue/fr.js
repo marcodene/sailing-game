@@ -664,4 +664,8 @@ export default {
 "Scuffia: prua sotto, pesi troppo avanti": "Dessalage : étrave plantée, poids trop en avant",
 "Scuffia: prua sotto nell’onda": "Dessalage : étrave plantée dans la vague",
 "Pesi a poppa!": "Poids à l’arrière !",
+"Cunningham": "Cunningham",
+"6 cazza, 5 lasca": "6 borde, 5 choque",
+"8 giù, 7 su": "8 bas, 7 haut",
+"deriva su e giù": "dérive haut et bas",
 };

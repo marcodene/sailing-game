@@ -664,4 +664,8 @@ export default {
 "Scuffia: prua sotto, pesi troppo avanti": "Kenterung: Bug unter Wasser, Gewicht zu weit vorn",
 "Scuffia: prua sotto nell’onda": "Kenterung: Bug in die Welle gebohrt",
 "Pesi a poppa!": "Gewicht nach achtern!",
+"Cunningham": "Cunningham",
+"6 cazza, 5 lasca": "6 dicht, 5 fieren",
+"8 giù, 7 su": "8 ab, 7 auf",
+"deriva su e giù": "Schwert auf und ab",
 };

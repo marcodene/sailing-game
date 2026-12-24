@@ -3,11 +3,11 @@
 import { DT } from '../physics.js';
 import { giro } from './messaggi.js';
 export const MAX_AVANTI = 90; // passi: oltre tre quarti di secondo senza notizie non va piu' avanti da sola
-const CAMPI = ['x', 'y', 'psi', 'phi', 'u', 'v', 'r', 'p', 'boom', 'boomV', 'rud', 'sMain', 'sJib', 'sGen', 'out', 'vang', 'helmY', 'crewY', 'trap', 'hoist', 'aftH', 'aftC', 'plane', 'res', 'push', 'genA', 'genSwap', 'shade', 'holder', 'onPlane', 'genSide', 'trapPhase', 'pumpT', 'heave', 'pitch', 'heaveV', 'pitchV'], FERMI = { tiene: 1, deriva: 1, bordo: 1, dentro: 1 };
+const CAMPI = ['x', 'y', 'psi', 'phi', 'u', 'v', 'r', 'p', 'boom', 'boomV', 'rud', 'sMain', 'sJib', 'sGen', 'out', 'vang', 'cun', 'der', 'helmY', 'crewY', 'trap', 'hoist', 'aftH', 'aftC', 'plane', 'res', 'push', 'genA', 'genSwap', 'shade', 'holder', 'onPlane', 'genSide', 'trapPhase', 'pumpT', 'heave', 'pitch', 'heaveV', 'pitchV'], FERMI = { tiene: 1, deriva: 1, bordo: 1, dentro: 1 };
 
 // mette nella barca b lo stato s: serve ai fantasmi e a chi ricarica la pagina e riprende la sua
 export function metti(b, s, ev) {
-  for (const k of CAMPI) b[k] = s[k]; for (let i = 0; i < 3; i++) { b.curl[i] = s.curl[i]; b.gmem[i] = s.gmem[i]; } Object.assign(b.cmd, s.cmd); b.cmd.out = s.out; b.cmd.vang = s.vang; b.passT = s.passa ? Math.max(.1, b.passT) : 0; b.passTo = s.passa ? (s.holder === 'helm' ? 'crew' : 'helm') : null; b.t = s.passo * DT;
+  for (const k of CAMPI) b[k] = s[k]; for (let i = 0; i < 3; i++) { b.curl[i] = s.curl[i]; b.gmem[i] = s.gmem[i]; } Object.assign(b.cmd, s.cmd); b.cmd.out = s.out; b.cmd.vang = s.vang; b.cmd.cun = s.cun; b.cmd.der = s.der; b.passT = s.passa ? Math.max(.1, b.passT) : 0; b.passTo = s.passa ? (s.holder === 'helm' ? 'crew' : 'helm') : null; b.t = s.passo * DT;
   if (!s.scuffia && b.mode !== 'sail') { b.mode = 'sail'; b.abH = b.abC = 1; b.mob = null; b.wet = 0; b.gat = null; b.righting = null; b.wantR = false; b.hist.length = 0; }
   else if (s.scuffia) { if (b.mode === 'sail') { b.mode = 'capsized'; b.capSide = Math.sign(s.phi) || 1; b.capT = 0; b.wet = 0; b.righting = null; b.wantR = false; b.cause = null; b.gat = s.gatto ? b.gat || { t: 0, d: 1, y0: b.crewPos, tr0: b.trap } : null; b.overboard(); }
     b.wantR = s.wantR || b.wantR; if (s.gente) for (const [i, k] of [[0, 'helm'], [1, 'crew']]) { const q = b.mob[k], st = s.gente[i]; if (q.st !== st && FERMI[st]) { q.no = (q.no || 0) + 1; if (q.no > 6) { q.st = st; q.t = 0; q.no = 0; } } else q.no = 0; } } // chi e' in acqua si muove da solo; se dopo mezzo secondo e' altrove si segue chi lo porta

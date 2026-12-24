@@ -1,6 +1,6 @@
 // In due sulla stessa barca: timoniere e prodiere sono due persone vere. Qui non c'e' grafica e non c'e' browser: si prova anche in node.
 // Duo riceve comandi per ruolo e non gli importa da dove arrivano (mezza tastiera, gamepad, un giorno la rete):
-//   ingressi = { timoniere: { rud, rudAbs, sheet, peso, lungo, out, vang }, prodiere: { sheet, peso, lungo } }   finche' il tasto e' giu'
+//   ingressi = { timoniere: { rud, rudAbs, sheet, peso, lungo, out, vang }, prodiere: { sheet, peso, lungo, cun, der } }   finche' il tasto e' giu'
 //   azione(ruolo, 'randa' | 'gennaker')                                                            un colpo solo
 import { P, DEG as D } from './physics.js';
 import { clamp, lerp, KN } from './wind.js';
@@ -33,7 +33,7 @@ export class Tastiera {
   }
   asse(l, a, z) { let v = 0, m = 0; for (const k of this.t[l].values()) if ((k.c === a || k.c === z) && k.n > m) { m = k.n; v = k.c === z ? 1 : -1; } return v; } // tasti opposti: vince l'ultimo premuto
   leggi() {
-    const o = {}; for (const l of LATI) { const A = (a, z) => this.asse(l, a, z), h = this.ruolo[l] === 'timoniere'; o[this.ruolo[l]] = h ? { rud: A('sin', 'des'), sheet: A('giu', 'su'), peso: A('asin', 'ades'), lungo: A('pop', 'pru'), out: A('n1', 'n2'), vang: A('n3', 'n4') } : { peso: A('sin', 'des'), sheet: A('giu', 'su'), lungo: A('pop', 'pru') }; for (const [c, k] of this.t[l]) { k.nuovo = false; if (k.via) this.t[l].delete(c); } } return o;
+    const o = {}; for (const l of LATI) { const A = (a, z) => this.asse(l, a, z), h = this.ruolo[l] === 'timoniere'; o[this.ruolo[l]] = h ? { rud: A('sin', 'des'), sheet: A('giu', 'su'), peso: A('asin', 'ades'), lungo: A('pop', 'pru'), out: A('n1', 'n2'), vang: A('n3', 'n4') } : { peso: A('sin', 'des'), sheet: A('giu', 'su'), lungo: A('pop', 'pru'), cun: A('n1', 'n2'), der: A('n3', 'n4') }; for (const [c, k] of this.t[l]) { k.nuovo = false; if (k.via) this.t[l].delete(c); } } return o;
   }
 }
 
@@ -66,7 +66,7 @@ export class Duo {
   siedi() { const b = this.s.b; for (const r of RUOLI) { const q = this.peso[r]; q.i = vicino(r, r === 'timoniere' ? b.helmY : b.crewPos); q.d = 0; } } // si riparte da dove sono i corpi
   persona(r) { return this.st[this.chi[r]]; }
   // al computer resta solo cio' che nessuno dei due comanda: fiocco, tesabase, vang e i pesi avanti e indietro finche' non li tocca qualcuno
-  sync() { const c = this.s.ai.ctl, m = this.s.manual; for (const k in c) c[k] = false; c.jib = !m.jib; c.out = !m.out; c.vang = !m.vang; c.aft = true; this.s.ai.suoi = [this.peso?.timoniere.suo, this.peso?.prodiere.suo]; this.s.ai.rete = null; this.s.ai.umanoPro = true; }
+  sync() { const c = this.s.ai.ctl, m = this.s.manual; for (const k in c) c[k] = false; c.jib = !m.jib; c.out = !m.out; c.vang = !m.vang; c.cun = !m.cun; c.der = !m.der; c.aft = true; this.s.ai.suoi = [this.peso?.timoniere.suo, this.peso?.prodiere.suo]; this.s.ai.rete = null; this.s.ai.umanoPro = true; }
 
   // --- comandi tenuti premuti ---
   comandi(dt, I) {
@@ -75,7 +75,7 @@ export class Duo {
     for (const r of RUOLI) {
       const i = I[r]; if (!i) { s.controls(dt, {}, r); continue; } const mia = (b.holder === 'helm') === (r === 'timoniere'), gen = r === 'prodiere' && b.hoist > .5, q = this.sg[r] || (this.sg[r] = { s: 0, r: 0 }), v = b.passT > 0 && !gen ? 0 : i.sheet || 0; if (i.sheet || i.sheetD) { if (mia || r === 'prodiere') this.tocco[r] = this.t; else this.vuota = this.t; }
       if (i.sheet > 0 && !(q.s > 0)) this.pompa(r, mia, gen); q.s = i.sheet || 0; if (r === 'timoniere') { const d = Math.sign(i.rud || (Math.abs(i.rudAbs || 0) > .3 ? i.rudAbs : 0)); if (d && d !== q.r) this.persona(r).timonate++; q.r = d; }
-      const c = this.in || (this.in = {}); c.rud = b.noRud ? 0 : i.rud; c.rudAbs = b.noRud ? undefined : i.rudAbs; c.out = i.out; c.vang = i.vang; c.sheet = v < 0 ? v * 1.5 : v; c.sheetD = b.passT > 0 && !gen ? 0 : i.sheetD || 0; i.sheetD = 0; c.jib = 0; if (r === 'prodiere' && !gen && !mia) { c.jib = c.sheet; c.sheet = 0; } s.controls(dt, c, r); // lascare e' piu' svelto che cazzare; a mani libere il prodiere regola il fiocco
+      const c = this.in || (this.in = {}); c.rud = b.noRud ? 0 : i.rud; c.rudAbs = b.noRud ? undefined : i.rudAbs; c.out = i.out; c.vang = i.vang; c.cun = i.cun; c.der = i.der; c.sheet = v < 0 ? v * 1.5 : v; c.sheetD = b.passT > 0 && !gen ? 0 : i.sheetD || 0; i.sheetD = 0; c.jib = 0; if (r === 'prodiere' && !gen && !mia) { c.jib = c.sheet; c.sheet = 0; } s.controls(dt, c, r); // lascare e' piu' svelto che cazzare; a mani libere il prodiere regola il fiocco
       if (r === 'prodiere' && (mia || gen) && s.manual.jib) { delete s.manual.jib; s.sync(); } // appena ha un'altra scotta in mano il fiocco torna da solo
     }
     this.pesi(dt, I); this.manoViva(dt);

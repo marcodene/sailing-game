@@ -235,7 +235,7 @@ export default {
 "Randa": "메인",
 "Fiocco": "집세일",
 "Gennaker": "제네커",
-"Deriva": "대거보드",
+"Deriva": "센터보드",
 "Timone": "러더",
 "Peso timoniere": "스키퍼 체중",
 "Peso prodiere": "크루 체중",
@@ -664,4 +664,8 @@ export default {
 "Scuffia: prua sotto, pesi troppo avanti": "전복: 바우가 잠김, 체중이 너무 앞쪽",
 "Scuffia: prua sotto nell’onda": "전복: 바우가 파도에 박힘",
 "Pesi a poppa!": "뒤로!",
+"Cunningham": "커닝햄",
+"6 cazza, 5 lasca": "6 당김, 5 풀기",
+"8 giù, 7 su": "8 내림, 7 올림",
+"deriva su e giù": "센터보드 올리고 내리기",
 };

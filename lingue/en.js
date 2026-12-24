@@ -664,4 +664,8 @@ export default {
 "Scuffia: prua sotto, pesi troppo avanti": "Capsized: bow under, weight too far forward",
 "Scuffia: prua sotto nell’onda": "Capsized: bow buried in a wave",
 "Pesi a poppa!": "Weight back!",
+"Cunningham": "Cunningham",
+"6 cazza, 5 lasca": "6 in, 5 out",
+"8 giù, 7 su": "8 down, 7 up",
+"deriva su e giù": "daggerboard up and down",
 };

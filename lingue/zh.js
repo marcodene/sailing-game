@@ -664,4 +664,8 @@ export default {
 "Scuffia: prua sotto, pesi troppo avanti": "翻船：船首扎水，体重太靠前",
 "Scuffia: prua sotto nell’onda": "翻船：船首扎进浪里",
 "Pesi a poppa!": "重心往后！",
+"Cunningham": "下拉索",
+"6 cazza, 5 lasca": "6 收，5 松",
+"8 giù, 7 su": "8 放下，7 提起",
+"deriva su e giù": "稳向板升降",
 };

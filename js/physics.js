@@ -234,7 +234,7 @@ export class Boat {
     // nell'onda l'acqua si muove: avanti in cresta, indietro nel cavo. A mezzo metro di profondita' ne resta il 70%. E quando la barca salta le pale escono e non tengono piu'
     const st = Math.sin(this.pitch), fb = clamp((A[24] - this.heave + 1.10) / 1.0, 0, 1), fr = clamp((A[0] - A[1] * .59 - this.heave + 2.42 * st + .92) / .88, 0, 1), ub = this.u - A[27] * .7, vb = this.v - A[28] * .7, us = this.u - A[3] * .7, vs = this.v * .8 - A[4] * .7; this.fuori = 1 - fr;
     // deriva: alzandola restano meno superficie e meno lunghezza in acqua. Meno attrito, molto piu' scarroccio, barca che rolla di piu' e un po' meno sbandata
-    { const df = Math.max(.03, this.der), B0 = P.board, b = this.bd || (this.bd = { x: B0.x, d: B0.d }); b.d = .12 + (B0.d - .12) * df; const AR = 5.2 * df, vy = (vb + this.r * b.x) * cph - this.p * b.d, q = .5 * RW * (ub * ub + vy * vy) * B0.A * df * im * fb;
+    { const df = .13 + .87 * this.der, B0 = P.board, b = this.bd || (this.bd = { x: B0.x, d: B0.d }); b.d = .12 + (B0.d - .12) * df; const AR = 5.2 * df, vy = (vb + this.r * b.x) * cph - this.p * b.d, q = .5 * RW * (ub * ub + vy * vy) * B0.A * df * im * fb;
       const a = Math.atan2(vy, Math.abs(ub) + .02); foil(a, 2 * Math.PI / (1 + 2.06 / AR), AR, .12 * (1 - df));
       const ca = Math.cos(a), sa = Math.sin(a), Y = -q * (F.cl * ca + F.cd * sa), Xf = q * (F.cl * sa - F.cd * ca) * Math.sign(this.u || 1);
       X += Xf; Yh += Y * cph; K -= Y * b.d; N += b.x * Y * cph; f.board = Y; this.lee = a; }
@@ -536,9 +536,13 @@ export function advice(b, o = {}) {
   // gennaker: la striscia alta appena sopra la soglia dell'orecchia
   const twg = 3.5 + 9 * (1 - b.sGen), top = 12.3;
   o.gen = clamp(1 - (awa + 1.2 - twg - top - 14) / 66, 0, 1);
-  o.out = clamp(tws < 5 ? .55 : lerp(.15, .97, (tws - 6) / 9.5), 0, 1);
-  o.vang = clamp(tws < 7 ? .08 : tws < 19 ? lerp(.12, .92, (tws - 7) / 9.5) : .7, 0, 1);
-  if (b.hoist > .5) { o.main = Math.max(o.main, .24); o.out *= .6; o.vang = Math.min(o.vang, .5); } else if (awa > 100) { o.out *= .6; o.vang = Math.max(o.vang, .72); } // in poppa il vang ferma la balumina e il rollio
+  // tesabase, vang, cunningham e deriva, da docs/FONTI.md e dalle prove (test/onde.test.mjs, test/regola.mjs). Con pochissima aria la vela grassa stacca: si tiene piatta; fra 6 e 10 nodi grassa; poi via via piatta
+  const g = b.hoist > .5, largo = smooth(40, 60, awa), forte = smooth(13, 18, tws);
+  o.out = clamp(tws < 6 ? lerp(.60, .15, smooth(3.5, 6, tws)) : lerp(.15, .97, (tws - 7) / 8.5), 0, 1) * lerp(1, .35 + .55 * forte, largo);
+  o.vang = g ? lerp(.15, .40, smooth(8, 16, tws)) : lerp(tws < 6 ? .04 : tws < 16 ? lerp(.05, .70, (tws - 6) / 10) : lerp(.70, .55, (tws - 16) / 5), awa > 105 ? .75 : .48, largo); // in poppa il vang ferma la balumina e il rollio
+  o.vang = clamp(o.vang, 0, 1); o.cun = smooth(g ? 16 : 12, g ? 22 : 17, tws) * (g ? .5 : awa > 105 ? 0 : 1);
+  o.der = g ? .62 : awa > 105 ? .45 : awa > 62 ? .60 : lerp(1, .82, smooth(14.5, 19, tws));
+  if (g) o.main = Math.max(o.main, .24);
   return o;
 }
 export { D as DEG };

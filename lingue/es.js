@@ -664,4 +664,8 @@ export default {
 "Scuffia: prua sotto, pesi troppo avanti": "Vuelco: proa hundida, pesos demasiado a proa",
 "Scuffia: prua sotto nell’onda": "Vuelco: proa hundida en la ola",
 "Pesi a poppa!": "¡Pesos a popa!",
+"Cunningham": "Cunningham",
+"6 cazza, 5 lasca": "6 caza, 5 amolla",
+"8 giù, 7 su": "8 abajo, 7 arriba",
+"deriva su e giù": "orza arriba y abajo",
 };

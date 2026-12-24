@@ -664,4 +664,8 @@ export default {
 "Scuffia: prua sotto, pesi troppo avanti": "沈：バウが刺さった、体重が前すぎ",
 "Scuffia: prua sotto nell’onda": "沈：波にバウが刺さった",
 "Pesi a poppa!": "後ろへ！",
+"Cunningham": "カニンガム",
+"6 cazza, 5 lasca": "6 引く、5 出す",
+"8 giù, 7 su": "8 下げる、7 上げる",
+"deriva su e giù": "センターボードを上下",
 };
