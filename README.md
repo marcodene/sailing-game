@@ -33,8 +33,11 @@ Then open http://127.0.0.1:8080. To put it on the internet, import this reposito
 | T | trapeze | trapeze |
 | G | pass the mainsheet | pass the mainsheet |
 | Space | gennaker up or down | gennaker up or down |
-| P | plane | plane |
+| ↑ ↓ | both weights forward or aft | both weights forward or aft |
+| B | weight: me or automatic | weight: me or automatic |
 | Tab | change role | change role |
+
+Planing starts by itself when speed, heel, weight and sails are right. Weight too far forward in a breeze buries the bow; too far aft drags the transom. In light wind it pays forward and slightly to leeward.
 
 Press H in the game for a reminder, Esc for the full list. Two people on one keyboard have their own keys, shown on a card before the start: see [DUO.md](DUO.md).
 
@@ -54,10 +57,13 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 
 Names and comments in the code are in Italian.
 
+How waves, weight and the boom work, with the numbers: [docs/ONDE.md](docs/ONDE.md). What the sources say about the boat's controls: [docs/FONTI.md](docs/FONTI.md).
+
 ## Tests
 
 ```
 node test/physics.test.mjs    # speeds, angles, planing, capsize, balance of the boat
+node test/onde.test.mjs       # surfing, nosedives, jumps, weight fore and aft, weight of the boom
 node test/session.test.mjs    # rules, messages
 node test/gioco.test.mjs      # whole games played by a simulated person
 node test/duo.test.mjs        # two people on one keyboard

@@ -12,6 +12,7 @@ Letters as printed on an Italian keyboard. The code uses key positions, so other
 | Main job | **A D** weight; past the rail = trapeze | **L À** or **← →** rudder |
 | Sheet in hand | **W** in, **S** out: main, gennaker when it is up, otherwise jib | **P** in, **Ò** out, or **↑ ↓**: main |
 | Top corners | **Q** or **E** gennaker up/down, step over in a capsize | **O È** weight |
+| Bottom row | **Z X** weight aft, forward | **, .** weight aft, forward |
 | Outer Shift | offer or take the main; righting needs both | same |
 | Only if wanted | | **9 0** outhaul, **' Ì** vang |
 
