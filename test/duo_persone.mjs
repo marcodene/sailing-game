@@ -77,6 +77,6 @@ export class Tavolo {
 const s_over = g => !!g.s.over;
 // la regata: la strada la dice la stessa tattica del rivale, ma a portare la barca sono i tasti
 export function regista(g) {
-  const s = g.s, P = g.piano, b = s.b; g.n = (g.n || 0) + 1; if (g.n % 6) return; s.race.steer(s.me, s.ai, s.clock, s.rb); const G = s.ai.goal, kn = (s.ai.twsF || b.w.tws) / KN; P.lato = G.side; P.aspetta = !!G.hold; P.gen = s.me.leg === 'poppa' && !s.ai.noGen && !s.b.dn.palo; P.trapezio = kn > 8.5;
+  const s = g.s, P = g.piano, b = s.b; g.n = (g.n || 0) + 1; if (g.n % 6) return; s.race.steer(s.me, s.ai, s.clock, s.flotta.vicini(s.io)); const G = s.ai.goal, kn = (s.ai.twsF || b.w.tws) / KN; P.lato = G.side; P.aspetta = !!G.hold; P.gen = s.me.leg === 'poppa' && !s.ai.noGen && !s.b.dn.palo; P.trapezio = kn > 8.5;
   P.twa = G.twa ?? (G.mode === 'bolina' ? upTWA(kn) + 2 * D : dnTWA(kn)); if (P.aspetta) P.twa = 60 * D; P.randaAlProdiere = s.me.leg === 'bolina' && kn > 6.5; if (b.hoist < .5 && Math.abs(b.TWA) > 95 * D && P.gen) P.twa = 135 * D;
 }
