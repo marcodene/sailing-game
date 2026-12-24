@@ -28,7 +28,7 @@ export const tecnicaMigliore = (kn, ora, mosso = 0) => (mosso < (ora === 'onda' 
 
 const tackIn = a => !!(a.man || a.turning);
 // metri che costa una virata o una strambata, misurati (docs/ARIA.md)
-export const costoGiro = (kn, su, gen) => (su ? lerp(5.2, 10, smooth(13, 18, kn)) : gen ? lerp(8, 13, smooth(8, 13, kn)) : 5);
+export const costoGiro = (kn, su, gen) => (su ? lerp(4.5, 7, smooth(16, 21, kn)) : gen ? lerp(6, 34, smooth(8, 16, kn)) : 5);
 export class Computer {
   constructor(boat, field, o = {}) {
     this.b = boat; this.field = field; this.k = SKILL[o.skill || 'buono']; if (o.mate) { const m = this.k; this.k = { ...m, delay: m.delay * MATE.delay, pred: m.pred * MATE.pred, trim: m.trim * MATE.trim, hmax: m.hmax + MATE.h, slow: MATE.slow }; } // accanto al giocatore reagisce da persona: la raffica si deve sentire
@@ -37,7 +37,7 @@ export class Computer {
     this.goal = { mode: 'bolina', side: 1, twa: null, hold: false }; // bolina | lasco | libero(twa) | punto
     this.man = null; this.manReq = null; this.buf = []; this.bi = 0; this.n = 0; this.I = 0; this.ease = 0; this.trapWant = false; this.trapCall = null;
     this.calls = []; this.callT = {}; this.seed = o.seed || 7; this.nz = { h: 0, tr: 0, g: 0, st: 0 }; this.lvl = 0; this.adv = {}; this.lastSide = 0;
-    this.genE = 0; this.hoistWant = false; this.hoistT = 0; this.need = 0; this.upT = 0; this.stuck = 0; this.trapT = 0; this.manT = 9;
+    this.hoistWant = false; this.hoistT = 0; this.need = 0; this.upT = 0; this.stuck = 0; this.trapT = 0; this.manT = 9;
     this.seat = null; this.sos = null; this.seatT = 9; this.outS = 0; this.innS = 0; this.ovT = 0; this.ovG = 0; this.rete = null; // rete: gradi oltre i quali la randa in automatico del giocatore molla da sola
     this.tec = 'auto'; this.tecNow = 'dritta'; this.onda = null; this.ondaT = 0; this.pr = 0; this.prN = 1; this.prU = 0; this.gatT = 0; this.dA = this.dAr = 0; // dA: radianti piu' larghi (sopra zero) o piu' stretti per uscire dall'aria sporca
   }
@@ -306,8 +306,7 @@ export class Computer {
     if (this.ctl.der !== false) c.der = this.man || this.turning || Math.abs(s.TWA) > 62 * D ? 1 : a.der > .92 ? 1 : a.der; // la deriva resta giu', come fa quasi sempre chi va in skiff; su di un palmo solo di bolina con vento forte
     // gennaker: lasca finche' compare l'orecchia, poi recupera quel tanto che basta
     if (this.ctl.gen) {
-      this.genE = clamp(this.genE + ((s.curl > .30 ? 1.1 * (s.curl - .25) : 0) - this.genE * 1.6) * dt * k.trim, 0, .14);
-      this.gF = this.gF === undefined ? a.gen : this.gF + (a.gen - this.gF) * Math.min(1, dt / (.12 / k.trim)); let g = this.gF + (this.gB ?? .045 * this.mosso) + this.genE + this.nz.g * .015 / Math.max(.6, k.trim); if (s.cur1 > .6) g += .10;
+      this.gF = this.gF === undefined ? a.gen : this.gF + (a.gen - this.gF) * Math.min(1, dt / (.12 / k.trim)); let g = this.gF + (this.gB ?? (.02 + .025 * smooth(12, 16, s.tws / KN)) * this.mosso) + this.nz.g * .015 / Math.max(.6, k.trim);
       if (heel > (this.ctl.rud ? 14 : 18)) g -= .22; if (heel > 25 && Math.abs(s.TWA) < 112 * D) g = Math.min(g, .06); if (this.turning === 'strambata') g = .35; if (b.hoist < 1 && b.hoist > 0) g = Math.max(.2, a.gen);
       c.gen = slow(c.gen, clamp(g, 0, 1), .9 * k.trim);
     }

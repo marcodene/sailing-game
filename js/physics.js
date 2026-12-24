@@ -94,6 +94,9 @@ const comandi = () => ({ rud: 0, main: .6, jib: .75, gen: .35, out: .5, vang: .4
 const giro = a => { a = wrap(a); return a < -Math.PI / 2 ? a + 2 * Math.PI : a; }; // angolo dal lato della vela, da -90 a 270: in poppa piena, con aria che passa di qua e di la' della poppa, non salta di un giro
 const bodyMove = (y, want, v, dt) => y + clamp(want - y, -v * dt, v * dt);
 
+// Gennaker. a, b: gradi di svergolamento dalla base alla penna, tutto cazzato e in piu' lascando. In alto il vento arriva 10-15 gradi piu' da poppa che in basso, e la vela e' tagliata per seguirlo: cosi' tutta l'inferitura arriva insieme al punto giusto, e la spalla si piega un attimo prima del resto
+// buono: gradi d'attacco con cui sta aperto e tira al massimo; riapre: quanto in piu' bisogna cazzare perche' un pezzo che si e' piegato si gonfi di nuovo
+export const TG = { a: 6.5, b: 10, buono: 13, riapre: 6 };
 export const FIOCCO = 11.5; // gradi del fiocco tutto cazzato: un filo troppo chiuso di bolina, dove la randa gli porta aria piu' larga. Il punto buono e' tre gradi piu' fuori
 // dove ci si tiene in acqua: allo specchio di poppa e alla deriva (avanti, verso dritta; s = lato dell'albero)
 export const POPPA = s => [-2.62, s * .60], DERIVA = s => [.02, -s * 1.28];
@@ -115,7 +118,7 @@ export class Boat {
     this.w = { tws: 0, twd: 0, g: 0 }; this.wave = { h: 0, sx: 0, sy: 0 };
     this.scie = null; this.scia = null; this.ar = pulita(); this.aw = { x: 0, y: 0 }; this.AWA = 0; this.AWS = 0; this.TWA = 0; this.q = { heel: 0, right: 0, crew: 0, hull: 0 };
     this.dn = new Danni(); this._C = { main: [0, 0, 0, 0], jib: [0, 0], gen: [0, 0, 0] }; this.im = { randa: 0, fiocco: 0, gen: 0, sband: 0, timone: 0 }; this.noRud = false; this.f = { main: [0, 0], jib: [0, 0], gen: [0, 0], board: 0, rud: 0, drag: 0, mainZ: 2.7, genZ: 3 };
-    this.inf = new Influssi(); this.nInf = 0; this.Gs = { main: [0, 0, 0, 0], jib: [0, 0], gen: [0, 0, 0] }; this.gir = 0; this.giusto = { main: 30, jib: 30 }; // le vele che piegano l'aria l'una per l'altra; gir: gradi che la randa vede piu' da prua per colpa di fiocco e gennaker
+    this.inf = new Influssi(); this.nInf = 0; this.Gs = { main: [0, 0, 0, 0], jib: [0, 0], gen: [0, 0, 0] }; this.gir = 0; this.giusto = { main: 30, jib: 30, gen: [80, 86, 92] }; // le vele che piegano l'aria l'una per l'altra; gir: gradi che la randa vede piu' da prua per colpa di fiocco e gennaker
     this.ear = 0; this.al = { main: 0, jib: 0, gen: 0, genTop: 0 }; this.shade = 0; this.copre = 0; this.load = { main: 0, gen: 0 }; this.tt = { main: Array.from({ length: 4 }, () => ({ lu: 0, st: 0, V: 0 })), jib: Array.from({ length: 2 }, () => ({ lu: 0, st: 0, V: 0 })), gen: Array.from({ length: 3 }, () => ({ lu: 0, st: 0, V: 0 })) }; // per ogni striscia: quanto sbatte, quanto stalla, aria, angolo (ang) e circolazione (G, m2/s): da qui i filetti e l'aria che si vede (flusso.js)
     this.aftH = this.aftC = this.sv = 0; this.plane = 0; this.onPlane = false; this.pumpT = 0; this.pumpRest = 0; this.push = 0; this.pl = { vel: false, piatta: false, pesi: false, vele: false, need: 0 }; this.planeT = 0; this.res = 0; // planata; res: riserva, 1 = barca lanciata, 0 = sta per ricadere
     this.mainLim = 0; this.genLim = 0; this.twist = 0; this.rm = 1000; this.lastTackSide = 0;
@@ -394,18 +397,18 @@ export class Boat {
     const fxu = this.aw.x / V0, fyu = Math.max(.12, Math.abs(this.aw.y) / V0), x0 = lx - fxu * ly / fyu;
     const bx = P.mastX - 2.2 * Math.cos(this.boom), by = 2.2 * Math.sin(Math.abs(this.boom)); // balumina della randa
     const k0 = clamp(((lx - P.mastX) * (bx - P.mastX) + ly * by) / 4.84, 0, 1), gap = Math.hypot(lx - P.mastX - k0 * (bx - P.mastX), ly - k0 * by);
-    const sh = Math.max(.30 * (1 - smooth(-2.6, .8, x0 - P.mastX)), .34 * (1 - smooth(1.0, 2.3, gap))) * (.4 + .6 * this.fill.main);
+    const sh = Math.max(.30 * (1 - smooth(-2.8, .6, x0 - P.mastX)), .34 * (1 - smooth(.8, 2.1, gap))) * (.4 + .6 * this.fill.main);
     // randa tutta lasca: la vela sventola o sta di traverso davanti al vento, non accelera piu' l'aria sulla balumina del gennaker e lo copre
     const copre = .20 * Math.max(smooth(57, 76, Math.abs(this.boom) / D), .8 * (1 - this.fill.main)); this.copre = copre;
     this.shade += (Math.max(sh, copre) - this.shade) * Math.min(1, dt * 3);
     const dir = this.genSide; let fl = 0, qtot = 0, top = 0, avg = 0, gcl = 0;
-    const tw = (3.5 + 9 * (1 - this.sGen)) * D;
+    const tw = (TG.a + TG.b * (1 - this.sGen)) * D, gv = this.giusto.gen;
     for (let i = 0; i < 3; i++) {
       const s = P.gen[i], g = Math.pow(s.z / 3, .11), ang = dir * (this.genA + tw * s.f);
       const cx = P.gx(s.z) - .40 * s.c * Math.cos(ang), cy = .40 * s.c * Math.sin(ang);
       const IG = this.inf.o.gen, lx = wx * g + this.gx * (s.z - 3) - this.u + this.pitchV * s.z, ly = (wy * g + this.gy * (s.z - 3) - this.v - this.r * cx) * cph - this.p * s.z, ax = lx + IG[i * 4 + 2], ay = ly + IG[i * 4 + 3], qui = Math.atan2(ly + (IG[i * 4 + 1] + IG[i * 4 + 3]) / 2, -(lx + (IG[i * 4] + IG[i * 4 + 2]) / 2));
       const k = 1 - this.shade, V = Math.hypot(ax, ay) * k + 1e-6;
-      let a = wrap(qui - ang) / D * dir; const neg = a < 0; a = Math.max(0, a);
+      let a = wrap(qui - ang) / D * dir; const neg = a < 0; a = Math.max(0, a); gv[i] += (qui * dir / D - gv[i]) * Math.min(1, dt * 5);
       // orecchia: l'inferitura si piega quando l'angolo cala, e si riapre solo con un po' di margine
       const crit = 10.5 + (this.curl[i] > .5 ? 3.5 : 0);
       let c = 1 - smooth(crit - 5, crit, a); if (this.genSwap < 1 || open < .5) c = 1;
@@ -577,9 +580,9 @@ export function advice(b, o = {}) {
   // nessun angolo deciso prima: si guarda da dove arriva davvero il vento a ogni altezza della vela, con quello che le altre vele gli fanno, e gli si mette davanti la vela a 15-16 gradi, dove tira di piu' senza stallare
   o.main = limScotta(b.giusto.main - 15); o.vuota = limScotta(b.giusto.main - 1); // vuota: qui la randa e' in filo al vento e non tira piu'. Lascarla oltre non toglie forza, fa solo perdere tempo dopo
   o.jib = clamp(1 - (b.giusto.jib - 16 - FIOCCO) / 28, 0, awa < 38 ? 1 - .40 * smooth(12.5, 15.5, tws) - .10 * smooth(18, 22, tws) : 1); // di bolina, quando c'e' forza da buttare, il fiocco si apre un filo
-  // gennaker: la striscia alta appena sopra la soglia dell'orecchia
-  const twg = 3.5 + 9 * (1 - b.sGen), top = 12.3;
-  o.gen = clamp(1 - (awa + 1.2 - twg - top - 14) / 66, 0, 1);
+  // gennaker: lascato finche' la striscia messa peggio sta appena sopra la soglia dell'orecchia, col vento che arriva davvero li'. Quando un pezzo si e' sgonfiato si cazza finche' si riapre
+  let ap = 1; const gg = b.giusto.gen, su = Math.abs(b.AWA) / D; for (let i = 0; i < 3; i++) { const f = P.gen[i].f, v = b.hoist > .5 ? gg[i] : su - 8 + 6 * i; ap = Math.min(ap, (v - TG.buono - TG.riapre * smooth(.35, .7, b.hoist > .98 ? b.curl[i] : 0) - 14 - TG.a * f) / (66 + TG.b * f)); }
+  o.gen = clamp(1 - ap, 0, 1);
   // tesabase, vang, cunningham e deriva, da docs/FONTI.md e dalle prove (test/onde.test.mjs, test/regola.mjs). Con pochissima aria la vela grassa stacca: si tiene piatta; fra 6 e 10 nodi grassa; poi via via piatta
   const g = b.hoist > .5, largo = smooth(40, 60, awa), forte = smooth(13, 18, tws);
   o.out = clamp(tws < 6 ? lerp(.60, .15, smooth(3.5, 6, tws)) : lerp(.15, .97, (tws - 7) / 8.5), 0, 1) * lerp(1, .35 + .55 * forte, largo);
