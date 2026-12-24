@@ -24,11 +24,11 @@ export class Input {
   }
   read(role) {
     const q = this.altro?.(); if (q) return q; // in due i comandi li raccoglie js/duoui.js, uno per ruolo
-    const K = this.k, h = (a, b) => (K.has(a) ? 1 : 0) - (K.has(b) ? 1 : 0), o = { fine: K.has('shift'), sheet: h('w', 's'), body: h('d', 'a'), sheetD: this.wheel }; this.wheel = 0; const lr = h('arrowright', 'arrowleft');
+    const K = this.k, h = (a, b) => (K.has(a) ? 1 : 0) - (K.has(b) ? 1 : 0), o = { fine: K.has('shift'), sheet: h('w', 's'), body: h('d', 'a'), sheetD: this.wheel }; this.wheel = 0; const lr = h('arrowright', 'arrowleft'); o.fore = h('arrowup', 'arrowdown');
     if (role === 'timoniere') { o.rud = lr; o.out = h('2', '1'); o.vang = h('4', '3'); } else { o.jib = h('e', 'q'); o.course = lr; }
     const p = this.pad; if (p.rud != null) { if (role === 'timoniere') o.rudAbs = Math.sign(p.rud) * Math.abs(p.rud) ** 1.4; else o.course = Math.abs(p.rud) > .25 ? Math.sign(p.rud) : 0; } if (p.sheet) o.sheet = p.sheet; if (p.body != null) { o.bodyAbs = p.body; } for (const k of ['jib', 'out', 'vang']) if (p[k]) o[k] = p[k];
     let g = null; if (!this.noPad) try { g = [...(navigator.getGamepads?.() || [])].find(Boolean); } catch { this.noPad = true; } // in certi riquadri il browser vieta il gamepad
-    if (g) { const dz = v => (Math.abs(v) < .14 ? 0 : (Math.abs(v) - .14) / .86 * Math.sign(v)), a = g.axes, B = i => g.buttons[i]?.value || 0; const x = dz(a[0] || 0), bx = dz(a[2] || 0); if (x) { if (role === 'timoniere') o.rudAbs = Math.sign(x) * Math.abs(x) ** 1.5; else o.course = Math.sign(x); } if (bx) o.body = bx; if (B(7) || B(6)) o.sheet = B(7) - B(6); if (role === 'timoniere') { o.vang = o.vang || B(12) - B(13); o.out = o.out || B(15) - B(14); } else o.jib = o.jib || B(5) - B(4); const one = { 0: 'trap', 1: 'pass', 2: 'hoist', 3: 'role', 9: 'pause', 8: 'cam', 10: 'lift', 11: 'turn' }; for (const i in one) { const d = B(i) > .5; if (d && !this.gp[i]) this.act(one[i]); this.gp[i] = d; } }
+    if (g) { const dz = v => (Math.abs(v) < .14 ? 0 : (Math.abs(v) - .14) / .86 * Math.sign(v)), a = g.axes, B = i => g.buttons[i]?.value || 0; const x = dz(a[0] || 0), bx = dz(a[2] || 0); if (x) { if (role === 'timoniere') o.rudAbs = Math.sign(x) * Math.abs(x) ** 1.5; else o.course = Math.sign(x); } if (bx) o.body = bx; { const y = dz(a[3] || 0); if (y) o.fore = -y; } if (B(7) || B(6)) o.sheet = B(7) - B(6); if (role === 'timoniere') { o.vang = o.vang || B(12) - B(13); o.out = o.out || B(15) - B(14); } else o.jib = o.jib || B(5) - B(4); const one = { 0: 'trap', 1: 'pass', 2: 'hoist', 3: 'role', 9: 'pause', 8: 'cam', 10: 'lift', 11: 'turn' }; for (const i in one) { const d = B(i) > .5; if (d && !this.gp[i]) this.act(one[i]); this.gp[i] = d; } }
     return o;
   }
 }

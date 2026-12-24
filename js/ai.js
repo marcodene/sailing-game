@@ -245,8 +245,8 @@ export class Computer {
   }
   // --- pesi avanti e indietro: avanti quando l'onda alza la poppa e la barca e' piu' lenta di lei, per farla scivolare; indietro appena corre, e subito se la prua si abbassa
   lungo(dt, s, c) {
-    const b = this.b, x = Math.abs(s.TWA) / D, gen = b.hoist > .5, kn = this.twsF / KN; let w = this.plan || b.onPlane ? 1 : gen && s.u > 2.8 ? .25 : kn < 6 && !gen ? -.35 : 0; const W = b.mare; this.prende = false;
-    if (W && x > 104 && !this.man && !this.turning && s.alta * W.k0 > .04) { const q = s.fase; if (q > -1.1 && q < 1.7 && s.rel > -.62 && s.rel < -.05 && s.u < 4.6) { this.prende = true; w = -.8; } else if (s.rel >= -.05 && s.u > 3.3) w = Math.max(w, .7); }
+    const b = this.b, x = Math.abs(s.TWA) / D, gen = b.hoist > .5, kn = this.twsF / KN, su = this.plan || (b.onPlane && this.ctl.aft && !(this.planOff > 0)); let w = su ? 1 : gen && s.u > 2.8 ? .25 : kn < 6 && !gen ? -.35 : 0; const W = b.mare; // su: si plana, o ci si prova. Se la planata la decide il giocatore, da soli i pesi non vanno tanto indietro da farla partire this.prende = false;
+    if (W && x > 104 && !this.man && !this.turning && s.alta * W.k0 > .04) { const q = s.fase; if (q > -1.1 && q < 1.7 && s.rel > -.62 && s.rel < -.05 && s.u < 4.6) { this.prende = true; w = -.8; } else if (s.rel >= -.05 && s.u > 3.3) w = Math.max(w, this.ctl.aft ? .7 : .5); }
     w = Math.max(w, clamp((s.prua + .24) / .16, -1, 1)); // margine di prua, visto un attimo prima
     if (Math.abs(w - this.wL) < .12) this.wT = 0; else if ((this.wT += dt) > (s.prua > -.10 ? .5 : 1) * this.k.peso) { this.wL = w; this.wT = 0; }
     if (this.ctl.lungo) c.aft = this.wL;

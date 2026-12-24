@@ -74,7 +74,7 @@ export class Duo {
   siedi() { const b = this.s.b; for (const r of RUOLI) { const q = this.peso[r]; q.i = vicino(r, r === 'timoniere' ? b.helmY : b.crewPos); q.d = 0; } } // si riparte da dove sono i corpi
   persona(r) { return this.st[this.chi[r]]; }
   // al computer resta solo cio' che nessuno dei due comanda: fiocco, tesabase e vang finche' non li tocca qualcuno, i pesi avanti e indietro
-  sync() { const c = this.s.ai.ctl, m = this.s.manual; for (const k in c) c[k] = false; c.jib = !m.jib; c.out = !m.out; c.vang = !m.vang; c.aft = true; this.s.ai.rete = null; this.s.ai.umanoPro = true; }
+  sync() { const c = this.s.ai.ctl, m = this.s.manual; for (const k in c) c[k] = false; c.jib = !m.jib; c.out = !m.out; c.vang = !m.vang; c.aft = c.lungo = true; this.s.ai.rete = null; this.s.ai.umanoPro = true; }
 
   // --- comandi tenuti premuti ---
   comandi(dt, I) {
