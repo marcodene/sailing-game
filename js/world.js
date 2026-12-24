@@ -134,7 +134,7 @@ export class World {
           #include <colorspace_fragment>
         }` });
     Object.assign(this.waterMat, { transparent: true, depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); // si disegna dopo la barca: colore suo piu' quello che traspare
-    { const f = this.fondo = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), new THREE.MeshBasicMaterial({ color: new THREE.Color(...ACQUA) })); f.rotation.x = -Math.PI / 2; f.position.y = -2.6; f.renderOrder = -9; f.frustumCulled = false; this.scene.add(f); }
+    { const f = this.fondo = new THREE.Mesh(new THREE.PlaneGeometry(24000, 24000), new THREE.MeshBasicMaterial({ color: new THREE.Color(...ACQUA) })); f.rotation.x = -Math.PI / 2; f.position.y = -2.6; f.renderOrder = -9; f.frustumCulled = false; this.scene.add(f); }
     this.waterM = new THREE.Mesh(g, this.waterMat); this.waterM.frustumCulled = false; this.waterM.renderOrder = -5; this.scene.add(this.waterM);
   }
   setWind(field, waves) {
