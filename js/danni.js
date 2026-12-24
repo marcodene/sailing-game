@@ -8,8 +8,10 @@ export const RESISTE = { main: 118, jib: 330, gen: 130 };
 const NOMI = { main: 'randa', jib: 'fiocco', gen: 'gennaker' };
 // uno strappo toglie tutto alla sua striscia, quasi tutto a cio' che sta sopra e buona parte di cio' che sta sotto: senza tensione in balumina la vela sventola
 const resa = T => T.map((_, i) => T.reduce((a, t, k) => a * (1 - t * (k === i ? 1 : i > k ? .92 : .60)), 1));
+// In rete chi vede un urto non rompe niente da solo: `fuori` raccoglie quello che l'urto farebbe, l'arbitro decide, e `applica` lo esegue uguale su tutti i computer.
+// ospite: barca di un altro vista da qui, le vele non si strappano da sole perche' lo decide chi la porta. nome: numero uguale per tutti, da cui viene la forma degli strappi
 export class Danni {
-  constructor(o = {}) { this.on = o.on !== false; this.forza = o.forza || 1; this.ver = 0; this.ripara(); }
+  constructor(o = {}) { this.on = o.on !== false; this.forza = o.forza || 1; this.ver = 0; this.fuori = null; this.ospite = false; this.nome = null; this.ripara(); }
   ripara() {
     this.acqua = 0; this.segni = []; this.palo = false; this.timone = false; this.ver++; this.avv = 0;
     this.str = { main: [0, 0, 0, 0], jib: [0, 0], gen: [0, 0, 0] }; this.eff = { main: [1, 1, 1, 1], jib: [1, 1], gen: [1, 1, 1] };
@@ -20,20 +22,30 @@ export class Danni {
   // una vela al lavoro per un passo di fisica. C: carico di ogni striscia; tesa: 0..1 quanto e' cazzata; piena: 0 sbatte, 1 porta
   vela(dt, k, C, V, tesa, piena, ev) {
     const T = this.str[k], R = RESISTE[k] * this.forza; let im = 0; for (let i = 1; i < C.length; i++) if (C[i] > C[im]) im = i; const c = C[im] * (.6 + .4 * tesa); this.car[k] = c;
-    if (!this.on) return; let f = this.fat[k];
+    if (!this.on || this.ospite) return; let f = this.fat[k];
     if (c > R) f += Math.min(.5, ((c / R) ** 2 - 1) * 1.1) * dt; else if (c < R * .85) f -= .20 * dt; if (piena < .3 && V > 13) f += .010 * (V / 13) ** 2 * dt; // sbattere a lungo nel vento forte consuma la vela. Anche nella raffica peggiore passano un paio di secondi fra l'avviso e lo strappo
     this.fat[k] = clamp(f, 0, 1.2); if (f > .35 && !this.teso[k]) { this.teso[k] = true; ev.push(['tende', k]); } else if (f < .12) this.teso[k] = false;
-    if (f >= 1 && T[im] === 0) { this.fat[k] = 0; this.strappa(k, im, .28, 'carico', ev); }
+    if (f >= 1 && T[im] === 0) { this.fat[k] = 0; this.rompi('strappa', [k, im, .28, 'carico'], ev); }
     // il film di poliestere resiste bene finche' e' sano, ma uno strappo iniziato corre in fretta se la vela tira; lascando si ferma
-    for (let i = 0; i < T.length; i++) if (T[i] > 0 && T[i] < 1) { const q = C[i] * (.6 + .4 * tesa); if (q > 26) this.strappa(k, i, Math.min(1.6, (q - 26) / R) * .50 * dt, null, ev); }
+    for (let i = 0; i < T.length; i++) if (T[i] > 0 && T[i] < 1) { const q = C[i] * (.6 + .4 * tesa); if (q > 26) this.rompi('strappa', [k, i, Math.min(1.6, (q - 26) / R) * .50 * dt, null], ev); }
   }
-  strappa(k, i, q, causa, ev) {
-    if (!this.on) return; const T = this.str[k], prima = T[i]; T[i] = clamp(prima + q, 0, 1); if (prima === 0) { ev.push(['strappo', k, i, causa || 'carico']); this.ver++; }
-    if (prima < 1 && T[i] >= 1) ev.push(['strappata', k]); this.eff[k] = resa(T); const g = this.tagli[k]; if (!g || T[i] > g.u) this.tagli[k] = { i, u: T[i], seme: g && g.i === i ? g.seme : (i * 7.3 + T.length * 3.1 + (this.ver % 17)) % 10 };
+  // quanto e' gia' strappata quella striscia, contando anche quello che l'arbitro non ha ancora deciso
+  strappo(k, i) { let q = this.str[k][i]; if (this.fuori) for (const e of this.fuori) if (e[0] === 'strappa' && e[1] === k && e[2] === i) q += e[3]; return q; }
+  strappa(k, i, q, causa, ev) { if (!this.on) return; if (!this.fuori) return this.rompi('strappa', [k, i, q, causa], ev); const e = this.fuori.find(e => e[0] === 'strappa' && e[1] === k && e[2] === i); if (e) e[3] = Math.min(1, e[3] + q); else this.fuori.push(['strappa', k, i, Math.min(1, q), causa]); }
+  colpo(x, y, nx, ny, E, punta, ev) { if (!this.on) return null; if (!this.fuori) return this.rompi('colpo', [x, y, nx, ny, E, punta], ev); const e = this.fuori.find(e => e[0] === 'colpo' && e[6] === !!punta && Math.hypot(e[1] - x, e[2] - y) < .30); if (e) e[5] += E; else this.fuori.push(['colpo', x, y, nx, ny, E, !!punta]); return null; }
+  // k: 'palo' o 'timone'
+  spezza(k, ev) { if (!this.on || this[k]) return; if (!this.fuori) return this.rompi('spezza', [k], ev); if (!this.fuori.some(e => e[0] === 'spezza' && e[1] === k)) this.fuori.push(['spezza', k]); }
+  // esegue davvero: qui e solo qui i danni cambiano
+  rompi(che, a, ev) { return this['_' + che](...a, ev); }
+  applica(L, ev) { for (const [che, ...a] of L) if (/^(strappa|colpo|spezza)$/.test(che)) this.rompi(che, a, ev); }
+  _spezza(k, ev) { if (this[k]) return; this[k] = true; if (k === 'palo') this.ver++; ev.push([k]); }
+  _strappa(k, i, q, causa, ev) {
+    const T = this.str[k], prima = T[i]; T[i] = clamp(prima + q, 0, 1); if (prima === 0) { ev.push(['strappo', k, i, causa || 'carico']); this.ver++; }
+    if (prima < 1 && T[i] >= 1) ev.push(['strappata', k]); this.eff[k] = resa(T); const g = this.tagli[k]; if (!g || T[i] > g.u) this.tagli[k] = { i, u: T[i], seme: g && g.i === i ? g.seme : (i * 7.3 + T.length * 3.1 + ((this.nome ?? this.ver) % 17)) % 10 };
   }
   // colpo allo scafo. x avanti, y a dritta (assi barca), E energia dissipata in joule, punta: palo o prua che entra in un punto solo
-  colpo(x, y, nx, ny, E, punta, ev) {
-    if (!this.on) return null; const Q = E * (punta ? 3 : 1); if (Q < 9) return null; let s = this.segni.find(q => Math.hypot(q.x - x, q.y - y) < .30); if (s) s.Q += Q; else { s = { x, y, nx, ny, z: punta ? .40 : .30, Q, seme: (Math.abs(x * 37 + y * 91) % 1) * 10, area: 0, tipo: 'striscio' }; this.segni.push(s); if (this.segni.length > 6) this.segni.splice(this.segni.indexOf(this.segni.reduce((a, b) => (b.Q < a.Q ? b : a))), 1); }
+  _colpo(x, y, nx, ny, E, punta, ev) {
+    const Q = E * (punta ? 3 : 1); if (Q < 9) return null; let s = this.segni.find(q => Math.hypot(q.x - x, q.y - y) < .30); if (s) s.Q += Q; else { s = { x, y, nx, ny, z: punta ? .40 : .30, Q, seme: (Math.abs(x * 37 + y * 91) % 1) * 10, area: 0, tipo: 'striscio' }; this.segni.push(s); if (this.segni.length > 6) this.segni.splice(this.segni.indexOf(this.segni.reduce((a, b) => (b.Q < a.Q ? b : a))), 1); }
     const t = s.tipo; s.tipo = s.Q < 40 ? 'striscio' : s.Q < 150 ? 'ammaccatura' : s.Q < 420 ? 'crepa' : 'falla'; s.r = punta && s.Q > 150 ? .085 : clamp(.11 + s.Q / 5200, .11, .30); s.prof = clamp(.006 + s.Q / 7500, 0, .15);
     s.area = s.tipo === 'crepa' ? lerp(1.2e-4, 6e-4, (s.Q - 150) / 270) : s.tipo === 'falla' ? clamp(1.1e-3 + (s.Q - 420) * 6e-6, 0, punta ? .0028 : .011) : 0; this.ver++; if (t !== s.tipo && s.tipo !== 'striscio') ev.push(['scafo', s.tipo, s.y > 0 ? 'dritta' : 'sinistra', s]); return s;
   }
