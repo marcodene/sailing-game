@@ -61,7 +61,7 @@ export class Crewman {
     const H = this.h[n], g = o.grip ?? 1; if (H.id === id && H.tp) H.tp.add(V().subVectors(p, H.tp).clampLength(0, 5.5 * dt)); else H.tp = p.clone(); p = H.tp; if (H.id !== id) { const f0 = !H.id; H.id = id; H.a.copy(f0 ? p : this.s.hands[n]); H.t = f0 ? 1 : 0; H.d = clamp(.16 + .32 * H.a.distanceTo(p), .18, .42); H.g0 = H.grip; } if (H.t < 1) { H.t = Math.min(1, H.t + dt / H.d); const e = ease(H.t); H.p.lerpVectors(H.a, p, e); const out = Math.sin(Math.PI * H.t); H.p.addScaledVector(this.cf, .05 * out).addScaledVector(this.cu, .02 * out); H.grip = lerp(H.t < .5 ? lerp(H.g0, .12, H.t * 2) : lerp(.12, g, (H.t * 2 - 1) ** 2), g, H.t > .96 ? 1 : 0); } else { H.p.copy(p); H.grip += (g - H.grip) * Math.min(1, dt * 14); }
     const q = this.q.hand[n]; q.p = H.p; q.grip = H.grip; q.ax = o.ax && H.t > .35 ? o.ax : null; q.th = o.th; q.pole = o.pole; q.dir = o.dir; q.palm = o.palm;
   }
-  done(dt) { this.s.wu.copy(this.wu); this.q.dt = dt; this.s.solve(this.q); }
+  done(dt) { this.s.wu.copy(this.wu); this.q.dt = dt; this.s.liscio(this.q); }
 }
 
 // ciclo di braccia su una cima: una mano tira mentre l'altra torna a prendere. ph avanza con la scotta che scorre
