@@ -10,7 +10,7 @@ import { COMPUTER, spedizione, scrivi, leggi, quante } from './messaggi.js';
 import { Fantasma, foto, differenza, metti } from './fantasma.js';
 import { Compagno, Specchio } from './insieme.js';
 // i sei posti sotto la linea: metri sotto (negativi) e metri a destra guardando il vento. Chi li prende lo tira a sorte il servitore
-export const POSTI = [[-42, 14], [-46, -10], [-50, 2], [-44, 26], [-48, -22], [-61, 6]];
+export const POSTI = [[-50, 72], [-54, 48], [-58, 60], [-52, 84], [-56, 36], [-69, 64]];
 // vela libera: da dove si comincia, tutti vicini e gia' in rotta
 export const LARGO = [[60, -20], [46, -4], [48, -38], [74, -40], [32, -22], [76, -4]];
 const OGNI = 12, PRESTO = 3, RECUPERO = 1200, FERMO = 180; // passi fra due stati; il minimo fra due stati quando un comando cambia di colpo; quanto si recupera al massimo dopo un blocco; oltre quanto ritardo la barca la porta il computer

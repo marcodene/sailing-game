@@ -40,7 +40,7 @@ export class Session {
   constructor(o) {
     this.o = o = { mode: 'libera', role: 'timoniere', holder: 'crew', wind: PRESETS.medio, seed: 1, help: 'normale', mate: 'buono', rival: 'buono', laps: 1, len: 260, remind: null, ...o };
     this.help = HELP[o.help]; this.det = !!o.det; this.consigli = !!o.consigli; this.aiuti = []; this.lez = null; this.field = o.field || new WindField(o.wind, o.seed); this.waves = new Waves(o.wind, o.seed); this.role = o.role; this.t = 0; this.msgs = []; this.ev = []; this.msg = null; this.stats = { caps: 0, top: 0 };
-    this.race = new Race({ len: o.len, laps: o.laps }); const [x, y] = o.dove || this.race.pt(...(o.griglia || (o.mode === 'regata' ? [-42, 14] : [60, -20])));
+    this.race = new Race({ len: o.len, laps: o.laps }); const [x, y] = o.dove || this.race.pt(...(o.griglia || (o.mode === 'regata' ? [-49, 74] : [60, -20])));
     const down = o.start === 'lasco', b = this.b = new Boat({ x, y, psi: (180 - (down ? 128 : o.mode === 'regata' ? 58 : 50)) * D, u: o.mode === 'regata' ? .8 : down ? 4.5 : 2.6 }); b.TWA = (180 - b.psi / D) * D; b.holder = o.holder;
     const a = advice(b); this.field.sample(x, y, 0, b.w); advice(b, a); b.cmd.out = b.out = a.out; b.cmd.vang = b.vang = a.vang; b.cmd.cun = b.cun = a.cun; if (o.mode === 'regata') { b.cmd.main = b.sMain = 0; b.cmd.jib = b.sJib = .1; } else { b.cmd.main = b.sMain = .45; } b.helmY = b.cmd.helmY = .55; b.crewY = b.cmd.crewY = .3; if (o.mode === 'regata') b.inAttesa(b.w.tws); else b.boom = -b.windSide * (down ? 50 : 14) * D;
     if (o.gen) { b.hoist = 1; b.cmd.gen_up = true; b.holder = 'helm'; b.curl = [0, 0, 0]; b.sGen = b.cmd.gen = .45; }
@@ -260,7 +260,7 @@ export class Session {
   ritirata(dt) { if (!this.b.dn.albero || this.me.done || this.over || this.ended) { this.alT = 0; return; } if ((this.alT = (this.alT || 0) + dt) < 6.5 || this.specchio) return; this.flotta.ritira(this.io); this.over = { albero: true, time: null, caps: this.stats.caps }; }
   raceTick(dt) {
     this.ritirata(dt);
-    const mia = !this.specchio; this.girata(this.me, dt, !mia); for (const q of this.flotta.mie) this.girata(q.e, dt); const c0 = this.clock; this.clock += dt; const c = this.clock; for (const s of [20, 10, 5, 4, 3, 2, 1]) if (c0 < -s && c >= -s) this.ev.push(['tick', s]); if (c0 < 0 && c >= 0) { this.ev.push(['horn']); this.say(T('Via!'), 4, 1.5); }
+    const mia = !this.specchio; this.girata(this.me, dt, !mia); for (const q of this.flotta.mie) this.girata(q.e, dt); const c0 = this.clock; this.clock += dt; const c = this.clock; for (const s of [20, 10, 5, 4, 3, 2, 1]) if (c0 < -s && c >= -s) this.ev.push(['tick', s]); if (c0 < 0 && c >= 0) { this.ev.push(['horn']); this.say(T('Via!'), 8, 1.5); }
     this.rn = (this.rn || 0) + 1; if (this.rn % 12) return; const R = this.race, e = mia ? R.update(this.me, c) : null; if (mia && this.me.ocs && c >= 0 && !this.me.pen && this.me.leg === 'via') this.penalita(this.me, 'partenza'); for (const { e } of this.flotta.mie) if (e.ocs && c >= 0 && !e.pen && e.leg === 'via') this.penalita(e, 'partenza'); if (e) this.raceEv(e); for (const q of this.flotta.mie) { if (q.ritirata) continue; if (R.update(q.e, c) === 'arrivo') this.flotta.arriva(q); if (q.ai) R.steer(q.e, q.ai, c, this.flotta.vicini(q)); }
     if (this.auto) { R.steer(this.me, this.auto, c, this.flotta.vicini(this.io)); return; }
     const solo = !this.insieme && mia; // al timone, o al posto del prodiere, c'e' il computer di questa pagina
@@ -271,7 +271,7 @@ export class Session {
       const b = this.b, a = R.ar(b.x, b.y)[0] + R.low, late = b.cmd.gen_up && (this.me.leg !== 'poppa' || a < 40 + b.u * 6); if (!late) this.dropT = 0; else if (!this.ai.man) { this.dropT = (this.dropT || 0) + .1; this.ai.say('timoniere', 'Ammaina!', 3.5); if (this.help.auto && this.dropT > 9) { b.cmd.gen_up = false; b.cmd.trap = false; } if (this.dropT < 16) { const g = this.ai.goal; g.mode = 'lasco'; g.twa = 142 * D; g.side = b.windSide; R.evita(this.me, this.ai, this.flotta.vicini(this.io)); } }
       if (this.help.hints && !b.cmd.gen_up && b.hoist < .02 && b.holder === 'helm' && b.passT <= 0 && this.me.leg === 'poppa' && !this.ai.noGen && !this.ai.man && Math.abs(b.TWA) > 112 * D) this.ai.say('timoniere', 'Issa!', 14);
     }
-    if (this.me.leg === 'via' && c > 12 && !this.me.ocs && this.msgIdle('via', 20)) this.say(T('Non sei partito: attraversa la linea'), 3, 3);
+    if (this.me.leg === 'via' && !this.me.ocs && c > (this.me.pa?.[0] >= 0 ? 1.6 : 8) && this.msgIdle('via', 20)) this.say(T(this.me.pa?.[0] >= 0 ? 'Fuori dalla linea: passa fra boa e comitato' : 'Non sei partito: attraversa la linea'), 5, 3.4); // chi allo sparo e' gia' passato di lato lo sa subito
     { const F = this.flotta.arrivati, primo = Math.min(...F.map(q => q.e.time)); if (F.length && !this.me.done && !this.flotta.rete && c > primo + 240 * (1 + .4 * (this.race.laps - 1))) { this.ev.push(['horn']); this.over = { late: true, time: null, rival: primo, caps: this.stats.caps }; } }
     if (this.me.ocs && c >= 0 && !this.ocsMsg) { this.ocsMsg = 1; this.say(T('Partenza anticipata: 360, o torna sotto la linea'), 5, 4.5); }
     if (this.me.pen > 0 && !this.me.ocs && this.me.leg !== 'fine' && this.msgIdle('pen', 18) && this.t - this.noCrash > 6) this.say(T('Penalità da fare: 360'), 4, 2.4);
@@ -286,7 +286,8 @@ export class Session {
   msgIdle(id, gap) { this.seen = this.seen || {}; if (this.t - (this.seen[id] ?? -99) < gap) return false; this.seen[id] = this.t; return true; }
   pump(dt) { // un messaggio alla volta, il piu' importante, e un po' di silenzio fra uno e l'altro: chi porta la barca non deve leggere di continuo
     this.zitto = Math.max(0, (this.zitto || 0) - dt); if (this.msg) { this.msg.dur -= dt; if (this.msg.dur <= 0) { this.msg = null; this.zitto = 1.4; } } if (!this.msgs.length) return; this.msgs.sort((a, b) => b.prio - a.prio); const n = this.msgs[0], subito = n.prio >= 5 || n.who === this.role; this.msgs.length = 0;
-    if (n.prio < 3 && this.rem.show > 0) return; if (this.zitto > 0 && !subito) return; if (!this.msg || n.prio > this.msg.prio || (n.prio === this.msg.prio && n.prio >= 5 && this.msg.prio < 6) || (subito && this.msg.prio < 5)) this.msg = n; }
+    const posso = !(n.prio < 3 && this.rem.show > 0) && !(this.zitto > 0 && !subito) && (!this.msg || n.prio > this.msg.prio || (n.prio === this.msg.prio && n.prio >= 5 && this.msg.prio < 6) || (subito && this.msg.prio < 5)); if (posso) this.msg = n; else if (n.prio >= 4 && !n.who && (n.att = (n.att || 0) + dt) < 3.5) this.msgs.push(n); // quello che conta aspetta il suo turno, non si perde
+  }
   get reminder() { return !this.lez && this.rem.show > 0 && !this.msg && !this.aiuto()?.cur ? this.rem.text : null; }
   good() { // fasce consigliate, attenuate
     const b = this.b, a = advice(b, this._a || (this._a = {})), g = this._g || (this._g = { ...a }), heel = b.heelLee / D; const m = clamp(a.main - clamp((heel - 9) * .018, 0, .35), 0, .97); for (const k of ['jib', 'gen', 'out', 'vang', 'cun', 'der']) g[k] += (a[k] - g[k]) * .06; g.main += (m - g.main) * .06; return g; }

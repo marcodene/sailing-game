@@ -8,7 +8,7 @@ import { T } from './lingua.js';
 import { NOMI } from './nomi.js';
 
 // da dove partono i computer, uno dopo l'altro: metri sotto la linea (negativi) e metri a destra guardando il vento. Chi gioca parte da [-42, 14]
-export const GRIGLIA = [[-46, -10], [-50, 2], [-44, 26], [-48, -22], [-61, 6]];
+export const GRIGLIA = [[-52, 50], [-57, 62], [-50, 87], [-54, 38], [-67, 66]]; // chi parte e va dritto arriva sulla linea allo sparo, dentro i due segni
 
 // colori delle altre barche: numero sulla vela, gennaker, mute; segno e' il colore sulla mappa e nella classifica
 export const LIVREE = [

@@ -12,11 +12,11 @@ const scottaG = { txt: 'Adesso tiri e molli il gennaker', gesti: ['cazza', 'lasc
 export const LEZIONI = {
   timoniere: [timone, randa, { txt: 'Manda il prodiere al trapezio', gesti: ['trapezio'], fatto: c => c.b.trap > .6 || tenuto(c, 't', c.s.ai.trapCall === true) > 5 }, poggia, issa, pesi],
   prodiere: [randa, fuori, dentro, { txt: 'Chiedi al timoniere di orzare o di poggiare', gesti: ['sin', 'des'], fatto: c => tenuto(c, 'a', !!c.i.course) > .25 }, { ...issa, aspetta: c => c.a < 95 && c.b.hoist < .02 && 'Il timoniere poggia…', prima: c => c.s.setAsk(130 * D) }, scottaG, pesi],
-  timoniere2: [timone, { txt: 'Sposta il tuo peso, dentro e fuori', gesti: ['dentro', 'fuori'], fatto: c => due(c, c.i.peso < 0, c.i.peso > 0) }, { txt: 'Il prodiere ti dà la randa: prendila', gesti: ['randa'], fatto: c => c.b.holder === 'helm' && c.b.passT <= 0 }, poggia, { ...randa, dopo: undefined }],
+  timoniere2: [timone, { txt: 'Sposta il tuo peso, dentro e fuori', gesti: ['dentro', 'fuori'], fatto: c => due(c, c.i.peso < 0, c.i.peso > 0), dopo: c => c.rendi('crewY') }, { txt: 'Il prodiere ti dà la randa: prendila', gesti: ['randa'], fatto: c => c.b.holder === 'helm' && c.b.passT <= 0 }, poggia, { ...randa, dopo: undefined }],
   prodiere2: [{ ...randa, dopo: undefined }, fuori, dentro, { txt: 'Dai la randa al timoniere', gesti: ['randa'], fatto: c => c.b.holder === 'helm' && c.b.passT <= 0 }, { ...issa, aspetta: c => c.a < 85 && c.b.hoist < .02 && 'Aspetta che il timoniere poggi' }, { ...scottaG, dopo: undefined }],
 };
 export class Lezione {
-  constructor(s, ruolo, inDue = false, tocco = false) { this.s = s; this.ruolo = ruolo; this.L = LEZIONI[ruolo + (inDue ? '2' : '')].filter(p => !(tocco && p.tocco === false)); this.k = 0; this.st = {}; this.ok = 0; this.fine = false; this.c = { s, rendi: k => { if (!inDue && s.help.auto) { delete s.manual[k]; s.sync(); } } }; this.att = false; }
+  constructor(s, ruolo, inDue = false, tocco = false) { this.s = s; this.ruolo = ruolo; this.L = LEZIONI[ruolo + (inDue ? '2' : '')].filter(p => !(tocco && p.tocco === false)); this.k = 0; this.st = {}; this.ok = 0; this.fine = false; this.c = { s, rendi: k => { if (inDue) { if (k === 'crewY') s.duo.peso[ruolo].sua = false; } else if (s.help.auto) { delete s.manual[k]; s.sync(); } } }; this.att = false; } // provato il peso, torna a farlo il computer: altrimenti chi resta seduto a leggere si trova in acqua
   // che cosa mostrare: frase, gesti, a che punto si e'; ok: appena fatto
   get cur() { const p = this.L[this.k]; return this.fine || !p ? null : { txt: this.att || p.txt, gesti: this.att ? [] : p.gesti, k: this.k, n: this.L.length, ok: this.ok > 0 }; }
   step(dt, i) {

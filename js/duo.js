@@ -94,9 +94,9 @@ export class Duo {
     for (const r of RUOLI) {
       { const q = this.peso[r], l = I[r]?.lungo || 0, k = r === 'timoniere' ? 'aftH' : 'aftC'; if (l) { q.suo = true; c[k] = k === 'aftC' ? versoPrua(b, c, l, !q.l, dt, q) : clamp(b[k] - l * .3, LUNGO.H[0], LUNGO.H[1]); } else if (q.l) c[k] = k === 'aftC' ? lasciato(b, c) : b[k]; q.l = l; } // verso prua o verso poppa: ci si ferma dove si lascia il tasto
       const q = this.peso[r], n = POSTI[r].length - 1, helm = r === 'timoniere', y = helm ? b.helmY : b.crewPos; q.fermo = Math.max(0, q.fermo - dt); const d = q.fermo > 0 ? 0 : Math.sign(I[r]?.peso || 0);
-      if (d && d !== q.d) { q.da = q.i; this.persona(r).mosse++; } if (d) q.i = d * n; else if (q.d && q.da * q.d < 0 && this.attraversa) q.i = -q.da; else if (q.d) { let i = q.da + q.d; while (i * q.d < n && posto(r, i) * q.d < y * q.d - .06) i += q.d; q.i = clamp(i, -n, n); } q.d = d;
+      if (d && d !== q.d) { q.da = q.i; this.persona(r).mosse++; } if (d) q.i = d * n; else if (q.d && q.da * q.d < 0 && this.attraversa) q.i = -q.da; else if (q.d) { let i = q.da + q.d; while (i * q.d < n && posto(r, i) * q.d < y * q.d - .06) i += q.d; q.i = clamp(i, -n, n); } q.d = d; if (d) q.sua = q.prova = true; const solo = !!this.s.lez && !q.sua; if (solo) { const h = b.heelLee / D; q.alto = !helm && q.prova && (h > 9 || q.alto && h > 1); q.i = (q.alto ? n : 2) * w; } // nella lezione, finche' uno non prova a spostarsi, il suo corpo tiene in piedi la barca da solo; e dopo aver provato torna a farlo
       // gambe e busto lavorano da soli attorno al posto scelto: poco, quanto basta a non inseguire ogni onda
-      const A = this.gambe * (helm ? .14 : .30), g = d || giro ? 0 : clamp(-(GA.kp * (b.phi + w * 3 * D) + GA.kd * b.p) * (helm ? .4 : 1), -A, A), m = posto(r, q.i) + g;
+      const A = solo ? 1.5 : this.gambe * (helm ? .14 : .30), g = d || giro && !solo ? 0 : clamp(-(GA.kp * (b.phi + w * 3 * D) + GA.kd * b.p) * (solo ? 1.6 : helm ? .4 : 1), -A, A), m = solo ? clamp(posto(r, q.i) + g, -.88, q.alto ? P.yTrap : .88) : posto(r, q.i) + g;
       if (helm) { c.helmY = m; c.vH = 0; } else { const f = Math.abs(q.i) > 2; c.trap = f && Math.sign(b.crewY || m) === Math.sign(m) && Math.abs(b.crewY) > .70 && !b.genBusy; c.crewY = clamp(m, -.88, .88); if (f) c.trapExt = clamp((Math.abs(m) - .88) / (P.yTrap - .88), .12, 1); }
     }
   }
