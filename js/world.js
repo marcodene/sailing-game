@@ -108,7 +108,7 @@ export class World {
           { float e=uLS/384.*1.5; float x0=local(p-vec2(e,0.)).x,x1=local(p+vec2(e,0.)).x,y0=local(p-vec2(0.,e)).x,y1=local(p+vec2(0.,e)).x; d+=clamp(vec2(x1-x0,y1-y0)/(2.*e),-1.1,1.1)*(1.-smoothstep(30.,80.,dist)); }
           vec2 sl=s+d; vec3 N=normalize(vec3(-sl.x,1.,sl.y)); float lost=(1.-n1)*.0135*uU*mA+(1.-n2)*(.03+.0105*uU)*mB*.9+(1.-n4)*mic*mC*.8; float sg=clamp(.018+lost,.02,.34);
           float nv=max(dot(N,V),.012); float F=.02+.98*pow(1.-nv,5.*exp(-2.69*sg))/(1.+22.7*pow(sg,1.5));
-          vec3 R=reflect(-V,normalize(vec3(N.x*.85,N.y+smoothstep(100.,900.,dist)*.5,N.z*.85))); R.y=abs(R.y)+.012; vec3 refl=textureLod(uEnv,R,clamp(sg*15.,0.,uLod-3.)).rgb; refl=mix(refl,skyBase(normalize(R+vec3(0.,sg*1.1,0.))),clamp(sg*2.0,0.,.75));
+          vec3 R=reflect(-V,normalize(vec3(N.x*.85,N.y+smoothstep(100.,900.,dist)*.5,N.z*.85))); R.y=abs(R.y)+.012; vec3 refl=textureLod(uEnv,R,clamp(1.5+sg*20.,0.,uLod-3.)).rgb; refl=mix(refl,skyBase(normalize(R+vec3(0.,sg*1.1,0.))),clamp(sg*2.0,0.,.75));
           float shadow=1.;
           #ifdef MIRROR
           { if(uLow<.5){ vec4 u=uMM*vec4(vP.x,0.,vP.z,1.); vec2 uv=u.xy/u.w; vec2 off=vec2(sl.x*.9-sl.y*.2,abs(sl.y)*1.2+abs(sl.x)*.5)*.10; vec2 o1=off*vec2(1.,-1.); float lb=1.0+sg*7.; vec4 m=textureLod(uMir,uv+o1,lb)*.5+textureLod(uMir,uv+o1*1.6+vec2(.002,0.),lb+.6)*.25+textureLod(uMir,uv+o1*.45-vec2(.002,0.),lb+.6)*.25; if(u.w>0.&&uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.) refl=mix(refl,m.rgb/max(m.a,.001),clamp(m.a,0.,1.)*.92);
