@@ -1,1 +1,0 @@
-{"name":"ventinove-proto-rete","private":true,"type":"module","scripts":{"server":"node server-node.mjs","prove":"node prove/prova-stanza.mjs && node prove/prova-netcode.mjs 1 90 && node prove/prova-urti.mjs 40"},"dependencies":{"ws":"8.23.4"}}

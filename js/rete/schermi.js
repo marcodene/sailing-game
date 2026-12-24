@@ -10,7 +10,7 @@ const $ = i => document.getElementById(i), RICORDO = 'rete', mmss = s => Math.fl
 const E = (tag, cl, testo, ...figli) => { const e = document.createElement(tag); if (cl) e.className = cl; if (testo != null) e.textContent = testo; e.append(...figli); return e; }, B = (testo, f, cl) => { const b = E('button', cl, testo); b.type = 'button'; b.onclick = f; return b; };
 const scrivi = (e, t) => { if (e.textContent !== t) e.textContent = t; }, mostra = (e, si) => { if (e.hidden === !!si) e.hidden = !si; };
 const scelta = (voci, vale, f) => { const d = E('div', 'seg'); d.dataset.r = ''; d.setAttribute('role', 'radiogroup'); for (const [v, t] of voci) { const b = B(T(t), () => f(v)); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(v === vale)); d.append(b); } return d; };
-const MOTIVI = { codice: 'Codice sbagliato o stanza chiusa', piena: 'Stanza piena', cacciato: 'Ti hanno tolto dalla stanza', versione: 'Il gioco è stato aggiornato: ricarica la pagina', troppi: 'Troppi tentativi: riprova fra un minuto', pieno: 'Troppe stanze aperte: riprova più tardi', doppio: 'Sei entrato da un’altra scheda', ferma: 'Stanza chiusa: era ferma da troppo tempo', rete: 'Online non disponibile adesso' };
+const MOTIVI = { codice: 'Codice sbagliato o stanza chiusa', piena: 'Stanza piena', cacciato: 'Ti hanno tolto dalla stanza', versione: 'Il gioco è stato aggiornato: ricarica la pagina', troppi: 'Troppi tentativi: riprova fra un minuto', pieno: 'Troppe stanze aperte: riprova più tardi', doppio: 'Sei entrato da un’altra scheda', ferma: 'Stanza chiusa: era ferma da troppo tempo', rete: 'Online non disponibile adesso', perso: 'Collegamento perso' };
 
 export const accendi = G => new Schermi(G);
 class Schermi {
@@ -38,9 +38,9 @@ class Schermi {
   stato() { const C = this.C; if (!C) return; scrivi(C.err, this.aspetta ? T('Mi collego…') : this.errore); C.err.classList.toggle('ko', !this.aspetta && !!this.errore); for (const b of C.tasti) b.disabled = !!this.aspetta; }
   entrato(m) {
     this.aspetta = false; this.dentro = true; this.S0 = m; try { sessionStorage.setItem(RICORDO, JSON.stringify({ codice: m.codice, gettone: m.gettone })); } catch { } if (location.hash !== '#' + m.codice) history.replaceState(null, '', '#' + m.codice);
-    const io = m.gente.find(p => p.n === m.tu); if (m.stato === 'regata' && io?.corre) { if (!this.gara) { this.comincia(m); this.primi = m; } else { this.gara.flotta.riprendi(m); } } this.G.cfg.mode = 'online'; this.nascosta();
+    const io = m.gente.find(p => p.n === m.tu); if (m.stato === 'regata' && io?.corre) { if (!this.gara) { this.comincia(m); this.primi = m; } else { this.gara.flotta.riprendi(m); } } this.G.cfg.mode = 'online'; if (this.G.state !== 'menu' && !this.gara) this.G.toMenu(); this.nascosta();
   }
-  fuori(perche) { const era = this.dentro; this.chiudi(); if (!['uscito', 'assente'].includes(perche)) this.dici(perche); if (era || this.gara) this.G.toMenu(); else this.G.refresh(); }
+  fuori(perche) { const era = this.dentro; if (era && perche === 'rete') perche = 'perso'; this.chiudi(); if (!['uscito', 'assente'].includes(perche)) this.dici(perche); if (era || this.gara) this.G.toMenu(); else this.G.refresh(); }
   chiudi() { this.dentro = this.aspetta = false; this.S0 = this.primi = this.ris = null; mostra(this.sala, false); mostra($('panel'), true); this.rimetti(); try { sessionStorage.removeItem(RICORDO); } catch { } if (codicePulito(location.hash)) history.replaceState(null, '', location.pathname + location.search); }
   esci() { this.filo.esci(); this.chiudi(); this.dici(''); this.G.refresh(); }
 
@@ -97,7 +97,7 @@ class Schermi {
   // --- arrivi e risultati --------------------------------------------------------------
   arrivato(o) { const S = this.gara; this.mio = o; S.flotta.assenza(document.hidden); this.G.fine(); mostra($('pause'), false); mostra($('end'), true); this.foglio(); }
   foglio() {
-    const S = this.gara; if (!S || $('end').hidden) return; const F = S.flotta, posto = F.arrivi.findIndex(a => a.n === S.io.id) + 1, finita = this.S0?.stato !== 'regata'; scrivi($('etit'), !S.me.done ? T('Tempo scaduto') : posto > 2 ? T('Arrivato {0}º', posto) : T(posto === 2 ? 'Arrivato secondo' : 'Primo al traguardo')); scrivi($('etxt'), finita ? '' : T('Gli altri sono ancora in regata')); const L = this.ordinati(finita && this.ris ? this.ris : { barche: F.barche, arrivi: F.arrivi, ritiri: F.ritiri });
+    const S = this.gara; if (!S || $('end').hidden) return; const F = S.flotta, posto = F.arrivi.findIndex(a => a.n === S.io.id) + 1, finita = this.S0?.stato !== 'regata'; scrivi($('etit'), !S.me.done ? T('Regata finita') : posto > 2 ? T('Arrivato {0}º', posto) : T(posto === 2 ? 'Arrivato secondo' : 'Primo al traguardo')); scrivi($('etxt'), finita ? '' : T('Gli altri sono ancora in regata')); const L = this.ordinati(finita && this.ris ? this.ris : { barche: F.barche, arrivi: F.arrivi, ritiri: F.ritiri });
     $('estat').replaceChildren(...L.flatMap(([n, nome, t]) => [E('dt', n === S.io.id ? 'io' : '', nome), E('dd', null, t)])); if (!$('ebtn').querySelector('.rtorna')) { const b = B(T('Torna alla stanza'), () => this.lascia(), 'pri rtorna'); $('ebtn').replaceChildren(b); b.focus(); }
   }
   ordinati({ barche, arrivi, ritiri }) { const nome = n => barche.find(b => b.n === n)?.nome || '?', A = arrivi.map((a, i) => [a.n, `${i + 1}. ${nome(a.n)}`, mmss(a.tempo)]), R = barche.filter(b => !arrivi.some(a => a.n === b.n)); return [...A, ...R.map(b => [b.n, nome(b.n), ritiri.includes(b.n) || b.via ? T('ritirato') : this.S0?.stato === 'regata' ? T('in regata') : T('non arrivato')])]; }

@@ -22,7 +22,7 @@ export class Stanza {
     if ((m.v | 0) !== PROTOCOLLO) return { no: 'versione' }; const t = typeof m.gettone === 'string' ? m.gettone : ''; if (t && this.banditi.has(t)) return { no: 'cacciato' };
     for (const p of this.g.values()) if (t && p.gettone === t) { if (p.su) this.chiudi(p.n, 'doppio'); p.su = true; p.giu = 0; apri(p.n); this.benvenuto(p); this.cambio(); return p.n; }
     let n = 0; while (this.g.has(n) || this.barche.some(b => b.n === n)) n++; if (this.g.size >= this.conf.barche - this.conf.computer) return { no: 'piena' };
-    let nome = nomePulito(m.nome); if (this.pubblica && !NOMI.includes(nome)) nome = NOMI[Math.floor(this.caso() * NOMI.length)]; if (!nome) nome = NOMI[Math.floor(this.caso() * NOMI.length)]; const usati = new Set([...this.g.values()].map(p => p.nome)); if (usati.has(nome)) { let k = 2; while (usati.has(nome + ' ' + k)) k++; nome += ' ' + k; }
+    const usati = new Set([...this.g.values()].map(p => p.nome)), liberi = NOMI.filter(n => !usati.has(n)); let nome = nomePulito(m.nome); if (!nome || (this.pubblica && !liberi.includes(nome))) nome = liberi[Math.floor(this.caso() * liberi.length)]; if (usati.has(nome)) { let k = 2; while (usati.has(nome + ' ' + k)) k++; nome += ' ' + k; }
     const p = { n, nome, gettone: Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(this.caso() * 16)]).join(''), pronto: false, su: true, giu: 0, dal: this.ora(), corre: false, barca: n, ruolo: m.ruolo === 'prodiere' ? 'prodiere' : 'timoniere' }; this.g.set(n, p); if (this.capo === null) this.capo = n; apri(n); this.benvenuto(p); this.cambio(); return n;
   }
   // chi rientra a regata iniziata riceve i danni di tutti e l'ultima posizione di tutti, la sua compresa: da li' riparte

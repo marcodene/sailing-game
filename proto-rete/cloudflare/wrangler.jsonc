@@ -1,9 +1,0 @@
-{
-  // Pagina e stanze in un solo Worker. "directory" va puntata alla cartella del gioco da pubblicare.
-  "name": "ventinove",
-  "main": "worker.js",
-  "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist" },
-  "durable_objects": { "bindings": [ { "name": "PORTO", "class_name": "PortoDO" }, { "name": "STANZE", "class_name": "StanzaDO" } ] },
-  "migrations": [ { "tag": "v1", "new_sqlite_classes": ["PortoDO", "StanzaDO"] } ]
-}
