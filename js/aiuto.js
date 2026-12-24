@@ -16,7 +16,7 @@ const REGOLE = [
   // sbanda troppo: basta un colpo. Appena la barca comincia a tornare si tace, altrimenti chi ubbidisce finisce con la prua al vento. Senza gennaker si orza fino al traverso e si poggia oltre, col gennaker si poggia sempre: lo dice la fisica (test/aiuto.test.mjs)
   { id: 'giu', tipo: 'p', d: .3, se(c, on) { if (on ? c.h < 17 || c.hr < -7 : !(c.h > 27 || c.h > 20 && c.hr > 16)) return null; const giu = c.gen ? c.a > 68 : c.a > 96, piena = c.io.main && c.b.sMain > c.m.vuota + .03;
       if (piena && (!c.io.rud || c.h > 31 || c.v < 2.2 || !giu && c.a < c.su - 3)) return ['Lasca la randa!', 'lasca']; if (c.gen && c.io.gen) return ['Lasca il gennaker!', 'lasca']; if (c.io.rud && c.v > 2.2) return giu ? ['Poggia!', 'poggia'] : c.a > c.su - 3 && !c.gen ? ['Orza!', 'orza'] : null; return c.io.peso && c.puoFuori ? ['Fuori il peso!', 'fuori'] : null; } },
-  { id: 'su', tipo: 'p', d: .45, se(c, on) { if (c.h > (on ? -5 : -15) || c.v < 2.4 && c.a < 45 && c.h > -24) return null; if (c.io.peso && c.puoDentro) return ['Rientra!', 'dentro']; if (c.io.main && !c.gen && c.b.sMain < .85) return ['Cazza la randa!', 'cazza']; return c.io.rud ? (c.gen ? ['Orza!', 'orza'] : ['Poggia!', 'poggia']) : null; } },
+  { id: 'su', tipo: 'p', d: .45, se(c, on) { if (c.h > (on ? -5 : -15) || c.v < 2.4 && c.a < 45 && c.h > -24) return null; if (c.io.peso && c.puoDentro) return ['Rientra!', 'dentro']; if (c.io.main && !c.gen && c.b.sMain < .85) return ['Cazza la randa!', 'cazza']; return c.io.rud && (c.gen || c.a > 58) ? ['Orza!', 'orza'] : null; } }, // cade sopravvento: chi poggia se la tira addosso (test/aiuto.test.mjs)
   { id: 'prua', tipo: 'g', d: 1.1, tieni: true, se(c, on) { if (c.pre || !(on ? c.a < 40 && c.v < 3 : c.a < 33 && c.v < 1.7)) return null; if (c.io.main && c.b.sMain > (on ? .25 : .45)) return ['Fermo controvento: lasca la randa', 'lasca']; return c.io.rud ? ['Fermo controvento: poggia', 'poggia'] : null; } },
   { id: 'gensu', tipo: 'g', d: .9, se(c, on) { return c.gen && c.io.rud && (on ? c.ap < 100 : c.a < 90) ? ['Col gennaker non si stringe così: poggia', 'poggia'] : null; } },
   { id: 'prora', tipo: 'g', d: .8, se(c, on) { return c.io.lungo && c.a > 95 && c.b.prua > (on ? -.24 : -.10) && c.b.aft < 1 && c.v > 5 ? ['Pesi a poppa!', 'poppa'] : null; } },
@@ -35,6 +35,9 @@ const REGOLE = [
   { id: 'poppa', tipo: 's', d: 3.5, se(c, on) { return c.io.rud && !c.gen && !(c.b.farf > .3) && (on ? c.ap > 152 : c.a > 166) && c.v > 1 ? ['Di poppa piena si va piano: orza un po’', 'orza'] : null; } },
 ];
 
+// il gesto l'ha fatto davvero chi gioca? Il segno «fatto» e' suo, non del caso
+const GIA = { orza: (i, w) => (i.rud || i.rudAbs || i.course || 0) * w > .05, poggia: (i, w) => (i.rud || i.rudAbs || i.course || 0) * w < -.05, cazza: i => (i.sheet || 0) > 0 || (i.sheetD || 0) > 0, lasca: i => (i.sheet || 0) < 0 || (i.sheetD || 0) < 0, cazzaF: i => (i.jib || i.sheet || 0) > 0, lascaF: i => (i.jib || i.sheet || 0) < 0, fuori: (i, w) => (i.body || i.peso || i.bodyAbs || 0) * w > 0, dentro: (i, w) => (i.body || i.peso || i.bodyAbs || 0) * w < 0, poppa: i => (i.fore || i.lungo || 0) < 0, prua: i => (i.fore || i.lungo || 0) > 0 };
+const RESTA = 2.6; // secondi: una frase che non e' un pericolo si deve poter leggere, anche se nel frattempo si e' risolta da sola
 export class Aiuto {
   constructor(ruolo) { this.ruolo = ruolo; this.reset(); }
   reset() { this.cur = null; this.fatto = null; this.tm = {}; this.zitto = {}; this.q = 0; this.pausa = 0; this.c = { io: {}, adv: {} }; this.v = null; this.a0 = undefined; }
@@ -51,13 +54,13 @@ export class Aiuto {
   }
   step(s, dt) {
     this.pausa = Math.max(0, this.pausa - dt); if (this.fatto && (this.fatto.t -= dt) <= 0) this.fatto = null; if ((this.q += dt) < .1) return; const q = this.q; this.q = 0; const b = s.b; if (b.mode !== 'sail' || b.dn.albero || s.demo || s.auto) { this.cur = null; this.tm = {}; this.v = null; return; }
-    const c = this.contesto(s, q), giro = !!s.ai.turning || !!s.ai.man || b.genBusy || b.passT > 0, gira = giro || Math.abs(b.r) > .35 && c.v > 2 || s.t < 3; for (const k in this.zitto) this.zitto[k] -= q; const cur = this.cur; if (cur) cur.t += q;
-    let nuovo = null; for (const r of REGOLE) { const on = cur?.id === r.id, x = (on ? giro && r.id !== 'prua' : gira) && r.tipo !== 'p' ? null : r.se(c, on); this.tm[r.id] = x ? (this.tm[r.id] || 0) + q : 0; if (!x) { if (on) this.chiudi(r, giro); continue; }
+    const c = this.contesto(s, q), giro = !!s.ai.turning || !!s.ai.man || b.genBusy || b.passT > 0, gira = giro || Math.abs(b.r) > .35 && c.v > 2 || s.t < 3; for (const k in this.zitto) this.zitto[k] -= q; const cur = this.cur, I = s.inp?.[this.ruolo] || s.inp || {}; if (cur) { cur.t += q; if (GIA[cur.gesto] ? GIA[cur.gesto](I, c.w) : b.genBusy || s.ai.trapCall === true || b.trapPhase !== 'in') cur.mio += q; }
+    let nuovo = null; for (const r of REGOLE) { const on = cur?.id === r.id, x = (on ? giro && r.id !== 'prua' : gira) && r.tipo !== 'p' ? null : r.se(c, on); this.tm[r.id] = x ? (this.tm[r.id] || 0) + q : 0; if (!x) { if (on && (giro || r.tipo === 'p' || cur.mio > .12 || cur.t > RESTA)) this.chiudi(r, giro); continue; }
       if (on) { if (x[1] !== cur.gesto && r.id !== 'prua' && r.tipo !== 'p') { this.chiudi(r, true); this.tm[r.id] = 0; continue; } if (r.tieni ? x[1] !== cur.gesto : x[0] !== cur.txt) { cur.txt = x[0]; cur.gesto = x[1]; } if (r.tipo === 's' && cur.t > 7) { this.zitto[r.id] = 45; this.cur = null; } else if (r.tipo === 'g' && cur.t > 13) { this.zitto[r.id] = 25; this.cur = null; } }
       if (!nuovo && this.tm[r.id] >= r.d && !(this.zitto[r.id] > 0)) nuovo = { r, x }; }
     if (!nuovo) return; const { r, x } = nuovo, ora = this.cur; if (ora && ora.id === r.id) return; const peso = { p: 3, g: 2, s: 1 }; if (ora && !(peso[r.tipo] > peso[ora.tipo] || ora.t > 3.5 && REGOLE.indexOf(r) < REGOLE.findIndex(k => k.id === ora.id))) return; if (!ora && this.pausa > 0 && r.tipo !== 'p') return;
-    this.cur = { id: r.id, tipo: r.tipo, txt: x[0], gesto: x[1], t: 0 }; this.fatto = null;
+    this.cur = { id: r.id, tipo: r.tipo, txt: x[0], gesto: x[1], t: 0, mio: 0 }; this.fatto = null;
   }
   // fatto: si dice con un segno, poi un momento di silenzio
-  chiudi(r, giro) { const u = this.cur; this.cur = null; this.zitto[r.id] = r.dopo || 0; this.pausa = r.tipo === 'p' ? .4 : 1.2; if (!giro && u.t > .6 && r.tipo !== 's') this.fatto = { txt: u.txt, t: .9 }; }
+  chiudi(r, giro) { const u = this.cur; this.cur = null; this.zitto[r.id] = r.dopo || 0; this.pausa = r.tipo === 'p' ? .4 : 1.2; if (!giro && u.t > .6 && u.mio > .12) this.fatto = { txt: u.txt, t: .9 }; }
 }
