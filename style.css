@@ -96,3 +96,5 @@ details summary{cursor:pointer;font-weight:600;font-size:16px;padding:8px 0}#sli
 .vola #kn{font-size:92px}
 .ess #plan.on{background:none;color:#fff;padding:0;min-width:0;text-shadow:0 1px 6px rgba(4,32,40,.75)}.ess #plan.on b{font-size:19px;color:#fff}.ess #plan.on #pres{height:4px;width:190px;margin-top:7px;background:rgba(255,255,255,.28)}.ess #plan.on #pres i{background:#fff}.ess #plan.on #pres.poca i{background:#ff6a4d}.ess #plan.fine #pres{display:none}
 #cred p{margin:0 0 6px;font-size:13px}#fonti summary{font-size:14px;color:var(--dim)}
+.touch.vola #kn{font-size:60px}.ess #plan.on ul,.touch.ess #plan.on ul{display:none}.touch.ess #plan.on #pres{width:120px}
+@media (max-width:640px) and (orientation:portrait){.touch.vola #plan{display:none}}
