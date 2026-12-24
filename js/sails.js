@@ -75,7 +75,7 @@ const caso = (t, a) => .5 * Math.sin(t * .83 + a) + .3 * Math.sin(t * 1.71 + a *
 export const TELL = { main: [.20, .44, .67], u: .30, jib: [.26, .55], ju: .20 };
 
 // Filetti: nastrini di spinnaker. Attaccati corrono dritti; in stallo ballano, cadono, si girano
-class Ribbons {
+export class Ribbons {
   constructor(parent, n, seg = 7) {
     this.n = n; this.s = seg; const N = n * (seg + 1) * 2, g = this.g = new THREE.BufferGeometry(); this.p = new Float32Array(N * 3); this.c = new Float32Array(N * 3); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(this.c, 3)); const ix = []; for (let r = 0; r < n; r++) for (let i = 0; i < seg; i++) { const a = (r * (seg + 1) + i) * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(ix);
     this.m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); this.m.frustumCulled = false; this.m.renderOrder = 4; parent.add(this.m); this.st = Array.from({ length: n }, (_, i) => ({ a: 0, b: 0, ph: i * 1.7, k: 0 })); this.t = V(); this.q = V(); this.w = V(); this.h = V();
