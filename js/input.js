@@ -21,6 +21,7 @@ export class Input {
     if (this.noPad) return; let g = null; try { g = [...(navigator.getGamepads?.() || [])].find(Boolean); } catch { this.noPad = true; } if (!g) return; for (const [i, a] of [[9, 'pause'], [0, 'confirm']]) { const d = (g.buttons[i]?.value || 0) > .5; if (d && !this.gp[i]) this.act(a); this.gp[i] = d; }
   }
   read(role) {
+    const q = this.altro?.(); if (q) return q; // in due i comandi li raccoglie js/duoui.js, uno per ruolo
     const K = this.k, h = (a, b) => (K.has(a) ? 1 : 0) - (K.has(b) ? 1 : 0), o = { fine: K.has('shift'), sheet: h('w', 's'), body: h('d', 'a'), sheetD: this.wheel }; this.wheel = 0; const lr = h('arrowright', 'arrowleft');
     if (role === 'timoniere') { o.rud = lr; o.out = h('2', '1'); o.vang = h('4', '3'); } else { o.jib = h('e', 'q'); o.course = lr; }
     const p = this.pad; if (p.rud != null) { if (role === 'timoniere') o.rudAbs = Math.sign(p.rud) * Math.abs(p.rud) ** 1.4; else o.course = Math.abs(p.rud) > .25 ? Math.sign(p.rud) : 0; } if (p.sheet) o.sheet = p.sheet; if (p.body != null) { o.bodyAbs = p.body; } for (const k of ['jib', 'out', 'vang']) if (p[k]) o[k] = p[k];

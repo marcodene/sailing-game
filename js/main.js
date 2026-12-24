@@ -13,6 +13,7 @@ import { loadCrew } from './sailor3d.js';
 import { loadBoat, sectionTex } from './hull3d.js';
 import { Post } from './post.js';
 import { UI, $, it, mmss } from './ui.js';
+import { DueUI } from './duoui.js';
 import { T, LINGUE, lang, caricaLingua, linguaBrowser, setTocco, traduci, touchy } from './lingua.js';
 
 const KEY = 'ventinove-1', load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, store = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { } };
@@ -75,11 +76,13 @@ for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEven
 
 // ---------- partite ----------
 function options(seed) {
+  if (cfg.mode === 'due') return due.opzioni(seed);
   const base = { role: cfg.role, holder: cfg.holder, help: cfg.help, mate: cfg.mate, rival: cfg.rival, laps: cfg.laps, len: cfg.len, wind: cfg.wind, seed, remind: cfg.remind, det: cfg.ui === 'det', consigli: !!cfg.consigli, danni: cfg.danni !== false };
   if (cfg.mode === 'esercizi') return { ...base, ...exerciseOptions(cfg.ex) }; if (cfg.mode === 'tutorial') return { ...base, ...tutorialOptions(cfg.step), mate: 'esperto', remind: cfg.step === 3 ? false : false }; return { ...base, mode: cfg.mode };
 }
 const newSeed = () => 1 + Math.floor(Math.random() * 99999);
 function begin(same) { // same: il vento mostrato nel menu o quello appena giocato
+  if (cfg.mode === 'due' && due.carta(same)) { const q = cfg.seed; if (S && !S.demo) toMenu(); cfg.seed = q; $('menu').hidden = true; return; } // prima la carta dei tasti
   snd.start(); snd.on = cfg.sound; snd.voice = cfg.voice; if (!same) cfg.seed = newSeed(); cfg.last = cfg.seed; store(); setup(new Session(options(cfg.seed))); state = 'play'; for (const i of ['menu', 'end', 'pause']) $(i).hidden = true; $('hud').hidden = false; document.body.classList.remove('menu'); $('touch').hidden = !touch; input.enabled = true; input.k.clear(); input.pad = {}; document.body.classList.toggle('exp', !S.help.gauges); ui.keyHelp(S.role, S.b.noRud); C.init = false; orb.x = orb.y = 0; document.activeElement?.blur();
   if (S.tut) S.say(T(S.tut.d.nome), 2, 2); else if (S.o.mode === 'regata') S.say(T('Via fra 30 secondi'), 2, 2.4); else if (S.ex) S.say(T(S.ex.d.nome), 2, 2);
 }
@@ -100,6 +103,7 @@ function piuMeno() { for (const b of document.querySelectorAll('#trim .pm button
 // cambio di lingua: si ritraduce tutto quello che e' a schermo, senza ricaricare
 async function lingua(l) { if (!await caricaLingua(l)) return; cfg.lang = l; store(); traduci(); ui.testi(); piuMeno(); buildMenu(); refresh(); $('mfull').textContent = T(fsEl() ? 'Esci dallo schermo intero' : 'Schermo intero'); }
 function finish() { // fine regata, esercizio o lezione
+  if (S.duo) { const o = S.over; S.over = null; S.ended = true; state = 'end'; input.enabled = false; due.pagella(o); return; }
   const o = S.over; S.over = null; S.ended = true; state = 'end'; input.enabled = false; $('end').hidden = false; const st = [], bt = []; const B = (t, f, p) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = T(t); if (p) b.className = 'pri'; b.onclick = f; bt.push(b); };
   if (o.tut !== undefined) { cfg.done['t:' + STEPS[o.tut].id] = 1; const ult = o.tut >= STEPS.length - 1; $('etit').textContent = T('Lezione completata'); $('etxt').textContent = ult ? T('Hai finito il tutorial. Prova una regata col vento medio.') : T('Prossima: {0}.', T(STEPS[o.tut + 1].nome)); if (!ult) B('Prossima lezione', () => { cfg.step = o.tut + 1; begin(); }, 1); else B('Vai alla regata', () => { cfg.mode = 'regata'; begin(); }, 1); B('Ripeti', () => begin(true)); }
   else if (o.ex) { const k = 'e:' + o.ex, old = cfg.best[k]; if (!old || o.time < old) cfg.best[k] = o.time; $('etit').textContent = T('Esercizio superato'); $('etxt').textContent = !old || o.time < old ? T('È il tuo tempo migliore.') : T('Il tuo migliore resta {0}.', mmss(old)); st.push(['Tempo', mmss(o.time)], ['Scuffie', o.caps]); B('Rifallo, stesso vento', () => begin(true), 1); B('Vento nuovo', () => begin()); }
@@ -114,6 +118,7 @@ const seg = (id, items, key, after) => { const el = $(id); el.replaceChildren(..
 function buildMenu() {
   { const el = $('oLang'); el.replaceChildren(...Object.entries(LINGUE).map(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.lang = k; b.setAttribute('role', 'radio'); b.dataset.v = k; b.onclick = () => lingua(k); return b; })); }
   seg('oMode', [['regata', 'Regata'], ['libera', 'Vela libera'], ['esercizi', 'Esercizi'], ['tutorial', 'Tutorial']], 'mode'); seg('oRole', [['timoniere', 'Timoniere'], ['prodiere', 'Prodiere']], 'role'); seg('oHold', [['helm', 'Al timoniere'], ['crew', 'Al prodiere']], 'holder'); seg('oWind', [...Object.entries(PRESETS).map(([k, p]) => [k, p.nome]), ['mio', 'Personalizzato']], 'preset', v => { if (v !== 'mio') cfg.wind = { ...PRESETS[v] }; });
+  due.bottone($('oMode'), () => { cfg.mode = 'due'; refresh(); store(); });
   const sl = [['mean', 'Vento medio', 4, 22, 1, v => T('{0} nodi', v)], ['gust', 'Forza raffiche', 0, .6, .05, v => '+' + Math.round(v * 100) + '%'], ['gustFreq', 'Quante raffiche', 0, 1, .05, v => Math.round(v * 100) + '%'], ['lull', 'Forza buchi', 0, .7, .05, v => '−' + Math.round(v * 100) + '%'], ['lullFreq', 'Quanti buchi', 0, 1, .05, v => Math.round(v * 100) + '%'], ['shift', 'Salti di vento', 0, 15, 1, v => '±' + v + '°'], ['waves', 'Onda', 0, 1, .05, v => Math.round(v * 100) + '%']];
   $('sliders').innerHTML = sl.map(([k, n, a, z, s]) => `<label for="s_${k}"><span>${T(n)}</span><input type="range" id="s_${k}" min="${a}" max="${z}" step="${s}"><output id="o_${k}"></output></label>`).join(''); for (const [k, , , , , f] of sl) { const e = $('s_' + k); e.oninput = () => { cfg.wind[k] = +e.value; cfg.preset = 'mio'; refresh(true); store(); }; e._f = f; }
   $('opts').innerHTML = [['help', 'Aiuti'], ['ui', 'Interfaccia'], ['consigli', 'Consigli'], ['danni', 'Danni'], ['mate', 'Compagno al computer'], ['rival', 'Rivale in regata'], ['len', 'Percorso'], ['laps', 'Giri'], ['remind', 'Promemoria della randa'], ['quality', 'Grafica'], ['sound', 'Suono'], ['voice', 'Voce per le chiamate']].map(([k, n]) => `<div><h2>${T(n)}</h2><div class="seg" id="x_${k}" role="radiogroup" aria-label="${T(n)}"></div></div>`).join('') + '<p id="hhelp" style="font-size:15px;color:#d5e6e5"></p>';
@@ -125,6 +130,7 @@ function refresh(live) {
   const M = $('modex'), L = (arr, key, cur) => { const d = document.createElement('div'); d.className = 'list'; d.append(...arr.map(([v, n, t, ok]) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<b>${n}</b><span class="ok">${ok || ''}</span><small>${T(t)}</small>`; b.setAttribute('aria-checked', String(cur === v)); b.onclick = () => { cfg[key] = v; store(); refresh(); }; return b; })); M.replaceChildren(d); };
   if (cfg.mode === 'regata') M.textContent = T(cfg.laps > 1 ? 'Partenza, boa di bolina, boa di poppa, arrivo, due giri. Un rivale con la stessa barca e lo stesso vento.' : 'Partenza, boa di bolina, boa di poppa, arrivo. Un rivale con la stessa barca e lo stesso vento.'); else if (cfg.mode === 'libera') M.textContent = T('Il lago è tuo: niente boe, niente rivale. Prova le andature e cerca le raffiche.'); else if (cfg.mode === 'esercizi') L(Object.entries(EXERCISES).map(([k, e]) => [k, T(e.nome), e.txt, cfg.best['e:' + k] ? mmss(cfg.best['e:' + k]) : '']), 'ex', cfg.ex); else L(STEPS.map((s, i) => [i, `${i + 1}. ${T(s.nome)}`, s.role === 'timoniere' ? 'Da timoniere' : 'Da prodiere', cfg.done['t:' + s.id] ? T('completata') : '']), 'step', cfg.step);
   const b = cfg.mode === 'regata' && cfg.best[bestKey()]; $('best').textContent = b ? T('Miglior tempo con questo vento: {0}', mmss(b)) : cfg.mode === 'regata' ? T('Nessun tempo registrato con questo vento.') : ''; $('bagain').hidden = !cfg.last || fix; $('bgo').textContent = T(cfg.mode === 'tutorial' ? 'Comincia la lezione' : cfg.mode === 'esercizi' ? 'Comincia' : 'Salpa'); $('hhelp').textContent = T({ principiante: 'Principiante: il timone segue il vento da solo, il prodiere esce al trapezio senza chiamata, ogni regolazione resta al computer finché non la tocchi. In raffica il compagno rimedia subito.', normale: 'Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi, il trapezio lo chiami tu. In raffica tocca a te orzare o lascare.', esperto: 'Esperto: niente strumenti, niente suggerimenti, niente promemoria, niente automatismi.' }[cfg.help]);
+  if (cfg.mode === 'due') due.menu(refresh);
 }
 
 // ---------- telecamera: l'orizzonte resta sempre orizzontale ----------
@@ -160,6 +166,7 @@ function advance(dt) { // comandi, fisica, suoni ed esiti di un fotogramma: ness
 function frame(now) {
   requestAnimationFrame(frame); let dt = Math.min(.1, (now - last) / 1000); last = now; if (state === 'load' || held) return; if (state !== 'play') input.idlePad(); fpsA += (1 / Math.max(.001, dt) - fpsA) * .04;
   if (state === 'play' || state === 'menu' || state === 'end') advance(dt); else dt = 0;
+  due?.frame(state, dt);
   render(dt); // risoluzione dinamica: si adatta per restare fluidi
   fpsT += dt; capT -= dt; lockT -= dt; if (cfg.quality === 'auto' && fpsT > 2.5 && dt) { fpsT = 0; richT += 2.5; if (lim < 1 && fpsA > 38) { lim = 1; lockT = 0; }
     // c'e' ancora margine: immagine piu' fitta. Se poi non resta fluida si torna indietro e non si riprova
@@ -174,4 +181,6 @@ function render(dt) {
   showForces(); const cast = [model.root]; if (S.rb) cast.push(rival.root); if (course) cast.push(course.g); world.update(b.t, b.x, b.y, cam, cast, boats(), dt); { const n = tier().every; R.shadowMap.autoUpdate = false; if (nf++ % n === 0) R.shadowMap.needsUpdate = true; } post.render(scene, cam); onFrame?.(); snd.update(b, state === 'play'); if (state !== 'menu') ui.update(S, dt || .016);
 }
 window.__v = { setQ: () => { freeQ = true; setQuality(); }, tick: sec => { for (let i = 0; i < sec * 60 && state === 'play'; i++) { advance(1 / 60); ui.update(S, 1 / 60); } }, get S() { return S; }, get state() { return state; }, get cam() { return cam; }, get model() { return model; }, get spray() { return spray; }, get world() { return world; }, get fps() { return fpsA; }, cfg, act, begin, toMenu, setup, render, orb, step: (sec, inp, hook) => { for (let i = 0; i < Math.round(sec / DT); i++) { S.step(DT, typeof inp === 'function' ? inp(S) : inp || {}); if (hook) hook(S); if (S.rb && i % 12 === 0) rwake.update(S.rb); if (i % 4 === 0) { model.update(S.b, DT * 4, SUN); if (S.rb && i % 8 === 0) rival.update(S.rb, DT * 8, SUN); if (sec / DT - i < 240) effects(DT * 4); for (const e of S.ev) if (e[0] === 'capsize') { const b = S.b, sd = Math.sign(b.phi) || 1; for (let q = 0; q < 7; q++) spray.splash(b.x + Math.cos(b.psi) * sd * q * .95, b.y - Math.sin(b.psi) * sd * q * .95, q < 2 ? 1.5 : .8); } S.ev.length = 0; if (sec / DT - i < 560 && i % 4 === 0) { cam.updateMatrixWorld(); world.update(S.b.t, S.b.x, S.b.y, cam, [model.root], boats(), DT * 4, true); } } } }, hold: v => { held = v; last = performance.now(); }, shot: () => { for (let i = 0; i < 3; i++) { world.foam.update(R, .4, world.foamTh); world.cA.update(R, S.b.t + i * .4 - .8); } C.init = false; render(.004); render(.004); for (let i = 0; i < 12; i++) ui.update(S, .25); }, set forces(v) { forces = v; }, set fp(v) { fp = v; }, get R() { return R; }, finish };
+const due = new DueUI({ cfg, store, begin, toMenu, act, snd, stato: () => state, S: () => S, get input() { return input; }, rilascia: () => { C.init = false; }, fine: o => { S.over = o; finish(); } }); // gioco in due: tutto il resto sta in js/duoui.js
+window.__v.due = due;
 boot();
