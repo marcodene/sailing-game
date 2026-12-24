@@ -138,8 +138,6 @@ export class Rig { // forma delle vele dalla fisica
     if (h < .72) { const q = smooth(.05, .72, h); for (let i = 0; i < S.p.length; i += 3) { const mx = lerp(1.9, Hd.x + .35, S.p[i + 1] / 5.5); S.p[i] = lerp(mx, S.p[i], .18 + .5 * q); S.p[i + 2] = lerp(s * .16, S.p[i + 2], .16 + .5 * q) + .07 * Math.sin(S.p[i + 1] * 3 - t * 14); } }
     { const T = b.dn.tagli.gen; S.taglio(T, T ? P.gen[T.i].z / HEADGEN : 0, t, b.AWS, n.x, n.z); } S.done(); this.clew = S.at(1, 0); this.genHead = S.at(.5, 1); this.genMid = S.at(.5, .40);
   }
-  // sezione orizzontale vera della randa a un'altezza: [verso poppa, verso sottovento] in metri dall'inferitura
-  sezione(v, side) { const S = this.main, j = Math.round(v * S.nv), o = []; for (let i = 0; i <= S.nu; i++) { const k = (j * (S.nu + 1) + i) * 3; o.push([S.p[j * (S.nu + 1) * 3] - S.p[k], (S.p[k + 2] - S.p[j * (S.nu + 1) * 3 + 2]) * side]); } return o; }
   tells(b, dt, wu) { // wu: l'alto vero visto dalla barca
     const G = this.guida.value, J0 = b.tt.jib, buono = J0.every(q => q.lu < .34 && q.st < .34) ? 1 : 0, on = this.mostra && b.hoist < .05 && Math.abs(b.TWA) < 63 * D && Math.abs(b.TWA) > 27 * D ? 1 : 0; G.x += (buono - G.x) * Math.min(1, dt * 5); G.z += (on - G.z) * Math.min(1, dt * 3); G.w = .5 + .5 * Math.sin((this.gt = (this.gt || 0) + dt) * 4); const gu = G.z;
     const R = this.rb, dn = this.down.copy(wu).negate(), a = V(), c = V(), dir = V(), o = V(), y = V(0, 1, 0), wS = b.windSide, M = b.tt.main, J = b.tt.jib, zi = v => { const q = clamp(v * 3.2, 0, 2.999), i = q | 0; return [M[i], M[i + 1], q - i]; }, sail = (S, u, v, len) => { S.at(u, v, a); S.at(u + .10, v, c); dir.subVectors(c, a).normalize(); o.crossVectors(dir, y).normalize(); };

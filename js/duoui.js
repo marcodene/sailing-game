@@ -107,8 +107,8 @@ export class DueUI {
   txt(e, v) { if (e._v !== v) { e._v = v; e.textContent = v; } } cls(e, c, v) { if (e['_' + c] !== v) { e['_' + c] = v; e.classList.toggle(c, v); } }
   nuova(S) { this.tast.libera(); this.inPausa = false; this.lampo.hidden = true; this.a.rilascia?.(); }
   // i filetti del fiocco stanno dalla parte di chi timona
-  filetti(S) { const l = this.ruolo('sx') === 'timoniere' ? 'sx' : 'dx', t = $('tell'); if (t && t.parentElement !== this.L[l].s) this.L[l].s.prepend(t); }
-  tornaFiletti() { const t = $('tell'), q = $('trim'); if (t && q && t.parentElement !== q) q.prepend(t); }
+  filetti(S) { const l = this.ruolo('sx') === 'timoniere' ? 'sx' : 'dx', t = $('tell'), f = $('forma'); if (t && t.parentElement !== this.L[l].s) { this.L[l].s.prepend(t); if (f) this.L[l].s.prepend(f); } }
+  tornaFiletti() { const t = $('tell'), f = $('forma'), q = $('trim'); if (t && q && t.parentElement !== q) { if (f) q.prepend(f); q.prepend(t); } }
   evento(e, D) {
     this.suono(...e);
   }

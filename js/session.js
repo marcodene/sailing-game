@@ -2,6 +2,7 @@
 import { Boat, DT, P, advice, DEG as D, versoPrua, lasciato, LUNGO } from './physics.js';
 import { WindField, Waves, PRESETS, KN, clamp, lerp, smooth, wrap } from './wind.js';
 import { Computer, Race, upTWA, dnTWA, tecnicaMigliore } from './ai.js';
+import { Meglio } from './regola.js';
 import { T, num } from './lingua.js';
 import { Flotta } from './flotta.js';
 import { Duo } from './duo.js';
@@ -45,7 +46,7 @@ export class Session {
     this.rem = new Reminder(o.remind ?? this.help.remind); this.ear30 = 0; this.steerHold = null; this.rk = 0; this.ask = null; this.tactic = 0; this.over = null; this.clock = o.mode === 'regata' ? -(o.count ?? 30) : 0; this.me = this.race.entrant(b); this.noCrash = -9; this.io = { id: 0, nome: '', b, e: this.me }; b.dn.on = o.danni !== false; b.dn.forza = .94 + .12 * ((o.seed * 7919 % 97) / 97);
     this.flotta = o.flotta ? o.flotta(this, a) : new Flotta(this); if (o.mode === 'regata' && o.rival && !o.flotta) for (let k = 0; k < (o.rivali ?? 1); k++) this.flotta.computer(k, a);
     if (o.mode !== 'regata') this.assesta(down && !o.gen); for (const q of this.flotta.tutti) q.b.posa(this.waves);
-    this.sync();
+    this.meglio = new Meglio(); this.sync();
     this.umani = o.umani || { [o.role]: true }; if (this.due) { this.duo = new Duo(this, o.duo); this.sync(); }
   }
   // si comincia con la barca gia' in assetto: pesi, vele e velocita' giusti per il vento che c'e'
@@ -55,6 +56,8 @@ export class Session {
     if (b.mode !== 'sail') { b.mode = 'sail'; b.phi = b.p = 0; b.capsizes = 0; b.cause = null; } Object.assign(b, { x, y, t: 0, dist: 0, holder, passT: 0 }); b.hist.length = b.ev.length = 0; ai.calls.length = 0; ai.callT = {}; ai.noGen = false; ai.noTrap = false; ai.autoHoist = sv; ai.hoistReq = undefined; ai.man = null; ai.upT = 2; ai.manT = 9;
   }
   get human() { return this.role; }
+  // la finestra delle regolazioni resta aperta cinque secondi dall'ultimo tocco
+  get regolando() { return !!this.regola && this.t - this.regola.t < 5 && this.regola.k !== 'der' && this.b.mode === 'sail' && !this.b.dn.albero; }
   // in rete, in due su una barca: comp e' il compagno sull'altro computer (js/rete/insieme.js); insieme: c'e' davvero, non il computer al suo posto; specchio: la barca la porta la sua pagina, qui si vede e si comanda solo la propria parte
   get insieme() { return !!this.comp?.due; }
   get specchio() { return this.io.fantasma || null; }
@@ -177,7 +180,7 @@ export class Session {
     if (this.help.autoTrap && this.role === 'timoniere' && b.holder === 'helm' && ai.trapCall !== false) ai.trapCall = true;
     const R = this.o.mode === 'regata'; if (R) this.raceTick(dt); else if (this.role === 'prodiere' && this.ask === null && !ai.man && ai.goal.mode === 'bolina') { /* prosegue di bolina */ }
     if (this.role === 'prodiere' && !R && !ai.man && ai.goal.mode !== 'bolina' && this.ask !== null && this.b.hoist > .4 && ai.goal.mode === 'libero' && this.ask >= 116 * D) this.setAsk(this.ask);
-    if (this.auto) { this.auto.step(dt); this.auto.calls.length = 0; if (b.mode === 'capsized' && !b.righting && b.capT > 2.5) b.startRighting(); } else ai.step(dt); if (this.specchio) this.specchio.avanti(this.flotta.passo); else b.step(dt, this.field, this.waves);
+    if (this.auto) { this.auto.step(dt); this.auto.calls.length = 0; if (b.mode === 'capsized' && !b.righting && b.capT > 2.5) b.startRighting(); } else ai.step(dt); if (this.specchio) this.specchio.avanti(this.flotta.passo); else b.step(dt, this.field, this.waves); this.meglio.step(b, dt);
     this.flotta.muovi(dt); this.flotta.contatti(dt); this.flotta.eventi();
     if (this.duo) this.duo.step(dt, b.ev);
     for (const e of b.ev) this.onBoat(e); b.ev.length = 0;

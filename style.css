@@ -89,7 +89,7 @@ details summary{cursor:pointer;font-weight:600;font-size:16px;padding:8px 0}#sli
 .ess:not(.boe) #map{display:none}
 #act,#top,#trim,#mid,#map,#keys,#nav dl,#kn{transition:opacity .5s,font-size .6s cubic-bezier(.2,.8,.2,1)}
 .ess.quieto #act>button:not(.pulse),.ess.quieto #top{opacity:0!important;pointer-events:none}
-.ess #trim:not(:has(.tr.man:not([hidden]),#tell:not([hidden]),#las:not([hidden]),#equ:not([hidden]))){background:none;border-color:transparent;box-shadow:none}
+.ess #trim:not(:has(.tr.man:not([hidden]),#tell:not([hidden]),#las:not([hidden]),#equ:not([hidden]),#forma:not([hidden]))){background:none;border-color:transparent;box-shadow:none}
 /* in planata resta la velocita' */
 .vola #trim,.vola #mid,.vola #keys{opacity:0!important}.vola #nav dl{opacity:0;height:0;margin:0!important;overflow:hidden}.vola #map{opacity:.35}.vola.quieto #act,.vola.quieto #top{opacity:0}.touch.vola #trim,.touch.vola #mid{opacity:.35!important}
 .vola #kn{font-size:92px}
@@ -105,3 +105,7 @@ details summary{cursor:pointer;font-weight:600;font-size:16px;padding:8px 0}#sli
 #rosa{position:absolute;right:16px;bottom:16px;width:136px;height:136px;transition:opacity .5s}.touch #rosa{right:auto;left:14px;top:64px;bottom:auto;width:104px;height:104px}.due #rosa{right:auto;left:calc(50% - 318px)}.exp #rosa{display:none}.vola #rosa{opacity:.55}@media (max-width:900px){body:not(.touch) #rosa{width:112px;height:112px}}
 /* farfalla: si propone da sola quando in poppa il fiocco pende dietro la randa */
 #bfarf{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:9px 18px;border:0;border-radius:14px;background:var(--sail);color:var(--deep);font-size:20px;box-shadow:0 6px 22px rgba(0,0,0,.35)}#bfarf[hidden]{display:none}#bfarf kbd{margin:0;color:var(--deep);border-color:#0b2a3066}.touch #bfarf{bottom:auto;top:58%;min-height:48px}.exp #bfarf{bottom:200px}
+/* finestra delle regolazioni */
+#forma{display:grid;gap:4px;justify-items:start}#forma[hidden]{display:none}#forma h3{font-size:13px;font-weight:600;color:var(--dim);margin:0}#forma canvas{width:250px;height:235px;display:block}#forma b{font-size:22px;line-height:1.1;color:#fff}#forma.ok b{color:#8ff0bd}#forma.bad b{color:#ffc43a}#forma p{margin:0;font-size:14px;line-height:1.25;color:#d5e6e5;min-height:1.25em}
+#forma .fos{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;width:100%;font-size:13px;color:var(--dim)}#forma .fos u{display:block;height:8px;border-radius:4px;background:rgba(242,247,246,.16);overflow:hidden}#forma .fos i{display:block;height:100%;background:#8ff0bd;border-radius:4px;transition:width .25s}
+.ess #trim:has(#forma:not([hidden])){width:276px;background:rgba(5,34,41,.72)}#due-hud #forma{background:rgba(5,34,41,.66);border-radius:14px;padding:8px 10px;width:auto}#due-hud #forma canvas{width:216px;height:203px}

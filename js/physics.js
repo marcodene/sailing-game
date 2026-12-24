@@ -34,9 +34,9 @@ const BOMA = { L: 2.35, z: 1.0, d: .07 }; // lunghezza, quota sull'acqua, diamet
 
 // --- profilo di una striscia di vela ------------------------------------
 // a in gradi (>=0), camber 0 piatta .. 1 grassa. Scrive S.cl, S.cd, S.fill
-const S = { cl: 0, cd: 0, fill: 0, st: 0 };
+export const S = { cl: 0, cd: 0, fill: 0, st: 0 };
 export const DIN = { a: 8, cl: .30, giu: 4.0, su: .9 }; // portanza dinamica: gradi e forza in piu', secondi prima che il flusso si stacchi, secondi per riattaccarsi
-function sail(a, camber, AR, kInd, ged, mem = a) { // mem: angolo a cui il flusso si e' gia' adattato; se la vela viene aperta in fretta il flusso resta attaccato qualche secondo di piu'
+export function sail(a, camber, AR, kInd, ged, mem = a) { // mem: angolo a cui il flusso si e' gia' adattato; se la vela viene aperta in fretta il flusso resta attaccato qualche secondo di piu'
   // oltre 90 gradi il flusso arriva dalla balumina: la spinta cala e si inverte
   if (a > 90) a = 90 + (a - 90) * 1.8;
   const dy = clamp((a - mem) / DIN.a, 0, 1);
@@ -52,6 +52,10 @@ function sail(a, camber, AR, kInd, ged, mem = a) { // mem: angolo a cui il fluss
   S.cd = .014 + .018 * camber + .07 * (1 - tiene) + att * att * (1 - s) / (Math.PI * AR) * kInd + dst * s;
   S.fill = fill; S.st = smooth(aMax + .8, aMax + 6.5, a); return S;
 }
+// La forma della randa, dalle regolazioni. Chi tira giu' il boma e' il vang, oppure la scotta quando il boma e' quasi al centro.
+// Il cunningham piega la cima dell'albero: la balumina in alto si apre e scarica, la meta' alta si smagrisce, il grasso va avanti. Il vang piega l'albero in basso e smagrisce la meta' bassa. Le stesse formule servono a regola.js, per dire dove sarebbe la forma migliore
+export const giuBoma = (scotta, vang) => Math.max(vang, smooth(.72, .98, scotta) * .85), svergV = (giu, qA) => (2.5 + 27 * (1 - giu) * (.35 + .65 * smooth(5, 55, qA))) * D, svergC = (cun, qA) => 6.5 * D * cun * smooth(6, 50, qA);
+export const grasso = (i, out, vang, cun) => clamp(i < 2 ? .95 - .85 * out - .42 * vang - .10 * cun : .72 - .25 * out - .24 * vang - .40 * cun, 0, 1), limBoma = scotta => (3 + 77 * Math.pow(1 - scotta, 1.35)) * D, limScotta = d => clamp(1 - Math.pow(clamp((d - 3) / 77, 0, 1), 1 / 1.35), 0, 1);
 // --- pinne ---------------------------------------------------------------
 const F = { cl: 0, cd: 0 };
 function foil(a, slope, AR, tardi = 0) { // a in rad con segno. tardi: pinna corta, stalla piu' tardi
@@ -187,11 +191,9 @@ export class Boat {
     // con un filo d'aria la tela pesa quanto la spinta: a barca piatta le vele pendono e sbattono, sbandata qualche grado sottovento cadono da sole in forma. Sopra gli 8 nodi in faccia non conta piu'
     const cade = this.cade = 1 - .12 * smooth(4.4, 2.2, this.AWS) * (1 - smooth(-3, 7, this.heelLee / D));
     // === RANDA ===
-    const lim = (3 + 77 * Math.pow(1 - this.sMain, 1.35)) * D; this.mainLim = lim;
-    const down = Math.max(this.vang, smooth(.72, .98, this.sMain) * .85);  // chi tira giu' il boma
-    const qA = .5 * RA * this.AWS * this.AWS;
-    // il cunningham piega la cima dell'albero: la balumina in alto si apre e scarica, la meta' alta si smagrisce, il grasso va avanti. Il vang piega l'albero in basso e smagrisce la meta' bassa
-    const cu = this.cun, twV = (2.5 + 27 * (1 - down) * (.35 + .65 * smooth(5, 55, qA))) * D, apre = 6.5 * D * cu * smooth(6, 50, qA), twT = twV + apre; this.twist = twT;
+    const lim = limBoma(this.sMain); this.mainLim = lim;
+    const qA = .5 * RA * this.AWS * this.AWS, down = giuBoma(this.sMain, this.vang);
+    const cu = this.cun, twV = svergV(down, qA), apre = svergC(cu, qA), twT = twV + apre; this.twist = twT;
     this.alzo += (.27 * (1 - down) * (.25 + .75 * smooth(4, 45, qA)) * (.35 + .65 * this.fill.main) - this.alzo) * Math.min(1, dt * 6);
     const bs = Math.sign(this.boom) || 1;
     let tq = 0, fx = 0, fy = 0, mz = 0, ma = 0, al = 0, fl = 0, gi = 0, gu = 0;
@@ -202,7 +204,7 @@ export class Boat {
       const lx = wx * g - this.u + this.pitchV * s.z, ly = (wy * g - this.v - this.r * cx) * cph - this.p * s.z, ax = lx + IM[i * 4 + 2], ay = ly + IM[i * 4 + 3], qui = Math.atan2(ly + IM[i * 4 + 1], -(lx + IM[i * 4]));
       const V2 = ax * ax + ay * ay, V = Math.sqrt(V2) + 1e-6; gi += wrap(Math.atan2(ly, -lx) - qui) * bs / D * s.a / 8.9; gu += (giro(qui * bs) - bs * (ang - this.boom)) / D * s.a / 8.9;
       let a = wrap(qui - ang) / D; let sg = Math.sign(a) || 1; a = Math.abs(a);
-      const cam = clamp(i < 2 ? .95 - .85 * this.out - .42 * this.vang - .10 * cu : .72 - .25 * this.out - .24 * this.vang - .40 * cu, 0, 1);
+      const cam = grasso(i, this.out, this.vang, cu);
       if (a > 140) { sg = -sg; a = Math.min(60, (a - 140) * 1.8); } // preso dalla balumina: la vela spinge verso l'altro lato
       sail(a, cam, 6.0, 1 + 9 * (twT * .5) ** 2 * 2, false);
       const T = this.tt.main[i], kt = Math.min(1, dt * 6); T.lu += ((sg !== bs ? 1 : 1 - S.fill) - T.lu) * kt; T.st += ((sg !== bs ? 0 : S.st) - T.st) * kt; T.V = V;
@@ -571,9 +573,8 @@ export function diagnose(b) {
 // Regolazioni consigliate: servono al computer e alle fasce verdi dell'interfaccia
 export function advice(b, o = {}) {
   const awa = Math.abs(b.AWA) / D, tws = b.w.tws / KN;
-  const lim2s = d => clamp(1 - Math.pow(clamp((d - 3) / 77, 0, 1), 1 / 1.35), 0, 1);
   // nessun angolo deciso prima: si guarda da dove arriva davvero il vento a ogni altezza della vela, con quello che le altre vele gli fanno, e gli si mette davanti la vela a 15-16 gradi, dove tira di piu' senza stallare
-  o.main = lim2s(b.giusto.main - 15); o.vuota = lim2s(b.giusto.main - 1); // vuota: qui la randa e' in filo al vento e non tira piu'. Lascarla oltre non toglie forza, fa solo perdere tempo dopo
+  o.main = limScotta(b.giusto.main - 15); o.vuota = limScotta(b.giusto.main - 1); // vuota: qui la randa e' in filo al vento e non tira piu'. Lascarla oltre non toglie forza, fa solo perdere tempo dopo
   o.jib = clamp(1 - (b.giusto.jib - 16 - FIOCCO) / 28, 0, awa < 38 ? 1 - .40 * smooth(12.5, 15.5, tws) - .10 * smooth(18, 22, tws) : 1); // di bolina, quando c'e' forza da buttare, il fiocco si apre un filo
   // gennaker: la striscia alta appena sopra la soglia dell'orecchia
   const twg = 3.5 + 9 * (1 - b.sGen), top = 12.3;
