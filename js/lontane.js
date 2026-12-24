@@ -20,7 +20,8 @@ export function magra(G, lato, grezza) {
 
 export class Lontana {
   constructor(scene, world, o) { this.m = new BoatModel(scene, { ...o, noise: world.noise, big: false }); this.w = new Wake(scene, world); this.lod = 0; this.pezzi = null; this.acc = 0; this.n = 0; this.cieca = 0; this.vista = true; }
-  reset(si) { this.w.reset(); this.m.reset(); this.m.root.visible = this.w.m.visible = this.vista = si; this.acc = 0; this.cieca = 0; if (this.lod) this.livello(0); }
+  // si: questa barca c'e'. Chi esce dalla regata sparisce dal lago, scia compresa
+  reset(si) { this.viva = si; this.w.reset(); this.m.reset(); this.m.root.visible = this.w.m.visible = this.vista = si; this.acc = 0; this.cieca = 0; if (this.lod) this.livello(0); }
   // scambia le geometrie: la prima volta le prepara, poi e' solo un cambio di riferimento
   livello(lod) {
     const m = this.m; this.lod = lod; if (!this.pezzi) { const via = new Set([m.ropes.m, m.rig.rb.m, m.gnav, m.ext, m.extG, m.vane, ...m.handles, ...m.rings]), gente = new Set([m.helm.mesh, m.crew.mesh]), vele = new Set([m.rig.main.m, m.rig.jib.m, m.rig.gen.m]); m.root.traverse(o => { if (o.isMesh && MINUTI.test(o.name)) via.add(o); }); this.via = [...via]; this.pezzi = []; m.root.traverse(o => { if (o.isMesh && o.geometry.index && o.geometry.index.count > 180 && !via.has(o) && !vele.has(o) && o.parent !== m.vane) this.pezzi.push([o, o.geometry, gente.has(o) ? 'gente' : 'scafo']); }); }

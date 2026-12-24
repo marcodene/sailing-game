@@ -40,7 +40,7 @@ class Schermi {
     this.aspetta = false; this.dentro = true; this.S0 = m; try { sessionStorage.setItem(RICORDO, JSON.stringify({ codice: m.codice, gettone: m.gettone })); } catch { } if (location.hash !== '#' + m.codice) history.replaceState(null, '', '#' + m.codice);
     const io = m.gente.find(p => p.n === m.tu); if (m.stato === 'regata' && io?.corre) { if (!this.gara) { this.comincia(m); this.primi = m; } else { this.gara.flotta.riprendi(m); } } this.G.cfg.mode = 'online'; if (this.G.state !== 'menu' && !this.gara) this.G.toMenu(); this.nascosta();
   }
-  fuori(perche) { const era = this.dentro; if (era && perche === 'rete') perche = 'perso'; this.chiudi(); if (!['uscito', 'assente'].includes(perche)) this.dici(perche); if (era || this.gara) this.G.toMenu(); else this.G.refresh(); }
+  fuori(perche) { const era = this.dentro; if (era && (perche === 'rete' || perche === 'codice')) perche = 'perso'; this.chiudi(); if (!['uscito', 'assente'].includes(perche)) this.dici(perche); if (era || this.gara) this.G.toMenu(); else this.G.refresh(); }
   chiudi() { this.dentro = this.aspetta = false; this.S0 = this.primi = this.ris = null; mostra(this.sala, false); mostra($('panel'), true); this.rimetti(); try { sessionStorage.removeItem(RICORDO); } catch { } if (codicePulito(location.hash)) history.replaceState(null, '', location.pathname + location.search); }
   esci() { this.filo.esci(); this.chiudi(); this.dici(''); this.G.refresh(); }
 
