@@ -54,6 +54,14 @@ function foil(a, slope, AR) { // a in rad con segno
 // resistenza d'onda in rapporto al peso: in dislocamento cresce ripida (la barca e' prigioniera della sua onda), in planata resta bassa
 const crDisl = (u, aft) => .030 * smooth(1.1, 3.6, u) + .010 * Math.exp(-(((u - 3.0) / .65) ** 2)) + .026 * smooth(3.1, 4.5, u) + .085 * Math.max(0, u - 4.2) + .014 * aft * smooth(.6, 2, u) * smooth(4.4, 2.6, u);
 const crPlan = (u, aft) => .0225 + .0045 * u + .012 * smooth(5.0, 3.3, u) + .016 * (1 - aft) * smooth(3.8, 6.2, u);
+// --- lo scafo a fette ------------------------------------------------------
+// Sette fette lunghe 64 cm misurate sul modello vero (tools/boat.py): k quota della chiglia, p sua pendenza (sopra zero = sale verso prua), l mezza larghezza al galleggiamento, w mezza falchetta, g quota della falchetta, r quanta parte della portanza (chi corre preme di piu' sulla parte davanti).
+// Ogni fetta galleggia per quanto e' immersa, frena i sussulti, spinge in su se corre con un po' di incidenza. Fuori dall'acqua non fa niente: e' cosi' che la barca vola.
+export const FETTE = { n: 7, d: .6357, x0: -1.832, k: [-.052, -.085, -.115, -.125, -.125, -.106, -.047], p: [-.056, -.044, -.040, -.008, .008, .062, .200], l: [.522, .534, .521, .467, .369, .234, .077], w: [.867, .883, .884, .800, .518, .331, .141], g: [.444, .465, .475, .468, .433, .421, .425], r: [.70, .80, .95, 1.15, 1.40, 1.50, 1.50] };
+export const GAL = { ca: .50, cw: .5, cl: .45, cs: .4, cd: .5, su: .045, ponte: .85, zg: .62, I: 300, b0: .96, b1: .84, sf: .25, sg: .35 }; // massa d'acqua che si muove con lo scafo, smorzamento da fermi (m/s), portanza, risucchio, colpo, spessore d'acqua che basta a reggere (m), coperta sott'acqua, quota del baricentro, inerzia di beccheggio, parte bagnata in dislocamento e in planata, quota della spinta di fiocco e gennaker che va in su
+const NF = FETTE.n, XF = FETTE.k.map((_, i) => FETTE.x0 + i * FETTE.d), AF = FETTE.l.map(l => 2 * l * FETTE.d), BF = FETTE.l.map((l, i) => 2.6 * (FETTE.w[i] - l) * FETTE.d), DP = FETTE.g.map((g, i) => g - FETTE.k[i]), MF = FETTE.l.map(l => RW * Math.PI / 2 * l * l * FETTE.d), L3 = FETTE.l.map(l => l ** 3), SL = FETTE.l.reduce((a, l) => a + l, 0), SL3 = L3.reduce((a, l) => a + l, 0);
+// dove stanno i due corpi lungo la barca: aft 0 al loro posto, 1 tutti a poppa, -1 il prodiere all'albero
+export const postoX = (aft, trap = 0) => (aft >= 0 ? [lerp(-.98, -1.62, aft), lerp(lerp(-.42, -.36, trap), -1.02, aft)] : [lerp(-.98, -.62, -aft), lerp(lerp(-.42, -.36, trap), -.14, -aft)]);
 const bodyMove = (y, want, v, dt) => y + clamp(want - y, -v * dt, v * dt);
 
 export const FIOCCO = 9.5; // gradi del fiocco tutto cazzato
@@ -64,7 +72,7 @@ export class Boat {
   constructor(o = {}) {
     Object.assign(this, { x: 0, y: 0, psi: 0, u: 2.5, v: 0, r: 0, phi: 0, p: 0, t: 0 }, o);
     this.boom = 0; this.boomV = 0; this.jibA = 0; this.genA = 60 * D; this.genSide = -1; this.genSwap = 1;
-    this.pitch = 0; this.pitchV = 0; this.heave = 0;
+    this.pitch = .021; this.pitchV = 0; this.heave = .025; this.heaveV = 0; this.A = new Float64Array(NF * 8); this.qb = new Float64Array(NF).fill(1); this.app = 1; this.bag = 1; this.stab = 1; this.prua = -.4; this.surf = 0; this.volo = 0; this.acc = 0; // beccheggio (prua in su), quota, acqua sotto le fette, quanto l'acqua regge (1 = tutto il peso), quanto scafo e' bagnato, metri d'acqua sopra la prua
     // comandi (obiettivi, scritti da giocatore o computer)
     this.cmd = { rud: 0, main: .6, jib: .75, gen: .35, out: .5, vang: .4, helmY: 0, crewY: 0, trap: false, trapExt: 1, gen_up: false, boomPull: 0, aft: 0 };
     // stato reale di mani e corpi
@@ -106,20 +114,15 @@ export class Boat {
 
   step(dt, field, waves) {
     const c = this.cmd, w = field.sample(this.x, this.y, this.t, this.w);
-    if (waves) waves.at(this.x, this.y, this.t, this.wave); else { this.wave.h = this.wave.sx = this.wave.sy = 0; }
-    const sp = Math.sin(this.psi), cp = Math.cos(this.psi);
+    const sp = Math.sin(this.psi), cp = Math.cos(this.psi), A = this.A;
+    if (waves) waves.fila(this.x + sp * FETTE.x0, this.y + cp * FETTE.x0, this.t, sp, cp, FETTE.d, NF, A); else A.fill(0); { const w = this.wave; w.h = A[24]; w.sx = A[25] * sp + A[26] * cp; w.sy = A[25] * cp - A[26] * sp; }
     this.TWA = wrap(w.twd - this.psi);
     this.hands(dt, c); this.bodies(dt, c);
     // vento nel riferimento barca (vettore verso cui soffia)
     const wx = -w.tws * Math.cos(this.TWA), wy = -w.tws * Math.sin(this.TWA);
     const cph = Math.cos(this.phi), sph = Math.sin(this.phi);
-    // pendenza dell'onda negli assi barca; la barca la segue con ritardo
-    const sf = this.wave.sx * sp + this.wave.sy * cp, ss = this.wave.sx * cp - this.wave.sy * sp;
-    const bowUp = sf * .8 + .012 * smooth(2.2, 3.6, this.u) * (1 - this.plane) + .040 * this.plane + .030 * this.aft * smooth(1.5, 4, this.u) - .030 * (1 - this.aft) * smooth(4.2, 6.5, this.u);
-    this.pitchV += ((bowUp - this.pitch) * 22 - this.pitchV * 6) * dt; this.pitch += this.pitchV * dt;
-    this.heave += (this.wave.h - this.heave) * Math.min(1, dt * 7);
-
-    let X = 0, Yh = 0, N = 0, K = 0, Kheel = 0, Ns = 0; const f = this.f, I0 = this.im, dn = this.dn, EF = dn.eff, CA = this._C;
+    // Mb: le vele spingono in alto e tengono giu' la prua. Zb: strallo e inferitura del gennaker pendono all'indietro, percio' una parte della spinta va in su, davanti
+    let X = 0, Yh = 0, N = 0, K = 0, Kheel = 0, Ns = 0, Mb = 0, Zb = 0; const f = this.f, I0 = this.im, dn = this.dn, EF = dn.eff, CA = this._C;
     const up = this.mode === 'sail' ? 1 : smooth(80, 45, Math.abs(this.phi) / D) * .35; // vele in acqua o gocciolanti
     // vento apparente a 3 m per strumenti e computer
     { const s = 1, ax = wx * s - this.u, ay = (wy * s - this.v) * cph; this.aw.x = ax; this.aw.y = ay; this.AWS = Math.hypot(ax, ay); this.AWA = Math.atan2(-ay, -ax); }
@@ -136,7 +139,7 @@ export class Boat {
     for (let i = 0; i < 4; i++) {
       const s = P.main[i], g = Math.pow(s.z / 3, .11), ang = this.boom + bs * twT * s.f;
       const cp0 = .40 + .13 * this.tt.main[i].st, cx = P.alb(s.z) - cp0 * s.c * Math.cos(ang), cy = cp0 * s.c * Math.sin(ang); // centro di spinta al 40% della corda, che scivola indietro quando la vela stalla: troppo cazzata = piu' orziera
-      const ax = wx * g - this.u - this.pitchV * s.z, ay = (wy * g - this.v - this.r * cx) * cph - this.p * s.z;
+      const ax = wx * g - this.u + this.pitchV * s.z, ay = (wy * g - this.v - this.r * cx) * cph - this.p * s.z;
       const V2 = ax * ax + ay * ay, V = Math.sqrt(V2) + 1e-6;
       let a = wrap(Math.atan2(ay, -ax) - ang) / D; let sg = Math.sign(a) || 1; a = Math.abs(a);
       if (i < 2) a = Math.max(0, a - 2.2 * jcl);               // svento del fiocco
@@ -148,7 +151,7 @@ export class Boat {
       const ef = EF.main[i], q = .5 * RA * V * s.a * up * pmp, L = Math.abs(S.cl) * q * sg * back * ef, Dg = q * (S.cd * ef + .20 * (1 - ef)); CA.main[i] = V2 * Math.hypot(S.cl * back, S.cd) * (.35 + .65 * ef) * up; // brandelli che sventolano: solo resistenza
       const Fx = L * ay + Dg * ax, Fy = -L * ax + Dg * ay;
       tq += (Fx * Math.sin(ang) + Fy * Math.cos(ang)) * cp0 * s.c;
-      fx += Fx; fy += Fy; if (Fy * bs > 0) { mz += Fy * s.z; ma += Fy; } Kheel += Fy * s.z; al += a * s.a / 8.9; fl += S.fill * s.a / 8.9;
+      fx += Fx; fy += Fy; if (Fy * bs > 0) { mz += Fy * s.z; ma += Fy; } Kheel += Fy * s.z; Mb += Fx * s.z; al += a * s.a / 8.9; fl += S.fill * s.a / 8.9;
       N += cx * Fy * cph - (cy * cph + s.z * sph) * Fx; Ns -= s.z * sph * Fx;
     }
     const nRanda = N - Ns;
@@ -174,19 +177,19 @@ export class Boat {
     fx = fy = al = fl = 0; let jc = 0, nFi = 0, nGe = 0; const jShade = 1 - .45 * smooth(.7, 1, this.hoist) - .5 * smooth(130, 165, Math.abs(this.AWA) / D);
     for (let i = 0; i < 2; i++) {
       const s = P.jib[i], g = Math.pow(s.z / 3, .11), ang = this.jibA + Math.sign(this.jibA) * (3 + 8 * (1 - this.sJib)) * D * s.f;
-      const cp0 = .38 + .12 * this.tt.jib[i].st, cx = P.str(s.z) - cp0 * s.c * Math.cos(ang), ax = wx * g - this.u - this.pitchV * s.z, ay = (wy * g - this.v - this.r * cx) * cph - this.p * s.z;
+      const cp0 = .38 + .12 * this.tt.jib[i].st, cx = P.str(s.z) - cp0 * s.c * Math.cos(ang), ax = wx * g - this.u + this.pitchV * s.z, ay = (wy * g - this.v - this.r * cx) * cph - this.p * s.z;
       const V = Math.hypot(ax, ay) + 1e-6; let a = wrap(Math.atan2(ay, -ax) - ang) / D; const sg = Math.sign(a) || 1; a = Math.abs(a);
       sail(a, .2, 3.6, 1, false);
       const ef = EF.jib[i], q = .5 * RA * V * s.a * up * jShade, L = Math.abs(S.cl) * q * sg * ef, Dg = q * (S.cd * ef + .20 * (1 - ef)), Fx = L * ay + Dg * ax, Fy = -L * ax + Dg * ay;
       { const T = this.tt.jib[i], kt = Math.min(1, dt * 6), lf = sg !== (Math.sign(this.jibA) || 1); const a0 = a + 1.8 * s.f; T.lu += ((lf ? 1 : 1 - smooth(10.2, 14, a0)) - T.lu) * kt; T.st += ((lf ? 0 : smooth(17.4, 20.6, a0)) - T.st) * kt; T.V = V; T.a = lf ? -a : a; } // filetti: la finestra buona e' stretta, serve a cercare la bolina
-      fx += Fx; fy += Fy; Kheel += Fy * s.z; jc += S.cl * .5 * S.fill * ef; al += a / 2; CA.jib[i] = V * V * Math.hypot(S.cl, S.cd) * (.35 + .65 * ef) * up; fl += S.fill / 2;
+      fx += Fx; fy += Fy; Kheel += Fy * s.z; { const z = GAL.sf * Math.max(0, Fx); Mb += Fx * s.z - z * cx; Zb += z; } jc += S.cl * .5 * S.fill * ef; al += a / 2; CA.jib[i] = V * V * Math.hypot(S.cl, S.cd) * (.35 + .65 * ef) * up; fl += S.fill / 2;
       N += cx * Fy * cph - (cp0 * s.c * Math.sin(ang) * cph + s.z * sph) * Fx; Ns -= s.z * sph * Fx; nFi += cx * Fy * cph - cp0 * s.c * Math.sin(ang) * cph * Fx;
     }
     X += fx; Yh += fy * cph; f.jib[0] = fx; f.jib[1] = fy; this._jcl = jc; this.al.jib = al; this.fill.jib += (fl - this.fill.jib) * Math.min(1, dt * 10); if (this.mode === 'sail') dn.vela(dt, 'jib', CA.jib, this.AWS, smooth(.4, .9, this.sJib), this.fill.jib, this.ev);
     // === GENNAKER ===
     f.gen[0] = f.gen[1] = 0; this.load.gen = 0;
     if (this.hoist > .01) this.gennaker(dt, wx, wy, cph, sph, up, free, (Fx, Fy, z, cx, cy) => {
-      X += Fx; Yh += Fy * cph; Kheel += Fy * z; N += cx * Fy * cph - (cy * cph + z * sph) * Fx; Ns -= z * sph * Fx; nGe += cx * Fy * cph - cy * cph * Fx; f.gen[0] += Fx; f.gen[1] += Fy;
+      X += Fx; Yh += Fy * cph; Kheel += Fy * z; { const q = GAL.sg * Math.max(0, Fx); Mb += Fx * z - q * cx; Zb += q; } N += cx * Fy * cph - (cy * cph + z * sph) * Fx; Ns -= z * sph * Fx; nGe += cx * Fy * cph - cy * cph * Fx; f.gen[0] += Fx; f.gen[1] += Fy;
     }); else { this.fill.gen = 0; this.curl.fill(1); }
     // === aria su scafo, albero ed equipaggio ===
     { const ax = this.aw.x, ay = this.aw.y / Math.max(.2, cph), V = this.AWS, k = .5 * RA * V, Ax = .62 + .22 * this.trap, Ay = 1.5;
@@ -195,11 +198,13 @@ export class Boat {
     // === PINNE ===
     const deg = Math.abs(this.phi) / D, V0 = Math.abs(this.u);
     const im = 1 - .9 * smooth(42, 78, deg), ir = (1 - .92 * smooth(30, 58, deg)) * (1 - .30 * smooth(17, 30, deg) * smooth(4.5, 7, V0)); // veloce e sbandata: la pala del timone ventila
-    { const b = P.board, vy = (this.v + this.r * b.x) * cph - this.p * b.d, q = .5 * RW * (this.u * this.u + vy * vy) * b.A * im;
-      const a = Math.atan2(vy, V0 + .02); foil(a, 4.5, 5.2);
+    // nell'onda l'acqua si muove: avanti in cresta, indietro nel cavo. A mezzo metro di profondita' ne resta il 70%. E quando la barca salta le pale escono e non tengono piu'
+    const st = Math.sin(this.pitch), fb = clamp((A[24] - this.heave + 1.10) / 1.0, 0, 1), fr = clamp((A[0] - A[1] * .59 - this.heave + 2.42 * st + .92) / .88, 0, 1), ub = this.u - A[27] * .7, vb = this.v - A[28] * .7, us = this.u - A[3] * .7, vs = this.v * .8 - A[4] * .7; this.fuori = 1 - fr;
+    { const b = P.board, vy = (vb + this.r * b.x) * cph - this.p * b.d, q = .5 * RW * (ub * ub + vy * vy) * b.A * im * fb;
+      const a = Math.atan2(vy, Math.abs(ub) + .02); foil(a, 4.5, 5.2);
       const ca = Math.cos(a), sa = Math.sin(a), Y = -q * (F.cl * ca + F.cd * sa), Xf = q * (F.cl * sa - F.cd * ca) * Math.sign(this.u || 1);
       X += Xf; Yh += Y * cph; K -= Y * b.d; N += b.x * Y * cph; f.board = Y; this.lee = a; }
-    { const b = P.rud, vy = (this.v * .8 + this.r * b.x) * cph - this.p * b.d, ur = this.u * (.95 + .06 * this.plane), q = this.noRud ? 0 : .5 * RW * (ur * ur + vy * vy) * b.A * ir; // noRud: senza timone
+    { const b = P.rud, vy = (vs + this.r * b.x) * cph - this.p * b.d, ur = us * (.95 + .06 * this.plane), q = this.noRud ? 0 : .5 * RW * (ur * ur + vy * vy) * b.A * ir * fr * smooth(.10, .75, fr); // noRud: senza timone
       const inflow = Math.atan2(vy, Math.abs(ur) + .02); if (this.abH < .3 && this.mode === 'sail') this.rud += (clamp(-inflow, -.6, .6) - this.rud) * Math.min(1, dt * 6); // barra lasciata: la pala si mette nel filo dell'acqua e non tiene piu' la poppa, la barca va all'orza
       const a = inflow + this.rud * (this.u < -.1 ? -1 : 1); foil(a, 4.1, 4.4);
       const ca = Math.cos(inflow), sa = Math.sin(inflow), Y = -q * (F.cl * ca + F.cd * sa), Xf = q * (F.cl * sa - F.cd * ca) * Math.sign(this.u || 1);
@@ -207,20 +212,21 @@ export class Boat {
 
     // === SCAFO ===
     dn.allaga(dt, this.phi, this.u, this.ev); const mt = P.mBoat + P.mMan * (this.abH + this.abC) + dn.acqua, Dg = mt * G, u = this.u, au = Math.abs(u);
-    const pl = this.planing(dt, deg, au, X - Dg * sf * .85, Dg), wet = lerp(3.7, 2.15, pl), ph = deg / 20, cr = lerp(crDisl(au, this.aft), crPlan(au, this.aft), pl);
+    const O = this.galleggia(dt, mt, Mb, Zb), ss = O.ss, pl = this.planing(dt, deg, au, X + O.X, Dg), ph = deg / 20, cr = lerp(crDisl(au, this.aft), crPlan(au, this.aft), pl), ua = u - O.uo, va = this.v - O.vo;
     const sinkH = this.mode === 'sail' ? 0 : .5 * RW * .35 * au * au * smooth(40, 85, deg);
-    const drag = (.5 * RW * .0043 * wet * u * u + Dg * cr) * (1 + .55 * ph * ph * smooth(4, 14, deg)) + sinkH + (1 - this.aboard) * 90 * au * au;
-    X -= drag * Math.sign(u); f.drag = drag;
-    Yh -= .5 * RW * (.42 + .9 * smooth(50, 85, deg)) * this.v * Math.abs(this.v) + 30 * this.v;
-    N -= (P.yd0 + P.yd1 * Math.abs(this.r) + P.yd2 * au) * (1 - .34 * pl) * this.r;
-    N -= mt * .34 * u * this.v * cph * (1 - .5 * pl);                        // scafo che avanza di traverso: la prua va verso il vento (momento di Munk)
+    // attrito sulla parte bagnata, contro l'acqua che si muove nell'onda; resistenza d'onda in proporzione a quanto l'acqua regge. In aria nessuna delle due.
+    // La resistenza dovuta all'assetto (O.D) galleggia() la ricava dalle fette; in acqua piatta era gia' dentro le curve misurate, circa 64 u2 / (u2 + 25) newton: si toglie per non contarla due volte
+    const drag = (.5 * RW * .0043 * lerp(3.7, 2.15, pl) * Math.min(1.15, this.bag / lerp(GAL.b0 - .09 * Math.max(0, this.aft), GAL.b1, pl)) * ua * Math.abs(ua) + (Dg * cr * this.app - 64 * au * au / (au * au + 25) * (1 - .3 * Math.max(0, this.aft) * smooth(8, 3, au)) * Math.min(1, this.app)) * Math.sign(u)) * (1 + .55 * ph * ph * smooth(4, 14, deg)) + (sinkH + (1 - this.aboard) * 90 * au * au) * Math.sign(u) + O.D;
+    X += O.X - drag; Yh += O.Y; N += O.N; f.drag = Math.abs(drag); f.onda = O.X;
+    Yh -= .5 * RW * (.42 + .9 * smooth(50, 85, deg)) * va * Math.abs(va) + 30 * va;
+    N -= (P.yd0 + P.yd1 * Math.abs(this.r) + P.yd2 * au) * (1 - .34 * pl) * (this.r - O.ro);
+    N -= mt * .34 * ua * va * cph * (1 - .5 * pl);                        // scafo che avanza di traverso: la prua va verso il vento (momento di Munk)
     { const q = 60 * (1 - .45 * pl) * clamp(this.phi, -.6, .6) * u * au; N -= q; Ns -= q; const w = this.windSide, e = Math.min(1, dt / .12); I0.randa += (nRanda * w - I0.randa) * e; I0.fiocco += (nFi * w - I0.fiocco) * e; I0.gen += (nGe * w - I0.gen) * e; I0.sband += (Ns * w - I0.sband) * e; I0.timone += (P.rud.x * f.rud * cph * w - I0.timone) * e; } // im > 0: orza            // scafo sbandato: sottovento orza, sopravvento poggia
-    X -= Dg * sf * .85; Yh -= Dg * ss * .25;                    // pendenza dell'onda: planata e rallentamenti
 
     // === ROLLIO ===
     const rel = wrap(this.phi + Math.atan(ss) * .55), ar = Math.abs(rel) / D, s = Math.sign(rel);
     const yB = .44 * Math.tanh(ar / 15) * (1 - smooth(40, 72, ar));
-    let Kh = -s * mt * G * yB + P.mBoat * G * .42 * Math.sin(this.phi);
+    let Kh = -s * mt * G * yB * Math.min(1, this.stab / lerp(1, .96, pl)) * Math.min(1.3, this.app) + P.mBoat * G * .42 * Math.sin(this.phi); // con mezza barca fuori dall'acqua, o in bilico sulla prua, non c'e' piu' niente che la tiene dritta
     if (dn.acqua > 1) Kh += s * dn.acqua * G * .20 * Math.tanh(ar / 7); // l'acqua dentro lo scafo corre dalla parte bassa: la barca non sta piu' su da sola
     // coricata: albero e ala tengono a galla la barca finche' non si riempiono
     if (deg > 80) Kh -= Math.sign(this.phi) * 620 * smooth(82, 98, deg) * (1 - .97 * this.wet) * Math.sin(Math.min(Math.PI, Math.abs(this.phi)));
@@ -249,11 +255,33 @@ export class Boat {
     this.capsize(dt); this.record(dt);
   }
 
+  // Lo scafo sull'acqua, fetta per fetta. Il galleggiamento spinge perpendicolare alla superficie: e' da qui, senza trucchi, che viene la spinta giu' dalla faccia dell'onda.
+  // La parte dovuta alla corsa spinge perpendicolare al fondo dello scafo, e quella toglie sempre energia
+  galleggia(dt, mt, Mb, Zb = 0) {
+    const O = this.O || (this.O = { X: 0, Y: 0, N: 0, D: 0, ss: 0, uo: 0, vo: 0, ro: 0, xg: 0 }), A = this.A, u = this.u, W = mt * G, g = GAL;
+    if (this.mode !== 'sail') { const k = Math.min(1, dt * 5); this.heave += (A[24] - this.heave) * k; this.heaveV = 0; this.pitch -= this.pitch * Math.min(1, dt * 1.7); this.pitchV = 0; this.app = this.bag = this.stab = 1; this.prua = -.4; this.fuori = 0; O.X = -W * A[25] * .5; O.Y = -W * A[26] * .5; O.N = O.D = 0; O.ss = A[26]; O.uo = A[27]; O.vo = A[28]; O.ro = 0; this.surf = Math.max(0, this.surf - dt * 2); this.volo = 0; return O; }
+    const st = Math.sin(this.pitch), ct = Math.cos(this.pitch), z0 = this.heave, zv = this.heaveV, tv = this.pitchV, Q = this.qb, cs = lerp(1, g.cs, smooth(2.5, 5.5, u)); let Fz = 0, Mt = 0, X = 0, Y = 0, N = 0, Dd = 0, a0 = 0, a1 = 0, a2 = 0, bag = 0, stab = 0, S = 0, n = 0, uo = 0, vo = 0, so = 0;
+    for (let i = 0; i < NF; i++) {
+      const k = i * 8, x = XF[i] * ct, d = A[k] - z0 - XF[i] * st - FETTE.k[i] * ct; if (d <= 0) { Q[i] = 0; continue; } const q = d < g.su ? d / g.su : 1, l = FETTE.l[i], ur = u - A[k + 3];
+      const ar = d < .0376 ? AF[i] * d * d * 13.3 : AF[i] * (d - .0188) + (d > .1 ? BF[i] * (d - .1) * (d - .1) : 0); let B = RW * G * ar; if (i < 2) B *= 1 - (i ? .25 : .5) * smooth(2.5, 5, u); // allo specchio di poppa l'acqua si stacca e la pressione e' quella dell'aria
+      const V = ur * (st + FETTE.p[i]) + A[k + 5] - zv - x * tv; let c = RW * AF[i] * q * (.5 * g.cl * FETTE.r[i] * Math.abs(ur) + g.cw + .5 * g.cd * Math.abs(V)); if (V < 0) c *= cs; let L = c * V, R = B + L; if (R < 0) { R = 0; L = -B; }
+      let Xi = -B * A[k + 1]; const Di = L * (st + FETTE.p[i]); Dd += Di;
+      if (i > 3) { const o = d - DP[i]; if (o > 0) { const q = Math.min(o, .35), T = .5 * RW * ur * Math.abs(ur) * g.ponte * 2 * FETTE.w[i] * q; Dd += T; R -= RW * G * .5 * q * 2 * FETTE.w[i] * FETTE.d + T * .35; } } // acqua sulla coperta: pesa, frena e tiene giu' la prua
+      Fz += R; Mt += R * x; X += Xi; const Yi = -R * A[k + 2]; Y += Yi; N += Yi * x; const a = g.ca * MF[i] * q; a0 += a; a1 += a * x; a2 += a * x * x; let T = a * (ur * tv + u * A[k + 6] + A[k + 7]); if (q > Q[i]) T += g.ca * MF[i] * (q - Q[i]) / dt * V; Q[i] = q; Fz += T; Mt += T * x; // l'acqua che si muove con lo scafo: la sua accelerazione vista dalla barca, e quella nuova che ogni fetta deve mettere in moto quando rientra
+      bag += l * q; stab += L3[i] * q; S += l * q * A[k + 2]; uo += l * q * A[k + 3]; vo += l * q * A[k + 4]; so += l * q * x * A[k + 4]; }
+    if (bag > 0) { S /= bag; uo /= bag; vo /= bag; so /= bag; } O.ss = S; O.uo = uo; O.vo = vo; O.ro = so / 1.45; O.X = X; O.Y = Y; O.N = N; O.D = Dd; bag /= SL; stab /= SL3;
+    const f = this.aft, hx = f >= 0 ? lerp(-.98, -1.62, f) : lerp(-.98, -.62, -f), c0 = lerp(-.42, -.36, this.trap), cx = f >= 0 ? lerp(c0, -1.02, f) : lerp(c0, -.14, -f), mh = P.mMan * this.abH, mc = P.mMan * this.abC, ac = this.dn.acqua, xg = O.xg = (P.mBoat * -.10 + mh * hx + mc * cx - ac * .4) / mt, L = xg * ct - g.zg * st;
+    this.app += ((Fz > 0 ? Fz : 0) / W - this.app) * Math.min(1, dt * 40); this.bag = bag; this.stab = stab;
+    Fz += Zb - W; Mt += -W * L - Mb + mt * this.acc * g.zg; const m1 = mt * L + a1, m0 = mt + a0, m2 = g.I + mh * (hx * hx + .6) + mc * (cx * cx + .6) - 130 + a2, de = m0 * m2 - m1 * m1;
+    this.heaveV += (m2 * Fz - m1 * Mt) / de * dt; this.pitchV += (m0 * Mt - m1 * Fz) / de * dt; this.heave += this.heaveV * dt; this.pitch += this.pitchV * dt;
+    this.prua = A[48] + A[49] * .2 - this.heave - 2.18 * st - .43 * ct; return O;
+  }
+
   // Planata: la prua esce, lo scafo si appoggia sulla sua onda e l'attrito crolla. Parte solo se tutto torna insieme:
   // abbastanza veloci, barca piatta, pesi indietro, vele che spingono piu' di quanto serve per restarci.
   planing(dt, deg, au, push, W) {
     const on = this.onPlane, c = this.pl; if (this.mode !== 'sail') { this.plane = Math.max(0, this.plane - dt * 2); this.onPlane = false; this.planeT = 0; this.res = 0; return this.plane; }
-    this.aft += clamp(clamp(this.cmd.aft, 0, 1) - this.aft, -1.5 * dt, 1.5 * dt); this.push += (push - this.push) * Math.min(1, dt / .9);
+    this.aft += clamp(clamp(this.cmd.aft, -1, 1) - this.aft, -1.5 * dt, 1.5 * dt); this.push += (push - this.push) * Math.min(1, dt / .9);
     const v = Math.max(au, 3.6), need = .5 * RW * .0043 * 2.15 * v * v + W * crPlan(v, Math.max(this.aft, .6)); c.need = need;
     c.vel = au > (on ? P.planeOff : P.planeOn) * (1 + this.dn.acqua / 220); c.piatta = deg < (on ? P.planeHeel + 8 : P.planeHeel); c.pesi = this.aft > (on ? .42 : .55); c.vele = this.push > (on ? need * .55 : Math.max(need, lerp(214, RES.on, smooth(.5, 1, this.hoist))) * 1.02); // N; col gennaker, alto e avanti, per alzare la prua ci vuole piu' spinta: si parte orzando o in raffica
     if (!on) { if (c.vel && c.piatta && c.pesi && c.vele) { this.planeT += dt; if (this.planeT > .25) { this.onPlane = true; this.planeT = 0; this.res = .55; this.ev.push(['plane']); } } else this.planeT = 0; }
@@ -285,7 +313,7 @@ export class Boat {
     for (let i = 0; i < 3; i++) {
       const s = P.gen[i], g = Math.pow(s.z / 3, .11), ang = dir * (this.genA + tw * s.f);
       const cx = P.gx(s.z) - .40 * s.c * Math.cos(ang), cy = .40 * s.c * Math.sin(ang);
-      const ax = wx * g - this.u - this.pitchV * s.z, ay = (wy * g - this.v - this.r * cx) * cph - this.p * s.z;
+      const ax = wx * g - this.u + this.pitchV * s.z, ay = (wy * g - this.v - this.r * cx) * cph - this.p * s.z;
       const k = 1 - this.shade, V = Math.hypot(ax, ay) * k + 1e-6;
       let a = wrap(Math.atan2(ay, -ax) - ang) / D * dir; const neg = a < 0; a = Math.max(0, a);
       // orecchia: l'inferitura si piega quando l'angolo cala, e si riapre solo con un po' di margine

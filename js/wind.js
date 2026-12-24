@@ -142,20 +142,45 @@ export class ScriptWind {
   next() { return null; }
 }
 
-// Onde: somma di sinusoidi, identica nella fisica e nello shader
+// ---------------------------------------------------------------- onde
+// Quattro onde lunghe quasi parallele e di periodo vicino: si sommano a gruppi, tre o quattro onde alte e poi una pausa, e si vedono arrivare da dietro.
+// Tre onde corte di traverso le increspano. Le lunghe hanno la cresta piu' aguzza del cavo (Stokes, secondo ordine).
+// Altezza e periodo sono quelli dell'Ora a Torbole: curve di Bretschneider con 9 km d'acqua libera (Favaretto e altri, Water 2022, 14, 1087).
+// cfg.waves: 0 lago piatto, .5 l'onda che quel vento fa di solito a Torbole, 1 il doppio (e un po' piu' lunga).
+export const LUNGHE = 4, TUTTE = 7, G0 = 9.81;
+export const oraTorbole = U => { const q = G0 * 9070 / (U * U); return { H: .283 * U * U / G0 * Math.tanh(.0125 * Math.pow(q, .42)), T: 7.54 * U / G0 * Math.tanh(.077 * Math.pow(q, .25)) }; }; // U in m/s: altezza significativa (m) e periodo (s)
+const NF = 9, sB = new Float64Array(NF), cB = new Float64Array(NF), dB = new Float64Array(NF), eB = new Float64Array(NF), fB = new Float64Array(NF), gB = new Float64Array(NF); // appoggio di fila(): niente memoria nuova a ogni passo
 export class Waves {
   constructor(cfg, seed = 1, dir = 180) {
-    const U = (cfg.mean || 10) * KN, H = Math.min(.95, (cfg.waves || 0) * .02 * Math.pow(U, 1.75));
-    const lam = [1.0, .72, .55, .38, .27], w = [.42, .36, .30, .20, .13], turn = [4, -17, 21, -34, 41];
-    const L0 = clamp(5 + U * 1.05, 6, 17); this.H = H; this.c = [];
-    for (let i = 0; i < 5; i++) {
-      const L = L0 * lam[i], k = 2 * Math.PI / L, t = (dir + 180 + turn[i]) * D;
-      this.c.push({ kx: k * Math.sin(t), ky: k * Math.cos(t), w: Math.sqrt(9.81 * k), a: H * .5 * w[i], p: hash(i, 3, 9, seed) * 6.28 });
-    }
+    const U = Math.max(1.5, (cfg.mean || 10) * KN), s = 2 * (cfg.waves || 0), o = oraTorbole(U), H = this.H = Math.tanh(o.H * s), T = this.T0 = o.T * Math.cbrt(Math.max(.064, s)), w0 = 2 * Math.PI / T, L0 = this.L0 = 2 * Math.PI * G0 / (w0 * w0); this.c = []; // H altezza significativa, L0 lunghezza, T0 periodo delle onde da cavalcare
+    const add = (w, a, turn) => { const k = w * w / G0, t = (dir + 180 + turn) * D; this.c.push({ kx: k * Math.sin(t), ky: k * Math.cos(t), w, a, p: hash(this.c.length, 3, 9, seed) * 6.28 }); };
+    // le corte non crescono piu' di tanto: si rompono. Quello che manca all'altezza ce lo mettono le lunghe
+    const rc = [.50, .34, .24], tc = [-29, 33, -15], q = Math.min(1, s * 1.2), ac = rc.map(r => .0115 * r * L0 * q), m0 = (H / 4) ** 2, vc = ac.reduce((a, x) => a + x * x / 2, 0), vl = Math.max(.6 * m0, m0 - vc), kc = vc > 0 ? Math.min(1, Math.sqrt((m0 - vl) / vc)) : 0;
+    const f = [.88, .97, 1.06, 1.17], a = [.62, 1, .92, .60], tl = [5, -7, 4, -12], n = Math.sqrt(2 * vl / a.reduce((p, x) => p + x * x, 0)); f.forEach((r, i) => add(w0 * r, n * a[i], tl[i])); rc.forEach((r, i) => add(Math.sqrt(G0 * 2 * Math.PI / (r * L0)), ac[i] * kc, tc[i]));
+    this.k0 = w0 * w0 / G0; this.c0 = G0 / w0; this.q2 = .8 * this.k0; const t = (dir + 177) * D; this.dx = Math.sin(t); this.dy = Math.cos(t); // velocita' (m/s) e verso delle onde lunghe
   }
+  // un'onda sola, sempre uguale: serve alle prove
+  static regolari(H, L, dir = 180) { const W = new Waves({ mean: 10, waves: 0 }, 1, dir), k = 2 * Math.PI / L, w = Math.sqrt(G0 * k), t = (dir + 180) * D; W.c.forEach((c, i) => Object.assign(c, { kx: k * Math.sin(t), ky: k * Math.cos(t), w, a: i ? 0 : H / 2, p: 0 })); Object.assign(W, { H, L0: L, T0: 2 * Math.PI / w, k0: k, c0: w / k, q2: .5 * k, dx: Math.sin(t), dy: Math.cos(t) }); return W; }
   at(x, y, t, out) { // quota e pendenze
-    let h = 0, sx = 0, sy = 0;
-    for (const c of this.c) { const f = c.kx * x + c.ky * y - c.w * t + c.p, co = Math.cos(f) * c.a; h += Math.sin(f) * c.a; sx += co * c.kx; sy += co * c.ky; }
+    let h = 0, sx = 0, sy = 0, S = 0, C = 0, Sx = 0, Sy = 0, Cx = 0, Cy = 0; const L = this.c, q = this.q2;
+    for (let i = 0; i < TUTTE; i++) { const c = L[i], f = c.kx * x + c.ky * y - c.w * t + c.p, s = Math.sin(f) * c.a, k = Math.cos(f) * c.a; h += s; sx += k * c.kx; sy += k * c.ky; Cx -= s * c.kx; Cy -= s * c.ky; if (i === LUNGHE - 1) { S = h; Sx = sx; Sy = sy; h += q * (S * S - (C += k) * C); sx += 2 * q * (S * Sx - C * Cx); sy += 2 * q * (S * Sy - C * Cy); } else C += k; }
     out.h = h; out.sx = sx; out.sy = sy; return out;
   }
+  // Le sole onde lunghe in un punto: alta = ampiezza dell'onda che passa (m), fase = dove si e' lungo l'onda: 0 in cresta, da 0 a pi greco sulla faccia davanti, negativa dietro
+  lunga(x, y, t, out) { let S = 0, C = 0; for (let i = 0; i < LUNGHE; i++) { const c = this.c[i], f = c.kx * x + c.ky * y - c.w * t + c.p; S += Math.sin(f) * c.a; C += Math.cos(f) * c.a; } out.alta = Math.sqrt(S * S + C * C); out.fase = Math.atan2(-C, S); return out; }
+  // L'acqua sotto lo scafo: n punti in fila lungo la prua (s, c = seno e coseno della rotta), il primo in (x, y), passo d.
+  // o: otto numeri per punto, in assi barca: quota, pendenza in avanti, pendenza a dritta, velocita' dell'acqua in avanti, a dritta, in su; poi quanto cambia quella in su andando avanti di un metro e aspettando un secondo
+  fila(x, y, t, s, c, d, n, o) {
+    for (let i = 0; i < n; i++) { const k = i * 8; o[k] = o[k + 1] = o[k + 2] = o[k + 3] = o[k + 4] = o[k + 5] = o[k + 6] = o[k + 7] = 0; sB[i] = cB[i] = dB[i] = eB[i] = fB[i] = gB[i] = 0; } const L = this.c, q = this.q2;
+    for (let j = 0; j < TUTTE; j++) {
+      const w = L[j], kf = w.kx * s + w.ky * c, ks = w.kx * c - w.ky * s, f = w.kx * x + w.ky * y - w.w * t + w.p, g = kf * d, sd = Math.sin(g), cd = Math.cos(g), ua = G0 / w.w, lu = j < LUNGHE; let S = Math.sin(f) * w.a, C = Math.cos(f) * w.a;
+      for (let i = 0, k = 0; i < n; i++, k += 8) {
+        const a = kf * C, b = ks * C, e = ua * S; o[k] += S; o[k + 1] += a; o[k + 2] += b; o[k + 3] += e * kf; o[k + 4] += e * ks; o[k + 5] -= w.w * C; const z = w.w * S; o[k + 6] += z * kf; o[k + 7] -= z * w.w; if (lu) { sB[i] += S; cB[i] += C; dB[i] += a; eB[i] += b; fB[i] -= kf * S; gB[i] -= ks * S; }
+        const n1 = S * cd + C * sd; C = C * cd - S * sd; S = n1; } }
+    for (let i = 0, k = 0; i < n; i++, k += 8) { const S = sB[i], C = cB[i]; o[k] += q * (S * S - C * C); o[k + 1] += 2 * q * (S * dB[i] - C * fB[i]); o[k + 2] += 2 * q * (S * eB[i] - C * gB[i]); }
+    return o;
+  }
 }
+// La stessa superficie per la scheda grafica: chi la cambia qui sopra la cambia anche qui
+export const ONDE_GLSL = `uniform vec4 uW[${TUTTE}]; uniform float uP[${TUTTE}]; uniform float uQ2;
+vec3 onda(vec2 p, float t){ float h=0.,S=0.,C=0.; vec2 g=vec2(0.),a=vec2(0.),b=vec2(0.); for(int i=0;i<${TUTTE};i++){ float f=uW[i].x*p.x+uW[i].y*p.y-uW[i].z*t+uP[i], s=sin(f)*uW[i].w, c=cos(f)*uW[i].w; h+=s; g+=c*uW[i].xy; if(i<${LUNGHE}){ S+=s; C+=c; a+=c*uW[i].xy; b-=s*uW[i].xy; } } return vec3(h+uQ2*(S*S-C*C), g+2.*uQ2*(S*a-C*b)); }`;
