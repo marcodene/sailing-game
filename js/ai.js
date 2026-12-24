@@ -49,7 +49,7 @@ export class Computer {
     if (b.gatOpen && this.solo) { this.gatT += dt; if (this.gatT > (k.gat ?? .5)) { this.gatT = 0; if (this.rnd() > (k.gatP ?? 0)) b.startGatto(); } } else this.gatT = 0;
     if (b.mode !== 'sail') { this.man = null; this.manReq = null; this.I = 0; this.ease = .4; this.trapWant = false; this.trapCall = null; this.hoistWant = false; this.upT = 0; this.manT = 0; this.seat = null; this.onda = null; this.cwF = undefined; c.vH = 0; return; }
     this.upT += dt; this.manT += dt;
-    this.twsF = this.twsF === undefined || b.t < 1 ? s.tws : this.twsF + (s.tws - this.twsF) * dt / 1.2; this.twsS = this.twsS === undefined || b.t < 1 ? s.tws : this.twsS + (s.tws - this.twsS) * dt / 14;
+    this.twsF = this.twsF === undefined || b.t - b.t0 < 1 ? s.tws : this.twsF + (s.tws - this.twsF) * dt / 1.2; this.twsS = this.twsS === undefined || b.t - b.t0 < 1 ? s.tws : this.twsS + (s.tws - this.twsS) * dt / 14;
     this.kF = this.kF === undefined ? s.K : this.kF + (s.K - this.kF) * Math.min(1, dt / .12);
     advice(b, this.adv);
     this.pressione(dt, s); this.steer(dt, s, c); this.bodies(dt, s, c); this.planata(dt, s, c); this.trims(dt, s, c); this.watch(dt, s);
@@ -281,7 +281,7 @@ export class Computer {
     const sp = Math.sin(b.psi), cp = Math.cos(b.psi); this.nextEv = this.field.next ? this.field.next(b.x, b.y, b.u * sp + b.v * cp, b.u * cp - b.v * sp, b.t) : null;
     const e = this.nextEv, who = this.ctl.rud ? 'timoniere' : 'prodiere', w = b.windSide, heel = -b.phi * w / D; this.hL = this.hL === undefined ? heel : this.hL + (heel - this.hL) * q / 1.7; // sbandamento medio su un'onda: quello che si puo' correggere
     if (this.solo) return; if (e && e.eta < 4.6 && e.eta > 1.6 && Math.abs(e.st ?? 1) > .13) this.say(who, e.kind === 'raffica' ? 'Raffica!' : 'Buco!', 13);
-    if (this.turning || this.man || b.t < 4 || b.genBusy) { this.troppo = this.poco = 0; return; } const helmH = !this.ctl.rud, mainH = (b.holder === 'helm') === helmH, up = Math.abs(b.TWA) < 100 * D, gen = b.hoist > .5, lim = this.consigli ? 17 : 22; // H: comanda il giocatore
+    if (this.turning || this.man || b.t - b.t0 < 4 || b.genBusy) { this.troppo = this.poco = 0; return; } const helmH = !this.ctl.rud, mainH = (b.holder === 'helm') === helmH, up = Math.abs(b.TWA) < 100 * D, gen = b.hoist > .5, lim = this.consigli ? 17 : 22; // H: comanda il giocatore
     this.troppo = this.hL > lim ? (this.troppo || 0) + q : 0; this.poco = this.hL < -lim * .5 ? (this.poco || 0) + q : 0;
     if (this.troppo > .9) this.say(who, gen ? (helmH ? 'Poggia!' : 'Lasca il gennaker!') : helmH ? (up ? 'Orza!' : mainH ? 'Lasca!' : 'Poggia!') : mainH ? 'Lasca!' : 'Fuori il peso!', this.consigli ? 7 : 11);
     else if (this.poco > .9) this.say(who, mainH && up ? 'Cazza!' : helmH ? (up ? 'Poggia!' : 'Orza!') : 'Rientra!', this.consigli ? 7 : 11);
