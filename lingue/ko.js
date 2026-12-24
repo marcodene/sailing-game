@@ -733,4 +733,5 @@ export default {
 "chiedi di girare": "방향 요청",
 "spegni i consigli": "힌트 끄기",
 "accendi i consigli": "힌트 켜기",
+"Penalità: fai un giro completo": "벌칙: 한 바퀴 돌기",
 };

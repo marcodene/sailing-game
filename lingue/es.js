@@ -733,4 +733,5 @@ export default {
 "chiedi di girare": "pide girar",
 "spegni i consigli": "quita los consejos",
 "accendi i consigli": "activa los consejos",
+"Penalità: fai un giro completo": "Penalización: da una vuelta completa",
 };

@@ -733,4 +733,5 @@ export default {
 "chiedi di girare": "Drehen verlangen",
 "spegni i consigli": "Tipps aus",
 "accendi i consigli": "Tipps an",
+"Penalità: fai un giro completo": "Strafe: einmal komplett im Kreis",
 };

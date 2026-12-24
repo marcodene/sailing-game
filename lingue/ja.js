@@ -733,4 +733,5 @@ export default {
 "chiedi di girare": "曲がってもらう",
 "spegni i consigli": "ヒントを消す",
 "accendi i consigli": "ヒントを出す",
+"Penalità: fai un giro completo": "ペナルティ：1回転する",
 };

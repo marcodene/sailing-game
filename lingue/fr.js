@@ -733,4 +733,5 @@ export default {
 "chiedi di girare": "demande de tourner",
 "spegni i consigli": "coupe les conseils",
 "accendi i consigli": "active les conseils",
+"Penalità: fai un giro completo": "Pénalité : fais un tour complet",
 };

@@ -733,4 +733,5 @@ export default {
 "chiedi di girare": "请舵手转向",
 "spegni i consigli": "关闭建议",
 "accendi i consigli": "打开建议",
+"Penalità: fai un giro completo": "受罚：转一整圈",
 };

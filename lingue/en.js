@@ -733,4 +733,5 @@ export default {
 "chiedi di girare": "ask to turn",
 "spegni i consigli": "turn hints off",
 "accendi i consigli": "turn hints on",
+"Penalità: fai un giro completo": "Penalty: turn one full circle",
 };

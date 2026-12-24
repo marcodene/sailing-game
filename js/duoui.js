@@ -11,7 +11,7 @@ const LETTERE = { it: { Semicolon: 'Ò', Quote: 'À', BracketLeft: 'È', Slash: 
 const FISSI = { Semicolon: ';', Quote: "'", BracketLeft: '[', Comma: ',', Period: '.', Slash: '/', Digit0: '0', Minus: '-', Equal: '=' };
 const FR = { sin: 'M-7 0 3-7v14z', des: 'M7 0-3-7v14z', su: 'M0-7 7 3H-7z', giu: 'M0 7 7-3H-7z', mai: 'M0-9 9 1H4.4v7h-8.8V1H-9z' }; // frecce e maiuscola disegnate: non dipendono dai caratteri installati
 const ico = (k, s = 18) => `<svg class="ic" viewBox="-11 -11 22 22" width="${s}" height="${s}" aria-hidden="true"><path d="${FR[k]}"/></svg>`;
-const SEGNO = /^[^\p{L}\d]$/u;
+const SEGNO = /^[^\p{L}\d]$/u, ALTO = /[\u0027\u2019]/, BASSO = /[,.]/, mostra = l => l.replace('<', '&lt;').replace('\u0027', '\u2019');
 const FRECCE = { ArrowLeft: 'sin', ArrowRight: 'des', ArrowUp: 'su', ArrowDown: 'giu', ShiftLeft: 'mai', ShiftRight: 'mai' };
 const VOCI = { timoniere: [['sin des', 'timone'], ['su giu', 'cazza, lasca'], ['asin ades', 'peso'], ['pop pru', 'a poppa, a prua'], ['randa', 'randa']], prodiere: [['sin des', 'peso, trapezio'], ['su giu', 'cazza, lasca'], ['asin ades', 'gennaker'], ['pop pru', 'a poppa, a prua'], ['randa', 'randa']] };
 const PAD = { timoniere: ['L', 'RT LT', 'LB RB', 'R', 'A'], prodiere: ['L', 'RT LT', 'X', 'R', 'A'] };
@@ -36,8 +36,8 @@ export class DueUI {
   async disposizione() { try { const m = await navigator.keyboard.getLayoutMap(); for (const [k, v] of m) if (v && v.length === 1) this.let.set(k, v.toUpperCase()); this.sicure = true; } catch { } this.scriviTasti(); }
   impara(e) { if (this.sicure || e.shiftKey || e.altKey || e.ctrlKey || !e.key || e.key.length !== 1 || !/^(Key|Semicolon|Quote|Bracket|Comma|Period|Slash|Minus|Equal)/.test(e.code)) return; const v = e.key.toUpperCase(); if (this.let.get(e.code) !== v) { this.let.set(e.code, v); this.scriviTasti(); } }
   lettera(c) { if (this.let.has(c)) return this.let.get(c); const l = (navigator.language || 'it').slice(0, 2); return LETTERE[l]?.[c] ?? FISSI[c] ?? c.replace(/^Key|^Digit/, ''); }
-  tasto(c) { if (/ /.test(c)) return `<span>${c.split(' ').map(x => `<em>${this.tasto(x)}</em>`).join('')}</span>`; if (!c) return ''; if (FRECCE[c]) return ico(FRECCE[c]) + (FRECCE[c] === 'mai' ? '<small>shift</small>' : ''); const l = this.lettera(c); return SEGNO.test(l) ? `<b class="pt${l === "'" || l === '’' ? ' alto' : /[,.]/.test(l) ? ' basso' : ''}">${l.replace('<', '&lt;').replace("'", '’')}</b>` : l; } // apostrofi, virgole e punti da soli si leggono male: piu' grandi e al centro del tasto
-  scriviTasti() { for (const e of document.querySelectorAll('[data-tasto]')) e.innerHTML = this.tasto(e.dataset.tasto); for (const g of this.svg.querySelectorAll('g[data-c]')) { const t = g.querySelector('text'); if (t) { const l = this.lettera(g.dataset.c); t.textContent = l.replace("'", '’'); t.classList.toggle('pt', SEGNO.test(l)); } } }
+  tasto(c) { if (/ /.test(c)) return `<span>${c.split(' ').map(x => `<em>${this.tasto(x)}</em>`).join('')}</span>`; if (!c) return ''; if (FRECCE[c]) return ico(FRECCE[c]) + (FRECCE[c] === 'mai' ? '<small>shift</small>' : ''); const l = this.lettera(c); return SEGNO.test(l) ? `<b class="pt ${ALTO.test(l) ? 'alto' : BASSO.test(l) ? 'basso' : ''}">${mostra(l)}</b>` : l; } // apostrofi, virgole e punti da soli si leggono male: piu' grandi e al centro del tasto
+  scriviTasti() { for (const e of document.querySelectorAll('[data-tasto]')) e.innerHTML = this.tasto(e.dataset.tasto); for (const g of this.svg.querySelectorAll('g[data-c]')) { const t = g.querySelector('text'); if (t) { const l = this.lettera(g.dataset.c); t.textContent = l.replace('\u0027', '\u2019'); t.classList.toggle('pt', SEGNO.test(l)); } } }
 
   // --- tastiera ---
   giu(e) {
