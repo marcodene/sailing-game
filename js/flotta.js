@@ -4,11 +4,10 @@ import { Boat, DEG as D } from './physics.js';
 import { Computer } from './ai.js';
 import { coppia, urto, ostacoli, precedenza, incrocio } from './urti.js';
 import { T } from './lingua.js';
+import { NOMI } from './nomi.js';
 
 // da dove partono i computer, uno dopo l'altro: metri sotto la linea (negativi) e metri a destra guardando il vento. Chi gioca parte da [-42, 14]
 export const GRIGLIA = [[-46, -10], [-50, 2], [-44, 26], [-48, -22], [-61, 6]];
-// nomi dei computer e delle persone nelle stanze pubbliche: venti e paesi del Garda
-export const NOMI = ['Ora', 'Peler', 'Ander', 'Ponale', 'Vinessa', 'Sarca', 'Tremosine', 'Limone', 'Campione', 'Torbole', 'Malcesine', 'Brenzone', 'Tignale', 'Ledro', 'Tenno', 'Altissimo', 'Stivo', 'Brione'];
 
 // colori delle altre barche: numero sulla vela, gennaker, mute; segno e' il colore sulla mappa e nella classifica
 export const LIVREE = [

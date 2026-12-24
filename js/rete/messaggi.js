@@ -1,0 +1,42 @@
+// Quello che viaggia fra pagina e servitore. Lo stato di una barca sta in 76 byte: 1 mm, 0,01 gradi, 1 mm/s. Nessuna dipendenza dal browser.
+// Il tempo e' in passi di fisica (1/120 s) contati dal via: negativi prima della partenza, uguali per tutti.
+// Una spedizione binaria: [tipo][quante barche][barca][barca]... Tipo 1: stati. Il tipo 2 e' riservato ai comandi del prodiere quando le due persone di una barca stanno su due computer.
+export const PROTOCOLLO = 2, BYTE = 76, TIPO_STATO = 1, TIPO_MANO = 2, TESTA = 2;
+export const COMPUTER = 200; // da qui in su i numeri delle barche portate dal computer di chi comanda la stanza
+const PI = Math.PI, FASI = ['in', 'hook', 'out', 'unhook'], GAMBE = ['via', 'bolina', 'poppa', 'arrivo', 'fine'], GENTE = ['cade', 'nuota', 'tiene', 'sale', 'deriva', 'scavalca', 'bordo', 'dentro', 'appeso', 'gatto'], VELE = [['main', 4], ['jib', 2], ['gen', 3]];
+const lim = (v, a, b) => (v < a ? a : v > b ? b : v), i16 = v => lim(Math.round(v), -32767, 32767), i8 = v => lim(Math.round(v), -127, 127), u8 = v => lim(Math.round(v), 0, 255);
+export const giro = a => { a = (a + PI) % (2 * PI); if (a < 0) a += 2 * PI; return a - PI; };
+export const spedizione = quante => { const u = new Uint8Array(TESTA + quante * BYTE); u[0] = TIPO_STATO; u[1] = quante; return u; };
+export const quante = u => (u.byteLength > TESTA && u[0] === TIPO_STATO && u.byteLength === TESTA + u[1] * BYTE ? u[1] : 0);
+
+// b: Boat di js/physics.js, e: il suo posto in regata (gamba, giri, penalita'), n: numero della barca, via: chi la porta e' altrove e guida il computer
+export function scrivi(u, k, b, e, n, passo, via) {
+  const v = new DataView(u.buffer, u.byteOffset + TESTA + k * BYTE, BYTE), c = b.cmd, dn = b.dn, m = b.mob; let o = 0; const B = x => v.setUint8(o++, x & 255), H = x => { v.setInt16(o, x, true); o += 2; }, W = x => { v.setInt32(o, x, true); o += 4; };
+  B(n); B(GAMBE.indexOf(e.leg) | (Math.min(3, e.lap - 1) << 3) | (e.ocs ? 32 : 0) | (Math.min(2, e.pen) << 6)); W(passo); W(Math.round(b.x * 1000)); W(Math.round(b.y * 1000)); H(i16(giro(b.psi) * 1e4)); H(i16(giro(b.phi) * 1e4)); H(i16(b.u * 1000)); H(i16(b.v * 1000)); H(i16(b.r * 5000)); H(i16(b.p * 5000)); H(i16(b.boom * 1e4)); H(i16(b.boomV * 1000));
+  B(i8(b.rud * 170)); B(u8(b.sMain * 255)); B(u8(b.sJib * 255)); B(u8(b.sGen * 255)); B(u8(b.out * 255)); B(u8(b.vang * 255)); B(i8(b.helmY * 65)); B(i8(b.crewY * 65)); B(u8(b.trap * 255)); B(u8(b.hoist * 255)); B(u8(b.aft * 255)); B(u8(b.plane * 255)); B(u8(b.res * 255)); B(i8(b.push / 10));
+  B(u8(b.genA * 160)); B(u8(b.genSwap * 255)); B(u8(b.shade * 255)); for (let i = 0; i < 3; i++) B(u8(b.curl[i] * 255)); for (let i = 0; i < 3; i++) B(u8(b.gmem[i] * 2.5));
+  B(i8(c.rud * 170)); B(u8(c.main * 255)); B(u8(c.jib * 255)); B(u8(c.gen * 255)); B(i8(c.helmY * 65)); B(i8(c.crewY * 65)); B(u8(c.trapExt * 255)); B(u8(c.aft * 255)); B(u8(b.pumpT * 255));
+  B((b.holder === 'helm' ? 1 : 0) | (b.onPlane ? 2 : 0) | (b.genSide > 0 ? 4 : 0) | (c.gen_up ? 8 : 0) | (c.trap ? 16 : 0) | (FASI.indexOf(b.trapPhase) << 5) | (b.mode === 'sail' ? 0 : 128));
+  B((b.passT > 0 ? 1 : 0) | (b.wantR ? 2 : 0) | (c.boomPull > 0 ? 4 : c.boomPull < 0 ? 8 : 0) | (b.gat ? 16 : 0) | (dn.palo ? 32 : 0) | (dn.timone ? 64 : 0) | (via ? 128 : 0));
+  for (const [q, N] of VELE) for (let i = 0; i < N; i++) B(u8(dn.str[q][i] * 255)); B(u8(dn.acqua / 1.1)); B(m ? GENTE.indexOf(m.helm.st) | (GENTE.indexOf(m.crew.st) << 4) : 0); B(0); if (o !== BYTE) throw new Error('lunghezza ' + o); return u;
+}
+export function leggi(u, k) {
+  const v = new DataView(u.buffer, u.byteOffset + TESTA + k * BYTE, BYTE); let o = 0; const B = () => v.getUint8(o++), Bs = () => v.getInt8(o++), H = () => { const x = v.getInt16(o, true); o += 2; return x; }, W = () => { const x = v.getInt32(o, true); o += 4; return x; }, F = () => B() / 255;
+  const n = B(), q = B(), s = { n, leg: GAMBE[q & 7] || 'via', lap: 1 + ((q >> 3) & 3), ocs: !!(q & 32), pen: q >> 6, passo: W(), x: W() / 1000, y: W() / 1000, psi: H() / 1e4, phi: H() / 1e4, u: H() / 1000, v: H() / 1000, r: H() / 5000, p: H() / 5000, boom: H() / 1e4, boomV: H() / 1000, rud: Bs() / 170, sMain: F(), sJib: F(), sGen: F(), out: F(), vang: F(), helmY: Bs() / 65, crewY: Bs() / 65, trap: F(), hoist: F(), aft: F(), plane: F(), res: F(), push: Bs() * 10, genA: B() / 160, genSwap: F(), shade: F(), curl: [F(), F(), F()], gmem: [B() / 2.5, B() / 2.5, B() / 2.5] };
+  s.cmd = { rud: Bs() / 170, main: F(), jib: F(), gen: F(), helmY: Bs() / 65, crewY: Bs() / 65, trapExt: F(), aft: F() }; s.pumpT = F(); const f = B(), g = B();
+  s.holder = f & 1 ? 'helm' : 'crew'; s.onPlane = !!(f & 2); s.genSide = f & 4 ? 1 : -1; s.cmd.gen_up = !!(f & 8); s.cmd.trap = !!(f & 16); s.trapPhase = FASI[(f >> 5) & 3]; s.scuffia = !!(f & 128);
+  s.passa = !!(g & 1); s.wantR = !!(g & 2); s.cmd.boomPull = g & 4 ? 1 : g & 8 ? -1 : 0; s.gatto = !!(g & 16); s.palo = !!(g & 32); s.timone = !!(g & 64); s.via = !!(g & 128);
+  s.str = {}; for (const [q, N] of VELE) s.str[q] = Array.from({ length: N }, F); s.acqua = B() * 1.1; const m = B(); s.gente = s.scuffia ? [GENTE[m & 15], GENTE[m >> 4]] : null; return s;
+}
+// il servitore guarda solo questi pochi campi, senza conoscere la fisica
+export function testata(u, k) { const v = new DataView(u.buffer, u.byteOffset + TESTA + k * BYTE, BYTE), q = v.getUint8(1), g = v.getUint8(63); return { n: v.getUint8(0), leg: GAMBE[q & 7], pen: q >> 6, passo: v.getInt32(2, true), x: v.getInt32(6, true) / 1000, y: v.getInt32(10, true) / 1000, psi: v.getInt16(14, true) / 1e4, phi: v.getInt16(16, true) / 1e4, u: v.getInt16(18, true) / 1000, v: v.getInt16(20, true) / 1000, r: v.getInt16(22, true) / 5000, scuffia: !!(v.getUint8(62) & 128), timone: !!(g & 64) }; }
+export const numero = (u, k) => u[TESTA + k * BYTE], pezzo = (u, k) => u.slice(TESTA + k * BYTE, TESTA + (k + 1) * BYTE);
+export const unisci = L => { const u = spedizione(L.length); L.forEach((p, k) => u.set(p, TESTA + k * BYTE)); return u; };
+
+// i danni che un urto puo' fare, in poche cifre: ['colpo', x, y, nx, ny, E, punta] ['strappa', vela, striscia, quanto, causa] ['spezza', cosa]. Chi riceve controlla sempre: da qui passa quello che arriva dalla rete
+const N = (v, a, b) => (Number.isFinite(+v) ? lim(+v, a, b) : 0), T = (v, k) => Math.round(v * k) / k;
+export function danniPuliti(L, max = 40) {
+  const o = []; if (!Array.isArray(L)) return o; for (const e of L.slice(0, max)) { if (!Array.isArray(e)) continue; const [q, a, b, c, d, E, P] = e;
+    if (q === 'colpo') { const nx = N(c, -1, 1), ny = N(d, -1, 1); o.push(['colpo', T(N(a, -2.6, 2.6), 1000), T(N(b, -1.2, 1.2), 1000), T(nx, 1000), T(ny, 1000), T(N(E, 0, 4000), 10), !!P]); }
+    else if (q === 'strappa') { const V = VELE.find(v => v[0] === a), i = b | 0; if (V && i >= 0 && i < V[1]) o.push(['strappa', a, i, T(N(c, 0, 1), 1000), d === 'prua' ? 'prua' : 'albero']); }
+    else if (q === 'spezza' && (a === 'palo' || a === 'timone')) o.push(['spezza', a]); } return o; }

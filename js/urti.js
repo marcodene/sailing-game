@@ -31,6 +31,8 @@ function tocca(A, na, B, nb, ax, ay, bx, by) {
   if (!n) { let ma = 1e9, ia = 0, mb = -1e9, ib = 0; for (let i = 0; i < na; i++) { const v = A[i * 2] * nx + A[i * 2 + 1] * ny; if (v < ma) { ma = v; ia = i; } } for (let i = 0; i < nb; i++) { const v = B[i * 2] * nx + B[i * 2 + 1] * ny; if (v > mb) { mb = v; ib = i; } } X = A[ia * 2] + B[ib * 2]; Y = A[ia * 2 + 1] + B[ib * 2 + 1]; n = 2; }
   M.d = best; M.nx = nx; M.ny = ny; M.x = X / n; M.y = Y / n; return true;
 }
+// quanti metri mancano perche' i due scafi si tocchino; negativo: si stanno toccando. La usa l'arbitro della rete per controllare chi dice di aver visto un urto
+export function distanza(a, b) { sagoma(a, PA); sagoma(b, PB); let m = -1e9; for (const Q of [PA, PB]) for (let i = 0; i < NP; i++) { const k = (i + 1) % NP; let ex = Q[k * 2 + 1] - Q[i * 2 + 1], ey = -(Q[k * 2] - Q[i * 2]); const l = Math.hypot(ex, ey); if (l < 1e-5) continue; ex /= l; ey /= l; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (let q = 0; q < NP; q++) { const v = PA[q * 2] * ex + PA[q * 2 + 1] * ey, w = PB[q * 2] * ex + PB[q * 2 + 1] * ey; if (v < a0) a0 = v; if (v > a1) a1 = v; if (w < b0) b0 = w; if (w > b1) b1 = w; } m = Math.max(m, b0 - a1, a0 - b1); } return m; }
 export function dentro(x, y, R, n) { let s = 0; for (let i = 0; i < n; i++) { const k = (i + 1) % n, c = (R[k * 2] - R[i * 2]) * (y - R[i * 2 + 1]) - (R[k * 2 + 1] - R[i * 2 + 1]) * (x - R[i * 2]); if (Math.abs(c) < 1e-9) continue; if (!s) s = Math.sign(c); else if (Math.sign(c) !== s) return false; } return true; }
 
 // stato di una coppia che resta fra un passo e l'altro (da che parte della vela sta l'albero dell'altro)
