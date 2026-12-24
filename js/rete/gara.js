@@ -1,4 +1,4 @@
-// Una regata in rete vista da questa pagina: la mia barca e, se comando io la stanza, quelle dei computer si muovono qui; le altre sono fantasmi (fantasma.js).
+// Una regata in rete vista da questa pagina: la mia barca e, se tocca a me (guida), quelle dei computer si muovono qui; le altre sono fantasmi (fantasma.js).
 // Tutto cammina sul passo comune (1/120 s contati dal via). Nessun codice grafico: si prova anche senza browser.
 import { Boat, DT, DEG as D } from '../physics.js';
 import { Computer } from '../ai.js';
@@ -16,7 +16,7 @@ const AI = { principiante: -3, buono: -1, esperto: .5 }, P0 = new Float64Array(7
 export class FlottaRete extends Flotta {
   // R: { filo, S: stanza (messaggio 'dentro' o 'stanza') }
   constructor(S, R, a) {
-    super(S); this.rete = true; this.filo = R.filo; this.a = a; this.io = R.S.barche.find(b => b.n === R.filo.io); this.capo = R.S.capo === R.filo.io; this.via = R.S.via; this.seme = R.S.seme; this.conf = R.S.conf; this.inviato = -1e9; this.ultimi = null; this.arrivi = []; this.ritiri = []; this.usati = 0; this.passo = this.ora(); S.io.id = this.io.n; S.io.nome = this.io.nome; S.io.posto = this.io.posto; this.prepara(S.b, this.io.n, this.passo); S.b.dn.nome = this.io.n;
+    super(S); this.rete = true; this.filo = R.filo; this.a = a; this.io = R.S.barche.find(b => b.n === R.filo.io); this.guido = R.S.guida === R.filo.io; this.via = R.S.via; this.seme = R.S.seme; this.conf = R.S.conf; this.inviato = -1e9; this.ultimi = null; this.arrivi = []; this.ritiri = []; this.passo = this.ora(); S.io.id = this.io.n; S.io.nome = this.io.nome; S.io.posto = this.io.posto; this.prepara(S.b, this.io.n, this.passo); S.b.dn.nome = this.io.n;
     for (const b of R.S.barche) if (b.n !== this.io.n && !b.via) this.aggiungi(b);
   }
   ora() { return this.filo.passo(this.via) ?? 0; }
@@ -24,10 +24,10 @@ export class FlottaRete extends Flotta {
   prepara(b, n, passo) { b.t = b.t0 = passo * DT; b.dn.on = this.conf.danni; b.dn.nome = n; b.dn.forza = .94 + .12 * (((this.seme * 7919 + n * 131) % 97) / 97); }
   aggiungi(d) {
     const S = this.S, a = this.a, [x, y] = S.race.pt(...POSTI[d.posto]), r = new Boat({ x, y, psi: (180 - 58) * D, u: .8 }); r.TWA = 58 * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; this.prepara(r, d.n, this.passo);
-    const q = new Altra({ id: d.n, nome: d.nome, b: r, e: S.race.entrant(r), k: this.usati++, livrea: d.posto }); q.computer = d.n >= COMPUTER; this.altri.push(q); if (q.computer && this.capo) this.guida(q); else q.fantasma = new Fantasma(r, S.field, S.waves, this.passo); return q;
+    const q = new Altra({ id: d.n, nome: d.nome, b: r, e: S.race.entrant(r), k: d.posto }); q.computer = d.n >= COMPUTER; this.altri.push(q); if (q.computer && this.guido) this.prendi(q); else q.fantasma = new Fantasma(r, S.field, S.waves, this.passo); return q;
   }
   // questa pagina prende il timone di una barca al computer: all'inizio, o quando chi comandava se n'e' andato
-  guida(q) { const S = this.S, k = q.id - COMPUTER, b = q.b, riprende = !!q.fantasma; q.fantasma = null; b.dn.ospite = false; b.t0 = b.t = this.passo * DT; q.ai = new Computer(b, S.field, { skill: this.conf.livello, seed: this.seme * 29 + 11 + k * 1009, solo: true }); q.ai.lateStart = AI[this.conf.livello] + [0, .9, -.6][k % 3]; if (riprende) { q.ai.goal.side = b.windSide; q.ai.hoistWant = b.hoist > .3 || b.cmd.gen_up; q.ai.manT = q.ai.upT = 2; } }
+  prendi(q) { const S = this.S, k = q.id - COMPUTER, b = q.b, riprende = !!q.fantasma; q.fantasma = null; b.dn.ospite = false; b.t0 = b.t = this.passo * DT; q.ai = new Computer(b, S.field, { skill: this.conf.livello, seed: this.seme * 29 + 11 + k * 1009, solo: true }); q.ai.lateStart = AI[this.conf.livello] + [0, .9, -.6][k % 3]; if (riprende) { q.ai.goal.side = b.windSide; q.ai.hoistWant = b.hoist > .3 || b.cmd.gen_up; q.ai.manT = q.ai.upT = 2; } }
   lascia(q) { q.ai = null; q.fantasma = new Fantasma(q.b, this.S.field, this.S.waves, this.passo); }
   get mie() { return this.altri.filter(q => q.ai); }
   mia(q) { return q === this.S.io || !!q.ai; }
@@ -39,7 +39,7 @@ export class FlottaRete extends Flotta {
   // Porta la regata fino a adesso. t: istante del fotogramma (performance.now o quello di requestAnimationFrame). Dopo un blocco i passi persi si rifanno, e intanto la barca la porta il computer
   corri(input, t) {
     const S = this.S, x = this.filo.esatto(this.via, t); if (x === null) return 0; let n = Math.floor(x - this.passo + .3); if (n <= 0) return 0; if (n > RECUPERO) { this.passo += n - RECUPERO; n = RECUPERO; } const indietro = n > FERMO; if (indietro) S.pilota(true); const m = n;
-    while (n-- > 0) { if (indietro && n < 2) S.pilota(this.daSola); this.unPasso(input); } this.spedisci(); return m;
+    while (n-- > 0) { if (indietro && n < 2) S.pilota(this.daSola); this.unPasso(input); if (input.sheetD) input.sheetD = 0; } this.spedisci(); return m;
   }
   unPasso(input) { const S = this.S; S.clock = this.passo * DT; S.b.t = this.passo * DT; for (const q of this.altri) if (q.ai) q.b.t = this.passo * DT; this.passo++; S.step(DT, input); }
   // il giocatore ha aperto il menu o cambiato pagina
@@ -61,7 +61,7 @@ export class FlottaRete extends Flotta {
   riprendi(m) { for (const n in m.danni || {}) { const q = this.trova(+n); if (q) { q.b.dn.applica(m.danni[n], []); } } this.arrivi = m.arrivi || []; this.ritiri = m.ritiri || []; for (const n of this.ritiri) this.togli(n); this.tempi(); }
   miaDa(u) { for (let k = 0; k < quante(u); k++) { const s = leggi(u, k); if (s.n !== this.S.io.id) continue; const S = this.S, b = S.b, e = S.me; metti(b, s, []); this.passo = s.passo; b.t0 = b.t; e.leg = s.leg; e.lap = s.lap; e.ocs = s.ocs; e.pen = s.pen; e.pa = null; e.gira = s.pen ? { S: 0, lo: 0, hi: 0, psi: b.psi } : null; e.done = s.leg === 'fine'; for (const q of this.altri) if (q.fantasma) { q.fantasma.passo = Math.min(q.fantasma.passo, s.passo); } S.pilota(true); S.pilota(this.daSola); return true; } return false; }
   stanza(m) { // qualcuno e' uscito, o il comando e' passato di mano
-    this.capo = m.capo === this.filo.io; for (const d of m.barche) if (d.via) this.togli(d.n); for (const q of this.altri) if (q.computer) { if (this.capo && q.fantasma) this.guida(q); else if (!this.capo && q.ai) this.lascia(q); }
+    this.guido = m.guida === this.filo.io; for (const d of m.barche) if (d.via) this.togli(d.n); for (const q of this.altri) if (q.computer) { if (this.guido && q.fantasma) this.prendi(q); else if (!this.guido && q.ai) this.lascia(q); }
   }
   togli(n) { const i = this.altri.findIndex(q => q.id === n); if (i < 0) return; const [q] = this.altri.splice(i, 1); if (!q.e.done && !this.S.me.done) this.S.say(T('{0} si ritira', q.nome), 2, 2.4); }
   arrivo(m) { this.arrivi = m.arrivi; const q = this.trova(m.n); this.tempi(); if (q && q !== this.S.io && !this.S.me.done) this.S.say(T('{0}: arrivo', q.nome), 2, 2.5); }
