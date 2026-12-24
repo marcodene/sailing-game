@@ -2,6 +2,7 @@
 // mani che impugnano stick, scotte, maniglia e drizza. La fisica dice dove stanno i pesi; qui si decide come ci arrivano.
 import { clamp, lerp, smooth, wrap } from './wind.js';
 import { V, deckY, mastX, HOUNDS, SHOULDER, RUDX } from './hull3d.js';
+import { xTim, xPro } from './physics.js';
 const D = Math.PI / 180, W = .885, Y = V(0, 1, 0), S2 = ['L', 'R'], ease = t => t * t * t * (t * (6 * t - 15) + 10), sgn = v => (v < 0 ? -1 : 1);
 const wob = (t, s) => Math.sin(t * 1.13 + s) * .5 + Math.sin(t * .71 + s * 2.3) * .3 + Math.sin(t * 2.17 + s * 5.1) * .2;
 // postura: A inclinazione verso fuori (90 = dritto), P rotazione verso l'interno della barca (0 = verso prua), L busto piegato in avanti
@@ -66,15 +67,15 @@ const cyc = ph => { const u = ((ph % 1) + 1) % 1; return u < .56 ? { k: smooth(0
 
 export class People {
   constructor(model) { this.m = model; this.helm = new Crewman(model.helm, 1.3); this.crew = new Crewman(model.crew, 4.1); this.reset(); }
-  reset() { this.helm?.reset(); this.crew?.reset(); this.tl = 0; this.tw = 0; this.ph = 0; this.gp = 0; this.sm = null; this.sg = null; this.stand = 0; this.fore = 0; this.pull = 0; this.haul = 0; this.steer = 0; this.last = {}; }
+  reset() { this.helm?.reset(); this.crew?.reset(); this.tl = 0; this.tw = 0; this.ph = 0; this.gp = 0; this.sm = null; this.sg = null; this.stand = 0; this.aH = this.aC = 0; this.pull = 0; this.haul = 0; this.steer = 0; this.last = {}; }
   update(b, dt, t, wu, a) { // a: punti d'attacco in coordinate barca
     const s0 = this, H = this.helm, C = this.crew, gen = b.hoist > .5, w = b.windSide, busy = b.cmd.gen_up !== (b.hoist > .98) && (b.hoist > .01 || b.cmd.gen_up), kd = r => 1 - Math.exp(-dt * r); if (!H.ok) this.last = { phi: b.phi, u: b.u, p: 0 };
-    this.fore += (b.aft - this.fore) * kd(4); this.pull += ((busy ? 1 : 0) - this.pull) * kd(5); this.stand += (((gen || busy) && Math.abs(b.helmY) < .55 ? 1 : 0) - this.stand) * kd(3.5); H.wu = C.wu = wu.clone();
+    this.aH += (b.aftH - this.aH) * kd(6); this.aC += (b.aftC - this.aC) * kd(6); this.pull += ((busy ? 1 : 0) - this.pull) * kd(5); this.stand += (((gen || busy) && Math.abs(b.helmY) < .55 ? 1 : 0) - this.stand) * kd(3.5); H.wu = C.wu = wu.clone();
     const duckOf = (q, y, x) => { let c = 9; for (let i = 0; i < 5; i++) { const an = b.boom + clamp(b.boomV * .42, -2.4, 2.4) * i / 4, dx = -Math.cos(an), dz = Math.sin(an), px = x + .30 - mastX(1.28), l = clamp(px * dx + y * dz, 0, 2.3); c = Math.min(c, Math.hypot(px - dx * l, y - dz * l)); } const g = smooth(.72, .30, c); q.dk = (q.dk || 0) + (g - (q.dk || 0)) * kd(g > (q.dk || 0) ? 18 : 4); return q.dk; }, dkH = duckOf(H, b.helmY, H.ok ? H.x : -1), dkC = b.trap > .2 ? 0 : duckOf(C, b.crewY, C.ok ? C.x : -.4);
     const dp = (b.p - (this.last.p || 0)) / Math.max(dt, .004); this.last.p = b.p; const push = V(-clamp((b.acc || 0) * .05, -.25, .25) - clamp((b.pitchV || 0) * .25, -.3, .3), 0, clamp(-b.p * .55, -.4, .4)).multiplyScalar(9), turn = Math.abs(b.TWA) < 38 * D || Math.abs(b.r) > .30, ahead = V(1, .02, -w * .10), luff = V(3.1, 3.3, -w * .9);
     const gl = q => { q.glance -= dt; if (q.glance < -2.2) q.glance = 5 + 6 * Math.abs(Math.sin(t * 12.9 + q.seed)); return q.glance < 0; }, lookOf = (q, me) => { const hd = q.s.eye; if (turn && Math.abs(b.r) > .22) return V(1, .02, sgn(b.r) * .85); if (b.passT > 0) return V().subVectors((me ? C : H).belly || C.hip, hd).setY(-.35); if (gen && b.hoist > .9 && (!me || gl(q))) return V().subVectors(luff, hd).normalize(); if (busy && !me) return V(1, .55 * Math.sin(t * .8) + .25, 0); if (gl(q)) return me ? V().subVectors(a.sail, hd).normalize() : V(1, .05, w * .5); return ahead.clone().add(V(0, .03 * wob(t * .5, q.seed), .12 * wob(t * .4, q.seed + 2))); };
     // --- bacino, busto e gambe
-    const hx = lerp(-.98, -1.62, this.fore), cx = lerp(lerp(-.42, -.36, b.trap), -1.02, this.fore), crewX = lerp(cx, -.52, this.pull);
+    const hx = xTim(this.aH), cx = xPro(this.aC, b.trap), crewX = lerp(cx, -.52, this.pull);
     H.body({ y: b.helmY, x: hx, trap: 0, stand: this.stand * (turn && !gen ? 0 : 1) * (1 - dkH), pull: 0, duck: dkH, look: lookOf(H, true), wu, push, t }, dt);
     C.body({ y: this.pull > .5 ? clamp(b.crewY, -.30, .30) : b.crewY, x: crewX, trap: b.trap, out: b.cmd.trap, stand: gen && !busy && Math.abs(b.crewY) < .55 && !turn ? .6 * (1 - dkC) : 0, pull: this.pull * (1 - .8 * dkC), duck: dkC, look: lookOf(C, false), wu, push, bump: Math.max(0, -(b.p || 0) * sgn(b.crewY) * .12), t: t + 3 }, dt);
     this.hands(b, dt, t, wu, a, { gen, busy, turn, w }); H.done(dt); C.done(dt); this.after(b, a);

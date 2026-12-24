@@ -6,7 +6,7 @@ const PROPRI = new Set(['Ora', 'Peler', 'Ander', 'Ponale', 'Vinessa', 'Sarca', '
 // parole singole minuscole che sono testo e non codice
 const PICCOLE = new Set(['scollegato', 'comanda', 'pronto', 'ritirato', 'timone', 'peso', 'randa', 'planata', 'trapezio', 'tesabase', 'vang', 'fiocco', 'gennaker', 'sbandamento', 'raddrizza', 'vista', 'suono', 'timoniere', 'prodiere', 'scarica', 'carica', 'lasca', 'cazza', 'cazzata', 'poggia', 'orza', 'auto', 'tu', 'compagno', 'automatico', 'automatica', 'bassa', 'media', 'alta', 'completata', 'scuffia', 'piatta', 'sottovento', 'sopravvento', 'nodi', 'voce', 'mouse', 'rotella', 'clic', 'record']);
 // tasti fisici, comandi della tastiera divisa e pezzi di pagina del gioco in due
-const TASTI = /^(Key[A-Z]|Digit\d|Arrow\w+|Shift\w+|Bracket\w+|Numpad\w+|Semicolon|Quote|Backslash|Comma|Period|Slash|Minus|Equal|RT LT|LB RB|sin des|su giu|asin ades|list duo|lato ?|parola ?|tardi ?|g\.on|footer kbd\.|g\[data-c\]|\[data-tasto\])$/;
+const TASTI = /^(Key[A-Z]|Digit\d|Arrow\w+|Shift\w+|Bracket\w+|Numpad\w+|Semicolon|Quote|Backslash|Comma|Period|Slash|Minus|Equal|RT LT|LB RB|sin des|su giu|asin ades|pop pru|list duo|lato ?|parola ?|tardi ?|g\.on|footer kbd\.|g\[data-c\]|\[data-tasto\])$/;
 const codice = t => /[<>=;#{}\\]|^\.|rgba|var\(|\(pointer|\(prefers|https?:|\.(js|json|webp|glb|css)$|^text\/|^[a-z]+[A-Z]|_|^[a-z][\w-]*$|^[a-z]+( [a-z]+)? ?$/.test(t.replace(/\{\d\}/g, ''));
 const testo = t => t.length > 1 && !PROPRI.has(t) && !TASTI.test(t) && !/Titillium Web|font-style|\$\{|^--|^\.|^on /.test(t) && (PICCOLE.has(t) || (/\p{L}{2}/u.test(t.replace(/\{\d\}/g, '')) && (!codice(t) || / /.test(t) && !/[<>=;#\\]|rgba|var\(|\(pointer|\(prefers|https?:/.test(t))));
 export async function chiavi() {

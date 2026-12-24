@@ -145,6 +145,8 @@ export class Boat {
 
     // la pompata: per tre quarti di secondo le vele incontrano piu' aria
     this.pumpRest = Math.max(0, this.pumpRest - dt); if (this.pumpT > 0) this.pumpT = Math.max(0, this.pumpT - dt); const pmp = 1 + .42 * Math.sin(Math.PI * clamp(this.pumpT / .75, 0, 1));
+    // con un filo d'aria la tela pesa quanto la spinta: a barca piatta le vele pendono e sbattono, sbandata qualche grado sottovento cadono da sole in forma. Sopra gli 8 nodi in faccia non conta piu'
+    const cade = this.cade = 1 - .10 * smooth(4.2, 2.2, this.AWS) * (1 - smooth(-3, 7, this.heelLee / D));
     // === RANDA ===
     const lim = (3 + 77 * Math.pow(1 - this.sMain, 1.35)) * D; this.mainLim = lim;
     const down = Math.max(this.vang, smooth(.72, .98, this.sMain) * .85);  // chi tira giu' il boma
@@ -164,7 +166,7 @@ export class Boat {
       sail(a, cam, 4.1, 1 + 9 * (twT * .5) ** 2 * 2, false);
       const T = this.tt.main[i], kt = Math.min(1, dt * 6); T.lu += ((sg !== bs ? 1 : 1 - S.fill) - T.lu) * kt; T.st += ((sg !== bs ? 0 : S.st) - T.st) * kt; T.V = V;
       const back = sg !== bs && !(this.boomV * bs < -1) && Math.abs(this.boom) > .06 ? .2 : 1;  // striscia presa di rovescio: sbatte, non spinge
-      const ef = EF.main[i], q = .5 * RA * V * s.a * up * pmp, L = Math.abs(S.cl) * q * sg * back * ef, Dg = q * (S.cd * ef + .20 * (1 - ef)); CA.main[i] = V2 * Math.hypot(S.cl * back, S.cd) * (.35 + .65 * ef) * up; // brandelli che sventolano: solo resistenza
+      const ef = EF.main[i], q = .5 * RA * V * s.a * up * pmp, L = Math.abs(S.cl) * q * sg * back * ef * cade, Dg = q * (S.cd * ef + .20 * (1 - ef)); CA.main[i] = V2 * Math.hypot(S.cl * back, S.cd) * (.35 + .65 * ef) * up; // brandelli che sventolano: solo resistenza
       const Fx = L * ay + Dg * ax, Fy = -L * ax + Dg * ay;
       tq += (Fx * Math.sin(ang) + Fy * Math.cos(ang)) * cp0 * s.c;
       fx += Fx; fy += Fy; if (Fy * bs > 0) { mz += Fy * s.z; ma += Fy; } Kheel += Fy * s.z; Mb += Fx * s.z; al += a * s.a / 8.9; fl += S.fill * s.a / 8.9;
@@ -200,7 +202,7 @@ export class Boat {
       const cp0 = .38 + .12 * this.tt.jib[i].st, cx = P.str(s.z) - cp0 * s.c * Math.cos(ang), ax = wx * g - this.u + this.pitchV * s.z, ay = (wy * g - this.v - this.r * cx) * cph - this.p * s.z;
       const V = Math.hypot(ax, ay) + 1e-6; let a = wrap(Math.atan2(ay, -ax) - ang) / D; const sg = Math.sign(a) || 1; a = Math.abs(a);
       sail(a, .2, 3.6, 1, false);
-      const ef = EF.jib[i], q = .5 * RA * V * s.a * up * jShade, L = Math.abs(S.cl) * q * sg * ef, Dg = q * (S.cd * ef + .20 * (1 - ef)), Fx = L * ay + Dg * ax, Fy = -L * ax + Dg * ay;
+      const ef = EF.jib[i], q = .5 * RA * V * s.a * up * jShade, L = Math.abs(S.cl) * q * sg * ef * cade, Dg = q * (S.cd * ef + .20 * (1 - ef)), Fx = L * ay + Dg * ax, Fy = -L * ax + Dg * ay;
       { const T = this.tt.jib[i], kt = Math.min(1, dt * 6), lf = sg !== (Math.sign(this.jibA) || 1); const a0 = a + 1.8 * s.f; T.lu += ((lf ? 1 : 1 - smooth(10.2, 14, a0)) - T.lu) * kt; T.st += ((lf ? 0 : smooth(17.4, 20.6, a0)) - T.st) * kt; T.V = V; T.a = lf ? -a : a; } // filetti: la finestra buona e' stretta, serve a cercare la bolina
       fx += Fx; fy += Fy; Kheel += Fy * s.z; { const z = GAL.sf * Math.max(0, Fx); Mb += Fx * s.z - z * cx; Zb += z; } jc += S.cl * .5 * S.fill * ef; al += a / 2; CA.jib[i] = V * V * Math.hypot(S.cl, S.cd) * (.35 + .65 * ef) * up; fl += S.fill / 2;
       N += cx * Fy * cph - (cp0 * s.c * Math.sin(ang) * cph + s.z * sph) * Fx; Ns -= s.z * sph * Fx; nFi += cx * Fy * cph - cp0 * s.c * Math.sin(ang) * cph * Fx;
@@ -485,6 +487,7 @@ export function diagnose(b) {
   const since = f < 0 ? 99 : (h.length - f) / 10, gybed = f >= 0 && Math.abs(h[f].TWA) > 1.6, m = at(.8), a4 = at(3.5);
   // dov'erano i corpi mentre la barca andava giu'; e chi e' rimasto fermo da prima della manovra
   const crewBad = m.crew * side > .5, helmBad = m.helm * side > .5, trapBad = crewBad && m.trap > .25, stuck = k => f > 3 && Math.sign(h[f - 3][k]) === side && h.slice(f - 3).every(q => q[k] * side > .3);
+  if (b.ingT < 5 && last.u > .5) return R('ingavonata', b.aft < .45 ? 'Scuffia: prua sotto, pesi troppo avanti' : 'Scuffia: prua sotto nell’onda');
   const recent = since < 5 || (since < 11 && (stuck('crew') || stuck('helm')));
   if (recent && gybed) return crewBad || helmBad ? R('strambata-peso', 'Scuffia in strambata: pesi dal lato sbagliato') : R('strambata', 'Scuffia in strambata: uscita troppo stretta');
   if (recent && f >= 0) {

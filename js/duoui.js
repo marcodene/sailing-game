@@ -12,9 +12,9 @@ const FISSI = { Semicolon: ';', Quote: "'", BracketLeft: '[', Comma: ',', Period
 const FR = { sin: 'M-7 0 3-7v14z', des: 'M7 0-3-7v14z', su: 'M0-7 7 3H-7z', giu: 'M0 7 7-3H-7z', mai: 'M0-9 9 1H4.4v7h-8.8V1H-9z' }; // frecce e maiuscola disegnate: non dipendono dai caratteri installati
 const ico = (k, s = 18) => `<svg class="ic" viewBox="-11 -11 22 22" width="${s}" height="${s}" aria-hidden="true"><path d="${FR[k]}"/></svg>`;
 const FRECCE = { ArrowLeft: 'sin', ArrowRight: 'des', ArrowUp: 'su', ArrowDown: 'giu', ShiftLeft: 'mai', ShiftRight: 'mai' };
-const VOCI = { timoniere: [['sin des', 'timone'], ['su giu', 'cazza, lasca'], ['asin ades', 'peso'], ['randa', 'randa']], prodiere: [['sin des', 'peso, trapezio'], ['su giu', 'cazza, lasca'], ['asin ades', 'gennaker'], ['randa', 'randa']] };
-const PAD = { timoniere: ['L', 'RT LT', 'LB RB', 'A'], prodiere: ['L', 'RT LT', 'X', 'A'] };
-const CARTA = { sx: { 'sin des': ['KeyA', 'KeyD'], 'su giu': ['KeyW', 'KeyS'], 'asin ades': ['KeyQ', 'KeyE'], randa: ['ShiftLeft'] }, dx: { 'sin des': ['KeyL', 'Quote'], 'su giu': ['KeyP', 'Semicolon'], 'asin ades': ['KeyO', 'BracketLeft'], randa: ['ShiftRight'] } };
+const VOCI = { timoniere: [['sin des', 'timone'], ['su giu', 'cazza, lasca'], ['asin ades', 'peso'], ['pop pru', 'a poppa, a prua'], ['randa', 'randa']], prodiere: [['sin des', 'peso, trapezio'], ['su giu', 'cazza, lasca'], ['asin ades', 'gennaker'], ['pop pru', 'a poppa, a prua'], ['randa', 'randa']] };
+const PAD = { timoniere: ['L', 'RT LT', 'LB RB', 'R', 'A'], prodiere: ['L', 'RT LT', 'X', 'R', 'A'] };
+const CARTA = { sx: { 'sin des': ['KeyA', 'KeyD'], 'su giu': ['KeyW', 'KeyS'], 'asin ades': ['KeyQ', 'KeyE'], 'pop pru': ['KeyZ', 'KeyX'], randa: ['ShiftLeft'] }, dx: { 'sin des': ['KeyL', 'Quote'], 'su giu': ['KeyP', 'Semicolon'], 'asin ades': ['KeyO', 'BracketLeft'], 'pop pru': ['Comma', 'Period'], randa: ['ShiftRight'] } };
 const FILE = [[1.5, 0, ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight']], [1.75, 1, ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote', 'Backslash']], [2.25, 2, ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash']]];
 
 export class DueUI {
@@ -67,7 +67,7 @@ export class DueUI {
   }
   luce(c, su) { const g = this.svg.querySelector(`g[data-c="${c}"]`); if (g) g.classList.toggle('on', su); for (const e of this.carta_.querySelectorAll(`.leg kbd[data-tasto="${c}"]`)) e.classList.toggle('on', su); }
   legenda(pad = this.pv || {}) {
-    this.pv = pad; if (this.carta_.hidden) return; for (const l of LATI) { const r = this.ruolo(l), conPad = Object.values(pad).includes(l), mo = this.topo && r === 'timoniere' ? { 0: ico('sin', 14) + T('mouse') + ico('des', 14), 1: T('rotella'), 3: T('clic') } : {}; this.carta_.querySelector('h2.' + l).textContent = T(NOME[r]); this.carta_.querySelector('.leg .' + l).innerHTML = VOCI[r].map(([q, t], i) => `<li><span>${mo[i] ? `<kbd class="gp">${mo[i]}</kbd>` : conPad ? PAD[r][i].split(' ').map(x => `<kbd class="gp">${x === 'L' ? ico('sin', 14) + ico('des', 14) : x}</kbd>`).join('') : CARTA[l][q].map(c => `<kbd data-tasto="${c}"></kbd>`).join('')}</span>${T(t)}</li>`).join(''); }
+    this.pv = pad; if (this.carta_.hidden) return; for (const l of LATI) { const r = this.ruolo(l), conPad = Object.values(pad).includes(l), mo = this.topo && r === 'timoniere' ? { 0: ico('sin', 14) + T('mouse') + ico('des', 14), 1: T('rotella'), 4: T('clic') } : {}; this.carta_.querySelector('h2.' + l).textContent = T(NOME[r]); this.carta_.querySelector('.leg .' + l).innerHTML = VOCI[r].map(([q, t], i) => `<li><span>${mo[i] ? `<kbd class="gp">${mo[i]}</kbd>` : conPad ? PAD[r][i].split(' ').map(x => `<kbd class="gp">${x === 'L' ? ico('sin', 14) + ico('des', 14) : x === 'R' ? 'R ' + ico('su', 14) + ico('giu', 14) : x}</kbd>`).join('') : CARTA[l][q].map(c => `<kbd data-tasto="${c}"></kbd>`).join('')}</span>${T(t)}</li>`).join(''); }
     this.carta_.classList.toggle('inverti', this.ruolo('sx') === 'timoniere'); $('due-mouse').textContent = T('Mouse al timone'); $('due-mouse').setAttribute('aria-pressed', String(this.topo)); this.svg.setAttribute('class', this.ruolo('sx') === 'timoniere' ? 'inv' : ''); this.scriviTasti();
   }
 

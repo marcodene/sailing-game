@@ -1,6 +1,6 @@
 // In due sulla stessa barca: timoniere e prodiere sono due persone vere. Qui non c'e' grafica e non c'e' browser: si prova anche in node.
 // Duo riceve comandi per ruolo e non gli importa da dove arrivano (mezza tastiera, gamepad, un giorno la rete):
-//   ingressi = { timoniere: { rud, rudAbs, sheet, peso, out, vang }, prodiere: { sheet, peso } }   finche' il tasto e' giu'
+//   ingressi = { timoniere: { rud, rudAbs, sheet, peso, lungo, out, vang }, prodiere: { sheet, peso, lungo } }   finche' il tasto e' giu'
 //   azione(ruolo, 'randa' | 'gennaker')                                                            un colpo solo
 import { P, DEG as D } from './physics.js';
 import { clamp, lerp, KN } from './wind.js';
@@ -10,10 +10,10 @@ export const RUOLI = ['timoniere', 'prodiere'], ALTRO = { timoniere: 'prodiere',
 
 // --- tastiera divisa -----------------------------------------------------------------------------------------------------------
 // Tasti fisici (KeyboardEvent.code): uguali su ogni disposizione, cambiano solo le lettere stampate. Le due meta' sono speculari e ogni posto fa la stessa
-// cosa nei due ruoli, cosi' scambiarsi costa poco: croce = lavoro principale e scotta, angoli in alto, maiuscola esterna = randa.
+// cosa nei due ruoli, cosi' scambiarsi costa poco: croce = lavoro principale e scotta, angoli in alto, riga sotto = verso poppa e verso prua, maiuscola esterna = randa.
 export const META = {
-  sx: { KeyA: 'sin', KeyD: 'des', KeyW: 'su', KeyS: 'giu', KeyQ: 'asin', KeyE: 'ades', ShiftLeft: 'randa', Digit1: 'n1', Digit2: 'n2', Digit3: 'n3', Digit4: 'n4' },
-  dx: { KeyL: 'sin', Quote: 'des', KeyP: 'su', Semicolon: 'giu', KeyO: 'asin', BracketLeft: 'ades', ShiftRight: 'randa', ArrowLeft: 'sin', ArrowRight: 'des', ArrowUp: 'su', ArrowDown: 'giu', Digit9: 'n1', Digit0: 'n2', Minus: 'n3', Equal: 'n4' },
+  sx: { KeyA: 'sin', KeyD: 'des', KeyW: 'su', KeyS: 'giu', KeyQ: 'asin', KeyE: 'ades', KeyZ: 'pop', KeyX: 'pru', ShiftLeft: 'randa', Digit1: 'n1', Digit2: 'n2', Digit3: 'n3', Digit4: 'n4' },
+  dx: { KeyL: 'sin', Quote: 'des', KeyP: 'su', Semicolon: 'giu', KeyO: 'asin', BracketLeft: 'ades', Comma: 'pop', Period: 'pru', ShiftRight: 'randa', ArrowLeft: 'sin', ArrowRight: 'des', ArrowUp: 'su', ArrowDown: 'giu', Digit9: 'n1', Digit0: 'n2', Minus: 'n3', Equal: 'n4' },
 };
 const MAIUSC = /^Shift/;
 export class Tastiera {
@@ -33,15 +33,15 @@ export class Tastiera {
   }
   asse(l, a, z) { let v = 0, m = 0; for (const k of this.t[l].values()) if ((k.c === a || k.c === z) && k.n > m) { m = k.n; v = k.c === z ? 1 : -1; } return v; } // tasti opposti: vince l'ultimo premuto
   leggi() {
-    const o = {}; for (const l of LATI) { const A = (a, z) => this.asse(l, a, z), h = this.ruolo[l] === 'timoniere'; o[this.ruolo[l]] = h ? { rud: A('sin', 'des'), sheet: A('giu', 'su'), peso: A('asin', 'ades'), out: A('n1', 'n2'), vang: A('n3', 'n4') } : { peso: A('sin', 'des'), sheet: A('giu', 'su') }; for (const [c, k] of this.t[l]) { k.nuovo = false; if (k.via) this.t[l].delete(c); } } return o;
+    const o = {}; for (const l of LATI) { const A = (a, z) => this.asse(l, a, z), h = this.ruolo[l] === 'timoniere'; o[this.ruolo[l]] = h ? { rud: A('sin', 'des'), sheet: A('giu', 'su'), peso: A('asin', 'ades'), lungo: A('pop', 'pru'), out: A('n1', 'n2'), vang: A('n3', 'n4') } : { peso: A('sin', 'des'), sheet: A('giu', 'su'), lungo: A('pop', 'pru') }; for (const [c, k] of this.t[l]) { k.nuovo = false; if (k.via) this.t[l].delete(c); } } return o;
   }
 }
 
 // --- gamepad: uno per persona ------------------------------------------------------------------------------------------------------
-// Croce o levetta sinistra = lavoro principale (timone / peso), grilletti = scotta, levetta destra o dorsali = peso del timoniere, A = randa, X = gennaker
+// Croce o levetta sinistra = lavoro principale (timone / peso), grilletti = scotta, levetta destra o dorsali = peso del timoniere, levetta destra su e giu' = verso prua e verso poppa, A = randa, X = gennaker
 export function leggiPad(g, ruolo, st, colpo) {
   const dz = v => (Math.abs(v || 0) < .16 ? 0 : (Math.abs(v) - .16) / .84 * Math.sign(v)), B = i => g.buttons[i]?.value || 0, x = dz(g.axes[0]), x2 = dz(g.axes[2]), dp = (B(15) > .5) - (B(14) > .5), seg = v => (Math.abs(v) > .45 ? Math.sign(v) : 0), o = { sheet: Math.abs(B(7) - B(6)) > .08 ? B(7) - B(6) : 0 };
-  if (ruolo === 'timoniere') { if (x) o.rudAbs = Math.sign(x) * Math.abs(x) ** 1.5; o.peso = seg(x2) || dp || (B(5) > .5) - (B(4) > .5); } else o.peso = seg(x) || dp;
+  if (ruolo === 'timoniere') { if (x) o.rudAbs = Math.sign(x) * Math.abs(x) ** 1.5; o.peso = seg(x2) || dp || (B(5) > .5) - (B(4) > .5); } else o.peso = seg(x) || dp; const y2 = seg(dz(g.axes[3])); if (y2) o.lungo = -y2;
   for (const [i, a] of [[0, 'randa'], [2, 'gennaker'], [9, 'pausa']]) { const d = B(i) > .5; if (d && !st[i] && (a !== 'gennaker' || ruolo === 'prodiere')) colpo(ruolo, a); st[i] = d; } return o;
 }
 export const unisci = (a, b) => { if (!b) return a; const o = { ...a }; for (const k in b) if (b[k]) o[k] = b[k]; return o; };
@@ -59,14 +59,14 @@ export const GA = { kp: .9, kd: 2.5 };
 export class Duo {
   constructor(s, o = {}) {
     this.s = s; this.chi = { timoniere: 'dx', prodiere: 'sx', ...o.chi }; this.t = 0; this.n = 0; this.ev = []; this.lampo = null; this.off = null; this.coda = null; this.intesa = .35; this.pronti = {}; this.tocco = {}; this.vuota = -9; const A = { principiante: 1.4, normale: 1, esperto: .5 }[s.o.help] ?? 1; this.gambe = o.gambe ?? A; this.mano = o.mano ?? A;
-    this.peso = {}; for (const r of RUOLI) this.peso[r] = { i: 0, da: 0, d: 0, fermo: 0, lato: 0, passa: null }; this.siedi(); this.w0 = s.b.windSide; this.M = null; this.hv = []; this.sg = {};
+    this.peso = {}; for (const r of RUOLI) this.peso[r] = { i: 0, da: 0, d: 0, fermo: 0, lato: 0, passa: null, suo: false, l: 0 }; this.siedi(); this.w0 = s.b.windSide; this.M = null; this.hv = []; this.sg = {};
     const p = () => ({ ritardo: 0, manovre: 0, vuoti: 0, mosse: 0, timonate: 0, colpe: 0, tuffi: 0, prese: 0 }); this.st = { sx: p(), dx: p(), manovre: [], passaggi: [], scuffie: [], piatta: [0, 0], gen: [0, 0], issate: [], insieme: 0, testate: 0, plan: 0, tim: 0 };
     s.ai.muto = true; s.ai.noPump = true;
   }
   siedi() { const b = this.s.b; for (const r of RUOLI) { const q = this.peso[r]; q.i = vicino(r, r === 'timoniere' ? b.helmY : b.crewPos); q.d = 0; } } // si riparte da dove sono i corpi
   persona(r) { return this.st[this.chi[r]]; }
-  // al computer resta solo cio' che nessuno dei due comanda: fiocco, tesabase e vang finche' non li tocca qualcuno, i pesi avanti e indietro
-  sync() { const c = this.s.ai.ctl, m = this.s.manual; for (const k in c) c[k] = false; c.jib = !m.jib; c.out = !m.out; c.vang = !m.vang; c.aft = true; this.s.ai.rete = null; this.s.ai.umanoPro = true; }
+  // al computer resta solo cio' che nessuno dei due comanda: fiocco, tesabase, vang e i pesi avanti e indietro finche' non li tocca qualcuno
+  sync() { const c = this.s.ai.ctl, m = this.s.manual; for (const k in c) c[k] = false; c.jib = !m.jib; c.out = !m.out; c.vang = !m.vang; c.aft = true; this.s.ai.suoi = [this.peso?.timoniere.suo, this.peso?.prodiere.suo]; this.s.ai.rete = null; this.s.ai.umanoPro = true; }
 
   // --- comandi tenuti premuti ---
   comandi(dt, I) {
@@ -92,6 +92,7 @@ export class Duo {
   pesi(dt, I) {
     const b = this.s.b, c = b.cmd, w = b.windSide, a = Math.abs(b.TWA) / D; this.attraversa = (this.M && this.M.t < 2) || ((a < 34 || a > 150) && Math.abs(b.r) > .12); const giro = this.M && this.M.t < 2.5 || Math.abs(b.r) > .3;
     for (const r of RUOLI) {
+      { const q = this.peso[r], l = I[r]?.lungo || 0, k = r === 'timoniere' ? 'aftH' : 'aftC'; if (l) { q.suo = true; c[k] = clamp(b[k] - l * .3, -1, 1); } else if (q.l) c[k] = b[k]; q.l = l; } // verso prua o verso poppa: ci si ferma dove si lascia il tasto
       const q = this.peso[r], n = POSTI[r].length - 1, helm = r === 'timoniere', y = helm ? b.helmY : b.crewPos; q.fermo = Math.max(0, q.fermo - dt); const d = q.fermo > 0 ? 0 : Math.sign(I[r]?.peso || 0);
       if (d && d !== q.d) { q.da = q.i; this.persona(r).mosse++; } if (d) q.i = d * n; else if (q.d && q.da * q.d < 0 && this.attraversa) q.i = -q.da; else if (q.d) { let i = q.da + q.d; while (i * q.d < n && posto(r, i) * q.d < y * q.d - .06) i += q.d; q.i = clamp(i, -n, n); } q.d = d;
       // gambe e busto lavorano da soli attorno al posto scelto: poco, quanto basta a non inseguire ogni onda

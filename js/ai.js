@@ -250,7 +250,7 @@ export class Computer {
     if (W && x > 104 && !this.man && !this.turning && s.alta * W.k0 > .04) { const q = s.fase; if (q > -1.1 && q < 1.7 && s.rel > -.62 && s.rel < -.05 && s.u < 4.6) { this.prende = true; w = -.8; } else if (s.rel >= -.05 && s.u > 3.3) w = Math.max(w, .7); }
     w = Math.max(w, clamp((s.prua + .24) / .16, -1, 1)); // margine di prua, visto un attimo prima
     if (Math.abs(w - this.wL) < .12) this.wT = 0; else if ((this.wT += dt) > (s.prua > -.10 ? .5 : 1) * this.k.peso) { this.wL = w; this.wT = 0; }
-    c.aft = this.wL;
+    if (!this.suoi?.[0]) c.aftH = this.wL; if (!this.suoi?.[1]) c.aftC = this.wL; // in due ciascuno puo' essersi preso il suo
   }
   // --- vele ---------------------------------------------------------------
   trims(dt, s, c) {
