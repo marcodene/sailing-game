@@ -3,6 +3,7 @@
 // Rotta psi: gradi bussola in radianti, r > 0 = accosta a dritta.
 import { clamp, lerp, smooth, wrap, KN } from './wind.js';
 import { T as tr } from './lingua.js';
+import { Danni } from './danni.js';
 export const DT = 1 / 120;
 const D = Math.PI / 180, G = 9.81, RA = 1.225, RW = 1000;
 
@@ -75,7 +76,7 @@ export class Boat {
     this.ev = []; this.hist = []; this.histT = 0; this.cause = null; this.capsizes = 0; this.dist = 0;
     this.w = { tws: 0, twd: 0, g: 0 }; this.wave = { h: 0, sx: 0, sy: 0 };
     this.aw = { x: 0, y: 0 }; this.AWA = 0; this.AWS = 0; this.TWA = 0; this.q = { heel: 0, right: 0, crew: 0, hull: 0 };
-    this.im = { randa: 0, fiocco: 0, gen: 0, sband: 0, timone: 0 }; this.noRud = false; this.f = { main: [0, 0], jib: [0, 0], gen: [0, 0], board: 0, rud: 0, drag: 0, mainZ: 2.7, genZ: 3 };
+    this.dn = new Danni(); this._C = { main: [0, 0, 0, 0], jib: [0, 0], gen: [0, 0, 0] }; this.im = { randa: 0, fiocco: 0, gen: 0, sband: 0, timone: 0 }; this.noRud = false; this.f = { main: [0, 0], jib: [0, 0], gen: [0, 0], board: 0, rud: 0, drag: 0, mainZ: 2.7, genZ: 3 };
     this.ear = 0; this.al = { main: 0, jib: 0, gen: 0, genTop: 0 }; this.shade = 0; this.copre = 0; this.load = { main: 0, gen: 0 }; this.tt = { main: Array.from({ length: 4 }, () => ({ lu: 0, st: 0, V: 0 })), jib: Array.from({ length: 2 }, () => ({ lu: 0, st: 0, V: 0 })) };
     this.aft = 0; this.plane = 0; this.onPlane = false; this.pumpT = 0; this.pumpRest = 0; this.push = 0; this.pl = { vel: false, piatta: false, pesi: false, vele: false, need: 0 }; this.planeT = 0; this.res = 0; // planata; res: riserva, 1 = barca lanciata, 0 = sta per ricadere
     this.mainLim = 0; this.genLim = 0; this.twist = 0; this.rm = 1000; this.lastTackSide = 0;
@@ -118,7 +119,7 @@ export class Boat {
     this.pitchV += ((bowUp - this.pitch) * 22 - this.pitchV * 6) * dt; this.pitch += this.pitchV * dt;
     this.heave += (this.wave.h - this.heave) * Math.min(1, dt * 7);
 
-    let X = 0, Yh = 0, N = 0, K = 0, Kheel = 0, Ns = 0; const f = this.f, I0 = this.im;
+    let X = 0, Yh = 0, N = 0, K = 0, Kheel = 0, Ns = 0; const f = this.f, I0 = this.im, dn = this.dn, EF = dn.eff, CA = this._C;
     const up = this.mode === 'sail' ? 1 : smooth(80, 45, Math.abs(this.phi) / D) * .35; // vele in acqua o gocciolanti
     // vento apparente a 3 m per strumenti e computer
     { const s = 1, ax = wx * s - this.u, ay = (wy * s - this.v) * cph; this.aw.x = ax; this.aw.y = ay; this.AWS = Math.hypot(ax, ay); this.AWA = Math.atan2(-ay, -ax); }
@@ -144,7 +145,7 @@ export class Boat {
       sail(a, cam, 4.1, 1 + 9 * (twT * .5) ** 2 * 2, false);
       const T = this.tt.main[i], kt = Math.min(1, dt * 6); T.lu += ((sg !== bs ? 1 : 1 - S.fill) - T.lu) * kt; T.st += ((sg !== bs ? 0 : S.st) - T.st) * kt; T.V = V;
       const back = sg !== bs && !(this.boomV * bs < -1) && Math.abs(this.boom) > .06 ? .2 : 1;  // striscia presa di rovescio: sbatte, non spinge
-      const q = .5 * RA * V * s.a * up * pmp, L = Math.abs(S.cl) * q * sg * back, Dg = S.cd * q;
+      const ef = EF.main[i], q = .5 * RA * V * s.a * up * pmp, L = Math.abs(S.cl) * q * sg * back * ef, Dg = q * (S.cd * ef + .20 * (1 - ef)); CA.main[i] = V2 * Math.hypot(S.cl * back, S.cd) * (.35 + .65 * ef) * up; // brandelli che sventolano: solo resistenza
       const Fx = L * ay + Dg * ax, Fy = -L * ax + Dg * ay;
       tq += (Fx * Math.sin(ang) + Fy * Math.cos(ang)) * cp0 * s.c;
       fx += Fx; fy += Fy; if (Fy * bs > 0) { mz += Fy * s.z; ma += Fy; } Kheel += Fy * s.z; al += a * s.a / 8.9; fl += S.fill * s.a / 8.9;
@@ -152,7 +153,7 @@ export class Boat {
     }
     const nRanda = N - Ns;
     X += fx; Yh += fy * cph; f.main[0] = fx; f.main[1] = fy; f.mainZ = Math.abs(ma) > 5 ? clamp(mz / ma, 1, 5.2) : 2.7;
-    this.al.main = al; this.fill.main += (fl - this.fill.main) * Math.min(1, dt * 10);
+    this.al.main = al; this.fill.main += (fl - this.fill.main) * Math.min(1, dt * 10); if (this.mode === 'sail') dn.vela(dt, 'main', CA.main, this.AWS, smooth(.45, .95, this.sMain), this.fill.main, this.ev);
     // boma: gira libero finche' la scotta non lo ferma
     // in strambata chi tiene la randa afferra il boma e lo porta di la': forza di una persona, solo se sta al centro
     const who = this.holder === 'helm' ? this.helmY : this.crewPos; this.pulling = this.mode === 'sail' && c.boomPull && Math.abs(who) < .75 && Math.abs(this.boom) < 1.35;
@@ -176,12 +177,12 @@ export class Boat {
       const cp0 = .38 + .12 * this.tt.jib[i].st, cx = P.str(s.z) - cp0 * s.c * Math.cos(ang), ax = wx * g - this.u - this.pitchV * s.z, ay = (wy * g - this.v - this.r * cx) * cph - this.p * s.z;
       const V = Math.hypot(ax, ay) + 1e-6; let a = wrap(Math.atan2(ay, -ax) - ang) / D; const sg = Math.sign(a) || 1; a = Math.abs(a);
       sail(a, .2, 3.6, 1, false);
-      const q = .5 * RA * V * s.a * up * jShade, L = Math.abs(S.cl) * q * sg, Dg = S.cd * q, Fx = L * ay + Dg * ax, Fy = -L * ax + Dg * ay;
+      const ef = EF.jib[i], q = .5 * RA * V * s.a * up * jShade, L = Math.abs(S.cl) * q * sg * ef, Dg = q * (S.cd * ef + .20 * (1 - ef)), Fx = L * ay + Dg * ax, Fy = -L * ax + Dg * ay;
       { const T = this.tt.jib[i], kt = Math.min(1, dt * 6), lf = sg !== (Math.sign(this.jibA) || 1); const a0 = a + 1.8 * s.f; T.lu += ((lf ? 1 : 1 - smooth(10.2, 14, a0)) - T.lu) * kt; T.st += ((lf ? 0 : smooth(17.4, 20.6, a0)) - T.st) * kt; T.V = V; T.a = lf ? -a : a; } // filetti: la finestra buona e' stretta, serve a cercare la bolina
-      fx += Fx; fy += Fy; Kheel += Fy * s.z; jc += S.cl * .5 * S.fill; al += a / 2; fl += S.fill / 2;
+      fx += Fx; fy += Fy; Kheel += Fy * s.z; jc += S.cl * .5 * S.fill * ef; al += a / 2; CA.jib[i] = V * V * Math.hypot(S.cl, S.cd) * (.35 + .65 * ef) * up; fl += S.fill / 2;
       N += cx * Fy * cph - (cp0 * s.c * Math.sin(ang) * cph + s.z * sph) * Fx; Ns -= s.z * sph * Fx; nFi += cx * Fy * cph - cp0 * s.c * Math.sin(ang) * cph * Fx;
     }
-    X += fx; Yh += fy * cph; f.jib[0] = fx; f.jib[1] = fy; this._jcl = jc; this.al.jib = al; this.fill.jib += (fl - this.fill.jib) * Math.min(1, dt * 10);
+    X += fx; Yh += fy * cph; f.jib[0] = fx; f.jib[1] = fy; this._jcl = jc; this.al.jib = al; this.fill.jib += (fl - this.fill.jib) * Math.min(1, dt * 10); if (this.mode === 'sail') dn.vela(dt, 'jib', CA.jib, this.AWS, smooth(.4, .9, this.sJib), this.fill.jib, this.ev);
     // === GENNAKER ===
     f.gen[0] = f.gen[1] = 0; this.load.gen = 0;
     if (this.hoist > .01) this.gennaker(dt, wx, wy, cph, sph, up, free, (Fx, Fy, z, cx, cy) => {
@@ -205,7 +206,7 @@ export class Boat {
       X += Xf; Yh += Y * cph; K -= Y * b.d; N += b.x * Y * cph; f.rud = Y; this.rudStall = Math.abs(a) > .33; }
 
     // === SCAFO ===
-    const mt = P.mBoat + P.mMan * (this.abH + this.abC), Dg = mt * G, u = this.u, au = Math.abs(u);
+    dn.allaga(dt, this.phi, this.u, this.ev); const mt = P.mBoat + P.mMan * (this.abH + this.abC) + dn.acqua, Dg = mt * G, u = this.u, au = Math.abs(u);
     const pl = this.planing(dt, deg, au, X - Dg * sf * .85, Dg), wet = lerp(3.7, 2.15, pl), ph = deg / 20, cr = lerp(crDisl(au, this.aft), crPlan(au, this.aft), pl);
     const sinkH = this.mode === 'sail' ? 0 : .5 * RW * .35 * au * au * smooth(40, 85, deg);
     const drag = (.5 * RW * .0043 * wet * u * u + Dg * cr) * (1 + .55 * ph * ph * smooth(4, 14, deg)) + sinkH + (1 - this.aboard) * 90 * au * au;
@@ -220,6 +221,7 @@ export class Boat {
     const rel = wrap(this.phi + Math.atan(ss) * .55), ar = Math.abs(rel) / D, s = Math.sign(rel);
     const yB = .44 * Math.tanh(ar / 15) * (1 - smooth(40, 72, ar));
     let Kh = -s * mt * G * yB + P.mBoat * G * .42 * Math.sin(this.phi);
+    if (dn.acqua > 1) Kh += s * dn.acqua * G * .20 * Math.tanh(ar / 7); // l'acqua dentro lo scafo corre dalla parte bassa: la barca non sta piu' su da sola
     // coricata: albero e ala tengono a galla la barca finche' non si riempiono
     if (deg > 80) Kh -= Math.sign(this.phi) * 620 * smooth(82, 98, deg) * (1 - .97 * this.wet) * Math.sin(Math.min(Math.PI, Math.abs(this.phi)));
     const hy = this.helmY * this.abH, cy = this.crewPos * this.abC, m = P.mMan * G;
@@ -253,7 +255,7 @@ export class Boat {
     const on = this.onPlane, c = this.pl; if (this.mode !== 'sail') { this.plane = Math.max(0, this.plane - dt * 2); this.onPlane = false; this.planeT = 0; this.res = 0; return this.plane; }
     this.aft += clamp(clamp(this.cmd.aft, 0, 1) - this.aft, -1.5 * dt, 1.5 * dt); this.push += (push - this.push) * Math.min(1, dt / .9);
     const v = Math.max(au, 3.6), need = .5 * RW * .0043 * 2.15 * v * v + W * crPlan(v, Math.max(this.aft, .6)); c.need = need;
-    c.vel = au > (on ? P.planeOff : P.planeOn); c.piatta = deg < (on ? P.planeHeel + 8 : P.planeHeel); c.pesi = this.aft > (on ? .42 : .55); c.vele = this.push > (on ? need * .55 : Math.max(need, lerp(214, RES.on, smooth(.5, 1, this.hoist))) * 1.02); // N; col gennaker, alto e avanti, per alzare la prua ci vuole piu' spinta: si parte orzando o in raffica
+    c.vel = au > (on ? P.planeOff : P.planeOn) * (1 + this.dn.acqua / 220); c.piatta = deg < (on ? P.planeHeel + 8 : P.planeHeel); c.pesi = this.aft > (on ? .42 : .55); c.vele = this.push > (on ? need * .55 : Math.max(need, lerp(214, RES.on, smooth(.5, 1, this.hoist))) * 1.02); // N; col gennaker, alto e avanti, per alzare la prua ci vuole piu' spinta: si parte orzando o in raffica
     if (!on) { if (c.vel && c.piatta && c.pesi && c.vele) { this.planeT += dt; if (this.planeT > .25) { this.onPlane = true; this.planeT = 0; this.res = .55; this.ev.push(['plane']); } } else this.planeT = 0; }
     else { // senza spinta la barca plana ancora qualche secondo sull'abbrivio, poi la prua ricade: e' il tempo che si ha per poggiare prima di dover orzare
       const ra = clamp(this.push / Math.max(need, lerp(RES.p0, RES.p1, this.hoist)), 0, 1.7); this.res = clamp(this.res + (ra < .93 ? -Math.min(RES.mg, (.93 - ra) * RES.giu) : Math.min(RES.ms, (ra - .93) * RES.su)) * dt, 0, 1);
@@ -296,17 +298,18 @@ export class Boat {
       const eff = (1 - .92 * cu), q = .5 * RA * V * k * s.a * open * up * (1 + .22 * Math.sin(Math.PI * clamp(this.pumpT / .75, 0, 1)));
       const flog = smooth(62, 38, Math.abs(free) / D) * cu, jerk = 1 + .8 * flog * Math.sin(this.t * 11 + i * 1.3);
       const L = S.cl * eff * q * dir, Dg = (S.cd * (.35 + .65 * eff) + (.10 + .42 * flog) * jerk * cu) * q;
-      add(L * ay + Dg * ax, -L * ax + Dg * ay, s.z, cx, cy);
+      const ef = this.dn.eff.gen[i], Dr = Dg * ef + .10 * q * (1 - ef); add(L * ef * ay + Dr * ax, -L * ef * ax + Dr * ay, s.z, cx, cy); this._C.gen[i] = V * V * (Math.hypot(S.cl * eff, S.cd) + .5 * flog * jerk) * open * up * (.35 + .65 * ef);
       fl += (1 - cu) * s.a / 16.8; avg += a * s.a / 16.8; if (i === 2) { top = a; const e = open < 1 || this.genSwap < 1 ? 1 : 1 - smooth(crit - 4, crit + 4.5, a); this.ear += (e - this.ear) * Math.min(1, dt * 7); } qtot += Math.abs(L) * V;
     }
     if (open < 1) add(.5 * RA * this.AWS * this.aw.x * 1.2 * h * (1 - open), .5 * RA * this.AWS * this.aw.y * 1.2 * h * (1 - open), 2, 2.4, 0); // sventola mentre sale
-    this.fill.gen += (fl * open - this.fill.gen) * Math.min(1, dt * 8); this.al.gen = avg; this.al.genTop = top; this.load.gen = qtot * .55;
+    this.fill.gen += (fl * open - this.fill.gen) * Math.min(1, dt * 8); this.al.gen = avg; this.al.genTop = top; this.load.gen = qtot * .55 * this.dn.intera('gen'); if (open > .5 && this.mode === 'sail') this.dn.vela(dt, 'gen', this._C.gen, this.AWS, smooth(.2, .6, this.sGen), this.fill.gen, this.ev);
   }
 
   get handsFree() { return this.holder === 'helm' && this.passT <= 0; } // mani del prodiere libere per il gennaker
   get crewPos() { return this.trap > 0 ? (Math.sign(this.crewY) || 1) * (Math.abs(this.crewY) + this.trap * (P.yTrap - Math.abs(this.crewY))) : this.crewY; }
 
   hands(dt, c) {
+    if (this.dn.palo && c.gen_up) c.gen_up = false; if (this.dn.timone) this.noRud = true;
     if (this.abH >= .3 || this.mode !== 'sail') this.rud += clamp(clamp(c.rud, -.72, .72) - this.rud, -2.6 * dt, 2.6 * dt);
     const mv = (a, b, haul, ease) => a + clamp(b - a, -ease * dt, haul * dt);
     if (this.mode !== 'sail') { this.sMain = mv(this.sMain, .15, .5, 1.5); this.sJib = mv(this.sJib, .2, .5, 1.5); this.sGen = mv(this.sGen, 0, .5, 1.5); }

@@ -3,6 +3,7 @@
 import { P, DT, advice, DEG as D } from './physics.js';
 import { clamp, lerp, smooth, wrap, KN } from './wind.js';
 import { T } from './lingua.js';
+import { precedenza, incrocio } from './urti.js';
 const G = 9.81;
 export const SKILL = {
   principiante: { delay: .40, noise: 1.8, gain: .85, trim: .55, hmax: 10, pred: .45, gat: .9, gatP: .7 },
@@ -76,10 +77,10 @@ export class Computer {
     }
     if (this.manReq && !this.man && this.manT > 1) {
       const up = Math.abs(b.TWA) < 95 * D; const type = this.manReq === 'auto' ? (up ? 'virata' : 'strambata') : this.manReq;
-      this.man = { type, ph: 0, t: 0, from: b.windSide }; this.manReq = null; this.say('timoniere', type === 'virata' ? 'Viro!' : 'Strambo!', 1);
+      this.man = { type, ph: 0, t: 0, from: b.windSide }; this.manReq = null; this.say('timoniere', type === 'virata' ? 'Viro!' : type === 'giro' ? 'Giro!' : 'Strambo!', 1);
     }
     let twa; const side = g.side;
-    if (this.man) { this.manoeuvre(dt, s, c, kn, heel); this.turning = this.man && this.man.ph > 0 ? this.man.type : null; return; }
+    if (this.man) { if (this.man.type === 'giro') { this.giro(dt, s, c); return; } this.manoeuvre(dt, s, c, kn, heel); this.turning = this.man && this.man.ph > 0 ? this.man.type : null; return; }
     this.turning = null; const pieno = this.solo || b.crewPos * (Math.sign(s.TWA) || 1) > (this.trapWant || b.trap > .1 ? P.yTrap - .35 : .7); // finche' il prodiere ha ancora peso da portare fuori la prua non si tocca
     if (g.mode === 'bolina') {
       twa = upTWA(kn); if (g.twa) twa = Math.max(twa, g.twa);
@@ -104,6 +105,12 @@ export class Computer {
     this.I = clamp(this.I + e * dt * .5, -.22, .22);
     const lim = (Math.abs(e) > .5 ? .38 : .26) * clamp(5 / Math.max(3, s.u), .4, 1);
     c.rud = clamp((1.25 * e - .62 * s.r + this.I) * kv, -lim, lim) * (s.u < -.15 ? -1 : 1);
+  }
+  // 360 di penalita': un giro solo, prima poggiando (la barca prende velocita'), strambata, poi orza e vira sull'abbrivio
+  giro(dt, s, c) {
+    const b = this.b, m = this.man, w = Math.sign(s.TWA) || 1, a = Math.abs(s.TWA) / D; m.t += dt; if (!m.dir) m.dir = -w; m.a = (m.a || 0) + b.r * m.dir * dt; this.turning = a > 142 ? 'strambata' : a < 46 && s.r * w > .08 ? 'virata' : null;
+    const u = Math.max(1.2, Math.abs(s.u)), rT = m.dir * lerp(34, 56, smooth(1.5, 4.5, s.u)) * (a < 60 ? 1.15 : 1) * D, mx = lerp(.66, .34, smooth(3.2, 8, u)); c.rud = clamp(rT * 2.6 / u + .6 * (rT - s.r), -mx, mx) * (s.u < -.1 ? -1 : 1);
+    if (m.a > 338 * D && a > 36 || m.t > 26) { this.goal.side = w; this.man = null; this.manT = 0; this.turning = null; this.I = 0; }
   }
   manoeuvre(dt, s, c, kn, heel) {
     const b = this.b, m = this.man, dirW = m.from; m.t += dt; // dirW: +1 vento da dritta
@@ -170,7 +177,7 @@ export class Computer {
     if (run) Y = clamp(Y, -.7, .9) - k.gain * (.9 * (s.phi - pt) + 1.15 * s.p) - this.nz.h * .02; else
     Y -= k.gain * ((heel < -2 ? 3.4 : 2.1) * (this.kp ?? .5) * (s.phi - pt) + (this.kd ?? 2) * s.p) - this.nz.h * .02;
     if (cross) this.lvl *= 1 - dt; else this.lvl = clamp(this.lvl - (s.phi - pt) * dt * .7, -.6, .6); Y += this.lvl;
-    if (this.goal.hold && this.ctl.rud && !cross) Y = w * Math.min(Y * w, Math.max(.3, (b.helmY + b.crewPos) * w - .75)); // si aspetta: i pesi rientrano per primi, la randa si lascia andare dopo
+    if ((this.goal.hold || (this.goal.frena && !gen)) && this.ctl.rud && !cross) Y = w * Math.min(Y * w, Math.max(.3, (b.helmY + b.crewPos) * w - .75)); // si aspetta: i pesi rientrano per primi, la randa si lascia andare dopo
     this.need = Y * w;                                        // >0 = serve peso sopravvento
     const nd = this.need, cNow = b.crewPos * w, hNow = b.helmY * w;
     const crewAI = this.ctl.crewY, helmAI = this.ctl.helmY, holderHelmHuman = b.holder === 'helm' && !this.ctl.rud && !this.solo; // autoTrapHuman: in modalita' principiante trapCall e' gia' vero
@@ -234,7 +241,7 @@ export class Computer {
     if (this.turning === 'strambata') main = Math.abs(s.TWA) > 165 * D && Math.sign(b.boom) === -w ? .55 : .30;  // recupera, poi lasca
     if (this.ctl.main) { const lateG = Math.abs(s.TWA) > 160 * D && Math.sign(b.boom) === w; c.boomPull = lateG ? w * -1 : 0; if (lateG) main = Math.max(main, .45); }
     if (Math.abs(s.TWA) > 112 * D && !gen && !this.turning && !this.man) main = clamp(a.main, .12, .5) + (heel < -6 ? .05 : 0); // niente gioco di scotta in poppa: alimenta il rollio
-    if (this.goal.hold && this.ctl.rud) { main = 0; }
+    if ((this.goal.hold || this.goal.frena) && this.ctl.rud && !(this.goal.frena && gen)) { main = 0; }
     else if (heel < -4 && Math.abs(s.TWA) < 112 * D && !(this.sfo > .3)) main = Math.max(main, a.main - manca * .7 + .04);       // cade sopravvento: cazza
     // timone in mano al giocatore: il compagno regola per il vento medio, alla raffica guarda se orzi; solo se non basta lasca lui (pazienza, secondi)
     const umano = !this.ctl.rud && !this.solo && up && !this.turning && !this.goal.hold && this.rete === null && this.ctl.main;
@@ -244,9 +251,9 @@ export class Computer {
       this.mBase = this.mBase === undefined ? a.main : this.mBase + (a.main - this.mBase) * dt / 2.2; main = clamp(this.mBase - (pwr ? .045 : .07) * (this.over || 0) * smooth(1.6, 2.7, lever), 0, .97) - (heel > this.rete ? (heel - this.rete) * .03 : 0); } else if (!umano) this.mBase = undefined;
     if (this.sfo > .02) { const ps = heel + .35 * hr; main = lerp(main, Math.min(main, clamp(c.main - clamp((ps - 1) * .05, -.25, .30), 0, .95)), this.sfo); } // si lasca quel che basta a tenere la barca piatta, non di piu'
     // prima rientrano i pesi, poi si lasca: con la gente fuori e la barca gia' piatta la randa non si molla
-    if (up && !this.turning && main < c.main && lever > .75 && heel + .4 * hr < (this.goal.hold ? 8 : 2.5)) main = Math.min(c.main, Math.max(main, .12 + .22 * lever)) + (heel + .4 * hr < -3 ? .12 : 0);
+    if (up && !this.turning && main < c.main && lever > .75 && heel + .4 * hr < (this.goal.hold || this.goal.frena ? 8 : 2.5)) main = Math.min(c.main, Math.max(main, .12 + .22 * lever)) + (heel + .4 * hr < -3 ? .12 : 0);
     if (this.ctl.main && b.passT <= 0) c.main = slow(c.main, clamp(main, 0, .97), (main < c.main ? 2.2 : (this.kin ?? .6)) * k.trim ** .5);
-    if (this.ctl.jib) c.jib = slow(c.jib, clamp((this.goal.hold && this.ctl.rud ? .1 : jib) + (up ? 0 : this.nz.tr * .02) - (heel > hm + 9 ? .2 : 0), 0, 1), .8 * k.trim);
+    if (this.ctl.jib) c.jib = slow(c.jib, clamp(((this.goal.hold || this.goal.frena) && this.ctl.rud ? .1 : jib) + (up ? 0 : this.nz.tr * .02) - (heel > hm + 9 ? .2 : 0), 0, 1), .8 * k.trim);
     if (this.ctl.out) c.out = slow(c.out, a.out, .12); if (this.ctl.vang) c.vang = slow(c.vang, a.vang, .12);
     // gennaker: lasca finche' compare l'orecchia, poi recupera quel tanto che basta
     if (this.ctl.gen) {
@@ -290,7 +297,7 @@ export class Race {
   }
   pt(a, r) { return [this.cx + this.up[0] * a + this.rt[0] * r, this.cy + this.up[1] * a + this.rt[1] * r]; }
   ar(x, y) { const dx = x - this.cx, dy = y - this.cy; return [dx * this.up[0] + dy * this.up[1], dx * this.rt[0] + dy * this.rt[1]]; }
-  entrant(b) { return { b, leg: 'via', lap: 1, pa: null, time: 0, done: false, ocs: false, wp: 0 }; }
+  entrant(b) { return { b, leg: 'via', lap: 1, pa: null, time: 0, done: false, ocs: false, wp: 0, pen: 0, penId: null, gira: null }; }
   legName(e) { return T({ via: 'Partenza', bolina: 'Boa di bolina', poppa: 'Boa di poppa', arrivo: 'Arrivo', fine: 'Arrivato' }[e.leg]); }
   target(e) { return e.leg === 'bolina' ? this.windMark : e.leg === 'poppa' ? this.leeMark : this.pt(0, 0); }
   // clock: secondi dalla partenza (negativi prima del via)
@@ -299,7 +306,7 @@ export class Race {
     const crossUp = q[0] < 0 && a >= 0 && Math.abs(r) < this.w;
     if (e.leg === 'via') {
       if (clock < 0) { if (crossUp) { e.ocs = true; } if (q[0] >= 0 && a < 0) e.ocs = false; }
-      else if (e.ocs) { if (a < 0) { e.ocs = false; return 'ripulita'; } }
+      else if (e.ocs) { if (a < 0) { e.ocs = false; if (e.penId === 'partenza') e.pen = 0; return 'ripulita'; } }
       else if (crossUp) { e.leg = 'bolina'; e.wp = 0; return 'partito'; } else if (q[0] < 0 && a >= 0) return 'fuori';
     } else if (e.leg === 'bolina') { // boa a sinistra: passa sopra la boa da destra a sinistra
       if (a > this.len && a < this.len + 90 && q[1] > 0 && r <= 0) { e.leg = 'poppa'; e.wp = 0; return 'boa'; }
@@ -307,24 +314,50 @@ export class Race {
     } else if (e.leg === 'poppa') {   // passa sotto la boa da sinistra a destra
       if (a < -this.low && a > -this.low - 90 && q[1] < 12 && r >= 12) { e.wp = 0; if (e.lap < this.laps) { e.lap++; e.leg = 'bolina'; return 'boa'; } e.leg = 'arrivo'; return 'boa'; }
       if (q[0] > -this.low - 22 && a <= -this.low - 22) return 'nongirata';
-    } else if (e.leg === 'arrivo') { if (crossUp) { e.leg = 'fine'; e.done = true; e.time = clock; return 'arrivo'; } if (q[0] < 0 && a >= 0) return 'mancato'; }
+    } else if (e.leg === 'arrivo') { if (crossUp && e.pen > 0) return 'arrivopen'; if (crossUp) { e.leg = 'fine'; e.done = true; e.time = clock; return 'arrivo'; } if (q[0] < 0 && a >= 0) return 'mancato'; }
     return null;
+  }
+  // il 360: gennaker giu', lontano dagli altri, poi strambata e virata dalla stessa parte
+  paga(e, ai, other) {
+    const b = e.b, g = ai.goal, d = other ? Math.hypot(other.x - b.x, other.y - b.y) : 99; ai.noGen = true; ai.hoistWant = false; e.at = (e.at || 0) + .1; if (!e.fase) { e.fase = 1; e.at = 0; }
+    if (e.fase === 1) { g.mode = 'libero'; g.side = b.windSide; g.twa = clamp(Math.abs(b.TWA), 60 * D, 130 * D); if (b.hoist > .02 && e.at < 14) return; if (other && e.at < 16) { const I = incrocio(b, other); if (d < 11 || (I.t < 6 && I.d < 8)) { this.evita(e, ai, other, 1); return; } } if (ai.manT > 1 && b.u > 1.4) { ai.request('giro'); e.fase = 2; e.at = 0; } } else if (e.at > 3 && ai.manT > .5) e.fase = 0; // se il giro non basta si ricomincia
+  }
+  // due rotte che si incrociano: chi non ha la precedenza cambia rotta quel tanto che basta, chi ce l'ha la tiene e si scansa solo all'ultimo
+  evita(e, ai, o, forza) {
+    if (!o || ai.man) return false; const b = e.b, g = ai.goal, I = incrocio(b, o); if (I.dist > 55) { e.dev = 0; return false; }
+    const p = o.mode !== 'sail' ? { chi: 1 } : precedenza(b, o, { penA: e.pen > 0, penB: false }), io = p.chi > 0 || forza, serve = io ? 7 : 3.4; if (!io && (I.t > 2.4 || I.d > 3.4)) { e.dev = 0; return false; } if (io && I.t > 9 && !e.dev) return false;
+    const up = upTWA((ai.twsF || b.w.tws) / KN), w = b.windSide, want = clamp(g.twa || (g.mode === 'bolina' ? up : 138 * D), up, 165 * D), V0 = Math.max(1.4, Math.hypot(b.u, b.v)), sO = Math.sin(o.psi), cO = Math.cos(o.psi), lO = o.v * Math.cos(o.phi), ox = o.u * sO + lO * cO, oy = o.u * cO - lO * sO, x0 = o.x - b.x + (ox - Math.sin(b.psi) * V0) * .9, y0 = o.y - b.y + (oy - Math.cos(b.psi) * V0) * .9;
+    let best = null; for (let k = 0; k <= 13; k++) for (const s of k ? [1, -1] : [1]) { const t = want + s * k * 9 * D; if (t < 27 * D || t > 168 * D) continue; const V = V0 * (t < 36 * D ? .35 : t < up - 2 * D ? .75 : 1), h = b.w.twd - w * t, vx = ox - Math.sin(h) * V, vy = oy - Math.cos(h) * V, v2 = vx * vx + vy * vy, q = v2 < .01 ? 0 : clamp(-(x0 * vx + y0 * vy) / v2, 0, 8), d = Math.hypot(x0 + vx * q, y0 + vy * q), c = k * 9 + (e.dev && k && s !== Math.sign(e.dev) ? 16 : 0) + (t < up - 2 * D ? 14 : 0) + (d < serve ? (serve - d) * 60 : 0); if (!best || c < best.c) best = { c, t, k: s * k, d, f: false }; }
+    if (io) for (const t of [want, Math.max(up, Math.abs(b.TWA))]) { const V = V0 * .5, h = b.w.twd - w * t, vx = ox - Math.sin(h) * V, vy = oy - Math.cos(h) * V, v2 = vx * vx + vy * vy, q = v2 < .01 ? 0 : clamp(-(x0 * vx + y0 * vy) / v2, 0, 7), d = Math.hypot(x0 + vx * q, y0 + vy * q), c = 30 - (e.fr ? 12 : 0) + (d < serve ? (serve - d) * 60 : 0); if (c < best.c) best = { c, t, k: 1, d, f: true }; } // oppure si lascano le vele e si lascia passare
+    e.fr = best.f; g.frena = best.f; // stringere fino a fermarsi e' una scelta come le altre: si lascia passare
+    e.dev = best.k; if (!best.k) return false; g.mode = 'libero'; g.side = w; g.twa = best.t; g.hold = false; return true;
   }
   // imposta la meta del computer
   steer(e, ai, clock, other) {
+    this.meta(e, ai, clock, other); const g = ai.goal; g.frena = false; if (e.pen > 0 && e.fase === 2) return; if (!other || ai.man || e.leg === 'fine') return;
+    if (g.side !== e.b.windSide && !this.libera(e, ai, other, g.side) && (e.aspetta = (e.aspetta || 0) + .1) < 9) { g.side = e.b.windSide; if (g.mode === 'bolina' || g.twa === null) { } } else if (g.side === e.b.windSide) e.aspetta = Math.max(0, (e.aspetta || 0) - .05);
+    this.evita(e, ai, other);
+  }
+  // si puo' virare o strambare adesso senza finire davanti a qualcuno? Si guarda avanti dieci secondi
+  libera(e, ai, o, lato) {
+    const b = e.b, su = Math.abs(b.TWA) < 95 * D, kn = (ai.twsF || b.w.tws) / KN, t = su ? upTWA(kn) : 140 * D, V = Math.max(2, Math.hypot(b.u, b.v)), h1 = b.w.twd - lato * t, s0 = Math.sin(b.psi), c0 = Math.cos(b.psi), s1 = Math.sin(h1), c1 = Math.cos(h1), sO = Math.sin(o.psi), cO = Math.cos(o.psi), lO = o.v * Math.cos(o.phi), ox = o.u * sO + lO * cO, oy = o.u * cO - lO * sO; if (Math.hypot(o.x - b.x, o.y - b.y) > 60) return true;
+    let x = b.x, y = b.y, X = o.x, Y = o.y; for (let k = 0; k < 20; k++) { const f = clamp(k / 7, 0, 1), v = V * (k < 9 ? .62 : .85) * .5; x += (s0 * (1 - f) + s1 * f) * v; y += (c0 * (1 - f) + c1 * f) * v; X += ox * .5; Y += oy * .5; if (k > 3 && Math.hypot(X - x, Y - y) < 8.5) return false; } return true;
+  }
+  meta(e, ai, clock, other) {
     const b = e.b, g = ai.goal, [a, r] = this.ar(b.x, b.y), kn = (ai.twsF || b.w.tws) / KN, up = upTWA(kn), side = Math.sign(b.TWA) || 1; g.hold = false; g.twa = null;
     if (b.mode !== 'sail' || ai.man) return;
+    if (e.pen > 0 && clock > 0 && e.leg !== 'fine') { this.paga(e, ai, other); return; } e.fase = 0;
     let A; // punto da raggiungere, in (a, r)
     if (e.leg === 'fine') { g.mode = 'bolina'; ai.noGen = true; return; }
     if (e.leg === 'via') {
-      ai.noGen = true; g.mode = 'bolina'; const dist = Math.max(0, -a) / Math.cos(up), t = dist / 2.3 + 2.0 + (ai.lateStart || 0);
-      if (clock < -t && a < -8) { g.hold = true; return; }
+      ai.noGen = true; g.mode = 'bolina'; const dist = Math.max(0, -a) / Math.cos(up), t = dist / Math.max(2.3, (2.5 + b.u) / 2) + 2.0 * clamp(1 - b.u / 2.4, 0, 1) + (ai.lateStart || 0);
+      if (clock < -t && a < -5) { g.hold = true; return; }
       if (e.ocs && clock > 0) { g.mode = 'lasco'; g.twa = 130 * D; return; }
       if (r < -this.w + 7 && side > 0) g.side = -1; else if (r > this.w - 7 && side < 0) g.side = 1; return;
     }
-    if (e.leg === 'bolina') A = e.wp === 0 ? [this.len + 5, 7] : [this.len + 8, -14]; else if (e.leg === 'poppa') A = e.wp === 0 ? [-this.low + 4, 3] : [-this.low - 9, 22]; else A = [6, 0];
-    if (e.leg === 'bolina' && e.wp === 0 && a > this.len + 1 && r < 16 && r > 0) e.wp = 1; if (e.leg === 'bolina' && e.wp === 1 && a < this.len - 8) e.wp = 0;
-    if (e.leg === 'poppa' && e.wp === 0 && a < -this.low + 7 && r < 11) e.wp = 1;
+    if (e.leg === 'bolina') A = e.wp === 0 ? [this.len + 6, 8] : [this.len + 9, -14]; else if (e.leg === 'poppa') A = e.wp === 0 ? [-this.low - 3, 2] : [-this.low - 11, 22]; else A = [6, 0];
+    if (e.leg === 'bolina' && e.wp === 0 && a > this.len + 3 && r < 16 && r > (a > this.len + 6 ? 0 : 3)) e.wp = 1; if (e.leg === 'bolina' && e.wp === 1 && a < this.len - 8) e.wp = 0;
+    if (e.leg === 'poppa' && e.wp === 0 && a < -this.low + 2 && r < 9) e.wp = 1;
     const da = A[0] - a, dr = A[1] - r, dist = Math.hypot(da, dr);
     // angolo della meta rispetto al vento medio; positivo = vento da dritta (la meta e' a sinistra)
     const shift = wrap(b.w.twd - this.dir), T = wrap(Math.atan2(-dr, da) + shift * .8), aT = Math.abs(T), sT = Math.sign(T) || 1;
@@ -343,6 +376,6 @@ export class Race {
       if (sT === side && aT < lay) { g.mode = 'libero'; g.twa = Math.max(aT, 80 * D); g.side = side; }
       else { g.side = side; if (sT !== side && aT < lay + 2 * D && ai.manT > 5) g.side = -side; else if (Math.abs(r) > 140 && Math.sign(r) === -side && ai.manT > 8) g.side = -side; }
     }
-    if (other && Math.hypot(other.x - b.x, other.y - b.y) < 9 && g.mode !== 'lasco') { const br = wrap(Math.atan2(other.x - b.x, other.y - b.y) - b.psi); if (Math.abs(br) < 1.2) { g.mode = 'libero'; g.twa = clamp(Math.abs(b.TWA) + .25, up, 2.4); } }
+
   }
 }
