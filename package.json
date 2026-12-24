@@ -1,1 +1,16 @@
-{"name":"sailing-game","private":true,"type":"module"}
+{
+  "name": "sailing-game",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node server/costruisci.mjs",
+    "locale": "node server/node.mjs",
+    "prova-cloudflare": "npm run build && wrangler dev --port 8080",
+    "prove-rete": "node test/rete/stanza.mjs && node test/rete/server.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0",
+    "ws": "8.23.4"
+  }
+}
