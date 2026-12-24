@@ -5,7 +5,7 @@ The "Online" entry of the menu: races between people on different computers, up 
 
 ## How it works in one page
 
-- Every page sails its own boat with the full physics, exactly as offline. Ten times a second it sends its state (76 bytes).
+- Every page sails its own boat with the full physics, exactly as offline. Ten times a second it sends its state (81 bytes).
 - The other boats are re-computed here with the same physics (`js/physics.js`), from the last state received up to this instant. So you see a boat where it is now, not where it was when it sent the message.
 - Wind and waves are never sent: same settings, same seed and same race time give the same wind on every page.
 - Time is one shared count of physics steps, 120 a second. Step 0 is the gun.
@@ -36,7 +36,7 @@ The "Online" entry of the menu: races between people on different computers, up 
 
 | File | Role |
 |---|---|
-| `js/rete/messaggi.js` | What travels: the 76-byte state, cleaning of incoming damage lists. Message type 2 is reserved for two people of one boat on two computers |
+| `js/rete/messaggi.js` | What travels: the 81-byte state, cleaning of incoming damage lists. Message type 2 is reserved for two people of one boat on two computers |
 | `js/rete/stanza.js` | Rules of rooms, codes and public list. No network, clock or disk inside |
 | `js/rete/arbitro.js` | The referee |
 | `js/rete/filo.js` | Connection, shared clock, reconnection |

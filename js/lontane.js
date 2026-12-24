@@ -37,7 +37,7 @@ export class Lontana {
     if (!this.vista) { this.vista = R.visible = this.w.m.visible = true; if (this.cieca > .6 && b.mode === 'sail' && !b.gat && m.wasSail) m.reset(); this.cieca = 0; this.acc = Math.min(this.acc, .05); this.fatta = false; }
     let lod = this.lod; while (lod < 2 && d > LIVELLI[lod + 1].da * k) lod++; while (lod > 0 && d < LIVELLI[lod].torna * k) lod--; if (lod !== this.lod) { this.livello(lod); this.fatta = false; } const ogni = LIVELLI[lod].ogni;
     if (!this.fatta || ogni === 1 || (this.n + this.sfasa) % ogni === 0) { m.update(b, Math.min(this.acc, .12), sole); this.acc = 0; this.fatta = true; this.w.update(b); if (lod) { m.rig.rb.m.visible = false; } }
-    else { R.position.x = b.x; R.position.z = -b.y; R.rotation.x = b.phi + (m.as?.r || 0); R.rotation.y = Math.PI / 2 - b.psi; } // fra un aggiornamento e l'altro la barca scorre comunque
+    else { const as = m.as; R.position.set(b.x, b.heave + (as?.y || 0), -b.y); R.rotation.set(b.phi + (as?.r || 0), Math.PI / 2 - b.psi, (b.pitch + (as?.p || 0)) * Math.cos(b.phi)); } // fra un aggiornamento e l'altro la barca scorre comunque, e sale e scende con le onde
     return d < 45;
   }
   get sfasa() { return this.k || 0; }

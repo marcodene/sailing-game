@@ -3,7 +3,7 @@
 import { DT } from '../physics.js';
 import { giro } from './messaggi.js';
 export const MAX_AVANTI = 90; // passi: oltre tre quarti di secondo senza notizie non va piu' avanti da sola
-const CAMPI = ['x', 'y', 'psi', 'phi', 'u', 'v', 'r', 'p', 'boom', 'boomV', 'rud', 'sMain', 'sJib', 'sGen', 'out', 'vang', 'helmY', 'crewY', 'trap', 'hoist', 'aft', 'plane', 'res', 'push', 'genA', 'genSwap', 'shade', 'holder', 'onPlane', 'genSide', 'trapPhase', 'pumpT'], FERMI = { tiene: 1, deriva: 1, bordo: 1, dentro: 1 };
+const CAMPI = ['x', 'y', 'psi', 'phi', 'u', 'v', 'r', 'p', 'boom', 'boomV', 'rud', 'sMain', 'sJib', 'sGen', 'out', 'vang', 'helmY', 'crewY', 'trap', 'hoist', 'aft', 'plane', 'res', 'push', 'genA', 'genSwap', 'shade', 'holder', 'onPlane', 'genSide', 'trapPhase', 'pumpT', 'heave', 'pitch', 'heaveV', 'pitchV'], FERMI = { tiene: 1, deriva: 1, bordo: 1, dentro: 1 };
 
 // mette nella barca b lo stato s: serve ai fantasmi e a chi ricarica la pagina e riprende la sua
 export function metti(b, s, ev) {
