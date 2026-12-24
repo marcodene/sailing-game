@@ -114,7 +114,7 @@ export class Session {
     const b = this.b, c = b.cmd; if (b.mode !== 'sail') return;
     if (this.role === 'timoniere' && this.insieme) { const fuori = b.trapPhase !== 'in'; this.comp.voce(fuori ? 'entra' : 'trapezio'); this.say(T(fuori ? 'Entra!' : 'Trapezio!'), 4, 1.4, 'timoniere'); this.ev.push(['call', !fuori]); return; }
     if (this.role === 'timoniere') { if (b.holder !== 'helm') { this.say(T('Ha lui la randa: al trapezio decide lui'), 1, 2.2); return; } const on = !(this.ai.trapCall === true); this.ai.trapCall = on; this.say(T(on ? 'Trapezio!' : 'Entra!'), 4, 1.4, 'timoniere'); this.ev.push(['call', on]); return; }
-    this.touch('crewY'); if (b.trapPhase === 'out' || b.trapPhase === 'hook' || c.trap) { c.trap = false; } else { if (b.genBusy) { this.say(T('Prima la drizza'), 2, 1.8); return; } const s = Math.abs(b.crewY) > .45 ? Math.sign(b.crewY) : b.windSide; c.crewY = s * .88; c.trap = true; c.trapExt = 1; if (c.aftC < -1) c.aftC = -1; }
+    this.touch('crewY'); if (b.trapPhase === 'out' || b.trapPhase === 'hook' || c.trap) { c.trap = false; } else { if (b.genBusy) { this.say(T('Prima la drizza'), 2, 1.8); return; } const s = b.windSide; c.crewY = s * .88; if (b.crewY * s > .2) c.trap = true; else this.poiT = 1; c.trapExt = 1; if (c.aftC < -1) c.aftC = -1; } // al trapezio si va sempre sopravvento: chi e' dall'altra parte prima attraversa
   }
   hoistKey(role = this.role) {
     const b = this.b, c = b.cmd; if (b.mode !== 'sail') return; const up = c.gen_up || b.hoist > .02;
@@ -151,6 +151,7 @@ export class Session {
       if (i.body) this.sbT = clamp((this.sbT ?? 3) - i.body * b.windSide * 14 * f * dt, -9, 14); else if (i.bodyAbs != null) this.sbT = 3 - i.bodyAbs * b.windSide * 11; this.ai.sbT = this.sbT ?? 3; return; } // A e D scelgono quanto tenerla sbandata: i due corpi si muovono insieme per tenerla li'
     { const H = !insieme || helm, C = !insieme || !helm; if (i.fore) { this.touch('aft'); if (H) c.aftH = clamp(b.aftH - i.fore * .3, LUNGO.H[0], LUNGO.H[1]); if (C) c.aftC = versoPrua(b, c, i.fore, !this._ha, dt, this._pr ||= {}); } else if (this.manual.aft && this._ha) { if (H) c.aftH = b.aftH; if (C) c.aftC = lasciato(b, c); } this._ha = !!i.fore; } // in due ognuno sposta il suo
     if (this.poiG && b.passT <= 0) { const r = this.poiG; this.poiG = null; if (b.mode === 'sail' && b.holder === 'helm' && b.hoist < .02) this.hoistKey(r); }
+    if (this.poiT) { if (b.trapPhase !== 'in' || !this.manual.crewY || i.body || c.crewY * b.windSide < 0) this.poiT = 0; else if (b.crewY * b.windSide > .7) { this.poiT = 0; c.trap = true; c.trapExt = 1; } }
     if (this.poi && (b.aftC > -1.03 || b.holder === 'crew' || b.mode !== 'sail')) { this.poi = false; if (b.mode === 'sail' && b.holder === 'helm') this.pass(); }
     if (!(insieme && helm)) for (const k of COMUNI) if (i[k]) { this.regola = { k, t: this.t }; this.touch(k); c[k] = clamp(c[k] + i[k] * (k === 'der' ? .7 : .45) * dt, 0, 1); }
     if (i.sheet > 0 && !(this._sh > 0) && !this.duo && (b.hoist > .5 ? !helm : this.meHolds) && b.aft > .5 && !b.onPlane && b.u > 3.2 && b.pump()) this.comp?.azione('pompa'); this._sh = i.sheet || 0; // una tirata secca coi pesi gia' indietro

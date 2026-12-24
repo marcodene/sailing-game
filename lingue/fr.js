@@ -723,8 +723,8 @@ export default {
 "Il prodiere ti dà la randa: prendila": "L’équipier te passe la grand-voile : prends-la",
 "Dai la randa al timoniere": "Donne la grand-voile au barreur",
 "Aspetta che il timoniere poggi": "Attends que le barreur abatte",
-"Salta": "Passer",
 "Invio": "Entrée",
 "Rivedi i comandi": "Revoir les commandes",
 "Adesso tocca a te": "À toi de jouer",
+"Salta tutto": "Tout passer",
 };

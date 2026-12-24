@@ -723,8 +723,8 @@ export default {
 "Il prodiere ti dà la randa: prendila": "크루가 메인을 건넴: 받기",
 "Dai la randa al timoniere": "메인을 스키퍼에게 주기",
 "Aspetta che il timoniere poggi": "스키퍼가 베어할 때까지 기다리기",
-"Salta": "건너뛰기",
 "Invio": "Enter",
 "Rivedi i comandi": "조작 다시 보기",
 "Adesso tocca a te": "이제 직접 해 보세요",
+"Salta tutto": "모두 건너뛰기",
 };

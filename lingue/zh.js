@@ -723,8 +723,8 @@ export default {
 "Il prodiere ti dà la randa: prendila": "缭手把主帆缭绳给你：接住",
 "Dai la randa al timoniere": "把主帆缭绳交给舵手",
 "Aspetta che il timoniere poggi": "等舵手顺风偏",
-"Salta": "跳过",
 "Invio": "回车",
 "Rivedi i comandi": "重看操作",
 "Adesso tocca a te": "现在轮到你了",
+"Salta tutto": "全部跳过",
 };

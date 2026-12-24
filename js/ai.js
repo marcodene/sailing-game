@@ -100,7 +100,8 @@ export class Computer {
       this.turning = near ? 'virata' : nearG ? 'strambata' : null; this.man = null; return;
     }
     if (this.manReq && !this.man && this.manT > 1) {
-      const up = Math.abs(b.TWA) < 95 * D; const type = this.manReq === 'auto' ? (up ? 'virata' : 'strambata') : this.manReq;
+      const up = Math.abs(b.TWA) < 95 * D && b.hoist < .3; const type = this.manReq === 'auto' ? // col gennaker su non si vira: si stramba
+        (up ? 'virata' : 'strambata') : this.manReq;
       this.man = { type, ph: 0, t: 0, from: b.windSide }; this.manReq = null; this.say('timoniere', type === 'virata' ? 'Viro!' : type === 'giro' ? 'Giro!' : 'Strambo!', 1);
     }
     let twa; const side = g.side; this.dAr += clamp(this.dA - this.dAr, -6 * D * dt, 6 * D * dt);

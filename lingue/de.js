@@ -723,8 +723,8 @@ export default {
 "Il prodiere ti dà la randa: prendila": "Der Vorschoter gibt dir das Groß: nimm es",
 "Dai la randa al timoniere": "Gib das Groß dem Steuermann",
 "Aspetta che il timoniere poggi": "Warte, bis der Steuermann abfällt",
-"Salta": "Überspringen",
 "Invio": "Enter",
 "Rivedi i comandi": "Steuerung nochmal zeigen",
 "Adesso tocca a te": "Jetzt bist du dran",
+"Salta tutto": "Alles überspringen",
 };

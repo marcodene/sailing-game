@@ -723,8 +723,8 @@ export default {
 "Il prodiere ti dà la randa: prendila": "The crew hands you the main: take it",
 "Dai la randa al timoniere": "Give the main to the helm",
 "Aspetta che il timoniere poggi": "Wait for the helm to bear away",
-"Salta": "Skip",
 "Invio": "Enter",
 "Rivedi i comandi": "Controls again",
 "Adesso tocca a te": "Now it's all yours",
+"Salta tutto": "Skip all",
 };

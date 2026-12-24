@@ -723,8 +723,8 @@ export default {
 "Il prodiere ti dà la randa: prendila": "クルーがメインを渡す：受け取る",
 "Dai la randa al timoniere": "メインをスキッパーに渡す",
 "Aspetta che il timoniere poggi": "スキッパーがベアするのを待つ",
-"Salta": "スキップ",
 "Invio": "Enter",
 "Rivedi i comandi": "操作をもう一度",
 "Adesso tocca a te": "ここからはあなたの番",
+"Salta tutto": "すべてスキップ",
 };

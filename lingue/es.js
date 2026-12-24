@@ -723,8 +723,8 @@ export default {
 "Il prodiere ti dà la randa: prendila": "El tripulante te da la mayor: cógela",
 "Dai la randa al timoniere": "Da la mayor al timonel",
 "Aspetta che il timoniere poggi": "Espera a que el timonel caiga",
-"Salta": "Saltar",
 "Invio": "Intro",
 "Rivedi i comandi": "Repasar los controles",
 "Adesso tocca a te": "Ahora te toca a ti",
+"Salta tutto": "Saltar todo",
 };
