@@ -21,6 +21,9 @@ S={
 "forze":"P({kn:13}); v.step(14,kb(45)); v.forces=true; v.orb.x=-.4; info()",
 }
 import os
+S["ess_bolina"]="P({kn:12}); v.step(14,kb(45)); info()"
+S["ess_lasco"]="P({kn:12,holder:'helm'}); v.S.b.psi=50*D; v.S.b.TWA=130*D; v.S.b.u=4; v.step(3,kb(130)); v.S.hoistKey(); v.step(9,kb(130)); v.S.planeKey(); v.step(4,kb(130)); info()"
+S["ess_rotta"]="P({kn:14}); v.step(12,kb(45)); const Q=v.S.b; Q.dn.strappa('main',2,.55,'albero',Q.ev); Q.dn.colpo(-.4,.88,0,-1,520,false,Q.ev); v.step(9,kb(48)); info()"
 S["senza"]="v.cfg.mode='esercizi'; v.cfg.ex='senza'; v.cfg.role='timoniere'; v.cfg.quality='media'; v.begin(); let q=0; v.step(9,s=>{ q+=1/120; return q<1.2?{sheet:1}:{}; }); info()"
 S["equil"]="P({kn:13}); v.step(14,kb(45)); v.act('forces'); v.step(.2,kb(45)); info()"
 S["planata"]="P({kn:12,holder:'helm'}); v.S.b.psi=50*D; v.S.b.TWA=130*D; v.S.b.u=4; v.step(3,kb(130)); v.S.hoistKey(); v.step(9,kb(130)); v.S.planeKey(); v.step(4,kb(130)); info()"
