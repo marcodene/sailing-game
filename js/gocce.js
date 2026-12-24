@@ -6,7 +6,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { clamp, lerp, smooth } from './wind.js';
 const HF = THREE.HalfFloatType, MAX = 230, CAMPI = ['x', 'y', 'r', 'vx', 'vy', 's', 'soglia', 't', 'fermo', 'corsa', 'scia', 'tipo'];
 // Quando una goccia si muove: peso ~ r^3, aria ~ U^2 r^2, attrito del bordo ~ r (Furmidge 1962). Raggi critici: PESO da sola su un vetro verticale, ARIA con 10 m/s di vento. Le gocce vere partono piu' tardi: qui sono piu' svelte, stima di gioco
-export const PESO = .021, ARIA = .0125, ASCIUGA = 6.5e-6; // ASCIUGA: quanto quadrato di raggio se ne va in un secondo ad aria ferma; una goccia da 6 millesimi dura cinque secondi, col vento la meta'
+export const PESO = .021, ARIA = .0125, ASCIUGA = 4.2e-6; // ASCIUGA: quanto quadrato di raggio se ne va in un secondo ad aria ferma. Una goccia piccola, 6 millesimi, dura otto secondi, con 15 nodi in faccia cinque. Una vera, larga un millimetro, ci metterebbe un minuto o due
 const CG = 1 / (PESO * PESO), CW = 1 / (100 * ARIA);
 const VQ = 'varying vec2 vU; void main(){ vU=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }';
 
@@ -23,7 +23,7 @@ export class Gocce {
     this.mV = new THREE.ShaderMaterial({ ...somma, uniforms: this.uV, vertexShader: VQ, fragmentShader: `uniform float uV,uT,uA,uS; uniform vec2 uD; varying vec2 vU; float th;
       float H(vec2 p){ float l=dot(p,uD), c=dot(p,vec2(-uD.y,uD.x)), T=uT; c+=.10*sin(l*3.1-T*1.7+1.2*sin(c*2.3))+.035*sin(l*8.3-T*3.9+c*5.); return .50+.20*sin(c*6.1+.9*sin(l*1.3-T*.9))+.13*sin(c*11.7+1.3+1.6*sin(l*1.9-T*1.5))+.07*sin(c*23.1+2.*sin(l*2.7-T*2.2))+.09*sin(l*5.2-T*4.2+2.*sin(c*4.1))+.05*sin(l*12.1-T*7.5+3.*sin(c*7.3+1.7)); }
       float Z(vec2 p){ float h=H(p); return smoothstep(th,th+.20,h)*(.55+.45*h); }
-      void main(){ vec2 p=(vU-.5)*vec2(uA,1.); th=mix(1.02,-.18,smoothstep(0.,.92,uV)); float z=Z(p), e=.005; vec2 g=vec2(Z(p+vec2(e,0.))-z,Z(p+vec2(0.,e))-z)/e; float m=smoothstep(.02,.40,z); gl_FragColor=vec4(-g*.060*(.40+.60*uV),m*.42,uS*m*smoothstep(.35,.75,H(p*1.7+3.1))); }` });
+      void main(){ vec2 p=(vU-.5)*vec2(uA,1.); th=mix(1.02,-.18,smoothstep(0.,.92,uV)); float z=Z(p), e=.005; vec2 g=vec2(Z(p+vec2(e,0.))-z,Z(p+vec2(0.,e))-z)/e; float m=smoothstep(.02,.40,z); gl_FragColor=vec4(-g*.115*(.40+.60*uV),m*.42,uS*m*smoothstep(.35,.75,H(p*1.7+3.1))); }` });
     const T = new THREE.PlaneGeometry(2, 2), mesh = (G, m, o) => { const q = new THREE.Mesh(G, m); q.frustumCulled = false; q.renderOrder = o; return q; }; this.scena = new THREE.Scene(); this.cam = new THREE.Camera(); this.telo = mesh(T, this.mV, 0); this.scena.add(this.telo, mesh(g, this.mG, 1));
     // il mondo visto in una goccia e' piccolo e sfocato: basta una copia ridotta dell'immagine
     this.uR = { t: { value: null }, px: { value: new THREE.Vector2() } }; this.mR = new THREE.ShaderMaterial({ uniforms: this.uR, depthTest: false, depthWrite: false, vertexShader: VQ, fragmentShader: `uniform sampler2D t; uniform vec2 px; varying vec2 vU; vec3 S(float x, float y){ return min(texture2D(t,vU+vec2(x,y)*px).rgb,vec3(14.)); } void main(){ vec3 c=S(-.75,-2.25)+S(.75,-2.25)+S(-2.25,-.75)+S(-.75,-.75)+S(.75,-.75)+S(2.25,-.75)+S(-2.25,.75)+S(-.75,.75)+S(.75,.75)+S(2.25,.75)+S(-.75,2.25)+S(.75,2.25); gl_FragColor=vec4(c/12.,1.); }` }); this.s2 = new THREE.Scene(); this.s2.add(mesh(T, this.mR, 0));
@@ -38,7 +38,7 @@ export class Gocce {
   togli(i) { const j = --this.n; if (i !== j) for (const k of CAMPI) this[k][i] = this[k][j]; }
   // uno schizzo che arriva: q quanta acqua (.1 una goccia, 1 una sberla), vx vy come si muoveva sul piano della lente. Al centro ne resta meno: ci si deve vedere
   colpo(x, y, q, vx = 0, vy = 0) {
-    const R = this.R, c = smooth(.10, .36, Math.hypot(x / this.asp * 1.6, y)), n = Math.round((1 + 3.2 * q) * (.5 + R())); this.colpi += q; if (R() > .40 + .60 * c) return; const a = Math.atan2(vy, vx), v = Math.min(1, Math.hypot(vx, vy) / 6), k = lerp(.60, 1, c);
+    const R = this.R, c = smooth(.10, .36, Math.hypot(x / this.asp * 1.6, y)), n = Math.round((2 + 5.5 * q) * (.5 + R())); this.colpi += q; if (R() > .40 + .60 * c) return; const a = Math.atan2(vy, vx), v = Math.min(1, Math.hypot(vx, vy) / 6), k = lerp(.60, 1, c);
     this.goccia(x, y, (.0060 + .030 * q * Math.pow(R(), 1.7)) * k, vx * .02, vy * .02); for (let i = 0; i < n; i++) { const d = (.012 + .085 * R() * R()) * (.6 + q), b = lerp(R() * 6.283, a + (R() - .5) * 1.5, v); this.goccia(x + Math.cos(b) * d, y + Math.sin(b) * d, (.0032 + .0085 * R() * R() * (.5 + q)) * k); }
   }
   // acqua addosso: per un momento e' tutto bagnato, poi cola via e restano le gocce
@@ -46,9 +46,9 @@ export class Gocce {
 
   // amb: gx gy peso sul piano della lente (g, verso dove tira), wx wy aria di lato (m/s), wz aria in faccia (m/s, positiva se arriva davanti)
   passo(dt, amb) {
-    if (!(dt > 0)) return; dt = Math.min(dt, .05); const { x, y, r, vx, vy, s, soglia, t, fermo, corsa, scia, tipo, R } = this, { gx, gy, wx, wy, wz } = amb, W = Math.hypot(wx, wy, wz), via = this.asp / 2, kv = 1 - Math.exp(-dt * 13), secco = ASCIUGA * (1 + W / 7) * dt, pieno = Math.max(0, this.n / Math.max(1, this.max) - .55);
+    if (!(dt > 0)) return; dt = Math.min(dt, .05); const { x, y, r, vx, vy, s, soglia, t, fermo, corsa, scia, tipo, R } = this, { gx, gy, wx, wy, wz } = amb, W = Math.hypot(wx, wy, wz), via = this.asp / 2, kv = 1 - Math.exp(-dt * 13), secco = ASCIUGA * (1 + W / 14) * dt, pieno = Math.max(0, this.n / Math.max(1, this.max) - .55);
     this.uV.uT.value = (this.uV.uT.value + dt * (.55 + .06 * W)) % 512; { const fx = gx + wx * .10, fy = gy + wy * .10, l = Math.hypot(fx, fy) || 1; this.flusso.set(lerp(this.flusso.x, fx / l, dt * 4), lerp(this.flusso.y, fy / l, dt * 4)).normalize(); }
-    if (this.velo > 0) { const p = this.velo; this.velo = Math.max(0, this.velo - dt * (.55 + .75 * this.velo + W * .035)); if (p > .35 && this.velo <= .35 || (this.velo > 0 && R() < dt * 26 * (this.resta || 0))) { const k = this.resta || .5; for (let i = 0; i < 1 + 5 * k * (this.velo <= .35 && p > .35 ? 3 : 1); i++) { const px = (R() - .5) * this.asp, py = (R() - .5) * 1.05, c = smooth(.08, .34, Math.hypot(px / this.asp * 1.6, py)); if (R() < .35 + .65 * c) this.goccia(px, py, (.004 + .017 * R() * R() * k) * lerp(.6, 1, c)); } } if (this.velo === 0) this.resta = 0; } this.schiuma = Math.max(0, this.schiuma - dt * 2.6);
+    if (this.velo > 0) { const p = this.velo; this.velo = Math.max(0, this.velo - dt * (.30 + .60 * this.velo + W * .018)); if (p > .35 && this.velo <= .35 || (this.velo > 0 && R() < dt * 26 * (this.resta || 0))) { const k = this.resta || .5; for (let i = 0; i < 1 + 5 * k * (this.velo <= .35 && p > .35 ? 3 : 1); i++) { const px = (R() - .5) * this.asp, py = (R() - .5) * 1.05, c = smooth(.08, .34, Math.hypot(px / this.asp * 1.6, py)); if (R() < .35 + .65 * c) this.goccia(px, py, (.004 + .017 * R() * R() * k) * lerp(.6, 1, c)); } } if (this.velo === 0) this.resta = 0; } this.schiuma = Math.max(0, this.schiuma - dt * 2.6);
     this.colpi *= Math.exp(-dt * 3.2); if (this.colpi > 7) { this.secchiata(smooth(5, 15, this.colpi)); }
     for (let i = this.n - 1; i >= 0; i--) {
       t[i] += dt; if (tipo[i] > 1.5) { // bolle: salgono ballando, scoppiano fuori dall'acqua
