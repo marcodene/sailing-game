@@ -23,6 +23,14 @@ export const P = {
   yCinghie: 1.05, yTrap: 1.8, zMan: .5, vBody: 1.7,
 };
 
+// --- quanto pesa quello che gira --------------------------------------------------------------------------------------------------
+// Boma con bozzelli e scotta 4,2 kg (i boma da deriva fanno 1 kg al metro, armati piu' di 3), randa steccata 4,9 kg. In piu' l'aria che la vela sposta quando gira: ce n'e' piu' che vela, e quando la vela si ferma di colpo le arriva addosso.
+// g: kg per metro dall'albero, z: gli stessi per la quota, I: inerzia attorno all'albero; ag, az, aI: l'aria
+export const GIRA = (() => { const o = { kg: 0, g: 0, z: 0, I: 1.9, ag: 0, az: 0, aI: 0 }; for (const [m, r, z] of [[4.2, 1.25, 1.0], [1.5, 1.01, 1.35], [1.4, .88, 2.40], [1.2, .70, 3.70], [.8, .47, 5.05]]) { o.kg += m; o.g += m * r; o.z += m * r * z; o.I += m * r * r; }
+  for (const s of P.main) { const m = RA * Math.PI / 4 * s.c * s.a; o.ag += m * s.c / 2; o.az += m * s.c / 2 * s.z; o.aI += m * s.c * s.c * .28; } return o; })();
+export const GIRO = { d: 12 }; // resistenza dell'aria a boma e vela che girano
+const BOMA = { L: 2.35, z: 1.0, d: .07 }; // lunghezza, quota sull'acqua, diametro
+
 // --- profilo di una striscia di vela ------------------------------------
 // a in gradi (>=0), camber 0 piatta .. 1 grassa. Scrive S.cl, S.cd, S.fill
 const S = { cl: 0, cd: 0, fill: 0, st: 0 };
@@ -74,7 +82,7 @@ export const RES = { giu: 1.6, su: 2.2, mg: .24, ms: .40, p0: 165, p1: 330, on: 
 export class Boat {
   constructor(o = {}) {
     Object.assign(this, { x: 0, y: 0, psi: 0, u: 2.5, v: 0, r: 0, phi: 0, p: 0, t: 0 }, o); this.t0 = this.t; // t0: quando e' nata; in rete il tempo e' quello della regata, negativo prima del via
-    this.boom = 0; this.boomV = 0; this.jibA = 0; this.genA = 60 * D; this.genSide = -1; this.genSwap = 1;
+    this.boom = 0; this.boomV = 0; this.botta = { k: 0, y: 0, x: 0, n: 0 }; this.varea = 0; this.jibA = 0; this.genA = 60 * D; this.genSide = -1; this.genSwap = 1;
     this.pitch = .021; this.pitchV = 0; this.heave = .025; this.heaveV = 0; this.A = new Float64Array(NF * 8); this.qb = new Float64Array(NF).fill(1); this.app = 1; this.bag = 1; this.stab = 1; this.prua = -.4; this.surf = 0; this.volo = 0; this.acc = 0; this.w0 = { alta: 0, fase: 0 }; this.suOnda = false; this.aria = 0; this.vCad = 0; this.sottoT = 0; this.ingT = 99; this.fuori = 0; // beccheggio (prua in su), quota, acqua sotto le fette, quanto l'acqua regge (1 = tutto il peso), quanto scafo e' bagnato, metri d'acqua sopra la prua
     // comandi (obiettivi, scritti da giocatore o computer)
     this.cmd = comandi();
@@ -169,16 +177,20 @@ export class Boat {
     // in strambata chi tiene la randa afferra il boma e lo porta di la': forza di una persona, solo se sta al centro
     const who = this.holder === 'helm' ? this.helmY : this.crewPos; this.pulling = this.mode === 'sail' && c.boomPull && Math.abs(who) < .75 && Math.abs(this.boom) < 1.35;
     if (this.pulling) tq += Math.sign(c.boomPull) * 260;
-    const IB = 7; this.boomV += (tq - 26 * this.boomV * Math.abs(this.boomV) - 4 * this.boomV) / IB * dt;
-    this.boom += this.boomV * dt; this.load.main = 0;
+    // boma, vela e aria hanno un peso: a barca sbandata cadono dalla parte bassa, mentre girano spingono lo scafo dall'altra parte, e quando la scotta li ferma lo scafo si prende il colpo
+    const cb = Math.cos(this.boom), sb = Math.sin(this.boom), ve = (EF.main[0] + EF.main[1] + EF.main[2] + EF.main[3]) / 4, IB = GIRA.I + GIRA.aI * ve, b0 = this.boomV, Gg = GIRA.g + GIRA.ag * ve, Gz = GIRA.z + GIRA.az * ve; tq += GIRA.g * G * sph * cb;
+    // a barca molto sbandata col boma fuori la varea tocca l'acqua: frena, tira la prua sottovento e spinge il boma verso il centro. La vela non si lasca piu'
+    this.varea = 0; if (this.mode === 'sail' && this.boom * this.phi > 0) { const h = BOMA.z * cph, y = Math.abs(sb * sph) + 1e-6, giu = clamp(BOMA.L - h / y, 0, 1.2); if (giu > 0) { const F = .5 * RW * 1.1 * BOMA.d * giu * this.u * Math.abs(this.u), r = BOMA.L - giu / 2; this.varea = giu; X -= F; N += r * sb * cph * F; tq -= F * r * sb; } }
+    this.boomV += (tq - GIRO.d * this.boomV * Math.abs(this.boomV) - 4 * this.boomV) / IB * dt;
+    this.boom += this.boomV * dt; this.load.main = 0; { const a = (this.boomV - b0) / dt, Fy = -(Gg * a * cb - GIRA.g * b0 * b0 * sb); Yh += Fy; X -= Gg * a * sb + GIRA.g * b0 * b0 * cb; K -= Gz * a * cb - GIRA.z * b0 * b0 * sb; N += IB * a + .25 * Fy; K += GIRA.g * G * sb * cph; }
     if (Math.abs(this.boom) > lim) {
       const s = Math.sign(this.boom); this.boom = s * lim; this.load.main = Math.abs(tq) / 1.1;
       if (this.boomV * s > 0) {
-        const J = IB * this.boomV;
-        if (Math.abs(this.boomV) > 1.6) { this.ev.push(['boom', Math.abs(this.boomV)]); }
-        this.p += J * .9 / 520; this.r += -J * .25 / 320; this.boomV = 0;
+        const w = this.boomV, q = this.botta; if (Math.abs(w) > 1.6) this.ev.push(['boom', Math.abs(w)]);
+        q.k += Gz * cb * w; q.y += Gg * cb * w; q.x += Gg * sb * w; q.n -= IB * w; this.boomV = 0;
       }
     }
+    { const q = this.botta, e = Math.min(1, dt / .07) / dt; if (q.k || q.n) { K += q.k * e; Yh += q.y * e; X += q.x * e; N += (q.n + .25 * q.y) * e; const m = 1 - e * dt; q.k *= m; q.y *= m; q.x *= m; q.n *= m; } } // la scotta cede un poco: il colpo dura un decimo di secondo
     // === FIOCCO (autovirante) ===
     const jl = (FIOCCO + 28 * (1 - this.sJib)) * D, free = Math.atan2(this.aw.y, -this.aw.x);
     this.jibA += (clamp(free, -jl, jl) - this.jibA) * Math.min(1, dt * 7);
