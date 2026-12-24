@@ -196,11 +196,11 @@ export class Computer {
     if (tacking) { // in virata si passa quando la prua attraversa il vento, anticipando un poco
       const ahead = s.TWA - s.r * (.42 + k.delay); if (Math.sign(ahead) !== w || Math.abs(ahead) < 5 * D) K = w * lerp(150, 420, clamp((kn - 5) / 9, 0, 1)); else K *= .6; }
     if (gybing) { const ahead = wrap(s.TWA - s.r * (.35 + k.delay)); if (Math.sign(ahead) !== w) K = w * 260; }
-    // Di bolina si decide dai nodi che si sentono in faccia: pesi fuori per la potenza disponibile, la randa rifinisce. Con la prua al vento le vele sbattono e di potenza non ce n'e'.
+    // Di bolina si decide dai nodi che si sentono in faccia: pesi fuori per la potenza disponibile, la randa rifinisce. Fermi con la prua al vento le vele sbattono e di potenza non ce n'e'.
     // Alle portanti si segue lo sbandamento che c'e'.
     // Se la barca sta poggiando si guarda gia' dove sara' fra otto decimi: chi resta fuori mentre la vela si scarica la tira giu' sopravvento
-    const via = cross || gen ? 0 : clamp(-s.r * w - .12, 0, 1) * .8, upw = Math.abs(s.TWA) + via < 100 * D && !gen, q = .5 * 1.225 * s.AWS * s.AWS, aw = Math.min(Math.PI, Math.abs(s.AWA) + via), ca = Math.cos(aw) + .3 * Math.sin(aw);
-    let pot = upw ? q * 46 * Math.max(0, ca) / m * (cross ? 1 : smooth(12, 32, Math.abs(s.TWA) / D)) - .5 : -(this.kF * w) / m - .3; const raw = pot; pot = clamp(pot, -.6, 2.9);
+    const via = cross || gen || Math.abs(s.TWA) < 50 * D ? 0 : clamp(-s.r * w - .12, 0, 1) * .8, upw = Math.abs(s.TWA) + via < 100 * D && !gen, q = .5 * 1.225 * s.AWS * s.AWS, aw = Math.min(Math.PI, Math.abs(s.AWA) + via), ca = Math.cos(aw) + .3 * Math.sin(aw);
+    let pot = upw ? q * 46 * Math.max(0, ca) / m * (cross ? 1 : lerp(smooth(12, 32, Math.abs(s.TWA) / D), 1, smooth(1, 1.8, s.u))) - .5 : -(this.kF * w) / m - .3; const raw = pot; pot = clamp(pot, -.6, 2.9);
     this.over = (this.over || 0) + ((upw ? clamp(raw - 2.75, 0, 3) : 0) - (this.over || 0)) * Math.min(1, dt / .5);
     this.pot = this.pot === undefined ? pot : this.pot + (pot - this.pot) * Math.min(1, dt / (.35 * (k.slow || 1))); const heel = -s.phi * w / D;
     let Y;
@@ -291,7 +291,7 @@ export class Computer {
     if (this.turning === 'strambata') main = Math.abs(s.TWA) > 165 * D && Math.sign(b.boom) === -w ? .55 : .30;  // recupera, poi lasca
     if (this.ctl.main) { const lateG = Math.abs(s.TWA) > 160 * D && Math.sign(b.boom) === w; c.boomPull = lateG ? w * -1 : 0; if (lateG) main = Math.max(main, .45); }
     if (Math.abs(s.TWA) > 112 * D && !gen && !this.turning && !this.man) main = clamp(a.main, .12, .5) + (heel < -6 ? .05 : 0) + .22 * smooth(.35, .9, this.oscilla); // niente gioco di scotta in poppa: alimenta il rollio. Se dondola forte si cazza un po': la vela tiene l'aria e ferma l'albero
-    if (!gen && !this.turning && !this.man && Math.abs(s.TWA) > 80 * D && heel + .35 * hr < -5) main = Math.max(main, Math.min(.70, c.main + .04 + .02 * Math.max(0, -heel - 8))); // poggiando, coi pesi ancora fuori: finche' cade sopravvento la randa non si molla, e' lei che la tiene su
+    this.pogT = Math.abs(s.TWA) < 75 * D ? 5 : Math.max(0, (this.pogT || 0) - dt); if (this.pogT > 0 && !gen && !this.turning && !this.man && Math.abs(s.TWA) > 80 * D && heel + .35 * hr < -5) main = Math.max(main, Math.min(.70, c.main + .04 + .02 * Math.max(0, -heel - 8))); // poggiando, coi pesi ancora fuori: finche' cade sopravvento la randa non si molla, e' lei che la tiene su
     if ((this.goal.hold || this.goal.frena) && this.ctl.rud && !(this.goal.frena && gen)) { main = 0; }
     else if (heel < -4 && Math.abs(s.TWA) < 112 * D && !(this.sfo > .3)) main = Math.max(main, a.main - manca * .7 + .04);       // cade sopravvento: cazza
     // timone in mano al giocatore: il compagno regola per il vento medio, alla raffica guarda se orzi; solo se non basta lasca lui (pazienza, secondi)
