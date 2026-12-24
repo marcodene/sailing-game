@@ -397,9 +397,9 @@ export class Race {
       const [a, r] = this.ar(b.x, b.y), gen = b.hoist > .5, kn = (ai.twsS || b.w.tws) / KN, manca = su ? this.len - a : a + this.low, v = b.ar; A.gia = Math.max(0, A.gia - .012); let q = null, d = 45; if (giu && gen && K.uso && manca > 70) for (const o of L) { const k = Math.hypot(o.x - b.x, o.y - b.y); if (k < d && o.mode === 'sail' && this.ar(o.x, o.y)[0] < a - 3) { d = k; q = o; } }
       const R = scelte(b, b.scie, { twa: su ? upTWA(kn) : gen ? dnTWA(kn) : 140 * D, gira: costoGiro(kn, su, gen) * (manca > 110 && Math.abs(r) < 90 ? .75 : 1), contro: q, uso: K.uso }, A.R), piega = R.poggia < R.orza ? 'poggia' : 'orza', m = R[piega];
       if (vuole) { A.tieni = R.nuova - R.tieni > 3 && A.attesa < (manca < 90 ? 3 : 8); A.attesa += A.tieni ? .5 : 0; } else { A.tieni = false; A.attesa = Math.max(0, A.attesa - .1); }
-      const puo = !vuole && ai.manT > 12 && b.u > 1.6 && !e.dev && manca > (su ? 50 : 80) && r * side < 120, caro = g.twa ? 12 : 0, G = R.tieni - R.gira - caro; // gia' in rotta per la boa: girare costa il doppio
+      const puo = !vuole && ai.manT > 12 && a > 12 && b.u > 1.6 && !e.dev && manca > (su ? 50 : 80) && r * side < 120, caro = g.twa ? 12 : 0, G = R.tieni - R.gira - caro; // gia' in rotta per la boa: girare costa il doppio
       A.t = puo && G > K.m * (1 + A.gia) && R.gira + caro < m - .5 ? A.t + .5 : Math.max(0, A.t - .5); if (A.t >= K.s) { A.via = clock + 5; A.t = 0; A.gia++; }
-      if (ai.dA) { if (clock > A.fino || (Math.abs(v.perso) < .015 && Math.abs(v.giro) < 1 * D && !q)) ai.dA = 0; } else if (!vuole && !g.twa && manca > 45 && R.tieni - m > K.m * .4 && (!b.onPlane || giu)) { ai.dA = (piega === 'poggia' ? (su ? 8 : 6) : su ? -4 : -7) * D; A.fino = clock + PIEGA; }
+      if (ai.dA) { if (clock > A.fino || (Math.abs(v.perso) < .015 && Math.abs(v.giro) < 1 * D && !q)) ai.dA = 0; } else if (!vuole && !g.twa && manca > 45 && R.tieni - m > K.m * .4 + (giu ? 1.2 : 0) && (!b.onPlane || giu)) { ai.dA = (piega === 'poggia' ? (su ? 8 : 6) : su ? -4 : -7) * D; A.fino = clock + PIEGA; }
     }
     if (A.via > clock) g.side = -side; else if (vuole && A.tieni) g.side = side;
   }
