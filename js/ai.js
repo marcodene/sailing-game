@@ -152,7 +152,7 @@ export class Computer {
   bodies(dt, s, c) {
     const b = this.b, k = this.k, kn = this.twsF / KN, m = P.mMan * G, w = Math.sign(s.TWA) || 1, gen = b.hoist > .3;
     let tgt = gen ? 3 : kn < 7 ? 6 : 4; const tacking = this.turning === 'virata', gybing = this.turning === 'strambata', cross = tacking || gybing;
-    if (cross) tgt = 0; else if (this.sfo > .3) tgt -= 5 * this.sfo;
+    if (this.sbT != null) tgt = this.sbT; if (cross) tgt = 0; else if (this.sfo > .3) tgt -= 5 * this.sfo;
     const pt = -w * tgt * D, hull = -Math.sign(pt) * 220 * G * .44 * Math.tanh(Math.abs(pt) / D / 15) + 371 * Math.sin(pt);
     let K = this.kF;
     if (tacking) { // in virata si passa quando la prua attraversa il vento, anticipando un poco
