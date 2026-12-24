@@ -15,6 +15,10 @@ export function height(x, y) { // quota in metri sul lago; negativa in acqua
   if (!D) return -1; const [q, r] = where(x, y), Q = D.q, w = D.nv + 1; let a = 0, b = D.nu; while (b - a > 1) { const m = (a + b) >> 1; Q[m] <= q ? a = m : b = m; } const f = (q - Q[a]) / (Q[a + 1] - Q[a]);
   const col = c => { const o = c * w; if (r <= D.d[o]) return -1.6; let i = 0, j = D.nv; while (j - i > 1) { const m = (i + j) >> 1; D.d[o + m] <= r ? i = m : j = m; } const g = Math.min(1, (r - D.d[o + i]) / (D.d[o + i + 1] - D.d[o + i])); return D.z[o + i] * (1 - g) + D.z[o + i + 1] * g; }; return col(a) * (1 - f) + col(a + 1) * f;
 }
+export const CREDITI = [ // da mostrare nel gioco: lo chiedono le licenze
+  'Ortofoto Digitale 2015 - PAT e rilievo LiDAR 2014/2018: Ufficio Sistemi Informativi - Servizio Geologico (Provincia Autonoma di Trento), CC BY 2.5 IT e CC BY 4.0, rielaborati',
+  'Quote: TINITALY 1.1, INGV, doi.org/10.13127/tinitaly/1.1, CC BY 4.0, rielaborate',
+  'Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017), CC BY 4.0'];
 export const shoreline = () => (D ? D.riva : []); // poligono chiuso dell'acqua [[x, y], ...] in coordinate di gioco, per la mappa
 export class Terra {
   // shared: uSun, uNoise, uLow; glsl: { SKY, HAZEF }; leggera: telefoni e avvii prudenti
@@ -24,15 +28,16 @@ export class Terra {
     const index = new THREE.BufferAttribute(idx, 1); this.mats = [];
     for (let s = 0; s < D.ns; s++) {
       const pos = new Float32Array((nu + 1) * w * 3), uv = new Float32Array((nu + 1) * w * 2); let p = 0, u = 0; for (let i = 0; i <= nu; i++) { const c = s * nu + i, [bx, by, dx, dy] = ray(D.q[c]); for (let j = 0; j <= nv; j++) { const o = c * w + j, r = D.d[o]; pos[p++] = bx + dx * r; pos[p++] = D.z[o]; pos[p++] = -(by + dy * r); uv[u++] = i / nu; uv[u++] = j / nv; } }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(index); g.computeBoundingSphere();
-      const t = this.tex(D.im[2 + s * 2]), tc = this.tex(D.im[3 + s * 2]); t.format = THREE.RedFormat; t.anisotropy = 8; // luminanza fitta (1 byte), colore a parte
-      const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...this.shared, tA: { value: t }, tB: { value: tc }, uK: { value: D.luce } }, vertexShader: 'varying vec3 vP; varying vec2 vT; void main(){ vP=position; vT=uv; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
-        fragmentShader: this.glsl.SKY + this.glsl.HAZEF + '\n' + /* glsl */`varying vec3 vP; varying vec2 vT; uniform sampler2D tA,tB; uniform float uK;
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(index); g.computeVertexNormals(); g.computeBoundingSphere();
+      const t = this.tex(D.im[2 + s * 2]), tc = this.tex(D.im[3 + s * 2]); t.format = THREE.RedFormat; t.anisotropy = 16; // luminanza fitta (1 byte), colore a parte
+      const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...this.shared, tA: { value: t }, tB: { value: tc }, uK: { value: D.luce } }, vertexShader: 'varying vec3 vP,vN; varying vec2 vT; void main(){ vP=position; vN=normal; vT=uv; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
+        fragmentShader: this.glsl.SKY + this.glsl.HAZEF + '\n' + /* glsl */`varying vec3 vP,vN; varying vec2 vT; uniform sampler2D tA,tB; uniform float uK;
           float N(vec2 p){ return texture2D(uNoise,p).r; }
+          float G(vec2 p, float f){ vec2 q=vec2(p.x*.83+p.y*.56,p.y*.83-p.x*.56)*3.37; return mix(N(p)+N(q)-1.,N(p*2.)+N(q*2.)-1.,f); }
           void main(){ vec3 V=vP-cameraPosition; float dist=length(V); vec3 c=texture2D(tB,vT).rgb; c=max(c+texture2D(tA,vT,-.4).r-dot(c,vec3(.299,.587,.114)),0.); c=mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c))*uK;
             // da vicino la texture non basta: grana ancorata al terreno, sempre larga qualche pixel (mai piu' fine, quindi non sfarfalla)
-            if(uLow<.5){ float px=max(length(dFdx(vP)),1e-4), tp=length(dFdx(vT)*vec2(4096.,1024.)), k=smoothstep(.95,.22,tp); if(k>0.){ float l=log2(.030/px), s=exp2(floor(l)), f=fract(l); vec2 q=vec2(vP.x+vP.z*.71,vP.y*1.1+(vP.x-vP.z)*.33), w=vec2(vP.z-vP.x*.6,vP.y*1.2+(vP.x+vP.z)*.3)+37.;
-              float d=mix(N(q*s)+N(w*s),N(q*s*2.)+N(w*s*2.),f)-1.; float d2=mix(N(q*s*.25)+N(w*s*.25),N(q*s*.5)+N(w*s*.5),f)-1.; c*=1.+k*(d*1.25+d2*.85); } }
+            if(uLow<.5){ float px=max(length(dFdx(vP)),1e-4), tp=length(dFdx(vT)*vec2(4096.,1024.)), k=smoothstep(.95,.22,tp); if(k>0.){ float l=log2(.019/px), s=exp2(floor(l)), f=fract(l); vec3 w=pow(abs(normalize(vN)),vec3(5.)); w/=w.x+w.y+w.z; float d=0.;
+              if(w.x>.04) d+=w.x*G(vP.zy*s,f); if(w.y>.04) d+=w.y*G(vP.xz*s,f); if(w.z>.04) d+=w.z*G(vP.xy*s,f); c*=1.+k*d*1.7; } }
             c=haze(c,V/dist,dist); gl_FragColor=vec4(c,1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -55,7 +60,7 @@ export class Terra {
   }
   // alberi lungo la riva e nelle piane: sagome girate verso chi guarda, con normali vere
   alberi() {
-    const A = D.alberi, n = A.length / 7, a = new Float32Array(n * 4), b = new Float32Array(n * 4), c = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const o = i * 7, x = A[o] / 9 - 3500, y = A[o + 1] / 7 - 4500, h = A[o + 3] / 100, r = A[o + 4] >> 8, pi = A[o + 6] >> 8, r2 = (r * 37 % 256) / 256; a.set([x, A[o + 2] / 10 - 100, -y, h], i * 4); const q = v => (v / 255) ** 2 * .25; b.set([q(A[o + 4] & 255), q(A[o + 5] >> 8), q(A[o + 5] & 255), r / 255], i * 4);
+    const A = D.alberi, n = A.length / 7, a = new Float32Array(n * 4), b = new Float32Array(n * 4), c = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const o = i * 7, x = A[o] / 9 - 3500, y = A[o + 1] / 7 - 4500, h = A[o + 3] / 100, r = A[o + 4] >> 8, pi = A[o + 6] >> 8, r2 = (r * 37 % 256) / 256; a.set([x, Math.min(A[o + 2] / 10 - 100, height(x, y) - (pi ? 0 : .26 * h)), -y, h], i * 4); const q = v => (v / 255) ** 2 * .25; b.set([q(A[o + 4] & 255), q(A[o + 5] >> 8), q(A[o + 5] & 255), r / 255], i * 4);
       const est = x > 400; c[i * 2] = pi && h < 6.2 ? (r2 < .8 ? 5 : 2) : r2 < (est ? .16 : .06) ? 4 : r2 < .30 ? 0 : r2 < .46 ? 1 : r2 < .70 ? 2 : r2 < .80 ? 3 : r2 < .84 ? 6 : 7; c[i * 2 + 1] = (A[o + 6] & 255) / 255; }
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(b, 4)); g.setAttribute('iC', new THREE.InstancedBufferAttribute(c, 2)); g.instanceCount = n;
     const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, alphaToCoverage: true, uniforms: { ...this.shared, tT: { value: this.tex(D.im[0]) } }, vertexShader: /* glsl */`attribute vec4 iA,iB; attribute vec2 iC; varying vec3 vP,vC,vR; varying vec4 vT; varying float vL,vY;
