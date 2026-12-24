@@ -23,14 +23,15 @@ export class Occhi {
 
   // dove guarda da solo un velista, in gradi dalla prua (positivi a dritta) e dall'orizzonte; w quanto conta il punto preciso
   sguardo(b, m, M, dt) {
-    const w = b.windSide, a = Math.abs(b.TWA) / D, pro = this.io.pro, gen = b.hoist > .7, T = this._t || (this._t = V()), verso = q => { T.copy(q).applyMatrix4(M).sub(this.p); const l = T.length() || 1; return [wrap(Math.atan2(T.x, -T.z) - b.psi), Math.asin(clamp(T.y / l, -1, 1))]; }, verso2 = (q, k, A, E) => { const [x, y] = verso(q); return [A + clamp(wrap(x - A), -1.2, 1.2) * k, E + clamp(y - E, -.9, .9) * k]; };
+    // giu: con l'albero caduto non ci sono vele da guardare, si guarda avanti
+    const w = b.windSide, a = Math.abs(b.TWA) / D, pro = this.io.pro, giu = !!b.dn?.albero, gen = b.hoist > .7 && !giu, T = this._t || (this._t = V()), verso = q => { T.copy(q).applyMatrix4(M).sub(this.p); const l = T.length() || 1; return [wrap(Math.atan2(T.x, -T.z) - b.psi), Math.asin(clamp(T.y / l, -1, 1))]; }, verso2 = (q, k, A, E) => { const [x, y] = verso(q); return [A + clamp(wrap(x - A), -1.2, 1.2) * k, E + clamp(y - E, -.9, .9) * k]; };
     this.tg += dt; const t = this.tg, onda = smooth(-.25, .25, Math.sin(t * .78) + .55 * Math.sin(t * .47 + 1.3)); // 1 le vele, 0 l'acqua davanti: si alternano ogni quattro o cinque secondi
     let A = -w * (a < 80 ? .20 : .07), E = -.015, v = 1.7; // v: quanto in fretta ci si gira
     if (gen) { const L = m.rig.gen.at(.02, .66); [A, E] = verso2(L, (pro ? .42 : .24) * lerp(pro ? .55 : .35, 1, onda), -w * .02, -.03); } // l'inferitura del gennaker: li' si vede quando sta per ripiegarsi
-    else if (a < 80 && b.hoist < .05) { const L = m.rig.jib.at(.20, lerp(.26, .50, .3)); [A, E] = verso2(L, .34 * onda, -w * .17, -.055); } // i filetti del fiocco, poi l'acqua davanti alla prua
-    if (b.cmd.gen_up !== b.hoist > .98 && (b.hoist > .01 || b.cmd.gen_up) && pro) { E = lerp(E, .20, .6); A *= .5; } // issando si guarda la vela che sale
+    else if (a < 80 && b.hoist < .05 && !giu) { const L = m.rig.jib.at(.20, lerp(.26, .50, .3)); [A, E] = verso2(L, .34 * onda, -w * .17, -.055); } // i filetti del fiocco, poi l'acqua davanti alla prua
+    if (b.cmd.gen_up !== b.hoist > .98 && (b.hoist > .01 || b.cmd.gen_up) && pro && !giu) { E = lerp(E, .20, .6); A *= .5; } // issando si guarda la vela che sale
     if (b.passT > 0 && m.people.main) { [A, E] = verso2(m.people.main[0], .52 * Math.sin(Math.PI * clamp(1 - b.passT, 0, 1)), A, E); v = 5; } // un'occhiata alle mani che si passano la randa
-    const poppa = a > 150 && b.mode === 'sail', stra = poppa && (Math.abs(b.boomV) > .5 || (a > 163 && Math.abs(b.r) > .12)); this.stra = (this.stra || 0) + ((stra ? 1 : 0) - (this.stra || 0)) * (1 - Math.exp(-dt * (stra ? 5 : 1.6))); if (this.stra > .01) { const [x, y] = verso2(m.a.mid, .30 * this.stra, A, E); A = x; E = Math.max(y, E); v = lerp(v, 4.5, this.stra); } // prima di strambare si cerca il boma
+    const poppa = a > 150 && b.mode === 'sail' && !giu, stra = poppa && (Math.abs(b.boomV) > .5 || (a > 163 && Math.abs(b.r) > .12)); this.stra = (this.stra || 0) + ((stra ? 1 : 0) - (this.stra || 0)) * (1 - Math.exp(-dt * (stra ? 5 : 1.6))); if (this.stra > .01) { const [x, y] = verso2(m.a.mid, .30 * this.stra, A, E); A = x; E = Math.max(y, E); v = lerp(v, 4.5, this.stra); } // prima di strambare si cerca il boma
     return [clamp(A, -1.0, 1.0), clamp(E, -.35, .42), v];
   }
 
