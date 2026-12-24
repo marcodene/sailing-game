@@ -16,10 +16,12 @@ export const LIVREE = [
   { num: '2571', gen: ['#2fb673', '#157a4b'], helm: '#3b4246', crew: '#2f9e68', helmA: '#1d2326', crewA: '#1b6b45', segno: '#4fd694' },
   { num: '3320', gen: ['#9a5be0', '#6a34ab'], helm: '#d9d2ea', crew: '#7d4cc2', helmA: '#968cb0', crewA: '#532d8a', segno: '#c08cff' },
   { num: '1207', gen: ['#ff8fb8', '#d9558a'], helm: '#26323a', crew: '#e06a9a', helmA: '#141c21', crewA: '#a43c68', segno: '#ff9dc2' },
+  { num: '2045', gen: ['#3fa9f5', '#1b6fb3'], helm: '#e8ecef', crew: '#2f7fc0', helmA: '#8b959c', crewA: '#1c4f7d', segno: '#7cc8ff' },
 ];
 // Un'altra barca: b la fisica, e il concorrente (gambe, penalita'), ai il computer che la porta o null se arriva dalla rete
 export class Altra {
-  constructor(o) { this.id = o.id; this.nome = o.nome || ''; this.b = o.b; this.e = o.e; this.ai = o.ai || null; this.livrea = o.livrea ?? 0; }
+  // k: posto fra i modelli in tre dimensioni, non cambia mai
+  constructor(o) { this.id = o.id; this.nome = o.nome || ''; this.b = o.b; this.e = o.e; this.ai = o.ai || null; this.k = o.k ?? 0; this.livrea = o.livrea ?? this.k; }
   muovi(dt, S) {
     const b = this.b; if (this.ai) { this.ai.step(dt); b.step(dt, S.field, S.waves); if (b.mode === 'capsized' && !b.righting && b.capT > 2.5) b.startRighting(); this.ai.calls.length = 0; }
   }
@@ -31,16 +33,18 @@ export class Flotta {
   computer(k, a) {
     const S = this.S, o = S.o, [x, y] = S.race.pt(...GRIGLIA[k % GRIGLIA.length]), r = new Boat({ x, y, psi: (180 - 58) * D, u: .8 }); r.TWA = 58 * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.dn.on = o.danni !== false; r.dn.forza = .94 + .12 * (((o.seed * 104729 + k * 31) % 89) / 89);
     const ai = new Computer(r, S.field, { skill: o.rival, seed: o.seed * 29 + 11 + k * 1009, solo: true }); ai.lateStart = { principiante: -3, buono: -1, esperto: .5 }[o.rival] + [0, .9, -.6, 1.6, 2.4][k % 5];
-    const q = new Altra({ id: k + 1, nome: NOMI[(o.seed + k * 5) % NOMI.length], b: r, e: S.race.entrant(r), ai, livrea: k }); this.altri.push(q); return q;
+    const q = new Altra({ id: k + 1, nome: NOMI[(o.seed + k * 5) % NOMI.length], b: r, e: S.race.entrant(r), ai, k }); this.altri.push(q); return q;
   }
   get tutti() { return [this.S.io, ...this.altri]; }
+  // le altre barche che si muovono su questo computer: fuori rete tutte
+  get mie() { return this.altri; }
   // le barche di cui x deve tenere conto
   vicini(x) { return this.tutti.filter(q => q !== x).map(q => q.b); }
   di(e) { return this.tutti.find(q => q.e === e); }
   muovi(dt) { for (const q of this.altri) q.muovi(dt, this.S); }
   // che cosa e' successo alle altre: si sente, e se il rivale e' uno solo si dice
   eventi() {
-    const S = this.S; for (const q of this.altri) { for (const e of q.b.ev) { const [k, v] = e, solo = this.altri.length === 1; if (solo && k === 'strappata' && v === 'main') S.say(T('Rivale con la randa strappata'), 3, 2.8); else if (solo && k === 'scafo' && v === 'falla') S.say(T('Rivale con una falla'), 3, 2.8); else if (k === 'acqua' && v === 3) S.say(solo ? T('Il rivale si ritira') : T('{0} si ritira', q.nome), 3, 3); if (/^(strappo|strappata|palo|scafo)$/.test(k)) S.ev.push(['lontano', k, v]); } q.b.ev.length = 0; }
+    const S = this.S; for (const q of this.altri) { for (const e of q.b.ev) { const [k, v] = e, solo = this.altri.length === 1; if (solo && k === 'strappata' && v === 'main') S.say(T('Rivale con la randa strappata'), 3, 2.8); else if (solo && k === 'scafo' && v === 'falla') S.say(T('Rivale con una falla'), 3, 2.8); else if (k === 'acqua' && v === 3 && !this.rete) S.say(solo ? T('Il rivale si ritira') : T('{0} si ritira', q.nome), 3, 3); if (/^(strappo|strappata|palo|scafo)$/.test(k)) S.ev.push(['lontano', k, v]); } q.b.ev.length = 0; }
   }
   // Un passo di contatti: ogni barca con boe e comitato, ogni barca con ogni altra. In regata chi non doveva essere li' paga con un 360
   contatti(dt) {
@@ -48,9 +52,12 @@ export class Flotta {
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) this.fra(L[i], L[j], dt);
   }
   coppia(A, B) { const k = A.id + '-' + B.id; let C = this.coppie.get(k); if (!C) this.coppie.set(k, C = { cp: coppia(), prS: [], prT: 0, inc: 0, ult: -9 }); return C; }
+  // ogni quarto di secondo si annota chi aveva la precedenza: in un urto conta com'era prima
+  guarda(A, B, Q, dt) {
+    const S = this.S, a = A.b, r = B.b; if ((Q.prT -= dt) <= 0) { Q.prT = .25; const d2 = (a.x - r.x) ** 2 + (a.y - r.y) ** 2; if (d2 < 60 * 60) { Q.prS.push(precedenza(a, r, { penA: A.e.pen > 0, penB: B.e.pen > 0 })); if (Q.prS.length > 8) Q.prS.shift(); if (A === S.io) this.avviso(B, Q); } else Q.prS.length = 0; }
+  }
   fra(A, B, dt) {
-    const S = this.S, a = A.b, r = B.b, Q = this.coppia(A, B), C = Q.cp; if ((Q.prT -= dt) <= 0) { Q.prT = .25; const d2 = (a.x - r.x) ** 2 + (a.y - r.y) ** 2; if (d2 < 60 * 60) { Q.prS.push(precedenza(a, r, { penA: A.e.pen > 0, penB: B.e.pen > 0 })); if (Q.prS.length > 8) Q.prS.shift(); if (A === S.io) this.avviso(B, Q); } else Q.prS.length = 0; }
-    urto(a, r, dt, C); if (C.t === 0) { if (S.t - Q.ult > 5) { Q.ult = S.t; if (A === S.io) S.noCrash = S.t; this.colpa(Q.prS[Math.max(0, Q.prS.length - 7)] || precedenza(a, r), A, B); } C.E = 0; } C.t += dt;
+    const S = this.S, a = A.b, r = B.b, Q = this.coppia(A, B), C = Q.cp; this.guarda(A, B, Q, dt); urto(a, r, dt, C); if (C.t === 0) { if (S.t - Q.ult > 5) { Q.ult = S.t; if (A === S.io) S.noCrash = S.t; this.colpa(Q.prS[Math.max(0, Q.prS.length - 7)] || precedenza(a, r), A, B); } C.E = 0; } C.t += dt;
   }
   // chi paga. p.chi > 0: doveva stare alla larga A
   colpa(p, A, B) {
@@ -67,5 +74,6 @@ export class Flotta {
   strada(e) { const R = this.S.race, [a] = R.ar(e.b.x, e.b.y), L = R.len, low = R.low, q = { via: 0, bolina: 1, poppa: 2, arrivo: 3, fine: 4 }[e.leg]; return (e.lap - 1) * 2 * (L + low) + (q === 1 ? a : q === 2 ? L + (L - a) : q === 3 ? 2 * L + low + (a + low) : q === 4 ? 1e5 - e.time : a); }
   classifica() { return this.tutti.map(q => [this.strada(q.e), q]).sort((p, q) => q[0] - p[0]).map(p => p[1]); }
   get posto() { return this.classifica().indexOf(this.S.io) + 1; }
+  arriva(q) { const S = this.S; if (!S.me.done) S.say(this.altri.length > 1 ? T('{0}: arrivo', q.nome) : T('Il rivale è arrivato'), 2, 2.5); }
   get arrivati() { return this.altri.filter(q => q.e.done); }
 }

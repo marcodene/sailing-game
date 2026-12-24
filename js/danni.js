@@ -11,7 +11,7 @@ const resa = T => T.map((_, i) => T.reduce((a, t, k) => a * (1 - t * (k === i ? 
 // In rete chi vede un urto non rompe niente da solo: `fuori` raccoglie quello che l'urto farebbe, l'arbitro decide, e `applica` lo esegue uguale su tutti i computer.
 // ospite: barca di un altro vista da qui, le vele non si strappano da sole perche' lo decide chi la porta. nome: numero uguale per tutti, da cui viene la forma degli strappi
 export class Danni {
-  constructor(o = {}) { this.on = o.on !== false; this.forza = o.forza || 1; this.ver = 0; this.fuori = null; this.ospite = false; this.nome = null; this.ripara(); }
+  constructor(o = {}) { this.on = o.on !== false; this.forza = o.forza || 1; this.ver = 0; this.fuori = this.attesa = null; this.ospite = false; this.nome = null; this.ripara(); }
   ripara() {
     this.acqua = 0; this.segni = []; this.palo = false; this.timone = false; this.ver++; this.avv = 0;
     this.str = { main: [0, 0, 0, 0], jib: [0, 0], gen: [0, 0, 0] }; this.eff = { main: [1, 1, 1, 1], jib: [1, 1], gen: [1, 1, 1] };
@@ -29,8 +29,8 @@ export class Danni {
     // il film di poliestere resiste bene finche' e' sano, ma uno strappo iniziato corre in fretta se la vela tira; lascando si ferma
     for (let i = 0; i < T.length; i++) if (T[i] > 0 && T[i] < 1) { const q = C[i] * (.6 + .4 * tesa); if (q > 26) this.rompi('strappa', [k, i, Math.min(1.6, (q - 26) / R) * .50 * dt, null], ev); }
   }
-  // quanto e' gia' strappata quella striscia, contando anche quello che l'arbitro non ha ancora deciso
-  strappo(k, i) { let q = this.str[k][i]; if (this.fuori) for (const e of this.fuori) if (e[0] === 'strappa' && e[1] === k && e[2] === i) q += e[3]; return q; }
+  // quanto e' gia' strappata quella striscia, contando anche quello che l'arbitro non ha ancora deciso (attesa: gia' spedito)
+  strappo(k, i) { let q = this.str[k][i]; for (const L of [this.fuori, this.attesa]) if (L) for (const e of L) if (e[0] === 'strappa' && e[1] === k && e[2] === i) q += e[3]; return q; }
   strappa(k, i, q, causa, ev) { if (!this.on) return; if (!this.fuori) return this.rompi('strappa', [k, i, q, causa], ev); const e = this.fuori.find(e => e[0] === 'strappa' && e[1] === k && e[2] === i); if (e) e[3] = Math.min(1, e[3] + q); else this.fuori.push(['strappa', k, i, Math.min(1, q), causa]); }
   colpo(x, y, nx, ny, E, punta, ev) { if (!this.on) return null; if (!this.fuori) return this.rompi('colpo', [x, y, nx, ny, E, punta], ev); const e = this.fuori.find(e => e[0] === 'colpo' && e[6] === !!punta && Math.hypot(e[1] - x, e[2] - y) < .30); if (e) e[5] += E; else this.fuori.push(['colpo', x, y, nx, ny, E, !!punta]); return null; }
   // k: 'palo' o 'timone'
@@ -38,6 +38,8 @@ export class Danni {
   // esegue davvero: qui e solo qui i danni cambiano
   rompi(che, a, ev) { return this['_' + che](...a, ev); }
   applica(L, ev) { for (const [che, ...a] of L) if (/^(strappa|colpo|spezza)$/.test(che)) this.rompi(che, a, ev); }
+  // una barca vista da qui prende vele, acqua, palo e timone dallo stato che manda chi la porta. Uno strappo non torna mai indietro
+  prendi(s, ev) { if (!this.on) return; for (const k in this.str) for (let i = 0; i < this.str[k].length; i++) { const d = s.str[k][i] - this.str[k][i]; if (d > .003) this._strappa(k, i, d, 'carico', ev); } this.acqua = s.acqua; if (s.palo) this._spezza('palo', ev); if (s.timone) this._spezza('timone', ev); }
   _spezza(k, ev) { if (this[k]) return; this[k] = true; if (k === 'palo') this.ver++; ev.push([k]); }
   _strappa(k, i, q, causa, ev) {
     const T = this.str[k], prima = T[i]; T[i] = clamp(prima + q, 0, 1); if (prima === 0) { ev.push(['strappo', k, i, causa || 'carico']); this.ver++; }
