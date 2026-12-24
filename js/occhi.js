@@ -29,7 +29,7 @@ export class Occhi {
     if (gen) { const L = m.rig.gen.at(.02, .66); [A, E] = verso2(L, (pro ? .42 : .24) * lerp(pro ? .55 : .35, 1, onda), -w * .02, -.03); } // l'inferitura del gennaker: li' si vede quando sta per ripiegarsi
     else if (a < 80 && b.hoist < .05) { const L = m.rig.jib.at(.20, lerp(.26, .50, .3)); [A, E] = verso2(L, .34 * onda, -w * .17, -.055); } // i filetti del fiocco, poi l'acqua davanti alla prua
     if (b.cmd.gen_up !== b.hoist > .98 && (b.hoist > .01 || b.cmd.gen_up) && pro) { E = lerp(E, .20, .6); A *= .5; } // issando si guarda la vela che sale
-    if (b.passT > 0) { E -= .10 * Math.sin(Math.PI * clamp(1 - b.passT, 0, 1)); v = 5; } // un'occhiata alle mani
+    if (b.passT > 0 && m.people.main) { [A, E] = verso2(m.people.main[0], .52 * Math.sin(Math.PI * clamp(1 - b.passT, 0, 1)), A, E); v = 5; } // un'occhiata alle mani che si passano la randa
     const poppa = a > 150 && b.mode === 'sail', stra = poppa && (Math.abs(b.boomV) > .5 || (a > 163 && Math.abs(b.r) > .12)); this.stra = (this.stra || 0) + ((stra ? 1 : 0) - (this.stra || 0)) * (1 - Math.exp(-dt * (stra ? 5 : 1.6))); if (this.stra > .01) { const [x, y] = verso2(m.a.mid, .30 * this.stra, A, E); A = x; E = Math.max(y, E); v = lerp(v, 4.5, this.stra); } // prima di strambare si cerca il boma
     return [clamp(A, -1.0, 1.0), clamp(E, -.35, .42), v];
   }
