@@ -16,7 +16,7 @@ const AI = { principiante: -3, buono: -1, esperto: .5 }, P0 = new Float64Array(7
 export class FlottaRete extends Flotta {
   // R: { filo, S: stanza (messaggio 'dentro' o 'stanza') }
   constructor(S, R, a) {
-    super(S); this.rete = true; this.filo = R.filo; this.a = a; this.barche = R.S.barche; this.io = this.barche.find(b => b.n === R.filo.io); this.guido = R.S.guida === R.filo.io; this.via = R.S.via; this.seme = R.S.seme; this.conf = R.S.conf; this.inviato = -1e9; this.ultimi = null; this.arrivi = []; this.ritiri = []; this.passo = this.ora(); S.io.id = this.io.n; S.io.nome = this.io.nome; S.io.posto = this.io.posto; this.prepara(S.b, this.io.n, this.passo); S.b.dn.nome = this.io.n;
+    super(S); this.rete = true; this.filo = R.filo; this.a = a; this.barche = R.S.barche; this.io = this.barche.find(b => b.n === R.filo.io); this.guido = R.S.guida === R.filo.io; this.via = R.S.via; this.seme = R.S.seme; this.conf = R.S.conf; this.inviato = -1e9; this.ultimi = null; this.arrivi = []; this.ritiri = []; this.multe = new Set(); this.da = -1e9; this.passo = this.ora(); S.io.id = this.io.n; S.io.nome = this.io.nome; S.io.posto = this.io.posto; this.prepara(S.b, this.io.n, this.passo); S.b.dn.nome = this.io.n;
     for (const b of R.S.barche) if (b.n !== this.io.n && !b.via) this.aggiungi(b);
   }
   ora() { return this.filo.passo(this.via) ?? 0; }
@@ -58,8 +58,10 @@ export class FlottaRete extends Flotta {
   // --- quello che arriva -------------------------------------------------------------
   stati(u) { for (let k = 0; k < quante(u); k++) { const s = leggi(u, k), q = this.altri.find(q => q.id === s.n); if (!q?.fantasma) continue; q.fantasma.ricevi(s, this.passo); const e = q.e; e.leg = s.leg; e.lap = s.lap; e.ocs = s.ocs; e.pen = s.pen; if (s.leg === 'fine') e.done = true; } }
   // si rientra a regata iniziata: i danni di tutti che questa pagina non ha ancora visto (fatti: quanti ne ha), poi la mia barca dall'ultimo stato che gli altri hanno visto. I secondi persi li rifa' `corri`
-  riprendi(m) { for (const n in m.danni || {}) { const q = this.trova(+n); if (q) { q.b.dn.applica(m.danni[n].slice(q.fatti || 0), []); q.fatti = m.danni[n].length; } } this.arrivi = m.arrivi || []; this.ritiri = m.ritiri || []; for (const n of this.ritiri) this.togli(n); this.tempi(); }
-  miaDa(u) { for (let k = 0; k < quante(u); k++) { const s = leggi(u, k); if (s.n !== this.S.io.id) continue; const S = this.S, b = S.b, e = S.me; metti(b, s, []); this.passo = s.passo; b.t0 = b.t; e.leg = s.leg; e.lap = s.lap; e.ocs = s.ocs; e.pen = s.pen; e.pa = null; e.gira = s.pen ? { S: 0, lo: 0, hi: 0, psi: b.psi } : null; e.done = s.leg === 'fine'; for (const q of this.altri) if (q.fantasma) { q.fantasma.passo = Math.min(q.fantasma.passo, s.passo); } S.pilota(true); S.pilota(this.daSola); return true; } return false; }
+  riprendi(m) { for (const n in m.danni || {}) { const q = this.trova(+n); if (q) { q.b.dn.applica(m.danni[n].slice(q.fatti || 0), []); q.fatti = m.danni[n].length; } } for (const n in m.multe || {}) for (const p of m.multe[n]) this.multa(+n, p); this.arrivi = m.arrivi || []; this.ritiri = m.ritiri || []; for (const n of this.ritiri) this.togli(n); this.tempi(); }
+  // una penalita' data mentre questa pagina non c'era vale lo stesso; quelle di prima di `da` sono gia' nello stato ripreso
+  multa(n, p) { const k = n + ':' + p, q = this.trova(n); if (this.multe.has(k)) return; this.multe.add(k); if (q && this.mia(q) && p > this.da) this.S.penalita(q.e, 'urto'); }
+  miaDa(u) { for (let k = 0; k < quante(u); k++) { const s = leggi(u, k); if (s.n !== this.S.io.id) continue; const S = this.S, b = S.b, e = S.me; metti(b, s, []); this.passo = this.da = s.passo; b.t0 = b.t; e.leg = s.leg; e.lap = s.lap; e.ocs = s.ocs; e.pen = s.pen; e.pa = null; e.gira = s.pen ? { S: 0, lo: 0, hi: 0, psi: b.psi } : null; e.done = s.leg === 'fine'; for (const q of this.altri) if (q.fantasma) { q.fantasma.passo = Math.min(q.fantasma.passo, s.passo); } S.pilota(true); S.pilota(this.daSola); return true; } return false; }
   stanza(m) { // qualcuno e' uscito, o il comando e' passato di mano
     this.barche = m.barche; this.guido = m.guida === this.filo.io; for (const d of m.barche) if (d.via) this.togli(d.n); for (const q of this.altri) if (q.computer) { if (this.guido && q.fantasma) this.prendi(q); else if (!this.guido && q.ai) this.lascia(q); }
   }
@@ -94,7 +96,7 @@ export class FlottaRete extends Flotta {
   // --- il verdetto: e' lo stesso per tutti e arriva a tutti nello stesso ordine ---------------------
   verdetto(v) {
     const S = this.S, A = this.trova(v.a), B = v.b < 0 ? null : this.trova(v.b); for (const [q, L] of [[A, v.D[0]], [B, v.D[1]]]) if (q) { q.b.dn.attesa = null; q.b.dn.applica(L, q.fantasma ? q.fantasma.ev : q.b.ev); q.fatti = (q.fatti || 0) + L.length; }
-    if (v.paga === undefined || !A || !B) return; const chi = this.trova(v.paga); if (this.mia(chi)) S.penalita(chi.e, 'urto'); const io = A === S.io ? 1 : B === S.io ? -1 : 0; if (!io) return; S.noCrash = S.t; S.stats.urti = (S.stats.urti || 0) + 1; const mia = v.chi * io > 0; S.say(this.perche({ id: v.id, chi: v.chi * io }) + '. ' + T(mia ? 'Fai un 360' : 'Il 360 lo fa lui'), 5, 3.6);
+    if (v.paga === undefined || !A || !B) return; this.multa(v.paga, v.p); const io = A === S.io ? 1 : B === S.io ? -1 : 0; if (!io) return; S.noCrash = S.t; S.stats.urti = (S.stats.urti || 0) + 1; const mia = v.chi * io > 0; S.say(this.perche({ id: v.id, chi: v.chi * io }) + '. ' + T(mia ? 'Fai un 360' : 'Il 360 lo fa lui'), 5, 3.6);
   }
 }
 // la partita: come una regata normale, con vento, percorso e seme decisi dalla stanza. o: ruolo, aiuti e preferenze di chi gioca

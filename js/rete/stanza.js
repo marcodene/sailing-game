@@ -14,7 +14,7 @@ const ATTESA = 20000, GARA = 60000, CAPO = 4000, VUOTA = 300000, FERMA = 45 * 60
 export class Stanza {
   // o: { codice, pubblica, ora: () => ms, caso: () => 0..1, manda: (n, dato), chiudi: (n, motivo), avvisa: riassunto => {}, salva: () => {} }
   constructor(o) { Object.assign(this, { avvisa() { }, salva() { }, chiudi() { } }, o); this.g = new Map(); this.capo = null; this.guida = null; this.stato = 'attesa'; this.conf = confPulita(o.conf); this.via = 0; this.seme = 0; this.regate = 0; this.banditi = new Set(); this.svuota(); this.mossa = this.ora(); this.secchi = new Map(); this.uso = { msg: 0, byte: 0, fuori: 0 }; }
-  svuota() { this.barche = []; this.ultimo = new Map(); this.arrivi = []; this.ritiri = []; this.danni = {}; this.arb = null; this.limite = 0; }
+  svuota() { this.barche = []; this.ultimo = new Map(); this.arrivi = []; this.ritiri = []; this.danni = {}; this.multe = {}; this.arb = null; this.limite = 0; }
   get vivi() { return [...this.g.values()].filter(p => p.su); }
   // --- entrare, rientrare, uscire ---
   // apri(n): il posto e' suo, da adesso gli si puo' scrivere. Torna il numero del posto, oppure { no: motivo }
@@ -26,7 +26,7 @@ export class Stanza {
     const p = { n, nome, gettone: Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(this.caso() * 16)]).join(''), pronto: false, su: true, giu: 0, dal: this.ora(), corre: false, barca: n, ruolo: m.ruolo === 'prodiere' ? 'prodiere' : 'timoniere' }; this.g.set(n, p); if (this.capo === null) this.capo = n; apri(n); this.benvenuto(p); this.cambio(); return n;
   }
   // chi rientra a regata iniziata riceve i danni di tutti e l'ultima posizione di tutti, la sua compresa: da li' riparte
-  benvenuto(p) { const r = this.stato === 'regata'; this.manda(p.n, { t: 'dentro', tu: p.n, gettone: p.gettone, ...this.foto(), ...(r ? { danni: this.danni, arrivi: this.arrivi, ritiri: this.ritiri } : null) }); if (r && this.ultimo.size) this.manda(p.n, unisci([...this.ultimo.values()])); }
+  benvenuto(p) { const r = this.stato === 'regata'; this.manda(p.n, { t: 'dentro', tu: p.n, gettone: p.gettone, ...this.foto(), ...(r ? { danni: this.danni, multe: this.multe, arrivi: this.arrivi, ritiri: this.ritiri } : null) }); if (r && this.ultimo.size) this.manda(p.n, unisci([...this.ultimo.values()])); }
   foto() { return { codice: this.codice, pubblica: this.pubblica, capo: this.capo, guida: this.guida, stato: this.stato, conf: this.conf, via: this.via, seme: this.seme, regate: this.regate, ora: this.ora(), gente: [...this.g.values()].map(({ n, nome, pronto, su, corre, barca, ruolo }) => ({ n, nome, pronto, su, corre, barca, ruolo })), barche: this.barche }; }
   cambio() { this.mossa = this.ora(); this.tutti({ t: 'stanza', ...this.foto() }); this.salva(); this.dillo(); }
   dillo() { const r = this.riassunto(), k = JSON.stringify(r); if (k !== this.detto) { this.detto = k; this.avvisa(r); } }
@@ -57,7 +57,7 @@ export class Stanza {
     if (m.t === 'ruolo') { p.ruolo = m.ruolo === 'prodiere' ? 'prodiere' : 'timoniere'; return this.cambio(); }
     if (m.t === 'lascio' && gara && p.corre) { p.corre = false; if (!this.arrivi.some(a => a.n === n) && !this.ritiri.includes(n)) { this.ritiri.push(n); this.tutti({ t: 'ritiro', n }); } this.passa(); this.cambio(); return this.finita(); } // e' tornato nella stanza: la sua pagina non muove piu' barche
     if (gara && p.corre) {
-      if (m.t === 'urto') { if (!this.porta(n, m.a | 0) && !this.porta(n, m.b | 0)) return; const v = this.arb.urto(n, m); if (!v) return; for (const [k, id] of [[0, v.a], [1, v.b]]) if (id >= 0 && v.D[k].length) { const L = this.danni[id] ||= []; L.push(...v.D[k]); if (L.length > 300) L.splice(0, L.length - 300); } this.tutti(v); if (v.D[0].length || v.D[1].length) this.salva(); return; }
+      if (m.t === 'urto') { if (!this.porta(n, m.a | 0) && !this.porta(n, m.b | 0)) return; const v = this.arb.urto(n, m); if (!v) return; for (const [k, id] of [[0, v.a], [1, v.b]]) if (id >= 0 && v.D[k].length) { const L = this.danni[id] ||= []; L.push(...v.D[k]); if (L.length > 300) L.splice(0, L.length - 300); } if (v.paga !== undefined) (this.multe[v.paga] ||= []).push(v.p); this.tutti(v); if (v.D[0].length || v.D[1].length || v.paga !== undefined) this.salva(); return; }
       if ((m.t === 'arrivo' || m.t === 'ritiro') && this.porta(n, m.n | 0) && !this.arrivi.some(a => a.n === (m.n | 0)) && !this.ritiri.includes(m.n | 0)) {
         if (m.t === 'arrivo') { const a = { n: m.n | 0, tempo: num(m.tempo, 0, 7200, 0) }; this.arrivi.push(a); this.arrivi.sort((x, y) => x.tempo - y.tempo); if (!this.limite) this.limite = this.ora() + LIMITE; this.tutti({ t: 'arrivo', ...a, arrivi: this.arrivi }); } else { this.ritiri.push(m.n | 0); this.tutti({ t: 'ritiro', n: m.n | 0 }); } this.salva(); return this.finita(); }
     }
@@ -83,7 +83,7 @@ export class Stanza {
     if (L.length) this.tutti(L.length === q ? u : unisci(L), n); if ((this.limite || !this.g.get(this.capo)?.su || !this.g.get(this.guida)?.su) && this.ora() >= (this.guarda || 0)) { this.guarda = this.ora() + 500; if (this.passa()) this.cambio(); if (this.limite && this.ora() >= this.limite) this.fine(); }
   }
   // --- per riaccendersi dopo un sonno o un riavvio del servitore ---
-  serbo() { return { codice: this.codice, pubblica: this.pubblica, capo: this.capo, guida: this.guida, stato: this.stato, conf: this.conf, via: this.via, seme: this.seme, regate: this.regate, banditi: [...this.banditi], g: [...this.g.values()], barche: this.barche, danni: this.danni, arrivi: this.arrivi, ritiri: this.ritiri, limite: this.limite, mossa: this.mossa, detto: this.detto }; }
+  serbo() { return { codice: this.codice, pubblica: this.pubblica, capo: this.capo, guida: this.guida, stato: this.stato, conf: this.conf, via: this.via, seme: this.seme, regate: this.regate, banditi: [...this.banditi], g: [...this.g.values()], barche: this.barche, danni: this.danni, multe: this.multe, arrivi: this.arrivi, ritiri: this.ritiri, limite: this.limite, mossa: this.mossa, detto: this.detto }; }
   riprendi(s) { const { banditi, g, ...x } = s; Object.assign(this, x); this.banditi = new Set(banditi); this.g = new Map(g.map(p => [p.n, { ...p, su: false, giu: p.giu || this.ora() }])); if (s.stato === 'regata') this.arb = new Arbitro({ vento: this.conf.vento, seme: this.seme }); return this; }
 }
 
