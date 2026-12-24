@@ -17,15 +17,16 @@ export function metti(b, s, ev) {
 export class Fantasma {
   constructor(b, campo, onde, passo) { this.b = b; this.campo = campo; this.onde = onde; this.passo = passo; this.ult = null; this.coda = []; this.spinte = []; this.ev = []; this.scarto = { x: 0, y: 0, psi: 0, phi: 0 }; this.tau = .18; this.via = false; b.dn.ospite = true; b.cmd.vH = 9; }
   // a: passo di questa pagina. Uno stato del futuro (questa pagina e' in ritardo) aspetta il suo turno
-  ricevi(s, a) { if (this.ult && s.passo <= this.ult.passo) return; if (s.passo > a + 2) { if (this.coda.length > 100) this.coda.shift(); this.coda.push(s); return; } this.applica(s, a); }
+  ricevi(s, a) { if (this.ult && s.passo <= this.ult.passo) return; if (s.passo > a) { if (this.coda.length > 100) this.coda.shift(); this.coda.push(s); return; } this.applica(s, a); }
   applica(s, a) {
-    const b = this.b, e = this.scarto, prima = this.ult && a - this.ult.passo < 600 ? { x: b.x, y: b.y, psi: b.psi, phi: b.phi } : null; this.ult = s; this.via = s.via; this.spinte = this.spinte.filter(q => q.p > s.passo); metti(b, s, this.ev); this.passo = s.passo; this.avanti(a);
+    const b = this.b, e = this.scarto, prima = this.ult && a - this.ult.passo < 600 ? { x: b.x, y: b.y, psi: b.psi, phi: b.phi } : null; this.ult = s; this.via = s.via; this.spinte = this.spinte.filter(q => q.p > s.passo); metti(b, s, this.ev); this.passo = s.passo; this.fino(a);
     if (!prima) { e.x = e.y = e.psi = e.phi = 0; return; } e.x += prima.x - b.x; e.y += prima.y - b.y; e.psi = giro(e.psi + prima.psi - b.psi); e.phi = giro(e.phi + prima.phi - b.phi); if (Math.hypot(e.x, e.y) > 8) e.x = e.y = e.psi = e.phi = 0; // rientro dopo un'assenza: si riappare, non si scivola attraverso il lago
   }
-  // porta la barca fino al passo a, rifacendo anche le spinte degli urti visti da qui e non ancora arrivati nel suo stato
-  avanti(a) {
-    while (this.coda.length && this.coda[0].passo <= a) { const s = this.coda.shift(); if (!this.ult || s.passo > this.ult.passo) { this.applica(s, Math.min(a, s.passo)); } } if (!this.ult) { this.passo = a; return; }
-    const b = this.b, fine = Math.min(a, this.ult.passo + MAX_AVANTI); while (this.passo < fine) { b.t = this.passo * DT; b.step(DT, this.campo, this.onde); b.ev.length = 0; this.passo++; for (const q of this.spinte) if (q.p === this.passo) spingi(b, q.d); }
+  // porta la barca al passo a. Gli stati arrivati in anticipo si applicano ognuno al suo passo, dopo aver portato li' la barca: solo cosi' la differenza e' un errore e non strada fatta
+  avanti(a) { while (this.coda.length && this.coda[0].passo <= a) { const s = this.coda.shift(); if (!this.ult || s.passo > this.ult.passo) { this.fino(s.passo); this.applica(s, s.passo); } } this.fino(a); }
+  // rifa' anche le spinte degli urti visti da qui e non ancora arrivati nel suo stato
+  fino(a) {
+    if (!this.ult) { this.passo = a; return; } const b = this.b, fine = Math.min(a, this.ult.passo + MAX_AVANTI); while (this.passo < fine) { b.t = this.passo * DT; b.step(DT, this.campo, this.onde); b.ev.length = 0; this.passo++; for (const q of this.spinte) if (q.p === this.passo) spingi(b, q.d); }
   }
   spinta(d) { this.spinte.push({ p: this.passo, d }); if (this.spinte.length > 400) this.spinte.shift(); }
   // ci sono notizie abbastanza fresche perche' la sua posizione conti?

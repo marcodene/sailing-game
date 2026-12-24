@@ -18,12 +18,16 @@ export const LIVREE = [
   { num: '1207', gen: ['#ff8fb8', '#d9558a'], helm: '#26323a', crew: '#e06a9a', helmA: '#141c21', crewA: '#a43c68', segno: '#ff9dc2' },
   { num: '2045', gen: ['#3fa9f5', '#1b6fb3'], helm: '#e8ecef', crew: '#2f7fc0', helmA: '#8b959c', crewA: '#1c4f7d', segno: '#7cc8ff' },
 ];
+// secondi dopo i quali un computer rimasto senza timone si ritira: alla deriva non torna piu' in regata
+const SENZA = 25;
 // Un'altra barca: b la fisica, e il concorrente (gambe, penalita'), ai il computer che la porta o null se arriva dalla rete
 export class Altra {
   // k: posto fra i modelli in tre dimensioni, non cambia mai
   constructor(o) { this.id = o.id; this.nome = o.nome || ''; this.b = o.b; this.e = o.e; this.ai = o.ai || null; this.k = o.k ?? 0; this.livrea = o.livrea ?? this.k; }
   muovi(dt, S) {
-    const b = this.b; if (this.ai) { this.ai.step(dt); b.step(dt, S.field, S.waves); if (b.mode === 'capsized' && !b.righting && b.capT > 2.5) b.startRighting(); this.ai.calls.length = 0; }
+    const b = this.b, c = b.cmd; if (!this.ai) return; if (b.noRud && !this.ritirata && (this.senza = (this.senza || 0) + dt) > SENZA) S.flotta.ritira(this);
+    if (this.ritirata) { c.rud = c.main = c.jib = c.gen = c.aft = c.helmY = c.crewY = c.boomPull = 0; c.gen_up = c.trap = false; } else this.ai.step(dt);
+    b.step(dt, S.field, S.waves); if (b.mode === 'capsized' && !b.righting && b.capT > 2.5) b.startRighting(); this.ai.calls.length = 0;
   }
 }
 
@@ -44,7 +48,7 @@ export class Flotta {
   muovi(dt) { for (const q of this.altri) q.muovi(dt, this.S); }
   // che cosa e' successo alle altre: si sente, e se il rivale e' uno solo si dice
   eventi() {
-    const S = this.S; for (const q of this.altri) { for (const e of q.b.ev) { const [k, v] = e, solo = this.altri.length === 1; if (solo && k === 'strappata' && v === 'main') S.say(T('Rivale con la randa strappata'), 3, 2.8); else if (solo && k === 'scafo' && v === 'falla') S.say(T('Rivale con una falla'), 3, 2.8); else if (k === 'acqua' && v === 3 && !this.rete) S.say(solo ? T('Il rivale si ritira') : T('{0} si ritira', q.nome), 3, 3); if (/^(strappo|strappata|palo|scafo)$/.test(k)) S.ev.push(['lontano', k, v]); } q.b.ev.length = 0; }
+    const S = this.S; for (const q of this.altri) { for (const e of q.b.ev) { const [k, v] = e, solo = this.altri.length === 1; if (solo && k === 'strappata' && v === 'main') S.say(T('Rivale con la randa strappata'), 3, 2.8); else if (solo && k === 'scafo' && v === 'falla') S.say(T('Rivale con una falla'), 3, 2.8); else if (k === 'acqua' && v === 3 && q.ai) this.ritira(q); if (/^(strappo|strappata|palo|scafo)$/.test(k)) S.ev.push(['lontano', k, v]); } q.b.ev.length = 0; }
   }
   // Un passo di contatti: ogni barca con boe e comitato, ogni barca con ogni altra. In regata chi non doveva essere li' paga con un 360
   contatti(dt) {
@@ -72,8 +76,10 @@ export class Flotta {
   }
   // metri di regata gia' fatti lungo il percorso: serve a dire chi e' davanti
   strada(e) { const R = this.S.race, [a] = R.ar(e.b.x, e.b.y), L = R.len, low = R.low, q = { via: 0, bolina: 1, poppa: 2, arrivo: 3, fine: 4 }[e.leg]; return (e.lap - 1) * 2 * (L + low) + (q === 1 ? a : q === 2 ? L + (L - a) : q === 3 ? 2 * L + low + (a + low) : q === 4 ? 1e5 - e.time : a); }
-  classifica() { return this.tutti.map(q => [this.strada(q.e), q]).sort((p, q) => q[0] - p[0]).map(p => p[1]); }
+  classifica() { return this.tutti.map(q => [q.ritirata ? -1e6 : this.strada(q.e), q]).sort((p, q) => q[0] - p[0]).map(p => p[1]); }
   get posto() { return this.classifica().indexOf(this.S.io) + 1; }
+  // smette di regatare, lasca tutto e resta li'
+  ritira(q) { if (q.ritirata || q.e.done) return; q.ritirata = true; this.S.say(this.altri.length === 1 ? T('Il rivale si ritira') : T('{0} si ritira', q.nome), 3, 3); }
   arriva(q) { const S = this.S; if (!S.me.done) S.say(this.altri.length > 1 ? T('{0}: arrivo', q.nome) : T('Il rivale è arrivato'), 2, 2.5); }
   get arrivati() { return this.altri.filter(q => q.e.done); }
 }

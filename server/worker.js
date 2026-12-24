@@ -34,7 +34,8 @@ export class StanzaDO extends DurableObject {
     if (typeof d !== 'string' || d.length > 8000) return; let m; try { m = JSON.parse(d); } catch { return; } if (a.n >= 0) return S.testo(a.n, m); if (m?.t !== 'entra') return;
     const n = S.entra(m, n => { w.serializeAttachment({ n }); this.fili.set(n, w); }); if (typeof n !== 'number') { w.send(JSON.stringify({ t: 'no', perche: n.no })); chiudi(4001, n.no); }
   }
-  webSocketClose(w) { const a = w.deserializeAttachment(); if (a && a.n >= 0 && this.fili.get(a.n) === w) { this.fili.delete(a.n); this.S?.caduta(a.n); } }
+  // chi chiude aspetta la risposta: senza, la sua pagina resterebbe appesa
+  webSocketClose(w, codice) { try { w.close(codice >= 1000 && codice < 5000 && ![1004, 1005, 1006].includes(codice) ? codice : 1000, 'ciao'); } catch { } const a = w.deserializeAttachment(); if (a && a.n >= 0 && this.fili.get(a.n) === w) { this.fili.delete(a.n); this.S?.caduta(a.n); } }
   webSocketError(w) { this.webSocketClose(w); }
   async alarm() { this.sveglia = null; if (!this.S) return; if (this.S.tic()) { const c = this.S.codice; this.S = null; await this.env.PORTO.getByName('porto').togli(c); await this.ctx.storage.deleteAll(); return; } await this.salva(); }
 }

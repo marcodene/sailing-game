@@ -18,8 +18,8 @@ export class Lago {
     this.pagine.push(P); const n = this.S.entra({ v: PROTOCOLLO, nome }, n => { P.entra = n; }); if (typeof n !== 'number') throw new Error(n.no); return P;
   }
   arriva(P, d) {
-    if (d instanceof Uint8Array) { if (P.G) { if (P.riprende) { P.riprende = false; P.G.flotta.miaDa(d); } P.G.flotta.stati(d); } return; } P.posta.push(d); const F = P.filo;
-    if (d.t === 'dentro') { F.io = d.tu; P.gettone = d.gettone; F.S = d; if (d.stato === 'regata' && d.gente.find(g => g.n === d.tu).corre) { this.comincia(P, d); P.G.flotta.riprendi(d); P.riprende = true; } return; }
+    if (d instanceof Uint8Array) { if (P.G) { if (P.primi) { const m = P.primi; P.primi = null; P.G.flotta.miaDa(d); P.G.flotta.riprendi(m); } P.G.flotta.stati(d); } return; } P.posta.push(d); const F = P.filo;
+    if (d.t === 'dentro') { F.io = d.tu; P.gettone = d.gettone; F.S = d; if (d.stato === 'regata' && d.gente.find(g => g.n === d.tu).corre) { if (P.G) P.G.flotta.riprendi(d); else { this.comincia(P, d); P.primi = d; } } return; }
     if (d.t === 'stanza') { const era = F.S?.stato; F.S = d; if (d.stato === 'regata' && era !== 'regata') this.comincia(P, d); else if (P.G) P.G.flotta.stanza(d); return; }
     if (d.t === 'fine') { P.fine = d; P.vecchia = P.G; P.G = null; return; } if (P.G && ['urto', 'arrivo'].includes(d.t)) P.G.flotta[d.t === 'urto' ? 'verdetto' : 'arrivo'](d); if (P.G && d.t === 'ritiro') P.G.flotta.togli(d.n);
   }
@@ -35,4 +35,4 @@ export class Lago {
     } return true;
   }
 }
-export const danniDi = b => JSON.stringify({ segni: b.dn.segni.map(s => [s.x, s.y, s.tipo, +s.Q.toFixed(3), s.seme]), palo: b.dn.palo, timone: b.dn.timone, vele: Object.fromEntries(Object.entries(b.dn.str).map(([k, T]) => [k, T.map(t => +t.toFixed(2))])) });
+export const danniDi = b => JSON.stringify({ segni: b.dn.segni.map(s => [s.x, s.y, s.tipo, +s.Q.toFixed(3), s.seme]), palo: b.dn.palo, timone: b.dn.timone, vele: Object.fromEntries(Object.entries(b.dn.str).map(([k, T]) => [k, T.map(t => +t.toFixed(2))])), tagli: Object.fromEntries(Object.entries(b.dn.tagli).map(([k, g]) => [k, g && [g.i, g.seme]])) });

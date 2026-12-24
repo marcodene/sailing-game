@@ -1,39 +1,117 @@
-# Multiplayer for "Ventinove sul Garda"
+# Online play
 
-Investigation and working prototype, 24 December 2026, branch `rete`. Prototype in `proto-rete/`.
-Every web fact carries its source and date in section 10. "Measured" means measured here, on this machine. "Inferred" is my reasoning.
+The "Online" entry of the menu: races between people on different computers, up to 6 boats, private rooms with a code or public ones.
+"Measured" means measured on the development machine: two or three real Chrome pages, no graphics card, servers running locally. **Nothing has run on the real Cloudflare or over the real internet yet.**
 
-## Short answer
+## How it works in one page
 
-**Can it stay a browser game? Yes. Can it work with nothing but browsers? Not properly.** The game keeps running in the browser and nobody installs anything. But two browsers cannot find each other by themselves, and they cannot keep a list of open lobbies. Something small on the internet has to do that job.
+- Every page sails its own boat with the full physics, exactly as offline. Ten times a second it sends its state (76 bytes).
+- The other boats are re-computed here with the same physics (`js/physics.js`), from the last state received up to this instant. So you see a boat where it is now, not where it was when it sent the message.
+- Wind and waves are never sent: same settings, same seed and same race time give the same wind on every page.
+- Time is one shared count of physics steps, 120 a second. Step 0 is the gun.
+- The service keeps rooms, codes and clock, passes the states on, and is the referee. It knows no physics.
 
-**Do we need a server?** Not a machine to rent and look after. A small free online service is enough. It keeps the lobbies, hands out the 6-character codes, gives everybody the same clock and start gun, passes boat positions around, and acts as referee when two boats touch.
+| Thing | Who decides |
+|---|---|
+| My boat, my sails (also when they rip by themselves), marks, early start | My page |
+| Computer boats (0 to 3) | The page of the host; if it leaves the race, the next person's page takes them over |
+| Damage and blame in a contact between two boats | The referee, once for everybody |
+| Room, settings, start, results | The service; only the host can command it |
 
-**Can the current Claude page do it?** Not in the way you asked. The page is not allowed to talk to other sites, and direct browser-to-browser links are switched off there. Claude has its own live channel for pages, but only people you invite by email, each with a Claude account (adults only), can use it. "Public, everyone can join" is impossible there.
+**A contact.** Both pages see it and push the two boats at once. Damage and blame are only proposed. The first page to report a contact becomes its reporter; the referee checks the report against the positions it knows, finds who had to keep clear with `precedenza()` of `js/urti.js` on the positions of 1.5 s before, and sends one verdict. Every page applies the same list of damage in the same order, so dents, holes and torn sails are identical everywhere. The service keeps that list: whoever reloads gets it again.
 
-**What does it cost?** Nothing at your size. The free plan covers about 20 races a day with 12 boats, about 40 with 6 boats, 130 with 2. Beyond that it is 5 dollars a month.
+**When something goes wrong**
 
-**What I recommend.** Put the game page and the lobbies together on Cloudflare (Workers with Durable Objects, free plan). You create two free accounts and press "deploy" once. I build the rest. The Claude page stays as your private copy.
+| Case | What happens |
+|---|---|
+| Line drops | The page keeps sailing and reconnects by itself with a secret token. The others see the boat stop after 0.75 s without news, and it no longer counts as an obstacle |
+| Page reloaded | Same seat, same boat, same damage, same penalties; the lost seconds are re-computed with the computer at the helm (10 s at most) |
+| Page hidden or menu open | The race goes on and the computer sails. A Worker keeps the time when the browser stops the page |
+| Host gone for 4 s | Someone else becomes host. Seat lost after 60 s in a race, 20 s in the room |
+| Service restarted | Room, race and damage come back from storage, the pages reconnect |
+| Quota used up or service unreachable | "Online non disponibile adesso". The rest of the game is untouched |
+| No `<meta name="rete">` in the page | The entry does not appear and nothing is loaded. This is the copy inside Claude |
 
-**What is already proven.** Two real Chrome pages created and joined a lobby by code and raced each other with the game's own physics, over an emulated line with 40, 100 and 200 ms ping and 2% of packets lost:
+## Files
 
-| Ping to the server | Where I see your boat, compared with where it really is (95% of the time within) | Data sent per player |
-|---|---|---|
-| 40 ms | 4 mm | 1 kB/s |
-| 100 ms | 9 mm | 1 kB/s |
-| 200 ms | 21 mm | 1 kB/s |
+| File | Role |
+|---|---|
+| `js/rete/messaggi.js` | What travels: the 76-byte state, cleaning of incoming damage lists. Message type 2 is reserved for two people of one boat on two computers |
+| `js/rete/stanza.js` | Rules of rooms, codes and public list. No network, clock or disk inside |
+| `js/rete/arbitro.js` | The referee |
+| `js/rete/filo.js` | Connection, shared clock, reconnection |
+| `js/rete/fantasma.js` | A boat of someone else, re-computed here |
+| `js/rete/gara.js` | The race: `FlottaRete` replaces `Flotta` of `js/flotta.js` |
+| `js/rete/schermi.js`, `rete.css` | Screens, names over the boats, order, connection sign |
+| `js/lontane.js` | Simplified drawing of other boats, also offline |
+| `server/worker.js`, `wrangler.jsonc` | Cloudflare: one Durable Object per room, one for the list |
+| `server/node.mjs` | The same on one computer |
+| `server/costruisci.mjs` | `npm run build`: copies a fixed list of files to `dist/` and adds the tag |
 
-The trick is that each browser re-runs the game's physics for the other boats, starting from the last position received. The usual technique (showing the others slightly in the past) is off by 0.7 m at 100 ms when sailing upwind and by 1.3 m across all points of sail, which would make collisions unfair. At 18 knots a boat covers 93 cm in a tenth of a second.
+## Run, test, publish
 
-**The real limit is drawing, not the network.** One full 3D boat with its crew is about 124,000 triangles and 1.5 ms of processor time on this machine. Start with 4 to 6 boats. More boats need simplified models for the distant ones.
+- Play at home: `npm install`, then `npm run locale` and open http://127.0.0.1:8080. With `HOST=0.0.0.0` other computers in the house can join.
+- Rules, wire, whole races and collisions: `npm run prove-rete`. Against another server: `node test/rete/server.mjs http://127.0.0.1:8080`.
+- Whole races without a browser: `node test/rete/gara.mjs 6 100`, forced collisions: `node test/rete/urti.mjs 16`.
+- Real pages: `PORTA=8151 npm run locale`, then `python3 test/rete/pagine.py`. Through a slow line that loses packets: `test/rete/lontano.sh 100 2`.
+- Cloudflare's own runtime on this machine: `npm run prova-cloudflare`.
+- Publish: Cloudflare, Workers & Pages, import the repository `sailing-game`, build command `npm run build`, deploy command `npx wrangler deploy`. The Worker must be called `sailing-game`, as in `wrangler.jsonc`. Leave builds for other branches off: Durable Objects need the full deploy.
 
----
+## Measured
 
-## 1. Inside a Claude page (artifact)
+**Where I see your boat, compared with where it really is at the same step**
+
+| Line | Middle value | 95% within | Worst |
+|---|---|---|---|
+| Two real pages, same machine | 0 mm | 1 mm | 0.00 m |
+| Three real pages and a computer boat | 0 mm | 1 mm | 0.04 m |
+| Two real pages, 108 ms ping, 2% of packets lost | 1 mm | 4 mm | 0.02 m |
+
+**Collisions.** The verdict arrives 70 to 100 ms after the contact on a fast line and about 190 ms after at 108 ms ping. In the forced crossings (port against starboard, simulated at 40, 100 and 200 ms) every contact got one verdict, the same damage on both pages, and the blame went to the port-tack boat every time.
+
+**Recovery.** Cut line: back in 0.3 s, 0.7 s at 108 ms ping. Reload: same place and same damage, in the time the game takes to load.
+
+**Cost of one 8-minute race on the free plan** (30 s of countdown included). Measured for 40 s with simulated keyboard players and scaled up:
+
+| People | Messages received | Requests, of 100,000 a day | Races a day |
+|---|---|---|---|
+| 2 | 11,054 | 556 | 179 |
+| 4 | 21,777 | 1,094 | 91 |
+| 6 | 33,629 | 1,688 | 59 |
+
+Time counted is about 65 GB-seconds a race, of 13,000 a day. Computer boats add no requests: they travel in the message of the page that sails them. A quiet room sleeps. Looking at the list of open rooms costs 6 requests a minute.
+
+**Drawing one more boat**
+
+| | Processor time a frame | Triangles | Draw calls |
+|---|---|---|---|
+| Before, at any distance and even out of view | 1.05 ms | 120,620 | 67 |
+| Now, up to about 26 m | the same | 120,620 | 67 |
+| Now, 26 to 60 m | 0.31 ms | 18,438 | 45 |
+| Now, beyond 60 m | 0.15 ms | 7,330 | 21 |
+| Now, out of view | 0 | 0 | 0 |
+
+A picture with five other boats at 14, 28, 45, 70 and 120 m, all passes together: the extra triangles went from 2.16 to 0.48 million.
+
+## Weak points
+
+- Never tried: the real internet, Wi-Fi, encryption, phones in a race, Safari, Firefox, a graphics card. On a line slower in one direction the clock error grows by half the difference.
+- Hidden pages were tested by telling the page that it is hidden: the test browser never says so by itself.
+- Each page is trusted with its own boat. The referee checks contacts and distances, but a determined cheat could still move his boat. Right for friends, not for prizes.
+- If a page freezes, the others see its boat stop and then jump to where it is.
+- People who enter during a race wait in the room; they cannot watch it.
+- On the Node server rooms live in memory: a restart closes them.
+- Two people on the same boat from two computers: only the room in the messages is ready. A prototype measured 133 ms from the crew's command to its effect at 100 ms ping.
+
+# Research of 24 December 2026
+
+Why Cloudflare, and what else was considered, written before building. Every web fact carries its source and date in the last section.
+
+### R1. Inside a Claude page (artifact)
 
 Source of this section: the documentation tools of the claude-artifacts server, runtime contract 0.2.111, read today, and the Help Center.
 
-### What the documentation says
+#### What the documentation says
 
 | Question | Documented |
 |---|---|
@@ -48,22 +126,22 @@ Source of this section: the documentation tools of the claude-artifacts server, 
 | Age | Claude accounts are for people over 18 (Help Center, 20 Nov 2026). |
 | Public page | Opens without an account, but `room` is absent and `db` is read-only at best. |
 
-### What I infer
+#### What I infer
 
 - A **friends-only** version could work inside Claude: boat states of 64 bytes at 15 per second fit the budget easily, and the referee would run in the host's browser.
 - It cannot give a lobby that "everyone can see and join".
 - Many 29er sailors are teenagers. They could not take part at all.
 - The delay of `room` is not documented anywhere I looked, and `room` is described only in the tool documentation, not on the public pages. It could change.
 
-### Dead ends
+#### Dead ends
 
 The game page cannot use an outside server through any documented route except a plain link that opens another site. So the Claude page can carry a "play with others" link to the public site, nothing more.
 
-### Not tested
+#### Not tested
 
 I was told not to publish anything, so `room` was not tried. A test needs one throwaway private page. You could do it alone: the documentation says two tabs of the same person count as two participants.
 
-## 2. No server of our own (browser to browser)
+### R2. No server of our own (browser to browser)
 
 WebRTC sends data straight from one browser to the other. It still needs three outside helpers:
 
@@ -83,9 +161,9 @@ My inference: with a 15% failure rate per link, a race of four where everyone ta
 
 **Is it worth it for speed?** No. My tests show that lost packets on an ordinary connection cost only millimetres here, because each browser keeps computing the other boats during the gap.
 
-## 3. A small service: the options
+### R3. A small service: the options
 
-Case used for the sums: 8-minute race plus 5 minutes in the lobby, 15 states a second per boat, a few hundred races a month. Prices read on 24 December 2026; sources and page dates in section 10.
+Case used for the sums: 8-minute race plus 5 minutes in the lobby, 15 states a second per boat, a few hundred races a month. Prices read on 24 December 2026; sources and page dates in R5.
 
 | Service | What it gives | Free tier, for this case | Paid | Near Italy | Our code | Verdict |
 |---|---|---|---|---|---|---|
@@ -107,13 +185,13 @@ One room in use for a whole day costs about 11,000 of the 13,000 free "GB-second
 
 **Accounts.** Cloudflare and GitHub accounts must belong to you. I did not find a statement on whether Cloudflare asks for a payment card at sign-up. If it does, stop and tell me: the Render fallback has the same question.
 
-### A risk to know: Cloudflare and Italy
+#### A risk to know: Cloudflare and Italy
 
 The Italian communications authority fined Cloudflare about 14 million euro in January 2026 over the anti-piracy system. The company then threatened to end free services for users in Italy. A Rome court upheld the fine on 17 July 2026 and Cloudflare announced an appeal. I found no report that the threat was carried out. Separately, by Cloudflare's own account, that anti-piracy system has blocked innocent sites that shared an address with a pirate one.
 
-This is why the lobby code does not depend on Cloudflare. The same file passes the same 16 network tests on a plain Node server. Moving would mean a different address and a new deployment, not a rewrite.
+This is why the lobby code does not depend on Cloudflare. The same rules pass the same tests on a plain Node server. Moving would mean a different address and a new deployment, not a rewrite.
 
-## 4. Where the page lives
+### R4. Where the page lives
 
 Game size measured: 42 files, 4.5 MB, about 2 MB after compression. Every host below can carry it.
 
@@ -132,263 +210,7 @@ Game size measured: 42 files, 4.5 MB, about 2 MB after compression. Every host b
 - The Claude page keeps working as today, and can gain a link to the public site.
 - Before going public, check what we are allowed to show: licence and credits of the satellite and terrain data that the mountain work is adding, and the boat's name and numbers.
 
-## 5. How the network play works
-
-### Who decides what
-
-| Thing | Who decides |
-|---|---|
-| My boat: movement, sails, capsizes | My browser, with the full physics |
-| Your boat on my screen | My browser re-runs the physics from your last state, up to this instant |
-| Wind and waves | Nobody sends them. Same settings, same seed, same race time give the same wind everywhere |
-| Clock, start gun, lobby, roster | The service |
-| Did two boats touch, how hard | The service (referee), from both positions at the same physics step |
-| Damage and the 360 | The referee's verdict; each browser applies it to its own boat |
-
-This is known as state synchronisation: both sides run the simulation and the messages only correct it. It suits this game because boats are heavy and smooth, and `js/physics.js` has no graphics in it.
-
-### Rates and size
-
-- Physics: 120 steps a second, counted from the gun. Step 0 is the gun, for everyone.
-- Sending: 15 states a second. Measured at 100 ms ping: 10 a second is almost as good (8 mm against 7), 5 a second still fine (11 mm).
-- One state is **64 bytes**:
-
-| Bytes | Content |
-|---|---|
-| 2 | type, boat number (the service rewrites it, so nobody can speak for another boat) |
-| 4 | physics step |
-| 8 | position, 1 mm |
-| 4 | heading, heel, 0.006 degrees |
-| 8 | speed forward and sideways, turning and rolling speed |
-| 4 | boom angle and speed |
-| 8 | rudder, three sheets, outhaul, vang, helm and crew position |
-| 6 | trapeze, hoist, weight aft, planing, planing reserve, push |
-| 9 | gennaker angle, swap, shade, luff curl, airflow memory |
-| 9 | commands being held: rudder, sheets, bodies, pump |
-| 2 | flags: who holds the main, on the plane, passing the sheet, trapeze phase, gennaker side, capsized, righting |
-
-Per player, measured: 960 bytes a second of boat data up. With internet headers about 1.8 kB/s up, and 2 kB/s down for each other boat. With 12 boats: 10.6 kB/s of data down, 15.7 kB/s with headers. Encryption adds about 22 bytes a message (inferred, my test had none).
-
-Still to add: 4 to 6 bytes for damage (hull, main, jib, gennaker, mast).
-
-### Fair start
-
-Eight quick time checks on entry, then one every 2 seconds. The check with the shortest round trip wins, and corrections are applied gently, at most 10 ms a second, so time never jumps. Measured error: 1.4 ms at worst. On a real line the error is half the difference between the up and down delays, which my emulator did not include. The service announces the instant of the gun, and each browser fires its own. An early start is judged on your own boat and your own clock, so ping gives no advantage.
-
-### Collisions between boats of different players
-
-I tested 100 crossings at each ping, with clock errors of up to 16 ms and a last-second swerve at full rudder:
-
-| Ping | Screens disagree, our method | Screens disagree, usual method | Referee errors |
-|---|---|---|---|
-| 40 ms | 1 in 100 | 8 in 100 | 0 |
-| 100 ms | 1 in 100 | 9 in 100 | 0 |
-| 200 ms | 2 in 100 | 13 in 100 | 0 |
-
-The rule that came out of the tests:
-
-1. Both browsers see the touch, on the same physics step or one step apart in all ten runs that ended in a contact. Each one pushes its own boat **and** its copy of the other boat at once. No waiting.
-2. The browser that sees it tells the referee: "I touched boat 3 at step 1167".
-3. The referee checks the two positions it knows at that step, with each hull enlarged by 35 cm for tolerance, works out the closing speed, and sends one verdict to everybody.
-4. Only the verdict causes damage and penalties. If no verdict arrives, it was a bump without consequences.
-
-Two alternatives failed in testing. Waiting for the verdict before pushing the boats left them up to 1.1 m apart on the two screens for a moment (200 ms ping). Letting the referee discover contacts alone missed one, because the boats had already bounced between two states.
-
-**What the collision work must respect** (for whoever is writing it now):
-
-- The function that finds a contact must take two poses and give point, direction and closing speed. No drawing code, no `Math.random`.
-- Damage must be a function of a small event: step, point, direction, closing speed, part, seed. Then every browser bends the same hull in the same way, and a late arrival can replay the list.
-- The effect on a boat must be one function that can be applied to my boat or to a copy of yours.
-- Fault can be decided by the referee from the same data: tack side, windward or leeward, overlap.
-- The 360 can be checked from the headings that already travel in the states.
-
-### When things go wrong
-
-| Case | What happens | Status |
-|---|---|---|
-| Line drops | Others keep computing the boat for 0.75 s, then it stops, and after 3 s it fades. The browser reconnects by itself with a secret token and gets the same seat | Tested: back in 0.55 s, 0.94 s at 100 ms ping |
-| Page reloaded mid-race | Same seat, and the boat continues from the last known state | Tested: 0.26 to 0.43 s with the flat test page. The 3D game adds its loading time |
-| Away more than a minute | Seat lost, race not finished | Tested in the rules |
-| Host leaves | Whoever has been in the lobby longest becomes host; the race goes on, because the host has no special role in it | Tested |
-| Arrives late | Watches until the next start, sees everyone at once | Tested |
-| Service restarts | Lobbies are restored from storage, players reconnect | Rules tested, real restart not |
-| Pause | None in a race. Opening the menu hands the boat to the computer | To build |
-| Tab in the background | Chrome slows hidden pages to one timer tick a second, then one a minute. The clock must move to a Web Worker | To build and test on your Mac |
-| Different game version | Entry refused with "reload the page" | Tested |
-
-### Cheating
-
-Each browser is trusted with its own boat, so a determined cheat could move it by magic. The referee already notes impossible jumps, checks contacts and rewrites boat numbers. The host can remove people. That is right for friends. Prize racing would need the whole physics on the server.
-
-### Two people on the same boat
-
-It works with the same pieces. The helm's browser owns the boat. The crew sends commands marked with the step at which they take effect, slightly in the future. Measured with a scripted crew:
-
-| Ping between the two | Crew command takes effect after | Position error on the crew's screen (95%) | Heel error (95%) |
-|---|---|---|---|
-| 40 ms | 67 ms | 1 mm | 0.7 degrees |
-| 100 ms | 133 ms | 5 mm | 1.7 degrees |
-| 200 ms | 242 ms | 10 mm | 3.1 degrees |
-
-In the game it fits the existing split: `Session` already divides commands between helm and crew (`OWN`, `ai.ctl`). A remote person simply replaces the computer for that half. Voice matters here, and I suggest an ordinary call beside the game.
-
-Order of work: one human per boat first (A), two on one boat second (B).
-
-## 6. The lobby
-
-**Flow.** Name → create (private or public) or join (code, link, or list) → choose boat and role → ready → host starts → 30 s countdown → race → results → same lobby again.
-
-**The code.** Six characters from 28: `23456789BCDFGHJKMNPQRSTVWXYZ`. No 0, 1, I, L, O, U, which get confused, and no vowels, so the codes practically never spell a word. That is 482 million codes. The service checks that a new code is free, so no collisions. Lower case, spaces and dashes are accepted.
-
-**Guessing.** Ten wrong codes a minute per address, then a one-minute stop. With 10 private lobbies open, one person guessing without a break would need about 6 years for an even chance.
-
-**Expiry.** An empty lobby closes after about a minute; an absent player loses the seat after 20 s in the lobby or 60 s in a race.
-
-**Link.** `https://…/#K7MPQ4`. The part after `#` is not sent to the server with the page request.
-
-**Host controls.** Wind (same sliders as today), course length, laps, countdown, number of boats, remove a player, hand over the host role, start. Start is enabled when everyone is ready. All values are forced within limits by the service.
-
-**Refusals, each with its own sentence:** wrong code, full, other version, removed by the host, too many attempts.
-
-**Public lobbies: names and minors.** This is a youth class, so assume children. In public lobbies names come from a fixed list (winds and towns of the Garda), with no free text and no chat, only ready-made calls. Then there is nothing to moderate. Private lobbies allow free names of 16 characters, cleaned of invisible characters and always shown as plain text.
-
-**Personal data.** The name typed, the seat token, and the internet address that any site sees. Nothing is needed after the lobby closes. Players do not see each other's address, unlike with browser-to-browser links. If the site becomes really public it needs a short privacy note. Durable Objects can be told to stay inside the European Union.
-
-**An empty list is the likely problem.** At first there will rarely be anyone in the public list. Offer to fill the race with computer boats, which the host's browser can sail. To build.
-
-## 7. Recommendation
-
-One Cloudflare Worker that serves the page and the lobbies.
-
-### What you do
-
-1. Decide whether you are happy with the game being on a public address. It can stay unadvertised, but anyone with the address can open it.
-2. Create a free Cloudflare account at cloudflare.com, with your own password.
-3. Create a GitHub account if you have none, make an empty private repository called `ventinove`, and connect GitHub to Claude in the connector settings, with access to that repository. (In this session GitHub is not connected.)
-4. When I tell you the code is there: Cloudflare, Workers & Pages, Create application, GitHub, choose `ventinove`, Save and Deploy.
-5. Open the address it gives you (`ventinove.your-name.workers.dev`), create a private lobby, send the link to a friend, and tell me the ping shown on screen.
-
-From then on each version I push goes online by itself. No domain and no payment are needed. If you prefer to avoid GitHub, the alternative is Node on your Mac and one command in the Terminal for each new version.
-
-### What I build without you
-
-| Step | Content | Size |
-|---|---|---|
-| 1 | Move the prototype modules into `js/rete/`, replace the single rival with a list of rivals, run the game on the shared race time | Medium |
-| 2 | Lobby screens in the menu, eight languages | Medium |
-| 3 | Several 3D boats: simplified distant boats and crews, measured on your Mac | Large, the uncertain one |
-| 4 | Contacts and damage through the referee, together with the collision work | Medium |
-| 5 | Hidden tab, menu without pause, reload, computer boats in the fleet | Medium |
-| 6 | Worker, publishing files, load test with fake players | Small, mostly done |
-| 7 | Two people on one boat | Medium |
-
-For scale: the prototype and its tests took me under an hour in this session. I expect each medium step to be similar, and step 3 to take two or three times that, because it needs trials on your screen.
-
-### Notes for whoever joins this to the game
-
-- Wind and waves depend on `b.t`. Today each boat starts from 0 while the race clock starts from −30. In a race with others `b.t` must be the shared race time.
-- `main.js` limits a slow frame to 0.1 s, so a stalled page simply loses time. In a race the boat must catch up with the shared step instead (the prototype runs up to 1,200 steps in one frame).
-- The rival is a single object in `session.js` (`rb`, `rai`, `rv`, `contact()`) and in `main.js` (`S.rb`, `rival`, `rwake`, `boats()`, `effects`). It has to become a list.
-- `physics.js`, `wind.js`, `ai.js` and `session.js` never call `Math.random` or a real clock today, only seeded numbers and the step count. It must stay so.
-- `pause()` cannot stop the boat, and `shore()` cannot move it.
-
-### Fallback
-
-- **If Cloudflare is not acceptable or stops serving Italy:** the same lobby code on a Node server, Render in Frankfurt (free but sleepy, 7 dollars to stay awake) or Hetzner. Already passes the same tests.
-- **If you do not want any site outside Claude:** a friends-only version in the Claude page through `room`, for up to 50 invited adults with Claude accounts. It needs a live test first, because the delay is unknown.
-
-### Main risks
-
-1. Drawing many boats at full detail. Mitigation: 4 to 6 boats first.
-2. The Cloudflare dispute in Italy. Mitigation: portable code, tested on two platforms.
-3. Collision code that is not repeatable from one browser to the other. Mitigation: the rules in section 5, given to its author now.
-4. A free quota that stops everything until midnight UTC. Far away at your size.
-5. Real networks. Everything here ran on one machine.
-
-## 8. Prototype and results
-
-In `proto-rete/`. It draws the race from above, flat, on purpose: it tests the network, not the picture.
-
-| File | Role |
-|---|---|
-| `stanza.js` | Lobby and code rules, no network inside |
-| `messaggi.js` | The 64-byte state |
-| `fantasma.js` | The other boat, re-computed here |
-| `arbitro.js` | The referee |
-| `rete.js` | Connection, clock, reconnection |
-| `server-node.mjs` | Local server (page 8150, lobbies 8151) |
-| `cloudflare/worker.js` | The same lobbies as Durable Objects |
-| `index.html`, `pagina.js` | Test page |
-| `prove/` | Tests |
-
-Run it: `cd proto-rete && npm install && node server-node.mjs`, then open `http://127.0.0.1:8150/proto-rete/` in two windows. Arrows steer, W and S trim; add `?auto=1` to let the computer sail.
-
-**How the line was emulated.** A small program (`prove/cavo.py`) delays and drops real network packets between Chrome and the server in an isolated network space, so lost packets are really retransmitted by Linux. "Ping" is the round trip player to server; a state therefore takes one full ping to go from player to player.
-
-**Two real Chrome pages**, 40 s of race and 22 s of crossing for each ping, 2% of packets lost. Where two values are given, they are the two players.
-
-| | Ping 40 ms | Ping 100 ms | Ping 200 ms |
-|---|---|---|---|
-| Position error, mean | 3 mm | 3 mm | 4 to 8 mm |
-| Position error, 95% | 3 to 4 mm | 7 to 9 mm | 14 to 21 mm |
-| Position error, worst in the race | 0.11 m | 0.11 m | 0.25 m |
-| Heading error, 95% | 0.2 degrees | 0.5 degrees | 1.4 degrees |
-| Heel error, 95% | 0.1 degrees | 0.5 degrees | 1.4 degrees |
-| Clock error, worst | 0.9 ms | 0.7 ms | 1.4 ms |
-| Boat data sent | 959 B/s | 959 B/s | 959 B/s |
-| Sent, with internet headers | 1.8 kB/s | 1.8 kB/s | 2.3 kB/s |
-| Received for one other boat, with headers | 2.0 to 2.3 kB/s | 1.9 to 2.1 kB/s | 2.0 to 2.1 kB/s |
-| Crossing: worst gap between the screens after a hit | 0.12 m | 0.30 m | 0.39 m |
-| Crossing: referee's verdict arrives after | 50 to 58 ms | 100 to 208 ms | 200 to 408 ms |
-
-For comparison, the same race at 100 ms drawn "in the past": 0.67 m (95%), and the two screens saw the contact 108 ms apart.
-
-**Statistics over many races** (no browser, computer-sailed, 6 races of 150 s per row, 2% loss, 15 states a second, position error in metres):
-
-| Ping | Method | Mean | 95% | Worst |
-|---|---|---|---|---|
-| 40 ms | re-computed physics | 0.001 | 0.003 | 0.04 |
-| 40 ms | straight-line guess | 0.006 | 0.018 | 0.14 |
-| 40 ms | shown in the past | 0.46 | 0.90 | 1.29 |
-| 100 ms | re-computed physics | 0.002 | 0.007 | 0.03 |
-| 100 ms | straight-line guess | 0.012 | 0.033 | 0.13 |
-| 100 ms | shown in the past | 0.65 | 1.27 | 1.82 |
-| 200 ms | re-computed physics | 0.005 | 0.016 | 0.13 |
-| 200 ms | straight-line guess | 0.023 | 0.065 | 0.24 |
-| 200 ms | shown in the past | 0.98 | 1.91 | 2.76 |
-
-With brutal keyboard input (about 60 full-rudder jabs in 150 s, 16 capsizes in the six races) the re-computed physics stayed within 0.005 m at 100 ms and 0.013 m at 200 ms, 95% of the time.
-
-**Fleet.** One real page with 11 simulated players at 100 ms: 60 frames a second, 0.7 ms per frame spent on the other eleven boats.
-
-**Rules and wire.** 35 lobby rules checked; 16 network checks (reconnection, host change, late entry, removal, version, guessing, flooding) pass on Node and on Cloudflare's own runtime, run locally without an account.
-
-## 9. Open points and weak points
-
-**Needs you or an account**
-
-- Real ping from Italy to the service.
-- `room` in a Claude page: delay, and whether guests are really admitted on your plan.
-- Whether Cloudflare asks for a card.
-- How many 3D boats your Mac draws at 60 frames a second.
-
-**Not tested**
-
-- Real internet, Wi-Fi, phones, encryption.
-- Lines slower in one direction than in the other: the clock error would grow by half the difference.
-- Safari and Firefox. Tiny differences in their mathematics should be absorbed by the corrections.
-- Hidden tabs: the test browser never reports itself hidden.
-- A real restart of the service during a race.
-- Human crews: the two-person test used a script.
-
-**Simplified in the prototype**
-
-- The push after a contact is a stand-in for the real collision model.
-- No penalties, no damage, no computer boats, no seat for the crew in the page.
-- After a capsize, the swimmers' exact positions on other screens may differ for a moment: only the boat is corrected.
-- `Session.shore()` moves a boat back to the middle of the lake. In a race with others that looks like a jump and needs another solution.
-
-## 10. Sources
+### R5. Sources
 
 All requested on 24 December 2026. "Page date" is the date shown by the page itself, when there is one. For some pages the reading tool returned a stored copy that was older: GitHub Pages and Fly.io prices from 27 October, Trystero from 4 December, Netlify from 10 December, Twilio from 12 December. The others were at most a day or two old, or gave no copy date.
 
