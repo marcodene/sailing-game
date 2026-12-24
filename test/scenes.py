@@ -33,6 +33,8 @@ S["fal2"]=FA%("","-","","-","","-")+"v.C.fix=[-.3,.75,4.6,-.3,.25,.6,34]; info()
 S["fal3"]=FA%("-","","-","","-","")+"v.C.fix=[-1.45,.55,-2.6,-1.45,.25,-.8,30]; info()"
 S["fal4"]=FA%("-","","-","","-","")+"v.C.fix=[1.0,.55,-2.3,.75,.25,-.5,30]; info()"
 S["urt1"]="v.cfg.mode='regata'; P({mode:'regata',kn:10}); const A=v.S.b,B=v.S.rb; v.step(4,kb(50)); B.x=A.x+Math.sin(A.psi)*7.5+Math.cos(A.psi)*-5.2; B.y=A.y+Math.cos(A.psi)*7.5-Math.sin(A.psi)*-5.2; B.psi=A.psi+1.45; B.u=2.6; A.u=3.4; let q=0; v.step(2.4,()=>({})); v.orb.z=.95; v.orb.x=.9; info()"
+S["boa1"]="v.cfg.mode='regata'; P({mode:'regata',kn:10}); const A=v.S.b,W=v.S.race.windMark; v.S.rb.x+=60; v.S.rb.y+=60; A.psi=.7; A.x=W[0]-Math.sin(A.psi)*6-Math.cos(A.psi)*1.1; A.y=W[1]-Math.cos(A.psi)*6+Math.sin(A.psi)*1.1; A.u=3; v.step(2.0,()=>({})); v.orb.z=.8; v.orb.x=-.4; JSON.stringify([v.S.ost, info()])"
+S["palo1"]="P({kn:9}); v.step(8,kb(60)); const Q=v.S.b; Q.dn.palo=1; Q.dn.ver++; v.step(.5,kb(60)); v.step(2,kb(60)); v.C.fix=[4.3,1.0,-2.6*v.S.b.windSide*(1),2.0,.1,0,38]; info()"
 S["senza"]="v.cfg.mode='esercizi'; v.cfg.ex='senza'; v.cfg.role='timoniere'; v.cfg.quality='media'; v.begin(); let q=0; v.step(9,s=>{ q+=1/120; return q<1.2?{sheet:1}:{}; }); info()"
 S["equil"]="P({kn:13}); v.step(14,kb(45)); v.act('forces'); v.step(.2,kb(45)); info()"
 S["planata"]="P({kn:12,holder:'helm'}); v.S.b.psi=50*D; v.S.b.TWA=130*D; v.S.b.u=4; v.step(3,kb(130)); v.S.hoistKey(); v.step(9,kb(130)); v.S.planeKey(); v.step(4,kb(130)); info()"
