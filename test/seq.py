@@ -13,12 +13,14 @@ S.update({
  'passa':"P({kn:10,holder:'helm'}); v.step(12,kb(46)); v.S.pass(); window.F=kb(46)",
  'fermo':"P({kn:13}); v.step(14,kb(45)); window.F=kb(45)", 'leggero':"P({kn:7,holder:'helm'}); v.step(14,kb(45)); window.F=kb(45)",
  'scuf':S['scuffia'].split("v.step(3.5,{})")[0]+"window.F={}", 'raddr':S['raddrizza'].split("v.step(6.2,{})")[0]+"window.F={}",
+ 'stretto':"P({kn:12}); v.step(12,kb(45)); window.F=s=>{const b=s.b,a=Math.abs(b.TWA)/D; return {rud:a>24?.35:a<20?-.3:0}}", 'lasca':"P({kn:12,holder:'helm'}); v.step(12,kb(60)); v.S.touch('main'); window.F=s=>{ s.b.cmd.main=.12; return kb(62)(s)}",
+ 'trav_vl':"P({kn:12,holder:'helm'}); v.step(12,kb(95)); v.S.touch('vang'); window.F=s=>{ s.b.cmd.vang=0; return kb(95)(s)}", 'trav_vc':"P({kn:12,holder:'helm'}); v.step(12,kb(95)); v.S.touch('vang'); window.F=s=>{ s.b.cmd.vang=1; return kb(95)(s)}",
  'plan':S['planata'].replace("; info()","; window.F=kb(130)")})
-VW={'poppa':(-3.6,2.0,.0,-.7,.55,0),'dritta':(-1.0,1.6,3.9,-.7,.7,0),'sinistra':(-1.0,1.6,-3.9,-.7,.7,0),'prua':(3.4,1.9,.5,-.6,.6,0),'alto':(-1.0,4.6,.02,-.8,.3,0),'sopravento':'W','sottovento':'L','dietro34':'Q','mani':'M','crew':'C','schiena':'B','piedi':'F'}
+VW={'poppa':(-3.6,2.0,.0,-.7,.55,0),'dritta':(-1.0,1.6,3.9,-.7,.7,0),'sinistra':(-1.0,1.6,-3.9,-.7,.7,0),'prua':(3.4,1.9,.5,-.6,.6,0),'alto':(-1.0,4.6,.02,-.8,.3,0),'sopravento':'W','sottovento':'L','dietro34':'Q','vela':(-5.6,2.4,-2.6,-.4,3.1,0),'vela2':(-5.6,2.4,2.6,-.4,3.1,0),'mani':'M','crew':'C','schiena':'B','piedi':'F'}
 async def main(out,scene,t0,dt,n,views,zoom=1.,w=int(os.environ.get('W',460)),h=int(os.environ.get('H',400)),cols=None):
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'])
-        c=await b.new_context(viewport={'width':w,'height':h}); await c.add_init_script('window.__hold=1'); pg=await c.new_page(); er=[]; pg.on('pageerror',lambda e:er.append(str(e)[:500])); pg.on('console',lambda m:er.append(m.text[:400]) if m.type=='error' and 'ERR_' not in m.text and '404' not in m.text else None)
+        c=await b.new_context(locale='it-IT',viewport={'width':w,'height':h}); await c.add_init_script('window.__hold=1'); pg=await c.new_page(); er=[]; pg.on('pageerror',lambda e:er.append(str(e)[:500])); pg.on('console',lambda m:er.append(m.text[:400]) if m.type=='error' and 'ERR_' not in m.text and '404' not in m.text else None)
         await pg.goto('http://localhost:'+__import__('os').environ.get('PORTA','8125')+'/index.html'); await pg.wait_for_function("(window.__v&&document.getElementById('load').hidden)||/storto/.test(document.getElementById('loadt').textContent)",timeout=100000)
         await pg.evaluate("(()=>{"+pre+S[scene].rsplit('; info()',1)[0]+"; v.step(%g,window.F); const W=v.world; for(const o of [W.waterM,W.landM]) o.visible=false; v.spray.m.visible=false; })()"%max(t0,.02))
         im=[]

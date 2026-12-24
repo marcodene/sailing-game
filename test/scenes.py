@@ -49,6 +49,17 @@ S["gen_vicino"]=S["gennaker"].replace("; info()","; v.orb.z=.55; v.orb.x=-.6; in
 S["gen_prua"]=S["gennaker"].replace("; info()","; v.orb.z=.55; v.orb.x=2.3; info()")
 S["bol_lato"]=S["cinghie"].replace("v.orb.x=-.55; v.orb.z=.62","v.orb.x=-1.2; v.orb.z=.6")
 S["bol_sotto"]=S["cinghie"].replace("v.orb.x=-.55; v.orb.z=.62","v.orb.x=1.9; v.orb.z=.7")
+def vele(o,va,ox=-.35,oz=.62,oy=0,kn=11,tw=45,extra=''): return "P({kn:%g}); v.step(10,kb(%g)); v.S.touch('out'); v.S.touch('vang'); v.S.b.cmd.out=%g; v.S.b.cmd.vang=%g; v.step(3,kb(%g)); %s v.orb.x=%g; v.orb.z=%g; v.orb.y=%g; info()"%(kn,tw,o,va,tw,extra,ox,oz,oy)
+S['v_tl_vl']=vele(0,0); S['v_tl_vc']=vele(0,1); S['v_tc_vl']=vele(1,0); S['v_tc_vc']=vele(1,1)
+S['r_out']="P({kn:11}); v.step(10,kb(45)); v.step(1.6,s=>({...kb(45)(s),out:-1})); v.orb.x=-.3; info()"
+S['r_vang']="P({kn:11}); v.step(10,kb(45)); v.step(1.6,s=>({...kb(45)(s),vang:1})); v.orb.x=-.3; info()"
+S['v_alto']=vele(.2,.3,-.2,.7,1.05); S['v_lato']=vele(.4,.5,-1.45,.75,-.05); S['v_sotto']=vele(.4,.5,1.6,.75,-.05); S['v_prua']=vele(.4,.5,2.6,.8,.0)
+S['v_stretto']=vele(.4,.5,-.35,.62,0,11,45,"v.step(1.2,{rud:.35}); v.step(.5,kb(33));")
+S['v_lascata']="P({kn:11,holder:'helm'}); v.step(10,kb(50)); v.S.touch('main'); v.S.b.cmd.main=.1; v.step(1.5,kb(55)); v.orb.x=-.5; v.orb.z=.7; info()"
+S["lasco_onda"]="P({kn:10,holder:'helm'}); v.S.b.psi=50*D; v.S.b.TWA=130*D; v.S.b.u=4; v.S.ai.tec='onda'; v.step(3,kb(125)); v.S.hoistKey(); v.step(9,kb(122)); v.S.planeKey(); let n=0; const f=s=>kb(s.ai.onda==='poggia'?141:121)(s); while(n++<200&&!(v.S.ai.onda==='poggia'&&v.S.b.onPlane)) v.step(.2,f); v.step(1.2,f); info()"
+S["gatto_b"]="P({kn:13}); v.step(9,kb(46)); let n=0; while(n++<200&&!v.S.gattoOra){ v.S.b.extK=-v.S.b.windSide*1500; v.step(1/30,{}); } v.step(.12,{}); info()"
+S["peso_tu"]="P({kn:12}); v.step(9,kb(46)); v.step(.4,{body:1}); info()"
+S["menu"]="v.menu&&v.menu(); info()"
 names=sys.argv[2:] or list(S); w,h=(1280,720)
 if os.environ.get('NOHUD'): pre+="document.getElementById('hud').style.opacity=0; "
 

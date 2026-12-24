@@ -3,7 +3,7 @@ import { clamp } from './wind.js';
 export class Input {
   constructor(el, act) {
     this.k = new Set(); this.wheel = 0; this.act = act; this.pad = {}; this.gp = {}; this.look = { x: 0, y: 0 }; this.zoom = 0; this.enabled = false; const K = this.k;
-    const one = { g: 'pass', t: 'trap', ' ': 'hoist', x: 'turn', tab: 'role', c: 'role', r: 'right', v: 'cam', f: 'forces', z: 'auto', escape: 'pause', p: 'plane', enter: 'enter', h: 'keys', m: 'mute', i: 'full' };
+    const one = { g: 'pass', t: 'trap', ' ': 'hoist', x: 'turn', tab: 'role', c: 'role', r: 'right', v: 'cam', f: 'forces', z: 'auto', escape: 'pause', p: 'plane', enter: 'enter', h: 'keys', m: 'mute', i: 'full', b: 'peso', l: 'tec' };
     const key = e => (/^(Digit|Numpad)\d$/.test(e.code) ? e.code.slice(-1) : e.key.toLowerCase()); // le cifre restano cifre anche col Maiusc premuto
     addEventListener('keydown', e => { const k = key(e), tag = e.target.tagName; if (e.ctrlKey || e.metaKey || e.altKey) return; if (!this.enabled) { if (k === 'enter' && tag !== 'BUTTON' && tag !== 'SUMMARY') act('enter'); if (k === 'escape') act('pause'); return; } if (one[k] || /^arrow/.test(k)) e.preventDefault(); if (e.repeat) return; K.add(k); if (one[k]) act(one[k]); if (tag === 'BUTTON') e.target.blur(); });
     addEventListener('keyup', e => { K.delete(key(e)); }); addEventListener('blur', () => K.clear());

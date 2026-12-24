@@ -1,50 +1,52 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8">
 <title>Ventinove sul Garda</title>
-<meta name="claude:search" content="Gioco di vela in 3D nel browser: si porta uno skiff 29er sul Lago di Garda con l’Ora del pomeriggio, da timoniere o da prodiere. Si passa la randa, si esce al trapezio, si issa il gennaker, si parte in planata e si evitano le scuffie fra raffiche e buchi di vento. Regata contro un rivale, vela libera, esercizi e tutorial, tutto in italiano. 3D sailing simulator game, 29er skiff dinghy racing.">
+<meta name="claude:search" content="Gioco di vela in 3D nel browser: si porta uno skiff 29er sul Lago di Garda con l’Ora del pomeriggio, da timoniere o da prodiere. Si passa la randa, si esce al trapezio, si issa il gennaker, si parte in planata e si evitano le scuffie fra raffiche e buchi di vento. Regata contro un rivale, vela libera, esercizi e tutorial. In italiano, inglese, spagnolo, francese, tedesco, cinese, giapponese e coreano. 3D sailing simulator game, 29er skiff dinghy racing, in 8 languages.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"></head>
 <body class="menu">
 <canvas id="c" aria-label="Scena di gioco"></canvas>
-<div id="load"><b>Ventinove sul Garda</b><span id="loadt">Preparo il lago, le montagne e il vento…</span><i id="loadb"><i></i></i><button id="loadr" type="button" hidden>Riparti</button></div>
+<div id="load"><b>Ventinove sul Garda</b><span id="loadt"></span><i id="loadb"><i></i></i><button id="loadr" type="button" hidden data-t>Riparti</button></div>
 
 <div id="hud" hidden>
-  <section id="nav"><div id="spd"><b id="kn">0,0</b><span>nodi</span></div><p id="anda">Bolina</p>
-    <dl><dt>VMG</dt><dd id="vmg">0,0</dd><dt>Vento reale</dt><dd id="tw">0</dd><dt>Apparente</dt><dd id="aw">0</dd></dl>
-    <div id="plan" hidden><b id="pst">Planata</b><ul><li id="pv">più di 7,1 nodi</li><li id="ph">barca piatta</li><li id="ps">vele che spingono</li><li id="pw">pesi indietro</li></ul></div></section>
+  <section id="nav"><div id="spd"><b id="kn">0,0</b><span data-t>nodi</span></div><p id="anda">Bolina</p>
+    <dl><dt>VMG</dt><dd id="vmg">0,0</dd><dt data-t>Vento reale</dt><dd id="tw">0</dd><dt data-t>Apparente</dt><dd id="aw">0</dd></dl>
+    <div id="plan" hidden><b id="pst">Planata</b><ul><li id="pv"></li><li id="ph" data-t>barca piatta</li><li id="ps" data-t>vele che spingono</li><li id="pw" data-t>pesi indietro</li></ul><div id="pres"><i></i></div></div></section>
   <section id="race" hidden><b id="clk">0:00</b><span id="leg"></span><span id="gap"></span></section>
   <section id="task" hidden><p id="tname"></p><p id="ttext"></p><div class="pbar"><i id="tbar"></i></div></section>
   <div id="msg" role="status" aria-live="polite" hidden><em id="who"></em><span id="mtxt"></span></div>
   <section id="right"><canvas id="map" width="340" height="400" aria-label="Mappa del vento, vento in alto"></canvas><p id="gust" hidden><i id="garr"></i><span id="gtxt"></span></p></section>
   <section id="trim" aria-label="Regolazioni"></section>
-  <section id="mid"><canvas id="gauge" width="840" height="330" aria-label="Sbandamento e momenti"></canvas></section>
+  <section id="mid"><button id="bpeso" type="button"><b data-t>Peso</b><span id="pesot"></span><kbd>B</kbd></button><canvas id="gauge" width="840" height="330" aria-label="Sbandamento e momenti"></canvas></section>
   <section id="act">
     <p id="rem" hidden></p>
-    <button id="bpass" type="button"><small id="phold"></small><span id="plabel">Passa la randa</span><kbd>G</kbd></button>
-    <button id="btrap" type="button"><span>Trapezio!</span><kbd>T</kbd></button><button id="bgen" type="button"><span>Issa</span><kbd>Spazio</kbd></button>
-    <button id="bplan" type="button"><span>Planata!</span><kbd>P</kbd></button><button id="bturn" type="button" hidden><span>Vira</span><kbd>X</kbd></button><button id="btune" type="button">Regola</button><button id="brole" type="button"><span>Fai il prodiere</span><kbd>Tab</kbd></button>
+    <button id="bpass" type="button"><small id="phold"></small><span id="plabel"></span><kbd>G</kbd></button>
+    <button id="btrap" type="button"><span></span><kbd>T</kbd></button><button id="bgen" type="button"><span></span><kbd data-t>Spazio</kbd></button>
+    <button id="bplan" type="button"><span></span><kbd>P</kbd></button><button id="bturn" type="button" hidden><span></span><kbd>X</kbd></button><button id="btune" type="button" data-t>Regola</button><button id="brole" type="button"><span></span><kbd>Tab</kbd></button>
   </section>
-  <button id="bright" type="button" hidden>Raddrizza<kbd>R</kbd></button>
+  <button id="bright" type="button" hidden><span data-t>Raddrizza</span><kbd>R</kbd></button>
+  <button id="bgat" type="button" hidden><b data-t>Passo del gatto!</b><small id="gatt"></small><kbd data-t>Spazio</kbd><i></i></button>
   <div id="keys"></div>
-  <nav id="top"><button id="bcam" type="button" title="Cambia vista">Vista <kbd>V</kbd></button><button id="bfor" type="button" title="Mostra le forze">Forze <kbd>F</kbd></button><button id="bauto" type="button" title="Ridai le regolazioni al computer">Auto <kbd>Z</kbd></button><button id="bfull" type="button" title="Schermo intero">Schermo <kbd>I</kbd></button><button id="bpause" type="button">Pausa <kbd>Esc</kbd></button></nav>
+  <nav id="top"><button id="bcam" type="button" title="Cambia vista"><span data-t>Vista</span> <kbd>V</kbd></button><button id="bfor" type="button" title="Mostra le forze"><span data-t>Forze</span> <kbd>F</kbd></button><button id="bauto" type="button" title="Ridai peso e regolazioni al computer"><span data-t>Auto</span> <kbd>Z</kbd></button><button id="bfull" type="button" title="Schermo intero"><span data-t>Schermo</span> <kbd>I</kbd></button><button id="bpause" type="button"><span data-t>Pausa</span> <kbd>Esc</kbd></button></nav>
   <div id="labels"></div>
-  <div id="touch" hidden><div id="tL" class="pad"><span></span><i></i></div><div id="tB" class="pad thin"><span>Peso</span><i></i></div><div id="tR" class="pad tall"><span>Scotta</span><i></i><em>cazza</em><em>lasca</em></div></div>
+  <div id="touch" hidden><div id="tL" class="pad"><span></span><i></i></div><div id="tB" class="pad thin"><span></span><i></i></div><div id="tR" class="pad tall"><span data-t>Scotta</span><i></i><em data-t>cazza</em><em data-t>lasca</em></div></div>
 </div>
 
 <main id="menu" hidden>
   <div id="panel">
-    <header><h1>Ventinove sul Garda</h1><p>Uno skiff 29er e due persone: una la fai tu, l’altra il computer.</p></header>
+    <div class="seg" id="oLang" role="radiogroup" aria-label="Lingua"></div>
+    <header><h1>Ventinove sul Garda</h1><p data-t>Uno skiff 29er e due persone: una la fai tu, l’altra il computer.</p></header>
     <div class="seg big" id="oMode" role="radiogroup" aria-label="Modalità"></div>
     <div id="modex"></div>
-    <div class="row"><div><h2>Il tuo ruolo</h2><div class="seg" id="oRole" role="radiogroup" aria-label="Il tuo ruolo"></div></div><div><h2>Randa alla partenza</h2><div class="seg" id="oHold" role="radiogroup" aria-label="Chi tiene la randa"></div></div></div>
-    <div id="windbox"><h2>Vento</h2><div class="seg" id="oWind" role="radiogroup" aria-label="Vento"></div>
+    <div class="row"><div><h2 data-t>Il tuo ruolo</h2><div class="seg" id="oRole" role="radiogroup" aria-label="Il tuo ruolo"></div></div><div><h2 data-t>Randa alla partenza</h2><div class="seg" id="oHold" role="radiogroup" aria-label="Chi tiene la randa"></div></div></div>
+    <div id="windbox"><h2 data-t>Vento</h2><div class="seg" id="oWind" role="radiogroup" aria-label="Vento"></div>
       <canvas id="prev" width="880" height="190" aria-label="Anteprima del vento"></canvas><p id="warn" role="status"></p>
-      <details id="wd"><summary>Regola il vento</summary><div id="sliders"></div></details></div>
-    <details id="more"><summary>Aiuti, compagno, grafica e suono</summary><div id="opts"></div></details>
-    <div id="go"><button id="bgo" type="button">Salpa</button><button id="mfull" type="button">Schermo intero</button><button id="bagain" type="button" hidden>Stesso vento di prima</button><p id="fsmsg"></p><p id="best"></p></div>
+      <details id="wd"><summary data-t>Regola il vento</summary><div id="sliders"></div></details></div>
+    <details id="more"><summary data-t>Aiuti, compagno, grafica e suono</summary><div id="opts"></div></details>
+    <div id="go"><button id="bgo" type="button"></button><button id="mfull" type="button" data-t>Schermo intero</button><button id="bagain" type="button" hidden data-t>Stesso vento di prima</button><p id="fsmsg"></p><p id="best"></p></div>
   </div>
 </main>
 <div id="end" class="sheet" hidden><div><h2 id="etit"></h2><p id="etxt"></p><dl id="estat"></dl><div class="btns" id="ebtn"></div></div></div>
-<div id="pause" class="sheet" hidden><div><h2>Pausa</h2><div id="phelp"></div><p id="pfps"></p><div class="btns"><button id="presume" type="button" class="pri">Riprendi</button><button id="pfull" type="button">Schermo intero</button><button id="pagain" type="button">Ricomincia, stesso vento</button><button id="pmenu" type="button">Menu</button></div></div></div>
+<div id="pause" class="sheet" hidden><div><h2 data-t>Pausa</h2><div id="phelp"></div><p id="pfps"></p><p id="cred"></p><div class="btns"><button id="presume" type="button" class="pri" data-t>Riprendi</button><button id="pfull" type="button" data-t>Schermo intero</button><button id="pagain" type="button" data-t>Ricomincia, stesso vento</button><button id="pmenu" type="button" data-t>Menu</button></div></div></div>
 <script type="module" src="js/main.js"></script>
 </body></html>

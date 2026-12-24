@@ -17,3 +17,10 @@ export const num = (v, d = 1) => { const t = v.toFixed(d); return L === 'it' || 
 // lingua del browser, se e' fra quelle che sappiamo
 export const linguaBrowser = () => { try { for (const q of navigator.languages || [navigator.language]) { const l = String(q).slice(0, 2).toLowerCase(); if (LINGUE[l]) return l; } } catch { } return 'en'; };
 export async function caricaLingua(l) { if (l === 'it') { setLang('it'); return true; } try { const m = await import(`../lingue/${l}.js`); setLang(l, m.default); return true; } catch (e) { console.error(e); return false; } }
+
+// testi fissi della pagina: gli elementi con data-t tengono la chiave italiana e si ritraducono quando cambia la lingua
+export function traduci(root = document) {
+  for (const e of root.querySelectorAll('[data-t]')) { e._t ??= e.textContent.trim(); e.textContent = T(e._t); }
+  for (const e of root.querySelectorAll('[aria-label],[title]')) for (const a of ['aria-label', 'title']) if (e.hasAttribute(a)) { const k = '_' + a; e[k] ??= e.getAttribute(a); e.setAttribute(a, T(e[k])); }
+  document.documentElement.lang = L;
+}

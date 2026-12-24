@@ -62,7 +62,7 @@ export function decalTex(num) { const c = document.createElement('canvas'); c.wi
 
 // --- cime: tubi con pancia e intreccio, tutti in una sola mesh
 export class Ropes {
-  constructor(parent, nz, cap = 26, seg = 16, sides = 6) {
+  constructor(parent, nz, cap = 32, seg = 16, sides = 6) {
     this.S = seg; this.K = sides; this.cap = cap; const n = cap * (seg + 1) * (sides + 1), g = this.g = new THREE.BufferGeometry(), at = (k, a) => { const b = new THREE.BufferAttribute(new Float32Array(n * k), k); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(a, b); return b.array; }; this.p = at(3, 'position'); this.n = at(3, 'normal'); this.c = at(3, 'color'); this.u = at(2, 'uv'); at(1, 'aAO').fill(1); const ix = []; for (let r = 0; r < cap; r++) for (let i = 0; i < seg; i++) for (let j = 0; j < sides; j++) { const a = (r * (seg + 1) + i) * (sides + 1) + j, b = a + sides + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); } g.setIndex(ix);
     this.m = new THREE.Mesh(g, materials(nz).cord); this.m.frustumCulled = false; this.m.castShadow = true; parent.add(this.m); this.i = 0; this.pt = Array.from({ length: seg + 1 }, () => V()); this.t = V(); this.a = V(); this.b = V(); this.dn = V(0, -1, 0); this.col = new THREE.Color();
   }

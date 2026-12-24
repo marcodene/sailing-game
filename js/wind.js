@@ -2,6 +2,7 @@
 // Raffiche e buchi sono chiazze che viaggiano sottovento. La stessa lista di
 // chiazze alimenta la fisica e il disegno dell'acqua.
 // Mondo: x = est, y = nord, metri. Direzioni in gradi bussola, "da dove viene".
+import { T } from './lingua.js';
 export const KN = 0.514444;
 const D = Math.PI / 180;
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -125,11 +126,11 @@ export class WindField {
   }
   difficulty() { // avviso prima della partenza
     const c = this.cfg, peak = c.mean * (1 + c.gust), low = c.mean * (1 - c.lull), r = [];
-    if (peak >= 24) r.push(`Raffiche fino a ${Math.round(peak)} nodi: scuffia molto probabile.`);
-    else if (peak >= 19) r.push(`Raffiche fino a ${Math.round(peak)} nodi: servono riflessi pronti.`);
-    if (c.lull >= .4 && c.lullFreq > .25 && c.mean >= 9) r.push(`Buchi fino a ${Math.round(low)} nodi: rischio di scuffia sopravvento al trapezio.`);
-    if (c.mean < 6) r.push('Poco vento: virate lente, si rischia di restare fermi in prua al vento.');
-    if (c.waves > .75 && c.mean > 13) r.push('Onda ripida: gennaker difficile da tenere portato.');
+    if (peak >= 24) r.push(T('Raffiche fino a {0} nodi: scuffia molto probabile.', Math.round(peak)));
+    else if (peak >= 19) r.push(T('Raffiche fino a {0} nodi: servono riflessi pronti.', Math.round(peak)));
+    if (c.lull >= .4 && c.lullFreq > .25 && c.mean >= 9) r.push(T('Buchi fino a {0} nodi: rischio di scuffia sopravvento al trapezio.', Math.round(low)));
+    if (c.mean < 6) r.push(T('Poco vento: virate lente, si rischia di restare fermi in prua al vento.'));
+    if (c.waves > .75 && c.mean > 13) r.push(T('Onda ripida: gennaker difficile da tenere portato.'));
     return r;
   }
 }
