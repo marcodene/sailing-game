@@ -2,7 +2,7 @@
 // Duo riceve comandi per ruolo e non gli importa da dove arrivano (mezza tastiera, gamepad, un giorno la rete):
 //   ingressi = { timoniere: { rud, rudAbs, sheet, peso, lungo, out, vang }, prodiere: { sheet, peso, lungo, cun, der } }   finche' il tasto e' giu'
 //   azione(ruolo, 'randa' | 'gennaker')                                                            un colpo solo
-import { P, DEG as D } from './physics.js';
+import { P, DEG as D, versoPrua } from './physics.js';
 import { clamp, lerp, KN } from './wind.js';
 import { T, num } from './lingua.js';
 
@@ -92,7 +92,7 @@ export class Duo {
   pesi(dt, I) {
     const b = this.s.b, c = b.cmd, w = b.windSide, a = Math.abs(b.TWA) / D; this.attraversa = (this.M && this.M.t < 2) || ((a < 34 || a > 150) && Math.abs(b.r) > .12); const giro = this.M && this.M.t < 2.5 || Math.abs(b.r) > .3;
     for (const r of RUOLI) {
-      { const q = this.peso[r], l = I[r]?.lungo || 0, k = r === 'timoniere' ? 'aftH' : 'aftC'; if (l) { q.suo = true; c[k] = clamp(b[k] - l * .3, k === 'aftC' ? -2 : -1, 1); } else if (q.l) c[k] = b[k]; q.l = l; } // verso prua o verso poppa: ci si ferma dove si lascia il tasto
+      { const q = this.peso[r], l = I[r]?.lungo || 0, k = r === 'timoniere' ? 'aftH' : 'aftC'; if (l) { q.suo = true; c[k] = k === 'aftC' ? versoPrua(b, c, l, !q.l) : clamp(b[k] - l * .3, -1, 1); } else if (q.l && Math.min(b[k], c[k]) >= -1) c[k] = b[k]; q.l = l; } // verso prua o verso poppa: ci si ferma dove si lascia il tasto
       const q = this.peso[r], n = POSTI[r].length - 1, helm = r === 'timoniere', y = helm ? b.helmY : b.crewPos; q.fermo = Math.max(0, q.fermo - dt); const d = q.fermo > 0 ? 0 : Math.sign(I[r]?.peso || 0);
       if (d && d !== q.d) { q.da = q.i; this.persona(r).mosse++; } if (d) q.i = d * n; else if (q.d && q.da * q.d < 0 && this.attraversa) q.i = -q.da; else if (q.d) { let i = q.da + q.d; while (i * q.d < n && posto(r, i) * q.d < y * q.d - .06) i += q.d; q.i = clamp(i, -n, n); } q.d = d;
       // gambe e busto lavorano da soli attorno al posto scelto: poco, quanto basta a non inseguire ogni onda

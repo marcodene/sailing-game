@@ -25,6 +25,7 @@ export const ONDA = { su: kn => lerp(120, 126, clamp(kn - 9.5, 0, 1)) * D, giu: 
 // con l'onda si va dritti: a caricare e scaricare ci pensano gia' le onde. mosso: 0 lago piatto, 1 mosso
 export const tecnicaMigliore = (kn, ora, mosso = 0) => (mosso < (ora === 'onda' ? .45 : .30) && kn > ONDA.da - (ora === 'onda' ? .5 : 0) && kn < ONDA.a + (ora === 'onda' ? .6 : 0) ? 'onda' : 'dritta');
 
+const tackIn = a => !!(a.man || a.turning);
 export class Computer {
   constructor(boat, field, o = {}) {
     this.b = boat; this.field = field; this.k = SKILL[o.skill || 'buono']; if (o.mate) { const m = this.k; this.k = { ...m, delay: m.delay * MATE.delay, pred: m.pred * MATE.pred, trim: m.trim * MATE.trim, hmax: m.hmax + MATE.h, slow: MATE.slow }; } // accanto al giocatore reagisce da persona: la raffica si deve sentire
@@ -113,7 +114,7 @@ export class Computer {
       if (gen && !this.onda && (b.onPlane || this.plan)) twa -= clamp((4.5 - s.u) * 9, 0, 11) * D;         // vicino alla soglia orza per restare in planata
       this.twaB = twa; twa = clamp(twa + this.dW, 100 * D, 165 * D);
     } else { twa = g.twa; if (twa > 100 * D && b.hoist > .5) twa += clamp((heel - 8) * 1.7, 0, 25) * D; else twa -= clamp((heel - 12) * 1, 0, 14) * D; this.twaB = twa; twa += this.dW; }
-    if (g.hold) twa = 58 * D;
+    if (g.hold) twa = 58 * D; if (b.cmd.farf) twa = 173 * D;
     let want = wrap(s.twd - side * twa);
     // cambio di lato richiesto dalla tattica: e' una manovra
     if (side !== (Math.sign(s.TWA) || 1) && this.manT > 1.5) {
@@ -222,7 +223,10 @@ export class Computer {
     let cw = cross ? clamp(nd - clamp(nd > 1.85 ? nd - 1.8 : .55, .25, P.yCinghie), -.8, P.yTrap) : clamp(nd - hNow, -.8, P.yTrap);
     this.cwF = this.cwF === undefined || cross || Math.sign(cw) !== Math.sign(this.cwF) ? cw : this.cwF + (cw - this.cwF) * Math.min(1, dt / .20); cw = this.cwF; if (this.trapWant && Math.abs(cw) < .86) cw = Math.max(cw, .86);
     if (!helmAI) c.vH = 0; if (helmAI) { c.vH = cross || this.fretta > 0 ? 0 : this.solo ? 1.0 : .75; if (cross) c.helmY = clamp(nd - (crewAI ? lerp(cNow, clamp(cw, -.8, .88), .5) : cNow), -P.yCinghie, P.yCinghie) * w; else c.helmY = hS * w; }
-    if (crewAI) {
+    if (crewAI && b.aftC < -1.02 && !this.trapWant) { // davanti all'albero: seduto sopravvento, oppure sottovento accanto all'albero col timoniere dall'altra parte. In virata aspetta che il fiocco passi, poi passa lui
+      const v = Math.sign(b.crewY * w) || 1; if (cross || this.man) this.prL = v; else if (this.upT > .6 || this.prL === undefined) { const q = nd - (helmAI ? .22 : hNow); this.prL = q > (this.prL > 0 ? -.05 : .24) ? 1 : -1; }
+      c.trap = false; c.crewY = this.prL * w * (this.prL > 0 ? .40 : .58); if (helmAI) { c.vH = .75; c.helmY = hold(c.helmY, clamp(nd - cNow, c.farf ? -.9 : -.3, .95) * w, .10); }
+    } else if (crewAI) {
       const canTrap = this.trapWant && Math.sign(b.crewY || w) === w; c.trap = canTrap && (cw > .8 || b.trap > 0);
       if (b.trapPhase === 'in') c.crewY = hold(c.crewY, clamp(cw, -.88, .88) * w, .12);
       const ext = clamp((cw - .85) / (P.yTrap - .85), .15, 1); c.trapExt = quiet && Math.abs(ext - c.trapExt) < .07 && ext < .97 ? c.trapExt : ext;
@@ -250,7 +254,9 @@ export class Computer {
     if (W && x > 104 && !this.man && !this.turning && s.alta * W.k0 > .04) { const q = s.fase; if (q > -1.1 && q < 1.7 && s.rel > -.62 && s.rel < -.05 && s.u < 4.6) { this.prende = true; w = -.8; } else if (s.rel >= -.05 && s.u > 3.3) w = Math.max(w, .7); }
     w = Math.max(w, clamp((s.prua + .24) / .16, -1, 1)); // margine di prua, visto un attimo prima
     if (Math.abs(w - this.wL) < .12) this.wT = 0; else if ((this.wT += dt) > (s.prua > -.10 ? .5 : 1) * this.k.peso) { this.wL = w; this.wT = 0; }
-    if (!this.suoi?.[0]) c.aftH = this.wL; if (!this.suoi?.[1]) c.aftC = this.wL; // in due ciascuno puo' essersi preso il suo
+    if (!this.suoi?.[0]) c.aftH = this.wL; if (this.suoi?.[1]) return; // in due ciascuno puo' essersi preso il suo
+    // fino a quattro nodi e mezzo il prodiere va davanti all'albero: lo specchio esce dall'acqua. Non ci va se ha la randa in mano, a meno che il computer porti tutta la barca
+    const calma = kn < (this.aPrua ? 5.4 : 4.4) && !gen && !b.genBusy && !this.hoistWant && x < 150 && s.u > .5; this.pruT = calma ? (this.pruT || 0) + dt : 0; if (!calma) this.aPrua = false; else if (this.pruT > 3 && !tackIn(this) && (b.holder === 'helm' || this.solo)) this.aPrua = true; c.aftC = this.aPrua ? -2 : this.wL;
   }
   // --- vele ---------------------------------------------------------------
   trims(dt, s, c) {
@@ -308,7 +314,7 @@ export class Computer {
     // il computer passa la randa da solo soltanto sul rivale, mai sulla barca del giocatore
     if (this.solo && b.passT <= 0 && !this.man && !this.turning) {
       if (this.holdMain !== false) { const x = Math.abs(s.TWA) / D;
-        if (b.holder === 'crew' && (this.hoistWant || x > 100)) b.passMain(); else if (b.holder === 'helm' && this.goal.mode === 'bolina' && x < 62 && b.hoist < .01 && this.upT > 3 && this.manT > 3 && this.preferCrew !== false) b.passMain(); }
+        if (b.holder === 'crew' && (this.hoistWant || x > 100)) b.passMain(); else if (b.holder === 'helm' && this.goal.mode === 'bolina' && x < 62 && b.hoist < .01 && this.upT > 3 && this.manT > 3 && this.preferCrew !== false && !this.aPrua) b.passMain(); }
     }
   }
   // --- chiamate: poche, in anticipo, e solo per cio' che dura piu' di un'onda ---------------------------------
