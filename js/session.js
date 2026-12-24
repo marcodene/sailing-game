@@ -161,6 +161,7 @@ export class Session {
     this.ev.push(e); const [k, v, w] = e, b = this.b, c = b.cmd;
     if (k === 'capsize') { this.stats.caps++; this.capAt = this.t; this.ai.trapCall = null; this.say(v.txt, 6, 6, null, 'cause'); this.lastCause = v; this.rem.hide(); this.ask = null; this.G = null; }
     else if (k === 'gatto') { this.msgs.length = 0; this.msg = null; if (v) this.say(T('In piedi sulla deriva: ora si appende e la barca torna su'), 6, 3); else this.say(T('Troppo tardi: è scivolato in acqua'), 6, 3); }
+    else if (k === 'gattono') { this.msg = null; this.say(T('La barca è tornata su: rientra e riparti'), 4, 2.2); }
     else if (k === 'righted') {
       if (this.tut) this.restart = true; const s = Math.round(this.t - (this.capAt || this.t)); this.say(v ? T('Raddrizzata senza nuotare: {0} secondi. Ora riparti con calma', s) : T('Di nuovo in assetto dopo {0} secondi: vele lasche, riparti con calma', s), 4, 4);
       if (this.help.auto) { const mio = this.pesoTu; this.manual = {}; if (mio) this.manual.helmY = this.manual.crewY = true; } c.main = b.sMain; c.jib = b.sJib; c.helmY = b.helmY; c.crewY = b.crewY; this.ai.goal = { mode: 'bolina', side: b.windSide, twa: null, hold: false }; this.ai.hoistReq = this.role === 'timoniere' ? false : undefined; this.sync(); }

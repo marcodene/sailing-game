@@ -2,7 +2,6 @@
 // mani che impugnano stick, scotte, maniglia e drizza. La fisica dice dove stanno i pesi; qui si decide come ci arrivano.
 import { clamp, lerp, smooth, wrap } from './wind.js';
 import { V, deckY, mastX, HOUNDS, SHOULDER, RUDX } from './hull3d.js';
-import { mix } from './sailor3d.js';
 const D = Math.PI / 180, W = .885, Y = V(0, 1, 0), S2 = ['L', 'R'], ease = t => t * t * t * (t * (6 * t - 15) + 10), sgn = v => (v < 0 ? -1 : 1);
 const wob = (t, s) => Math.sin(t * 1.13 + s) * .5 + Math.sin(t * .71 + s * 2.3) * .3 + Math.sin(t * 2.17 + s * 5.1) * .2;
 // postura: A inclinazione verso fuori (90 = dritto), P rotazione verso l'interno della barca (0 = verso prua), L busto piegato in avanti

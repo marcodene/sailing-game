@@ -75,11 +75,5 @@ export class Sailor {
     }
     this.waist.copy(this.d.bones.hips[0]).add(V(0, .10, .135)).applyMatrix4(mh);
   }
-  // pose semplici (in acqua, sulla deriva): stesso schema di prima, con inerzia
-  set(p, k = 1) {
-    if (!this.p) { this.p = {}; for (const n in p) this.p[n] = p[n].clone(); } else for (const n in p) this.p[n] ? this.p[n].lerp(p[n], k) : (this.p[n] = p[n].clone()); const q = this.p, up = q.up.clone().normalize(), th = V().addVectors(q.footL, q.footR).multiplyScalar(.5).sub(q.hip).normalize(), pu = up.clone().addScaledVector(th, -.35).normalize(), rt = V().crossVectors(q.face, up).normalize(), fo = n => { const t = q.toe.clone().normalize(), sh = V().subVectors(q.hip, q['foot' + n]).normalize(); if (Math.abs(sh.dot(t)) > .95) sh.copy(q.face); return { p: q['foot' + n].clone(), toe: t, up: sh, bend: 0 }; };
-    this.solve({ hip: q.hip.clone(), pu, pf: q.face, cu: up, cf: q.face, look: q.look || q.face, foot: { L: fo('L'), R: fo('R') }, knee: { L: q.knee.clone().addScaledVector(rt, -.3), R: q.knee.clone().addScaledVector(rt, .3) }, hand: { L: { p: q.handL.clone(), grip: .35, ax: q.axL }, R: { p: q.handR.clone(), grip: .35, ax: q.axR } } });
-  }
 }
-const mix = (p, q, t) => { const o = {}; for (const k in p) o[k] = q[k] ? p[k].clone().lerp(q[k], clamp(t, 0, 1)) : p[k]; return o; };
-export { V, mix };
+export { V };

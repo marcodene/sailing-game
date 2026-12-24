@@ -358,6 +358,7 @@ export class Boat {
   // la finestra si apre quando la scuffia e' ormai decisa e si chiude con l'albero in acqua
   gatto(dt, deg) {
     const s = Math.sign(this.phi) || 1, v = this.p * s / D, G = this.gat; // gradi al secondo verso la scuffia
+    if (G && this.mode === 'sail' && deg < 34 && v < 4) { this.gat = null; this.gatOpen = 0; this.trap = 0; this.trapPhase = 'in'; this.crewY = -s * .86; this.ev.push(['gattono']); return; } // la barca torna su da sola: si rientra
     if (G) { G.t += dt; const q = clamp(G.t / G.d, 0, 1); this.trap = Math.max(0, G.tr0 * (1 - q * 2.2)); this.trapPhase = 'in'; this.crewY = -s * lerp(Math.min(.88, Math.abs(G.y0)), .95, q);
       if (this.mode === 'capsized') { const C = this.mob.crew; this.abC = Math.max(.35, this.abC - dt * .5); if (q >= 1) { this.gat = null; C.st = 'deriva'; C.t = 0; C.cat = true; this.abC = 0; this.wantR = true; this.dry = true; this.ev.push(['gatto', true]); } else if (deg > 97) { this.gat = null; this.abC = 0; this.dry = false; C.st = 'cade'; C.t = 0; C.d = .5; C.a = [.05, -s * 1.0]; C.b = [.25, -s * 1.55]; this.ev.push(['gatto', false]); } }
       return; }
@@ -386,7 +387,7 @@ export class Boat {
     else if (st === 'sale') { if (q.t >= q.d) { q.st = 'deriva'; q.t = 0; } else if (deg < 45) { q.st = 'tiene'; q.t = 0; } }
     else if (st === 'deriva') { if (deg < 64 && this.p * s < 0) { q.st = 'scavalca'; q.t = 0; q.q = 0; } }
     else if (st === 'scavalca') { q.q = Math.min(1, Math.min(q.q + dt / 1.45, .30 + .75 * smooth(62, 16, deg))); this.abC = smooth(.55, 1, q.q); this.crewY = -s * lerp(.88, .62, q.q); if (deg > 80) { q.st = 'deriva'; this.abC = 0; } else if (q.q >= 1) { q.st = 'bordo'; q.t = 0; this.abC = 1; } }
-    else if (st === 'dentro') { this[ab] = .55; if (deg < 34) { q.st = 'bordo'; q.t = 0; this[ab] = 1; this.helmY = s * .30; } else if (deg > 118) { this.fall(q, k); q.b = [-1.5, s * 1.7]; } }
+    else if (st === 'dentro') { this[ab] = .55; if (deg < 34) { q.st = 'bordo'; q.t = 0; this[ab] = 1; this.helmY = s * .30; } else if (deg > 104) { this.fall(q, k); q.a = [-1.4, s * .6]; q.b = [-2.85, s * .75]; q.d = .8; } }
     else if (st === 'rimonta') { const e = clamp(q.t / q.d, 0, 1); this[ab] = smooth(.25, .8, e); if (helm) this.helmY = s * .42 * (1 - .5 * e); else this.crewY = q.side * lerp(.9, .5, e); if (deg > 60) { this[ab] = 0; q.st = 'tiene'; q.t = 0; } else if (e >= 1) { q.st = 'bordo'; q.t = 0; this[ab] = 1; } }
     else if (st === 'bordo') { this[ab] = 1; if (helm) this.helmY = bodyMove(this.helmY, this.windSide * .42, .7, dt); }
   }
