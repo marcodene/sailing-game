@@ -152,7 +152,7 @@ export class Computer {
   bodies(dt, s, c) {
     const b = this.b, k = this.k, kn = this.twsF / KN, m = P.mMan * G, w = Math.sign(s.TWA) || 1, gen = b.hoist > .3;
     let tgt = gen ? 3 : kn < 7 ? 6 : 4; const tacking = this.turning === 'virata', gybing = this.turning === 'strambata', cross = tacking || gybing;
-    if (cross) tgt = 0;
+    if (cross) tgt = 0; else if (this.sfo > .3) tgt -= 5 * this.sfo;
     const pt = -w * tgt * D, hull = -Math.sign(pt) * 220 * G * .44 * Math.tanh(Math.abs(pt) / D / 15) + 371 * Math.sin(pt);
     let K = this.kF;
     if (tacking) { // in virata si passa quando la prua attraversa il vento, anticipando un poco
@@ -170,6 +170,7 @@ export class Computer {
     if (run) Y = clamp(Y, -.7, .9) - k.gain * (.9 * (s.phi - pt) + 1.15 * s.p) - this.nz.h * .02; else
     Y -= k.gain * ((heel < -2 ? 3.4 : 2.1) * (this.kp ?? .5) * (s.phi - pt) + (this.kd ?? 2) * s.p) - this.nz.h * .02;
     if (cross) this.lvl *= 1 - dt; else this.lvl = clamp(this.lvl - (s.phi - pt) * dt * .7, -.6, .6); Y += this.lvl;
+    if (this.goal.hold && this.ctl.rud && !cross) Y = w * Math.min(Y * w, Math.max(.3, (b.helmY + b.crewPos) * w - .75)); // si aspetta: i pesi rientrano per primi, la randa si lascia andare dopo
     this.need = Y * w;                                        // >0 = serve peso sopravvento
     const nd = this.need, cNow = b.crewPos * w, hNow = b.helmY * w;
     const crewAI = this.ctl.crewY, helmAI = this.ctl.helmY, holderHelmHuman = b.holder === 'helm' && !this.ctl.rud && !this.solo; // autoTrapHuman: in modalita' principiante trapCall e' gia' vero
@@ -183,7 +184,7 @@ export class Computer {
         if (this.trapCall === true && settled && !b.genBusy && !(nd < .55 && b.trap > 0)) this.trapWant = nd > .75 || (b.trap > .3 && nd > .55); else this.trapWant = false;
       } else if (askOut) this.trapWant = true; else if (askIn) { if (b.trap > .1 && this.trapWant && nd < .4) this.say('prodiere', 'Entro!', 8); this.trapWant = false; }
     }
-    if (b.genBusy) this.trapWant = false;
+    if (b.genBusy || this.noTrap) this.trapWant = false;
     const quiet = !(cross || this.man) && Math.abs(b.p) < .13, hold = (o, v, band) => (quiet && Math.abs(v - o) < band && Math.sign(v) === Math.sign(o) ? o : v); // in assetto non si insegue ogni oscillazione
     let cw = cross ? clamp(nd - clamp(nd > 1.85 ? nd - 1.8 : .55, .25, P.yCinghie), -.8, P.yTrap) : clamp(nd - hNow, -.8, P.yTrap);
     this.cwF = this.cwF === undefined || cross || Math.sign(cw) !== Math.sign(this.cwF) ? cw : this.cwF + (cw - this.cwF) * Math.min(1, dt / .20); cw = this.cwF; if (this.trapWant && Math.abs(cw) < .86) cw = Math.max(cw, .86);
@@ -227,17 +228,23 @@ export class Computer {
     let jib = a.jib;                                          // in virata: stringi la randa, lasca il fiocco (tutorial UK 29er)
     if (this.turning === 'virata') { const out = Math.sign(b.boom) !== w || Math.abs(s.TWA) > 20 * D; const past = s.r * w < 0; main = past ? (out ? .62 : .8) : heel > 13 ? .55 : heel > 9 ? .75 : .90; jib = past ? .85 : .5; }
     else if (this.man && this.man.type === 'virata') jib = .55;
+    // la randa e' orziera: piano e con la barra tutta a poggiare non basta il timone, bisogna lascarla (fiocco dentro, barca un filo sopravvento)
+    const vuole = up && !this.turning && !(this.man && this.man.type === 'virata') && !this.goal.hold ? smooth(.10, .24, -c.rud * w) * Math.max(smooth(2.5, 1.5, s.u), smooth(16, 27, heel)) * smooth(100, 80, Math.abs(s.TWA) / D) : 0;
+    this.sfo = clamp((this.sfo || 0) + clamp(vuole - (this.sfo || 0), -.9 * dt, 1.4 * dt), 0, 1); if (this.sfo > .02) { jib = Math.max(jib, .96); this.ease *= 1 - dt; }
     if (this.turning === 'strambata') main = Math.abs(s.TWA) > 165 * D && Math.sign(b.boom) === -w ? .55 : .30;  // recupera, poi lasca
     if (this.ctl.main) { const lateG = Math.abs(s.TWA) > 160 * D && Math.sign(b.boom) === w; c.boomPull = lateG ? w * -1 : 0; if (lateG) main = Math.max(main, .45); }
     if (Math.abs(s.TWA) > 112 * D && !gen && !this.turning && !this.man) main = clamp(a.main, .12, .5) + (heel < -6 ? .05 : 0); // niente gioco di scotta in poppa: alimenta il rollio
     if (this.goal.hold && this.ctl.rud) { main = 0; }
-    else if (heel < -4 && Math.abs(s.TWA) < 112 * D) main = Math.max(main, a.main - manca * .7 + .04);       // cade sopravvento: cazza
+    else if (heel < -4 && Math.abs(s.TWA) < 112 * D && !(this.sfo > .3)) main = Math.max(main, a.main - manca * .7 + .04);       // cade sopravvento: cazza
     // timone in mano al giocatore: il compagno regola per il vento medio, alla raffica guarda se orzi; solo se non basta lasca lui (pazienza, secondi)
     const umano = !this.ctl.rud && !this.solo && up && !this.turning && !this.goal.hold && this.rete === null && this.ctl.main;
     if (umano) { this.mBase = this.mBase === undefined ? a.main : this.mBase + (a.main - this.mBase) * dt / 2.6; this.ovL = this.ovL === undefined ? this.over || 0 : this.ovL + ((this.over || 0) - this.ovL) * dt / 3.2;
       const ferma = raf && this.ovT < aspetta && heel < 27; this.tende = clamp((this.tende ?? 1) + (ferma ? -dt / .15 : dt / .5), 0, 1); const fissa = clamp(this.mBase - manca - this.ease - .085 * this.ovL * smooth(1.6, 2.7, lever), 0, .97); main = lerp(Math.max(fissa, main), main, this.tende); } else { this.ovL = undefined; }
     if (this.rete !== null && !this.turning && !this.goal.hold) { // randa del giocatore in automatico: tiene la regolazione buona per il vento medio, la raffica la gioca lui; molla da sola solo quando sta per finire male
       this.mBase = this.mBase === undefined ? a.main : this.mBase + (a.main - this.mBase) * dt / 2.2; main = clamp(this.mBase - (pwr ? .045 : .07) * (this.over || 0) * smooth(1.6, 2.7, lever), 0, .97) - (heel > this.rete ? (heel - this.rete) * .03 : 0); } else if (!umano) this.mBase = undefined;
+    if (this.sfo > .02) { const ps = heel + .35 * hr; main = lerp(main, Math.min(main, clamp(c.main - clamp((ps - 1) * .05, -.25, .30), 0, .95)), this.sfo); } // si lasca quel che basta a tenere la barca piatta, non di piu'
+    // prima rientrano i pesi, poi si lasca: con la gente fuori e la barca gia' piatta la randa non si molla
+    if (up && !this.turning && main < c.main && lever > .75 && heel + .4 * hr < (this.goal.hold ? 8 : 2.5)) main = Math.min(c.main, Math.max(main, .12 + .22 * lever)) + (heel + .4 * hr < -3 ? .12 : 0);
     if (this.ctl.main && b.passT <= 0) c.main = slow(c.main, clamp(main, 0, .97), (main < c.main ? 2.2 : (this.kin ?? .6)) * k.trim ** .5);
     if (this.ctl.jib) c.jib = slow(c.jib, clamp((this.goal.hold && this.ctl.rud ? .1 : jib) + (up ? 0 : this.nz.tr * .02) - (heel > hm + 9 ? .2 : 0), 0, 1), .8 * k.trim);
     if (this.ctl.out) c.out = slow(c.out, a.out, .12); if (this.ctl.vang) c.vang = slow(c.vang, a.vang, .12);

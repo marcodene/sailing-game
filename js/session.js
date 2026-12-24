@@ -41,7 +41,14 @@ export class Session {
     this.manual = {}; if (!this.help.auto) for (const k of ['main', 'jib', 'gen', 'out', 'vang', 'helmY', 'crewY']) this.manual[k] = true;
     this.rem = new Reminder(o.remind ?? this.help.remind); this.ear30 = 0; this.steerHold = null; this.rk = 0; this.ask = null; this.tactic = 0; this.over = null; this.clock = o.mode === 'regata' ? -(o.count ?? 30) : 0; this.me = this.race.entrant(b); this.noCrash = 0;
     if (o.mode === 'regata' && o.rival) { const [rx, ry] = this.race.pt(-46, -10); const r = this.rb = new Boat({ x: rx, y: ry, psi: (180 - 58) * D, u: .8 }); r.TWA = 58 * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; this.rai = new Computer(r, this.field, { skill: o.rival, seed: o.seed * 29 + 11, solo: true }); this.rai.lateStart = { principiante: -3, buono: -1, esperto: .5 }[o.rival]; this.rv = this.race.entrant(r); }
+    if (o.mode !== 'regata') this.assesta(down && !o.gen);
     if (o.mode === 'esercizio') this.ex = new Exercise(this, o.ex); if (o.mode === 'tutorial') this.tut = new Tutorial(this, o.step || 0); this.sync();
+  }
+  // si comincia con la barca gia' in assetto: pesi, vele e velocita' giusti per il vento che c'e'
+  assesta(senzaGen) {
+    const b = this.b, ai = this.ai, x = b.x, y = b.y, w = { ...b.w }, v = b.hoist, holder = b.holder, fermo = { sample: (X, Y, t, o) => Object.assign(o, w) }; ai.noGen = senzaGen; ai.noTrap = holder === 'helm' || this.o.mode === 'tutorial'; const sv = ai.autoHoist; ai.autoHoist = false; ai.hoistReq = v > .5;
+    for (let i = 0; i < 14 / DT; i++) { ai.step(DT); b.step(DT, fermo); if (b.mode !== 'sail') break; }
+    if (b.mode !== 'sail') { b.mode = 'sail'; b.phi = b.p = 0; b.capsizes = 0; b.cause = null; } Object.assign(b, { x, y, t: 0, dist: 0, holder, passT: 0 }); b.hist.length = b.ev.length = 0; ai.calls.length = 0; ai.callT = {}; ai.noGen = false; ai.noTrap = false; ai.autoHoist = sv; ai.hoistReq = undefined; ai.man = null; ai.upT = 2; ai.manT = 9;
   }
   get human() { return this.role; }
   get gen() { return this.b.hoist > .5; }
@@ -90,7 +97,7 @@ export class Session {
     const b = this.b, ai = this.ai, gen = b.hoist > .5; if (ai.ctl.aft && !this.planeReq) return; if (b.mode !== 'sail') { this.planeReq = false; ai.plan = false; return; }
     if (this.planeReq && (ai.turning === 'virata' || (ai.man && ai.man.type === 'virata'))) this.planeReq = false;
     ai.plan = !!this.planeReq; if (!ai.ctl.aft || this.planeReq) b.cmd.aft = this.planeReq ? 1 : gen && b.u > 2.8 ? .25 : 0; if (!this.planeReq) return;
-    if (b.onPlane) { this.plW = 0; this.plTold = true; return; } this.plW += dt;
+    if (b.onPlane) { this.plW = 0; this.plTold = true; return; } this.plW += dt * (this.plW > 2 && b.u > 3.35 && b.pl.piatta ? .4 : 1); // ci siamo quasi: si insiste ancora un po'
     if (!this.plPump && b.aft > .55 && (b.u > 3.55 || this.plW > 1.3)) this.plPump = b.pump() || this.plW > 1.6;
     if (this.plW > 3.4 && !this.plTold) { this.plTold = true; this.say(this.whyNoPlane(), 3, 3.6); } if (this.plW > 5 && this.help.auto) this.planeReq = false;
   }
@@ -243,7 +250,7 @@ class Exercise {
     if (this.id === 'potenza') { this.on = !cap && b.trap > .85 && h > -3 && h < 13 && Math.abs(b.TWA) < 1.05 && b.speedKn > 5.2; if (this.on) this.n += dt; else this.n = Math.max(0, this.n - dt * .3); }
     if (this.id === 'filetti') { const j = b.tt.jib, ok = j.every(q => q.lu < .35 && q.st < .35); this.on = !cap && Math.abs(b.TWA) < 58 * D && ok && b.speedKn > 3.5; if (this.on) this.n += dt; }
     if (this.id === 'onda') { const a = s.ai; if (cap || !b.onPlane) { this.fuori = (this.fuori || 0) + dt; if (this.fuori > .5) this.ph = 0; } else { this.fuori = 0; if (a.onda === 'poggia' && this.ph !== 1) this.ph = 1; else if (a.onda === 'orza' && this.ph === 1) { this.ph = 0; this.n++; s.say(T('Giro completo: {0} su {1}', this.n, 4), 3, 1.6); s.ev.push(['mark']); } } }
-    if (this.id === 'gatto') { b.extK = 0; if (b.mode === 'sail') { if (this.cadute && this.eraCap) { this.eraCap = false; if (b.dry) { this.n++; s.say(T('Scuffia asciutta: {0} su {1}', this.n, 3), 5, 2.4); s.ev.push(['mark']); } } this.wt -= dt; if (this.wt < 0 && Math.abs(b.TWA) < 1.3 && !b.gat) { b.extK = -b.windSide * 1500 * smooth(0, -.5, this.wt); b.cmd.main = Math.max(b.cmd.main, .8); if (this.wt < -4) this.wt = 5; } } else { if (!this.eraCap) { this.eraCap = true; this.cadute = (this.cadute || 0) + 1; } this.wt = 7; if (b.mode === 'capsized' && b.capT > 3.5) b.startRighting(); } }
+    if (this.id === 'gatto') { b.extK = 0; if (b.mode === 'sail') { if (this.cadute && this.eraCap) { this.eraCap = false; if (b.dry) { this.n++; s.say(T('Scuffia asciutta: {0} su {1}', this.n, 3), 5, 2.4); s.ev.push(['mark']); } } this.wt -= dt; if (this.wt < 0 && (Math.abs(b.TWA) < 1.3 || b.gat)) { { const giu = -b.windSide, v = b.p * giu; b.extK = giu * clamp(1700 + (.55 - v) * 2600, 0, 2600) * smooth(0, -.5, this.wt); } b.cmd.main = Math.max(b.cmd.main, .8); if (this.wt < -7) this.wt = 5; } } else { if (!this.eraCap) { this.eraCap = true; this.cadute = (this.cadute || 0) + 1; } this.wt = 7; if (b.mode === 'capsized' && b.capT > 3.5) b.startRighting(); } }
     if (this.id === 'planata') { this.on = !cap && b.onPlane && Math.abs(b.TWA) < 70 * D; if (this.on) this.n += dt; }
     if (this.n >= this.d.goal) { s.over = { ex: this.id, time: s.t, caps: s.stats.caps }; s.ev.push(['horn']); }
   }
