@@ -343,6 +343,10 @@ export class Computer {
 // --- tattica di regata: bordi, layline, giri di boa ----------------------
 // le altre barche possono essere nessuna, una o tante
 const elenco = o => (!o ? [] : Array.isArray(o) ? o : [o]);
+// I posti alla partenza: chi stringe il vento dal primo secondo e tiene la rotta arriva sulla linea poco dopo lo sparo, dentro i due segni, con qualsiasi vento.
+// SALE: nodi, metri verso il vento e metri di lato fatti in mezzo minuto (misurati). FIANCO: le barche una accanto all'altra, la prima e' di chi gioca
+const SALE = [[4, 25, 31], [6, 32, 41], [8, 40, 50], [10, 48, 60], [12, 56, 69], [15, 61, 73], [18, 60, 77], [22, 60, 81]], FIANCO = [[0, 9], [-4, -13], [-8, -2], [-2, 21], [-6, -23], [-19, 2]];
+export function schiera(i, kn) { let k = 0; while (k < SALE.length - 2 && SALE[k + 1][0] < kn) k++; const a = SALE[k], b = SALE[k + 1], p = clamp((kn - a[0]) / (b[0] - a[0]), 0, 1), [da, dr] = FIANCO[i % FIANCO.length]; return [-lerp(a[1], b[1], p) * 1.07 + da, lerp(a[2], b[2], p) * 1.07 + dr]; }
 export class Race {
   constructor(o = {}) {
     this.dir = (o.dir ?? 180) * D; this.laps = o.laps || 1; this.len = o.len || 360; this.low = 80; this.w = o.halfWidth || 32; this.cx = o.cx || 0; this.cy = o.cy || 0;
@@ -392,7 +396,13 @@ export class Race {
   steer(e, ai, clock, altri) {
     this.meta(e, ai, clock, altri); const g = ai.goal, L = elenco(altri); g.frena = false; if (e.pen > 0 && e.fase === 2) return; if (!L.length || ai.man || e.leg === 'fine') { ai.dA = 0; return; } this.aria(e, ai, clock, L);
     if (g.side !== e.b.windSide && !L.every(o => this.libera(e, ai, o, g.side)) && (e.aspetta = (e.aspetta || 0) + .1) < 9) { g.side = e.b.windSide; if (g.mode === 'bolina' || g.twa === null) { } } else if (g.side === e.b.windSide) e.aspetta = Math.max(0, (e.aspetta || 0) - .05);
-    this.evita(e, ai, L);
+    this.evita(e, ai, L); this.stacca(e, ai, L);
+  }
+  // Due scafi appoggiati che spingono uno contro l'altro restano attaccati anche un minuto: dopo un secondo e mezzo il computer gira la prua dalla parte libera; se di la' c'e' il vento, lascia andare le vele e si lascia sfilare
+  stacca(e, ai, L) {
+    const b = e.b, g = ai.goal, w = b.windSide; let v = null, d = 2.5; for (const o of L) { const q = Math.hypot(o.x - b.x, o.y - b.y); if (q < d && o.mode === 'sail') { d = q; v = o; } }
+    e.colla = v ? (e.colla || 0) + .1 : Math.max(0, (e.colla || 0) - .3); if (v) e.fianco = Math.sign((v.x - b.x) * Math.cos(b.psi) - (v.y - b.y) * Math.sin(b.psi)) || 1; if (e.colla > 1.5) { e.colla = -2; e.molla = 3.5; }
+    if (e.molla > 0) { e.molla -= .1; const t = Math.abs(b.TWA) + e.fianco * w * 35 * D; g.hold = false; g.mode = 'libero'; g.side = w; g.frena = t < 42 * D; g.twa = g.frena ? Math.abs(b.TWA) : Math.min(t, 162 * D); }
   }
   // Aria sporca. Due volte al secondo si pesano in metri le cose che si possono fare: restarci, girare, poggiare o stringere un filo per uscirne. Si gira solo se conviene davvero e da un po', mai due volte di fila.
   // Quando si gira per altri motivi si guarda prima se di la' c'e' una corsia pulita, altrimenti si aspetta qualche secondo. In poppa chi sta dietro mette la sua ombra su chi sta davanti

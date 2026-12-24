@@ -1,7 +1,7 @@
 // Quello che viaggia fra pagina e servitore. Lo stato di una barca sta in 87 byte: 1 mm, 0,01 gradi, 1 mm/s. Nessuna dipendenza dal browser.
 // Il tempo e' in passi di fisica (1/120 s) contati dal via: negativi prima della partenza, uguali per tutti.
 // Una spedizione binaria: [tipo][quante barche][barca][barca]... Tipo 1: stati. Tipo 2: la mano del prodiere, quando le due persone di una barca stanno su due computer.
-export const PROTOCOLLO = 8, BYTE = 87, TIPO_STATO = 1, TIPO_MANO = 2, TESTA = 2;
+export const PROTOCOLLO = 9, BYTE = 87, TIPO_STATO = 1, TIPO_MANO = 2, TESTA = 2;
 export const COMPUTER = 200; // da qui in su i numeri delle barche portate dal computer di chi comanda la stanza
 const PI = Math.PI, FASI = ['in', 'hook', 'out', 'unhook'], GAMBE = ['via', 'bolina', 'poppa', 'arrivo', 'fine'], GENTE = ['cade', 'nuota', 'tiene', 'sale', 'deriva', 'scavalca', 'bordo', 'dentro', 'appeso', 'gatto'], VELE = [['main', 4], ['jib', 2], ['gen', 3]];
 const lim = (v, a, b) => (v < a ? a : v > b ? b : v), i16 = v => lim(Math.round(v), -32767, 32767), i8 = v => lim(Math.round(v), -127, 127), u8 = v => lim(Math.round(v), 0, 255);

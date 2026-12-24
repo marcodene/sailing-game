@@ -44,15 +44,21 @@ export function urto(A, B, dt, C) {
   const dx = A.x - B.x, dy = A.y - B.y, d2 = dx * dx + dy * dy; if (d2 > 14 * 14) { C.lati = {}; C.passa = null; return false; } let t = false; const mA = massa(A), mB = massa(B);
   if (d2 < 7.5 * 7.5) { sagoma(A, PA); sagoma(B, PB); if (tocca(PA, NP, PB, NP, A.x, A.y, B.x, B.y)) { t = true; scafi(A, B, mA, mB, M.x, M.y, M.nx, M.ny, M.d, C); } palo(A, B, mA, mB, PB, C, dt); palo(B, A, mB, mA, PA, C, dt); sopra(A, B, mA, mB, PA, dt, C, 'ab'); sopra(B, A, mB, mA, PB, dt, C, 'ba'); }
   if (A.mode === 'sail' && B.mode === 'sail') { if (alberi(A, B, mA, mB, C)) t = true; vele(A, B, mA, mB, dt, C, 'ab'); vele(B, A, mB, mA, dt, C, 'ba'); }
-  if (t) { C.tocco = 0; } else C.tocco += dt; return t;
+  if (t) { C.tocco = 0; C.lega = (C.lega || 0) + dt; } else if ((C.tocco += dt) > .9) C.lega = 0;
+  if (C.lega > APPOGGIO && C.n && A.mode === 'sail' && B.mode === 'sail') viaMani(A, B, mA, mB, dt, C); return t;
+}
+// Appoggiati da piu' di un secondo: i due equipaggi si spingono via con le mani, finche' arrivano a toccarsi. Senza, chi preme contro l'altro ci resta attaccato anche un minuto
+const APPOGGIO = 1.1;
+function viaMani(A, B, mA, mB, dt, C) {
+  const F = 85 * (A.abH + A.abC + B.abH + B.abC) * dt, [nx, ny] = C.n, p = punto(A, C.p[0], C.p[1], 0); spingi(A, mA, nx * F, ny * F, p[0] - A.x, p[1] - A.y, 0); spingi(B, mB, -nx * F, -ny * F, p[0] - B.x, p[1] - B.y, 0);
 }
 function scafi(A, B, mA, mB, X, Y, nx, ny, d, C) {
   const ax = X - A.x, ay = Y - A.y, bx = X - B.x, by = Y - B.y, h = .32, va = vel(A, ax, ay, h), vb = vel(B, bx, by, h), rx = va[0] - vb[0], ry = va[1] - vb[1], vn = rx * nx + ry * ny, ca = cede(A, mA, nx, ny, ax, ay, h), cb = cede(B, mB, nx, ny, bx, by, h), S = ca + cb;
   if (vn < 0) {
     const j = -(1 + K.e) * vn / S; spingi(A, mA, nx * j, ny * j, ax, ay, h); spingi(B, mB, -nx * j, -ny * j, bx, by, h); const tx = rx - vn * nx, ty = ry - vn * ny, vt = Math.hypot(tx, ty); // attrito fra le falchette
-    if (vt > .05) { const ux = -tx / vt, uy = -ty / vt, jt = Math.min(K.mu * j, vt / (cede(A, mA, ux, uy, ax, ay) + cede(B, mB, ux, uy, bx, by))); spingi(A, mA, ux * jt, uy * jt, ax, ay, 0); spingi(B, mB, -ux * jt, -uy * jt, bx, by, 0); }
+    if (vt > .05) { const ux = -tx / vt, uy = -ty / vt, jt = Math.min((C.lega > APPOGGIO ? .3 : 1) * K.mu * j, vt / (cede(A, mA, ux, uy, ax, ay) + cede(B, mB, ux, uy, bx, by))); spingi(A, mA, ux * jt, uy * jt, ax, ay, 0); spingi(B, mB, -ux * jt, -uy * jt, bx, by, 0); }
     const E = .5 * vn * vn / S * (1 - K.e * K.e) + .12 * Math.min(4, vt) * j * .2; if (E > 3) { const la = locale(A, X, Y), lb = locale(B, X, Y); danno(A, B, la, lb, nx, ny, E, vn); C.E = Math.max(C.E, E); C.t = 0; } }
-  const c = Math.min(.05, d * .35) / S; A.x += nx * c * ca; A.y += ny * c * ca; B.x -= nx * c * cb; B.y -= ny * c * cb; // le due barche non possono stare una dentro l'altra
+  C.n = [nx, ny]; C.p = locale(A, X, Y); const c = Math.min(.05, d * .35) / S; A.x += nx * c * ca; A.y += ny * c * ca; B.x -= nx * c * cb; B.y -= ny * c * cb; // le due barche non possono stare una dentro l'altra
 }
 // chi si fa male: la prua e' spigolosa e robusta, il fianco e' un pannello largo e sottile
 function danno(A, B, la, lb, nx, ny, E, vn) {

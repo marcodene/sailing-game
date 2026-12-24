@@ -11,7 +11,7 @@ const fuori = { txt: 'Tieni premuto: fuori, fino al trapezio', gesti: ['fuori'],
 const scottaG = { txt: 'Adesso tiri e molli il gennaker', gesti: ['cazza', 'lasca'], fatto: c => due(c, c.i.sheet > 0 || c.i.sheetD > 0, c.i.sheet < 0 || c.i.sheetD < 0), dopo: c => c.rendi('gen') };
 export const LEZIONI = {
   timoniere: [timone, randa, { txt: 'Manda il prodiere al trapezio', gesti: ['trapezio'], fatto: c => c.b.trap > .6 || tenuto(c, 't', c.s.ai.trapCall === true) > 5 }, poggia, issa, pesi],
-  prodiere: [randa, fuori, dentro, { txt: 'Chiedi al timoniere di orzare o di poggiare', gesti: ['sin', 'des'], fatto: c => tenuto(c, 'a', !!c.i.course) > .25 }, { ...issa, aspetta: c => c.a < 95 && c.b.hoist < .02 && 'Il timoniere poggia…', prima: c => c.s.setAsk(130 * D) }, scottaG, pesi],
+  prodiere: [randa, fuori, dentro, { txt: 'Chiedi al timoniere di girare, da una parte e dall’altra', gesti: ['sin', 'des'], fatto: c => tenuto(c, 'a', !!c.i.course) > .25 }, { ...issa, aspetta: c => c.a < 95 && c.b.hoist < .02 && 'Il timoniere poggia…', prima: c => c.s.setAsk(130 * D) }, scottaG, pesi],
   timoniere2: [timone, { txt: 'Sposta il tuo peso, dentro e fuori', gesti: ['dentro', 'fuori'], fatto: c => due(c, c.i.peso < 0, c.i.peso > 0), dopo: c => c.rendi('crewY') }, { txt: 'Il prodiere ti dà la randa: prendila', gesti: ['randa'], fatto: c => c.b.holder === 'helm' && c.b.passT <= 0 }, poggia, { ...randa, dopo: undefined }],
   prodiere2: [{ ...randa, dopo: undefined }, fuori, dentro, { txt: 'Dai la randa al timoniere', gesti: ['randa'], fatto: c => c.b.holder === 'helm' && c.b.passT <= 0 }, { ...issa, aspetta: c => c.a < 85 && c.b.hoist < .02 && 'Aspetta che il timoniere poggi' }, { ...scottaG, dopo: undefined }],
 };

@@ -1,14 +1,11 @@
 // Le altre barche in acqua: da nessuna a undici, ognuna portata da un computer oppure da qualcuno in rete.
 // Qui stanno la lista, i contatti fra due barche qualsiasi e chi ha torto. Nessun codice grafico.
 import { Boat, DEG as D } from './physics.js';
-import { Computer } from './ai.js';
+import { Computer, schiera } from './ai.js';
 import { coppia, urto, ostacoli, precedenza, incrocio } from './urti.js';
 import { Scie } from './aria.js';
 import { T } from './lingua.js';
 import { NOMI } from './nomi.js';
-
-// da dove partono i computer, uno dopo l'altro: metri sotto la linea (negativi) e metri a destra guardando il vento. Chi gioca parte da [-42, 14]
-export const GRIGLIA = [[-52, 50], [-57, 62], [-50, 87], [-54, 38], [-67, 66]]; // chi parte e va dritto arriva sulla linea allo sparo, dentro i due segni
 
 // colori delle altre barche: numero sulla vela, gennaker, mute; segno e' il colore sulla mappa e nella classifica
 export const LIVREE = [
@@ -36,7 +33,7 @@ export class Flotta {
   constructor(S) { this.S = S; this.altri = []; this.coppie = new Map(); this.ost = S.race.ost = {}; this.scie = S.b.scie = new Scie(); }
   // k: 0..4. Il primo e' il rivale di sempre, gli altri hanno solo posto, seme e nome diversi
   computer(k, a) {
-    const S = this.S, o = S.o, [x, y] = S.race.pt(...GRIGLIA[k % GRIGLIA.length]), r = new Boat({ x, y, psi: (180 - 58) * D, u: .8 }); r.TWA = 58 * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.scie = this.scie; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.cmd.cun = r.cun = a.cun; r.inAttesa(S.b.w.tws); r.dn.on = o.danni !== false; r.dn.forza = .94 + .12 * (((o.seed * 104729 + k * 31) % 89) / 89);
+    const S = this.S, o = S.o, [x, y] = S.race.pt(...schiera(1 + k % 5, o.wind?.mean ?? 12)), r = new Boat({ x, y, psi: (180 - 58) * D, u: .8 }); r.TWA = 58 * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.scie = this.scie; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.cmd.cun = r.cun = a.cun; r.inAttesa(S.b.w.tws); r.dn.on = o.danni !== false; r.dn.forza = .94 + .12 * (((o.seed * 104729 + k * 31) % 89) / 89);
     const ai = new Computer(r, S.field, { skill: o.rival, seed: o.seed * 29 + 11 + k * 1009, solo: true }); ai.lateStart = { principiante: -3, buono: -1, esperto: .5 }[o.rival] + [0, .9, -.6, 1.6, 2.4][k % 5];
     const q = new Altra({ id: k + 1, nome: NOMI[(o.seed + k * 5) % NOMI.length], b: r, e: S.race.entrant(r), ai, k }); this.altri.push(q); return q;
   }

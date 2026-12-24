@@ -55,7 +55,7 @@ export const POSTI = { timoniere: [0, .42, .76, P.yCinghie], prodiere: [0, .45, 
 const posto = (r, i) => Math.sign(i) * POSTI[r][Math.abs(i)], vicino = (r, y) => { let m = 9, k = 0; POSTI[r].forEach((v, i) => { const d = Math.abs(Math.abs(y) - v); if (d < m) { m = d; k = i; } }); return k * (Math.sign(y) || 1); };
 export const VOLO = .45, INSIEME = .5, PERFETTI = .15, OFFERTA = 3.2; // secondi: presa al volo, corpi che passano insieme, cosi' insieme da farlo notare, quanto resta tesa la mano con la scotta
 
-export const GA = { kp: .9, kd: 2.5 };
+export const GA = { kp: .9, kd: 2.5 }, IST = { c: 9, cl: 16, s: 18, sl: 20 }; // gambe e busto attorno al posto scelto; l'istinto: da quanti gradi di sbandamento e in quanti gradi, sopravvento e sottovento
 export class Duo {
   constructor(s, o = {}) {
     this.s = s; this.chi = { timoniere: 'dx', prodiere: 'sx', ...o.chi }; this.t = 0; this.n = 0; this.ev = []; this.lampo = null; this.off = null; this.coda = null; this.intesa = .35; this.pronti = {}; this.tocco = {}; this.vuota = -9; const A = { principiante: 1.4, normale: 1, esperto: .5 }[s.o.help] ?? 1; this.gambe = o.gambe ?? A; this.mano = o.mano ?? A;
@@ -96,7 +96,9 @@ export class Duo {
       const q = this.peso[r], n = POSTI[r].length - 1, helm = r === 'timoniere', y = helm ? b.helmY : b.crewPos; q.fermo = Math.max(0, q.fermo - dt); const d = q.fermo > 0 ? 0 : Math.sign(I[r]?.peso || 0);
       if (d && d !== q.d) { q.da = q.i; this.persona(r).mosse++; } if (d) q.i = d * n; else if (q.d && q.da * q.d < 0 && this.attraversa) q.i = -q.da; else if (q.d) { let i = q.da + q.d; while (i * q.d < n && posto(r, i) * q.d < y * q.d - .06) i += q.d; q.i = clamp(i, -n, n); } q.d = d; if (d) q.sua = q.prova = true; const solo = !!this.s.lez && !q.sua; if (solo) { const h = b.heelLee / D; q.alto = !helm && q.prova && (h > 9 || q.alto && h > 1); q.i = (q.alto ? n : 2) * w; } // nella lezione, finche' uno non prova a spostarsi, il suo corpo tiene in piedi la barca da solo; e dopo aver provato torna a farlo
       // gambe e busto lavorano da soli attorno al posto scelto: poco, quanto basta a non inseguire ogni onda
-      const A = solo ? 1.5 : this.gambe * (helm ? .14 : .30), g = d || giro && !solo ? 0 : clamp(-(GA.kp * (b.phi + w * 3 * D) + GA.kd * b.p) * (solo ? 1.6 : helm ? .4 : 1), -A, A), m = solo ? clamp(posto(r, q.i) + g, -.88, q.alto ? P.yTrap : .88) : posto(r, q.i) + g;
+      // e quando la barca gli cade addosso nessuno resta appeso fuori, quando scappa sottovento nessuno resta seduto in mezzo: il corpo ci va d'istinto, tanto piu' quanto piu' cade, e poi torna dov'era
+      const m0 = posto(r, q.i) * w, hr = -b.p * w / D, ist = solo || d || this.M && this.M.t < 2.5 ? 0 : Math.min(1, this.gambe), cade = ist * clamp((-b.heelLee / D - IST.c - hr * .35) / IST.cl, 0, 1), scappa = ist * clamp((b.heelLee / D - IST.s + hr * .35) / IST.sl, 0, 1), fuga = (scappa * Math.max(0, (helm ? P.yCinghie : .88) - m0) - cade * Math.max(0, m0 - .2)) * w;
+      const A = solo ? 1.5 : this.gambe * (helm ? .14 : .30), g = d || giro && !solo ? fuga : fuga + clamp(-(GA.kp * (b.phi + w * 3 * D) + GA.kd * b.p) * (solo ? 1.6 : helm ? .4 : 1), -A, A), m = solo ? clamp(posto(r, q.i) + g, -.88, q.alto ? P.yTrap : .88) : posto(r, q.i) + g;
       if (helm) { c.helmY = m; c.vH = 0; } else { const f = Math.abs(q.i) > 2; c.trap = f && Math.sign(b.crewY || m) === Math.sign(m) && Math.abs(b.crewY) > .70 && !b.genBusy; c.crewY = clamp(m, -.88, .88); if (f) c.trapExt = clamp((Math.abs(m) - .88) / (P.yTrap - .88), .12, 1); }
     }
   }
