@@ -22,11 +22,13 @@ export class Lago {
     if (d instanceof Uint8Array) { if (d[0] === TIPO_MANO) { P.G?.flotta.mano(d); return; } if (P.G) { if (P.primi) { const m = P.primi; P.primi = null; P.G.flotta.miaDa(d); P.G.flotta.riprendi(m); } P.G.flotta.stati(d); } return; } P.posta.push(d); const F = P.filo;
     if (d.t === 'dentro') { F.io = d.tu; P.gettone = d.gettone; F.S = d; if (d.stato === 'regata' && d.gente.find(g => g.n === d.tu).corre) { if (P.G) { P.G.flotta.riprendi(d); P.G.flotta.stanza(d); } else { this.comincia(P, d); P.primi = d; } } return; }
     if (d.t === 'stanza') { const era = F.S?.stato; F.S = d; if (d.stato === 'regata' && era !== 'regata') this.comincia(P, d); else if (P.G) P.G.flotta.stanza(d); return; }
-    if (d.t === 'fine') { P.fine = d; P.vecchia = P.G; P.G = null; return; } if (P.G && ['urto', 'arrivo'].includes(d.t)) P.G.flotta[d.t === 'urto' ? 'verdetto' : 'arrivo'](d); if (P.G && d.t === 'ritiro') P.G.flotta.togli(d.n); if (d.t === 'dice') P.G?.comp?.sente(d.c);
+    if (d.t === 'fine') { P.fine = d; P.vecchia = P.G; P.G = null; P.finta = null; return; } if (P.G && ['urto', 'arrivo'].includes(d.t)) P.G.flotta[d.t === 'urto' ? 'verdetto' : 'arrivo'](d); if (P.G && d.t === 'ritiro') P.G.flotta.togli(d.n); if (d.t === 'dice') P.G?.comp?.sente(d.c); if (d.t === 'riparata') P.G?.flotta.riparata(d.n);
   }
   comincia(P, m) { P.G = garaRete(P.filo, m, P.o); P.G.detto = []; const say = P.G.say.bind(P.G); P.G.say = (t, ...a) => { P.G.detto.push([P.G.flotta?.passo, t]); say(t, ...a); }; if (P.guida === 'persona') P.finta = new Finta(P.G, 11 + P.i * 31, P.o.finta); else if (!P.guida) { P.G.flotta.assente = true; P.G.pilota(true); } }
   // apre il menu, o cambia pagina: il gioco non riceve piu' tasti
   via(P, si) { P.pausa = si; P.G.flotta.assenza(si); }
+  // torna nella stanza mentre gli altri restano in acqua
+  lascia(P) { this.S.testo(P.filo.io, { t: 'lascio' }); P.vecchia = P.G; P.G = null; P.finta = null; }
   // la pagina si chiude e si riapre: collegamento nuovo, stesso gettone, niente memoria
   ricarica(P, ms = 400) { P.giu = true; P.G = null; this.coda = this.coda.filter(m => m.P !== P); this.S.caduta(P.filo.io); P.torna = this.T + ms; }
   cade(P, ms) { P.giu = true; this.coda = this.coda.filter(m => m.P !== P); this.S.caduta(P.filo.io); P.torna = this.T + ms; P.filo.su = false; P.tiene = true; }

@@ -672,4 +672,9 @@ export default {
 "Vira!": "换舷！",
 "Stramba!": "顺风换舷！",
 "{0} giri": "{0} 圈",
+"in acqua": "在水上",
+"vela libera": "自由航行",
+"Fine per tutti": "全部结束",
+"{0} è entrato": "{0} 加入了",
+"{0} è uscito": "{0} 离开了",
 };

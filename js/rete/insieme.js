@@ -60,7 +60,7 @@ export class Compagno {
   // --- la mano del prodiere, ricevuta. I colpi viaggiano per un secondo in ogni spedizione: contano una volta sola ---
   mano(u) {
     const m = leggiMano(u), b = this.b; if (!m || !this.F.porto || m.n !== this.S.io.id) return; if (m.vita !== this.vitaM) { this.vitaM = m.vita; this.uq = null; this.M = null; } if (this.M && m.passo < this.M.passo) return; this.M = m; this.tM = this.F.passo;
-    for (const [n, q] of m.az) { if (this.uq !== null && ((n - this.uq) & 255) - 1 >= 127) continue; if (n === this.uq) continue; this.uq = n; if (q === 'dai') { if (b.holder === 'crew') b.passMain(); } else if (q === 'pompa') b.pump(); else if (q === 'gatto') this.gt = 36; else if (q === 'raddrizza') this.S.righting(); }
+    for (const [n, q] of m.az) { if (this.uq !== null && ((n - this.uq) & 255) - 1 >= 127) continue; if (n === this.uq) continue; this.uq = n; if (q === 'dai') { if (b.holder === 'crew') b.passMain(); } else if (q === 'pompa') b.pump(); else if (q === 'gatto') this.gt = 36; else if (q === 'raddrizza') this.S.righting(); else if (q === 'ripara') this.S.ripara(); }
   }
 
   // --- lo specchio: la mia linea del tempo ---

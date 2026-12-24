@@ -36,7 +36,7 @@ export class Session {
   constructor(o) {
     this.o = o = { mode: 'libera', role: 'timoniere', holder: 'crew', wind: PRESETS.medio, seed: 1, help: 'normale', mate: 'buono', rival: 'buono', laps: 1, len: 260, remind: null, ...o };
     this.help = HELP[o.help]; this.det = !!o.det; this.consigli = !!o.consigli; this.field = o.field || new WindField(o.wind, o.seed); this.waves = new Waves(o.wind, o.seed); this.role = o.role; this.t = 0; this.msgs = []; this.ev = []; this.msg = null; this.stats = { caps: 0, top: 0 };
-    this.race = new Race({ len: o.len, laps: o.laps }); const [x, y] = this.race.pt(...(o.griglia || (o.mode === 'regata' ? [-42, 14] : [60, -20])));
+    this.race = new Race({ len: o.len, laps: o.laps }); const [x, y] = o.dove || this.race.pt(...(o.griglia || (o.mode === 'regata' ? [-42, 14] : [60, -20])));
     const down = o.start === 'lasco', b = this.b = new Boat({ x, y, psi: (180 - (down ? 128 : o.mode === 'regata' ? 58 : 50)) * D, u: o.mode === 'regata' ? .8 : down ? 4.5 : 2.6 }); b.TWA = (180 - b.psi / D) * D; b.holder = o.holder;
     const a = advice(b); this.field.sample(x, y, 0, b.w); advice(b, a); b.cmd.out = b.out = a.out; b.cmd.vang = b.vang = a.vang; if (o.mode === 'regata') { b.cmd.main = b.sMain = 0; b.cmd.jib = b.sJib = .1; } else { b.cmd.main = b.sMain = .45; } b.helmY = b.cmd.helmY = .55; b.crewY = b.cmd.crewY = .3; if (o.mode === 'regata') b.inAttesa(b.w.tws); else b.boom = -b.windSide * (down ? 50 : 14) * D;
     if (o.gen) { b.hoist = 1; b.cmd.gen_up = true; b.holder = 'helm'; b.curl = [0, 0, 0]; b.sGen = b.cmd.gen = .45; }
@@ -183,7 +183,7 @@ export class Session {
       if (m < 0 && this.specchio) { } else if (m < 0 && this.flotta.rete) { b.x = clamp(b.x, SHORE.w, SHORE.e); b.y = clamp(b.y, SHORE.s, SHORE.n); if (out > 0) { b.u *= .97; b.v *= .97; } } // in rete gli altri ci vedono: niente salti, il fondale basso ferma la barca
       else
       if (m < 0) { b.x = clamp(b.x * .2, -150, 150); b.y = clamp(b.y * .2, -150, 150); b.posa(this.waves); this.steerHold = null; this.say(T('A riva non si passa: si riparte dal largo'), 4, 3.5); return; }
-      if (m < 150 && out > .15) { if (this.role === 'prodiere' && this.o.mode === 'libera' && !this.ai.man && this.msgIdle('rivaAI', 25)) this.ai.request('auto'); if (this.msgIdle('riva', 7)) this.say(T(Math.abs(b.TWA) < 95 * D ? 'Riva: vira!' : 'Riva: stramba!'), 4, 2.2); return; } }
+      if (m < 150 && out > .15) { if (this.auto && this.o.mode === 'libera') { if (!this.auto.man && this.msgIdle('rivaA', 25)) this.auto.request('auto'); return; } if (this.role === 'prodiere' && this.o.mode === 'libera' && !this.insieme && !this.specchio && !this.ai.man && this.msgIdle('rivaAI', 25)) this.ai.request('auto'); if (this.msgIdle('riva', 7)) this.say(T(Math.abs(b.TWA) < 95 * D ? 'Riva: vira!' : 'Riva: stramba!'), 4, 2.2); return; } }
   }
   onBoat(e) {
     this.ev.push(e); const [k, v, w] = e, b = this.b, c = b.cmd;
@@ -229,7 +229,7 @@ export class Session {
   get giroFatto() { const g = this.me.gira; return this.me.pen > 0 && g ? Math.round(Math.max(g.S - g.lo, g.hi - g.S) / D) : 0; }
   // la barca si ripara solo fuori dalla regata: arriva il gommone con i pezzi nuovi
   get riparabile() { return this.o.mode !== 'regata' && this.b.dn.rotto && this.b.mode === 'sail'; }
-  ripara() { if (!this.riparabile) { if (this.o.mode === 'regata' && this.b.dn.rotto) this.say(T('In regata non si ripara'), 4, 3.2); return false; } this.b.dn.ripara(); this.b.noRud = false; this.sync(); this.say(T('Barca riparata'), 5, 2.6); this.ev.push(['mark']); return true; }
+  ripara() { if (!this.riparabile) { if (this.o.mode === 'regata' && this.b.dn.rotto) this.say(T('In regata non si ripara'), 4, 3.2); return false; } if (this.specchio) { this.comp.azione('ripara'); return true; } this.b.dn.ripara(); this.b.noRud = false; this.flotta.filo?.manda({ t: 'riparata' }); this.sync(); this.say(T('Barca riparata'), 5, 2.6); this.ev.push(['mark']); return true; }
   raceTick(dt) {
     const mia = !this.specchio; this.girata(this.me, dt, !mia); for (const q of this.flotta.mie) this.girata(q.e, dt); const c0 = this.clock; this.clock += dt; const c = this.clock; for (const s of [20, 10, 5, 4, 3, 2, 1]) if (c0 < -s && c >= -s) this.ev.push(['tick', s]); if (c0 < 0 && c >= 0) { this.ev.push(['horn']); this.say(T('Via!'), 4, 1.5); }
     this.rn = (this.rn || 0) + 1; if (this.rn % 12) return; const R = this.race, e = mia ? R.update(this.me, c) : null; if (mia && this.me.ocs && c >= 0 && !this.me.pen && this.me.leg === 'via') this.penalita(this.me, 'partenza'); for (const { e } of this.flotta.mie) if (e.ocs && c >= 0 && !e.pen && e.leg === 'via') this.penalita(e, 'partenza'); if (e) this.raceEv(e); for (const q of this.flotta.mie) { if (q.ritirata) continue; if (R.update(q.e, c) === 'arrivo') this.flotta.arriva(q); if (q.ai) R.steer(q.e, q.ai, c, this.flotta.vicini(q)); }

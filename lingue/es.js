@@ -672,4 +672,9 @@ export default {
 "Vira!": "¡Vira!",
 "Stramba!": "¡Trasluchada!",
 "{0} giri": "{0} vueltas",
+"in acqua": "en el agua",
+"vela libera": "vela libre",
+"Fine per tutti": "Terminar para todos",
+"{0} è entrato": "{0} ha entrado",
+"{0} è uscito": "{0} ha salido",
 };

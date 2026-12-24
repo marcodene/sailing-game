@@ -7,23 +7,26 @@ export const nuovoCodice = caso => Array.from({ length: 6 }, () => ALFABETO[Math
 export const codicePulito = t => { const c = String(t || '').toUpperCase().replace(/[\s\-.#]/g, ''); return c.length === 6 && [...c].every(k => ALFABETO.includes(k)) ? c : null; };
 const ruoloPulito = r => (r === 'prodiere' || r === 'due' ? r : 'timoniere'); // 'due': due persone sulla stessa tastiera
 export const nomePulito = t => [...String(t || '').normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 16).join('');
-export const MAX = 6, GIRI = 6, CONF = { vento: { mean: 11, gust: .25, gustFreq: .45, lull: .25, lullFreq: .35, shift: 5, waves: .45 }, len: 260, laps: 1, conto: 30, barche: 6, computer: 0, livello: 'buono', danni: true };
+export const MAX = 6, GIRI = 6, CONF = { vento: { mean: 11, gust: .25, gustFreq: .45, lull: .25, lullFreq: .35, shift: 5, waves: .45 }, tipo: 'regata', len: 260, laps: 1, conto: 30, barche: 6, computer: 0, livello: 'buono', danni: true };
 const num = (v, a, b, d) => (Number.isFinite(+v) && v !== null ? Math.min(b, Math.max(a, +v)) : d);
-export const confPulita = (c = {}) => { c = c || {}; const w = c.vento || {}, V = CONF.vento, barche = Math.round(num(c.barche, 2, MAX, CONF.barche)); return { vento: { mean: num(w.mean, 4, 22, V.mean), gust: num(w.gust, 0, .6, V.gust), gustFreq: num(w.gustFreq, 0, 1, V.gustFreq), lull: num(w.lull, 0, .7, V.lull), lullFreq: num(w.lullFreq, 0, 1, V.lullFreq), shift: num(w.shift, 0, 15, V.shift), waves: num(w.waves, 0, 1, V.waves) }, len: num(c.len, 120, 400, CONF.len), laps: Math.round(num(c.laps, 1, GIRI, 1)), conto: num(c.conto, 3, 60, CONF.conto), barche, computer: Math.round(num(c.computer, 0, Math.min(3, barche - 1), 0)), livello: ['principiante', 'buono', 'esperto'].includes(c.livello) ? c.livello : CONF.livello, danni: c.danni !== false }; };
-const ATTESA = 20000, GARA = 60000, CAPO = 4000, VUOTA = 300000, FERMA = 45 * 60000, LIMITE = 240000; // ms: quanto si tiene il posto a chi e' caduto (in attesa, in regata), quando passa il comando, quando si chiude una stanza vuota o ferma, quanto si aspetta chi e' in ritardo dopo il primo arrivo
+export const confPulita = (c = {}) => { c = c || {}; const w = c.vento || {}, V = CONF.vento, barche = Math.round(num(c.barche, 2, MAX, CONF.barche)); return { vento: { mean: num(w.mean, 4, 22, V.mean), gust: num(w.gust, 0, .6, V.gust), gustFreq: num(w.gustFreq, 0, 1, V.gustFreq), lull: num(w.lull, 0, .7, V.lull), lullFreq: num(w.lullFreq, 0, 1, V.lullFreq), shift: num(w.shift, 0, 15, V.shift), waves: num(w.waves, 0, 1, V.waves) }, tipo: c.tipo === 'libera' ? 'libera' : 'regata', len: num(c.len, 120, 400, CONF.len), laps: Math.round(num(c.laps, 1, GIRI, 1)), conto: num(c.conto, 3, 60, CONF.conto), barche, computer: Math.round(num(c.computer, 0, Math.min(3, barche - 1), 0)), livello: ['principiante', 'buono', 'esperto'].includes(c.livello) ? c.livello : CONF.livello, danni: c.danni !== false }; };
+const ATTESA = 20000, GARA = 60000, CAPO = 4000, VUOTA = 300000, FERMA = 45 * 60000, LIMITE = 240000; // ms: quanto si tiene il posto a chi e' caduto (in attesa, in acqua), quando passa il comando, quando si chiude una stanza vuota o ferma, quanto si aspetta chi e' in ritardo dopo il primo arrivo
 const PASSA = 2000, MUTO = 2500, VOCI = ['chiede', 'trapezio', 'entra', 'issa', 'ammaina', 'orza', 'poggia', 'vira', 'stramba']; // in due su una barca: dopo quanto la porta l'altro se chi la porta cade, o se il suo filo resta aperto ma muto; che cosa ci si puo' dire a bordo
 
 export class Stanza {
   // o: { codice, pubblica, ora: () => ms, caso: () => 0..1, manda: (n, dato), chiudi: (n, motivo), avvisa: riassunto => {}, salva: () => {} }
   constructor(o) { Object.assign(this, { avvisa() { }, salva() { }, chiudi() { } }, o); this.g = new Map(); this.capo = null; this.guida = null; this.stato = 'attesa'; this.conf = confPulita(o.conf); this.via = 0; this.seme = 0; this.regate = 0; this.banditi = new Set(); this.svuota(); this.mossa = this.ora(); this.secchi = new Map(); this.uso = { msg: 0, byte: 0, fuori: 0 }; }
   svuota() { this.barche = []; this.ultimo = new Map(); this.arrivi = []; this.ritiri = []; this.danni = {}; this.multe = {}; this.arb = null; this.limite = 0; }
+  // vela libera: niente partenza, boe e arrivi. Si entra e si esce quando si vuole, finisce quando non c'e' piu' nessuno o la chiude chi comanda. Per il resto e' una regata come le altre (stato 'regata' = in acqua)
+  get libera() { return this.conf.tipo === 'libera'; }
+  get posti() { return this.conf.barche - (this.libera ? 0 : this.conf.computer); }
   get vivi() { return [...this.g.values()].filter(p => p.su); }
   // --- entrare, rientrare, uscire ---
   // apri(n): il posto e' suo, da adesso gli si puo' scrivere. Torna il numero del posto, oppure { no: motivo }
   entra(m, apri) {
     if ((m.v | 0) !== PROTOCOLLO) return { no: 'versione' }; const t = typeof m.gettone === 'string' ? m.gettone : ''; if (t && this.banditi.has(t)) return { no: 'cacciato' };
     for (const p of this.g.values()) if (t && p.gettone === t) { if (p.su) this.chiudi(p.n, 'doppio'); p.su = true; p.giu = 0; p.assente = p.muto = false; p.visto = this.ora(); apri(p.n); this.benvenuto(p); this.passa(); this.cambio(); return p.n; }
-    let n = 0; const presi = new Set([...this.barche.map(b => b.n), ...[...this.g.values()].map(p => p.barca)]); while (this.g.has(n) || presi.has(n)) n++; if (this.scafi >= this.conf.barche - this.conf.computer) return { no: 'piena' };
+    let n = 0; const presi = new Set([...this.barche.map(b => b.n), ...[...this.g.values()].map(p => p.barca)]); while (this.g.has(n) || presi.has(n)) n++; if (this.scafi >= this.posti) return { no: 'piena' };
     const usati = new Set([...this.g.values()].map(p => p.nome)), liberi = NOMI.filter(n => !usati.has(n)); let nome = nomePulito(m.nome); if (!nome || (this.pubblica && !liberi.includes(nome))) nome = liberi[Math.floor(this.caso() * liberi.length)]; if (usati.has(nome)) { let k = 2; while (usati.has(nome + ' ' + k)) k++; nome += ' ' + k; }
     const p = { n, nome, gettone: Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(this.caso() * 16)]).join(''), pronto: false, su: true, giu: 0, dal: this.ora(), visto: this.ora(), corre: false, assente: false, muto: false, barca: n, ruolo: ruoloPulito(m.ruolo) }; this.g.set(n, p); if (this.capo === null) this.capo = n; apri(n); this.benvenuto(p); this.cambio(); return n;
   }
@@ -32,32 +35,34 @@ export class Stanza {
   foto() { return { codice: this.codice, pubblica: this.pubblica, capo: this.capo, guida: this.guida, stato: this.stato, conf: this.conf, via: this.via, seme: this.seme, regate: this.regate, ora: this.ora(), gente: [...this.g.values()].map(({ n, nome, pronto, su, corre, barca, ruolo, assente, muto }) => ({ n, nome, pronto, su: su && !muto, corre, barca, ruolo, ...(assente ? { assente } : null) })), barche: this.barche }; }
   cambio() { this.mossa = this.ora(); this.tutti({ t: 'stanza', ...this.foto() }); this.salva(); this.dillo(); }
   dillo() { const r = this.riassunto(), k = JSON.stringify(r); if (k !== this.detto) { this.detto = k; this.avvisa(r); } }
-  riassunto() { const vuota = this.vivi.length === 0; return this.pubblica ? { codice: this.codice, pubblica: true, capo: this.g.get(this.capo)?.nome || '', gente: this.scafi, posti: this.conf.barche - this.conf.computer, stato: this.stato, vento: this.conf.vento.mean, vuota } : { codice: this.codice, pubblica: false, vuota }; }
+  riassunto() { const vuota = this.vivi.length === 0; return this.pubblica ? { codice: this.codice, pubblica: true, capo: this.g.get(this.capo)?.nome || '', gente: this.scafi, posti: this.posti, stato: this.stato, vento: this.conf.vento.mean, tipo: this.conf.tipo, vuota } : { codice: this.codice, pubblica: false, vuota }; }
   tutti(d, tranne = -1) { for (const p of this.g.values()) if (p.su && p.n !== tranne) { this.manda(p.n, d); this.uso.fuori++; } }
   caduta(n) { const p = this.g.get(n); if (!p || !p.su) return; p.su = false; p.pronto = false; p.giu = this.ora(); this.cambio(); }
-  togli(n, motivo) { const p = this.g.get(n); if (!p) return; this.separa(p); this.g.delete(n); this.secchi.delete(n); this.chiudi(n, motivo); const b = this.sua(n); if (b && !this.sbarca(b, n)) { this.ultimo.delete(b.n); this.arb?.togli(b.n); b.via = true; } this.passa(true); this.cambio(); if (this.stato === 'regata') this.finita(); }
+  togli(n, motivo) { const p = this.g.get(n); if (!p) return; this.separa(p); this.g.delete(n); this.secchi.delete(n); this.chiudi(n, motivo); const b = this.sua(n); if (b && !this.sbarca(b, n)) this.esce(b); this.passa(true); this.cambio(); if (this.stato === 'regata') this.finita(); }
   // --- chi sta con chi. barca: un numero uguale per chi e' sulla stessa barca, il proprio per chi e' da solo. Vale per la prossima partenza; in regata conta l'equipaggio scritto in barche (eq: timoniere e prodiere, null = computer) ---
   get scafi() { return new Set([...this.g.values()].map(p => p.barca)).size; }
   compagno(p) { for (const q of this.g.values()) if (q !== p && q.barca === p.barca) return q; return null; }
   separa(p) { const q = this.compagno(p); if (q) q.barca = q.n; p.barca = p.n; return !!q; }
   // una barca in piu': se non c'e' posto se ne aggiunge una, e se sono gia' sei la lascia un computer
-  posto() { const c = this.conf, serve = this.scafi + 1; if (serve > MAX) return false; if (serve + c.computer > MAX) c.computer = MAX - serve; if (serve + c.computer > c.barche) c.barche = serve + c.computer; return true; }
+  posto() { const c = this.conf, serve = this.scafi + 1; if (serve > MAX) return false; if (serve + c.computer > MAX) c.computer = MAX - serve; const tutte = serve + (this.libera ? 0 : c.computer); if (tutte > c.barche) c.barche = tutte; return true; }
   // con: il numero di una persona che ha un posto libero; niente = una barca a testa
   insieme(p, con) {
     if (!Number.isInteger(con)) { if (!this.compagno(p)) return; if (!this.posto()) return this.manda(p.n, { t: 'no', perche: 'piena' }); this.separa(p); return this.cambio(); }
     const q = this.g.get(con); if (!q || q === p || q.barca === p.barca || !q.su || q.ruolo === 'due' || this.compagno(q)) return this.manda(p.n, { t: 'no', perche: 'occupata' }); this.separa(p); p.barca = q.barca; p.ruolo = q.ruolo === 'timoniere' ? 'prodiere' : 'timoniere'; this.cambio();
   }
   ruolo(p, r) { const q = this.compagno(p); if (q && r === 'due') { if (!this.posto()) return this.manda(p.n, { t: 'no', perche: 'piena' }); this.separa(p); } else if (q && q.ruolo === r) q.ruolo = p.ruolo; p.ruolo = r; this.cambio(); }
+  // una barca che non c'e' piu'
+  esce(b) { this.ultimo.delete(b.n); this.arb?.togli(b.n); b.via = true; }
   // la barca di n nella regata in corso
   sua(n) { return this.barche.find(b => b.eq?.includes(n) && !b.via); }
   // n lascia il suo posto a bordo. Torna true se sulla barca resta qualcuno
-  sbarca(b, n) { const [h, c] = b.eq, resta = h === n ? c : h; if (h === c || resta === null || !this.g.get(resta)?.corre) return false; b.eq = b.eq.map(k => (k === n ? null : k)); return true; }
+  sbarca(b, n) { const [h, c] = b.eq, resta = h === n ? c : h; if (h === c || resta === null || !this.g.get(resta)?.corre) return false; b.eq = b.eq.map(k => (k === n ? null : k)); if (this.libera) b.nome = this.g.get(resta).nome; return true; }
   // chi porta la barca: il timoniere finche' c'e', altrimenti il prodiere. Chi cade ha due secondi per tornare, chi apre il menu la cede subito
   chiPorta(b, subito) {
     const [h, c] = b.eq, t = this.ora(), H = this.g.get(h), C = this.g.get(c); if (h === null || c === null || h === c) return h ?? c; const qui = p => p && p.corre && !p.muto && (p.su || (!subito && t - p.giu < PASSA)); if (qui(H) && !H.assente) return h; if (qui(C) && C.su && !C.assente) return c; return qui(H) ? h : qui(C) && C.su ? c : b.porta;
   }
   // il filo di chi porta puo' restare aperto senza che arrivi piu' niente: se ne accorge il compagno, che invece parla
-  muti() { const t = this.ora(); for (const b of this.barche) { if (!b.eq || b.via || b.eq[0] === b.eq[1]) continue; const p = this.g.get(b.porta), q = this.g.get(b.eq.find(k => k !== b.porta)); if (p?.su && q?.su && !p.muto && t - p.visto > MUTO && t - q.visto < 1000) p.muto = true; } }
+  muti() { const t = this.ora(); for (const b of this.barche) { if (!b.eq || b.via || b.eq[0] === b.eq[1]) continue; const p = this.g.get(b.porta), q = this.g.get(b.eq.find(k => k !== null && k !== b.porta)); if (p?.su && q?.su && !p.muto && t - p.visto > MUTO && t - q.visto < 1000) p.muto = true; } }
   sente(p) { p.visto = this.ora(); if (!p.muto) return; p.muto = false; if (this.passa()) this.cambio(); }
   // Due incarichi: chi comanda la stanza e chi porta le barche dei computer (guida), che di solito e' lui ma deve essere in regata. Passano a chi c'e' da piu' tempo.
   // Chi ricarica la pagina torna in mezzo secondo e li ritrova; chi manca di piu' li perde
@@ -81,27 +86,37 @@ export class Stanza {
     if (m.t === 'pronto') { p.pronto = !!m.si; return this.cambio(); }
     if (m.t === 'ruolo') return this.ruolo(p, ruoloPulito(m.ruolo));
     if (m.t === 'barca') return this.insieme(p, m.con);
+    if (m.t === 'entro' && gara && this.libera && !p.corre) return this.entro(p);
+    if (m.t === 'riparata' && gara && p.corre && this.libera) { const b = this.sua(n); if (!b || b.porta !== n) return; delete this.danni[b.n]; this.tutti({ t: 'riparata', n: b.n }); return this.salva(); } // fuori dalla regata la barca si rimette a posto: chi arriva dopo non deve ritrovarla rotta
     if (m.t === 'assente' && gara && p.corre) { if (p.assente === !!m.si) return; p.assente = !!m.si; this.passa(); return this.cambio(); } // menu aperto o pagina nascosta: in due la barca passa subito al compagno
     if (m.t === 'dice' && gara && p.corre) { const b = this.sua(n), q = b && b.eq.find(k => k !== null && k !== n); if (q != null && VOCI.includes(m.c) && this.g.get(q)?.su) this.manda(q, { t: 'dice', c: m.c }); return; }
-    if (m.t === 'lascio' && gara && p.corre) { const b = this.sua(n); p.corre = false; if (b && !this.sbarca(b, n) && !this.arrivi.some(a => a.n === b.n) && !this.ritiri.includes(b.n)) { this.ritiri.push(b.n); this.tutti({ t: 'ritiro', n: b.n }); } this.passa(); this.cambio(); return this.finita(); } // e' tornato nella stanza: la sua pagina non muove piu' barche
+    if (m.t === 'lascio' && gara && p.corre) { const b = this.sua(n); p.corre = false; if (b && this.libera) { if (!this.sbarca(b, n)) this.esce(b); } else if (b && !this.sbarca(b, n) && !this.arrivi.some(a => a.n === b.n) && !this.ritiri.includes(b.n)) { this.ritiri.push(b.n); this.tutti({ t: 'ritiro', n: b.n }); } this.passa(); this.cambio(); return this.finita(); } // e' tornato nella stanza: la sua pagina non muove piu' barche
     if (gara && p.corre) {
-      if (m.t === 'urto') { if (!this.porta(n, m.a | 0) && !this.porta(n, m.b | 0)) return; const v = this.arb.urto(n, m); if (!v) return; for (const [k, id] of [[0, v.a], [1, v.b]]) if (id >= 0 && v.D[k].length) { const L = this.danni[id] ||= []; L.push(...v.D[k]); if (L.length > 300) L.splice(0, L.length - 300); } if (v.paga !== undefined) (this.multe[v.paga] ||= []).push(v.p); this.tutti(v); if (v.D[0].length || v.D[1].length || v.paga !== undefined) this.salva(); return; }
-      if ((m.t === 'arrivo' || m.t === 'ritiro') && this.porta(n, m.n | 0) && !this.arrivi.some(a => a.n === (m.n | 0)) && !this.ritiri.includes(m.n | 0)) {
+      if (m.t === 'urto') { if (!this.porta(n, m.a | 0) && !this.porta(n, m.b | 0)) return; const v = this.arb.urto(n, m); if (!v) return; if (this.libera) { v.contatto = v.paga !== undefined; delete v.paga; delete v.chi; delete v.id; } for (const [k, id] of [[0, v.a], [1, v.b]]) if (id >= 0 && v.D[k].length) { const L = this.danni[id] ||= []; L.push(...v.D[k]); if (L.length > 300) L.splice(0, L.length - 300); } if (v.paga !== undefined) (this.multe[v.paga] ||= []).push(v.p); this.tutti(v); if (v.D[0].length || v.D[1].length || v.paga !== undefined) this.salva(); return; }
+      if (!this.libera && (m.t === 'arrivo' || m.t === 'ritiro') && this.porta(n, m.n | 0) && !this.arrivi.some(a => a.n === (m.n | 0)) && !this.ritiri.includes(m.n | 0)) {
         if (m.t === 'arrivo') { const a = { n: m.n | 0, tempo: num(m.tempo, 0, 7200, 0) }; this.arrivi.push(a); this.arrivi.sort((x, y) => x.tempo - y.tempo); if (!this.limite) this.limite = this.ora() + LIMITE * (1 + .4 * (this.conf.laps - 1)); this.tutti({ t: 'arrivo', ...a, arrivi: this.arrivi }); } else { this.ritiri.push(m.n | 0); this.tutti({ t: 'ritiro', n: m.n | 0 }); } this.salva(); return this.finita(); }
     }
     if (!capo) return ['via', 'conf', 'caccia', 'capo', 'fine'].includes(m.t) ? this.manda(n, { t: 'no', perche: 'capo' }) : undefined; // da qui in poi comanda solo chi ha creato la stanza
-    if (m.t === 'conf' && !gara) { const c = confPulita({ ...this.conf, ...m.conf, vento: { ...this.conf.vento, ...m.conf?.vento } }); const u = this.scafi; if (c.barche < u) c.barche = Math.max(2, u); c.computer = Math.min(c.computer, c.barche - u); this.conf = c; return this.cambio(); }
+    if (m.t === 'conf' && !gara) { const c = confPulita({ ...this.conf, ...m.conf, vento: { ...this.conf.vento, ...m.conf?.vento } }); const u = this.scafi; if (c.tipo === 'libera') { if (c.barche < u) c.barche = Math.max(2, u); this.conf = c; return this.cambio(); } if (c.barche < u) c.barche = Math.max(2, u); c.computer = Math.min(c.computer, c.barche - u); this.conf = c; return this.cambio(); }
     if (m.t === 'via' && !gara) { if (!m.forza && this.vivi.some(q => !q.pronto && q.n !== this.capo)) return this.manda(n, { t: 'no', perche: 'pronti' }); return this.parti(); }
     if (m.t === 'fine' && gara) return this.fine();
     if (m.t === 'caccia' && this.g.has(m.n) && m.n !== n) { this.banditi.add(this.g.get(m.n).gettone); return this.togli(m.n, 'cacciato'); }
     if (m.t === 'capo' && this.g.get(m.n)?.su) { this.capo = m.n; return this.cambio(); }
   }
   parti() {
-    this.svuota(); this.stato = 'regata'; this.regate++; this.seme = 1 + Math.floor(this.caso() * 99998); this.via = Math.round(this.ora() + 1500 + this.conf.conto * 1000); this.arb = new Arbitro({ vento: this.conf.vento, seme: this.seme }); this.guida = this.capo;
-    for (const q of this.g.values()) { q.corre = q.su; q.pronto = q.assente = q.muto = false; q.visto = this.ora(); } for (const q of this.g.values()) { if (!q.corre || this.barche.some(b => b.n === q.barca)) continue; const x = this.compagno(q), due = x?.corre, [h, c] = due ? (q.ruolo === 'timoniere' ? [q, x] : [x, q]) : [q]; this.barche.push({ n: q.barca, nome: due ? h.nome + ' + ' + c.nome : q.nome, eq: due ? [h.n, c.n] : q.ruolo === 'due' ? [q.n, q.n] : q.ruolo === 'prodiere' ? [null, q.n] : [q.n, null], porta: h.n }); } const usati = new Set(this.barche.map(b => b.nome)), liberi = NOMI.filter(n => !usati.has(n)); const quanti = Math.min(this.conf.computer, MAX - this.barche.length); for (let k = 0; k < quanti; k++) this.barche.push({ n: COMPUTER + k, nome: liberi.splice(Math.floor(this.caso() * liberi.length), 1)[0], ai: true });
+    this.svuota(); this.stato = 'regata'; this.regate++; this.seme = 1 + Math.floor(this.caso() * 99998); this.via = Math.round(this.ora() + (this.libera ? 300 : 1500 + this.conf.conto * 1000)); this.arb = new Arbitro({ vento: this.conf.vento, seme: this.seme }); this.guida = this.capo;
+    for (const q of this.g.values()) { q.corre = q.su; q.pronto = q.assente = q.muto = false; q.visto = this.ora(); } for (const q of this.g.values()) if (q.corre && !this.barche.some(b => b.n === q.barca)) { const x = this.compagno(q); this.barche.push({ n: q.barca, ...this.equipaggio(q, x?.corre ? x : null), porta: q.n }); } for (const b of this.barche) b.porta = this.chiPorta(b); const usati = new Set(this.barche.map(b => b.nome)), liberi = NOMI.filter(n => !usati.has(n)); const quanti = this.libera ? 0 : Math.min(this.conf.computer, MAX - this.barche.length); for (let k = 0; k < quanti; k++) this.barche.push({ n: COMPUTER + k, nome: liberi.splice(Math.floor(this.caso() * liberi.length), 1)[0], ai: true });
     const posti = this.barche.map((b, i) => i); for (let i = posti.length - 1; i > 0; i--) { const j = Math.floor(this.caso() * (i + 1)); [posti[i], posti[j]] = [posti[j], posti[i]]; } this.barche.forEach((b, i) => { b.posto = posti[i]; }); // il posto sulla linea si tira a sorte
     this.cambio();
   }
+  equipaggio(q, x) { const [h, c] = !x ? [q] : q.ruolo === 'timoniere' ? [q, x] : [x, q]; return { nome: x ? h.nome + ' + ' + c.nome : q.nome, eq: x ? [h.n, c.n] : q.ruolo === 'due' ? [q.n, q.n] : q.ruolo === 'prodiere' ? [null, q.n] : [q.n, null] }; }
+  // vela libera: si entra nel lago quando si vuole. Chi ha un compagno gia' in acqua sale sulla sua barca, gli altri partono vicino a chi c'e'
+  entro(p) {
+    const q = this.compagno(p), b = q?.corre && this.sua(q.n); p.corre = true; p.pronto = p.assente = p.muto = false; if (b) Object.assign(b, this.equipaggio(p, q)); else { let n = p.barca; while (this.barche.some(b => b.n === n && !b.via)) n++; const usati = new Set(this.barche.filter(b => !b.via).map(b => b.posto)); let posto = 0; while (usati.has(posto)) posto++; const dove = this.vicino(); this.barche = this.barche.filter(b => b.n !== n); this.barche.push({ n, ...this.equipaggio(p), porta: p.n, posto, ...(dove ? { dove } : null) }); delete this.danni[n]; delete this.multe[n]; this.ultimo.delete(n); this.arb.togli(n); }
+    this.benvenuto(p); this.passa(); this.cambio();
+  }
+  // un posto libero a una ventina di metri dalla prima barca che si trova, dentro il lago
+  vicino() { const L = [...this.ultimo.values()].map(z => testata(unisci([z]), 0)); if (!L.length) return null; const a = L[0]; for (const r of [18, 26, 36, 50]) for (let k = 0; k < 8; k++) { const t = k * Math.PI / 4 + .4, x = Math.min(780, Math.max(-670, a.x + Math.sin(t) * r)), y = Math.min(1060, Math.max(-2480, a.y + Math.cos(t) * r)); if (L.every(b => Math.hypot(b.x - x, b.y - y) > 13)) return [Math.round(x * 10) / 10, Math.round(y * 10) / 10]; } return null; }
   finita() { if (this.stato !== 'regata') return; const via = n => this.arrivi.some(a => a.n === n) || this.ritiri.includes(n); if (this.barche.filter(b => !b.ai).every(b => b.via || via(b.n))) this.fine(); }
   fine() { const barche = this.barche, arrivi = this.arrivi, ritiri = this.ritiri; this.stato = 'attesa'; this.tutti({ t: 'fine', barche, arrivi, ritiri }); this.svuota(); this.guida = null; for (const p of this.g.values()) p.corre = p.assente = p.muto = false; this.cambio(); }
   // stati delle barche: ognuno parla solo per le sue
@@ -124,6 +139,6 @@ export class Porto { // un solo porto per tutti: assegna i codici, tiene l'elenc
   cerca(testo, chi) { if (this.freno(chi, 'codice', 10, 60000, true)) return { no: 'troppi' }; const c = codicePulito(testo); if (c && this.vive.has(c)) return { codice: c }; this.freno(chi, 'codice', 10, 60000); return { no: 'codice' }; }
   aggiorna(r) { if (this.vive.has(r.codice)) this.vive.set(r.codice, { ...this.vive.get(r.codice), ...r, visto: this.ora() }); }
   togli(c) { this.vive.delete(c); }
-  elenco() { return [...this.vive.values()].filter(r => r.pubblica && !r.vuota).sort((a, b) => (a.stato === b.stato ? b.visto - a.visto : a.stato === 'attesa' ? -1 : 1)).slice(0, 50).map(({ codice, capo, gente, posti, stato, vento }) => ({ codice, capo, gente, posti, stato, vento })); }
+  elenco() { return [...this.vive.values()].filter(r => r.pubblica && !r.vuota).sort((a, b) => (a.stato === b.stato ? b.visto - a.visto : a.stato === 'attesa' ? -1 : 1)).slice(0, 50).map(({ codice, capo, gente, posti, stato, vento, tipo }) => ({ codice, capo, gente, posti, stato, vento, tipo })); }
   freno(chi, che, n, ms, solo) { const k = che + chi, t = this.ora(), v = (this.prove.get(k) || []).filter(x => t - x < ms), pieno = v.length >= n; if (!solo && !pieno) v.push(t); if (v.length) this.prove.set(k, v); else this.prove.delete(k); if (this.prove.size > 5000) this.prove.clear(); return pieno; }
 }

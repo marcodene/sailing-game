@@ -672,4 +672,9 @@ export default {
 "Vira!": "Tack!",
 "Stramba!": "Gybe!",
 "{0} giri": "{0} laps",
+"in acqua": "on the water",
+"vela libera": "free sailing",
+"Fine per tutti": "End for everyone",
+"{0} è entrato": "{0} joined",
+"{0} è uscito": "{0} left",
 };

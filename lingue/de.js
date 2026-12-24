@@ -672,4 +672,9 @@ export default {
 "Vira!": "Wenden!",
 "Stramba!": "Halsen!",
 "{0} giri": "{0} Runden",
+"in acqua": "auf dem Wasser",
+"vela libera": "freies Segeln",
+"Fine per tutti": "Für alle beenden",
+"{0} è entrato": "{0} ist dabei",
+"{0} è uscito": "{0} ist gegangen",
 };
