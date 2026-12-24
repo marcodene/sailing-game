@@ -1,0 +1,22 @@
+// Servitore di prova sul computer: pagina sulla 8150, stanze sulla 8151. Le regole sono in stanza.js, le stesse che girano su Cloudflare.
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { WebSocketServer } from 'ws'; import { Stanza, Porto } from './stanza.js';
+const RADICE = path.resolve(import.meta.dirname, '..'), PAG = +(process.env.PAGINA || 8150), SOC = +(process.env.SOCKET || 8151), CHI = process.env.HOST || '127.0.0.1', MIME = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', mjs: 'text/javascript; charset=utf-8', css: 'text/css', json: 'application/json', webp: 'image/webp', woff2: 'font/woff2' };
+http.createServer((q, r) => { const u = decodeURIComponent(new URL(q.url, 'http://x').pathname), f = path.normalize(path.join(RADICE, u.endsWith('/') ? u + 'index.html' : u)); if (!f.startsWith(RADICE + path.sep) || /node_modules|\.git/.test(f)) { r.writeHead(403).end(); return; } fs.readFile(f, (e, d) => { if (e) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': MIME[f.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-store' }).end(d); }); }).listen(PAG, '127.0.0.1');
+
+const ora = () => Date.now(), caso = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296, porto = new Porto({ ora, caso }), stanze = new Map(), CONTI = { fuori: 0, byte: 0 };
+function apri(codice, pubblica, conf) { const fili = new Map(); const S = new Stanza({ codice, pubblica, conf, ora, caso, manda: (n, d) => { const w = fili.get(n); if (!w || w.readyState !== 1) return; const x = d instanceof Uint8Array ? d : JSON.stringify(d); CONTI.fuori++; CONTI.byte += x.length; w.send(x); }, chiudi: (n, m) => { const w = fili.get(n); fili.delete(n); if (w) { w.n = -1; w.close(4000, m); } }, avvisa: r => porto.aggiorna(r) }); S.fili = fili; stanze.set(codice, S); return S; }
+setInterval(() => { for (const [c, S] of stanze) { S.tic(); if (!S.g.size && ora() - S.nata > 60000) { stanze.delete(c); porto.togli(c); } } }, 1000).unref();
+
+const srv = http.createServer((q, r) => { // creare una stanza e leggere l'elenco
+  const U = new URL(q.url, 'http://x'), ip = q.socket.remoteAddress, J = (s, d) => r.writeHead(s, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' }).end(JSON.stringify(d)); if (q.method === 'OPTIONS') return J(200, {});
+  if (U.pathname === '/api/elenco') return J(200, porto.elenco()); if (U.pathname === '/api/conti') return J(200, { ...CONTI, stanze: [...stanze.values()].map(S => ({ ...S.riassunto(), uso: S.uso, strani: S.arb?.strani })) });
+  if (U.pathname === '/api/crea' && q.method === 'POST') { let t = ''; q.on('data', d => { t += d; if (t.length > 4000) q.destroy(); }); q.on('end', () => { let m = {}; try { m = JSON.parse(t); } catch { } const c = porto.crea(ip); if (c.no) return J(429, c); apri(c.codice, !!m.pubblica, m.conf); J(200, c); }); return; } J(404, {});
+}); const wss = new WebSocketServer({ server: srv, maxPayload: 4096, perMessageDeflate: false }); srv.listen(SOC, CHI, () => console.log(`pagina http://127.0.0.1:${PAG}/proto-rete/  stanze ws://${CHI}:${SOC}`));
+wss.on('connection', (w, q) => {
+  q.socket.setNoDelay(true); const ip = q.socket.remoteAddress, U = new URL(q.url, 'http://x'), c = porto.cerca(U.pathname.replace('/api/stanza/', ''), ip), S = c.codice && stanze.get(c.codice), via = p => { w.send(JSON.stringify({ t: 'no', perche: p })); w.close(4001, p); }; w.n = -1; if (!S) return via(c.no || 'codice');
+  const scade = setTimeout(() => w.close(4002, 'muto'), 5000); let secchio = 120, tS = ora();
+  w.on('message', (d, bin) => { const t = ora(); secchio = Math.min(120, secchio + (t - tS) * .06); tS = t; if (--secchio < 0) return w.close(4003, 'troppi'); // al piu' 60 messaggi al secondo
+    if (w.n < 0) { if (bin) return; let m; try { m = JSON.parse(d); } catch { return; } if (m.t !== 'entra') return; clearTimeout(scade); let da = null; const vecchio = S.manda; const attesa = []; S.manda = (n, x) => { attesa.push([n, x]); }; const n = S.entra(m); S.manda = vecchio; if (typeof n !== 'number') return via(n.no); w.n = n; S.fili.set(n, w); for (const [k, x] of attesa) S.manda(k, x); return; }
+    if (bin) S.binario(w.n, new Uint8Array(d)); else { let m; try { m = JSON.parse(d); } catch { return; } S.testo(w.n, m); } });
+  w.on('close', () => { clearTimeout(scade); if (w.n >= 0 && S.fili.get(w.n) === w) { S.fili.delete(w.n); S.caduta(w.n); } }); w.on('error', () => { });
+});
