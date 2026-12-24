@@ -59,7 +59,7 @@ export class World {
     if (this.q.shadow) { s.castShadow = true; s.shadow.mapSize.set(this.q.shadow, this.q.shadow); const c = s.shadow.camera; c.left = c.bottom = -7.5; c.right = c.top = 7.5; c.near = 1; c.far = 60; s.shadow.bias = -.0006; s.shadow.normalBias = .02; s.shadow.radius = 3; }
   }
   envMap() { // il paesaggio visto dal centro del lago, per i riflessi
-    const rt = this.envRT = new THREE.WebGLCubeRenderTarget(this.q.env, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); const cam = new THREE.CubeCamera(1, 40000, rt); cam.position.set(0, 6, 0); this.scene.add(cam); cam.update(this.r, this.scene); this.scene.remove(cam);
+    const rt = this.envRT = new THREE.WebGLCubeRenderTarget(this.q.env, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); const cam = new THREE.CubeCamera(1, 40000, rt); cam.position.set(0, 6, 0); this.scene.add(cam); this.terra.riflesso(true); cam.update(this.r, this.scene); this.terra.riflesso(false); this.scene.remove(cam);
     const pm = new THREE.PMREMGenerator(this.r); this.scene.environment = pm.fromCubemap(rt.texture).texture; this.scene.environmentIntensity = .55; pm.dispose();
   }
   water() {
