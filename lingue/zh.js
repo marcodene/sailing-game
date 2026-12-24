@@ -695,4 +695,8 @@ export default {
 "Fine per tutti": "全部结束",
 "{0} è entrato": "{0} 加入了",
 "{0} è uscito": "{0} 离开了",
+"Aria sporca: vira": "脏风：换舷",
+"Aria sporca: poggia": "脏风：顺风偏",
+"Aria sporca: orza": "脏风：迎风偏",
+"Aria sporca: stramba": "脏风：顺风换舷",
 };

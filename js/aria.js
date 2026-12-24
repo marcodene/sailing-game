@@ -62,6 +62,8 @@ export class Scie {
     const t = b.t, k = A.turb * r.tb, i = (b.x + b.y) * .9; r.fx = k * (.8 * Math.sin(9.1 * t + i) + .6 * Math.sin(16.7 * t - 1.7 * i + 1)); r.fy = k * (.8 * Math.sin(7.7 * t - 1.3 * i + 2) + .6 * Math.sin(14.9 * t + 1.1 * i + 4)); return r;
   }
 }
+// Per la mappa: dove sta l'aria sporca della barca b. o: { x, y punto di partenza, px, py punto dove quasi non conta piu', da, a mezza larghezza ai due capi (m), k quanto pesa 0..1 }
+export function striscia(b, o = {}) { const S = b.scia; if (!S?.v) return null; const L = clamp(1.05 * S.l, 14, 45), sg = S.g < 0 ? -1 : 1, giu = sg * Math.abs(S.g) / (Math.PI * S.H) * S.l * (1 - Math.exp(-L / S.l)) * .75; o.x = S.x; o.y = S.y; o.px = S.x + S.ex * L + S.ey * giu; o.py = S.y + S.ey * L - S.ex * giu; o.da = 1.6 + .5 * S.s0; o.a = o.da + S.k * L + 1.4; o.k = clamp(Math.abs(S.g) * .28 + (S.d - .45) * .13, 0, 1); return o; }
 // vento w piu' una spinta x, y: mai piu' di tre quarti del vento che c'era
 function somma(w, x, y, o) {
   const k = Math.hypot(x, y), mx = .75 * w.tws + 1e-6; if (k > .5 * mx) { const q = mx * (.5 + .5 * Math.tanh((k / mx - .5) * 2)) / k; x *= q; y *= q; } const X = -w.tws * Math.sin(w.twd) + x, Y = -w.tws * Math.cos(w.twd) + y, v = Math.hypot(X, Y), d = wrap(Math.atan2(-X, -Y) - w.twd); o.perso = 1 - v / (w.tws + 1e-6); o.giro = d; o.tws = v; o.twd = w.twd + d;

@@ -695,4 +695,8 @@ export default {
 "Fine per tutti": "모두 종료",
 "{0} è entrato": "{0} 참가",
 "{0} è uscito": "{0} 나감",
+"Aria sporca: vira": "나쁜 바람: 택",
+"Aria sporca: poggia": "나쁜 바람: 베어",
+"Aria sporca: orza": "나쁜 바람: 러핑",
+"Aria sporca: stramba": "나쁜 바람: 자이브",
 };

@@ -695,4 +695,8 @@ export default {
 "Fine per tutti": "End for everyone",
 "{0} è entrato": "{0} joined",
 "{0} è uscito": "{0} left",
+"Aria sporca: vira": "Dirty air: tack",
+"Aria sporca: poggia": "Dirty air: bear away",
+"Aria sporca: orza": "Dirty air: head up",
+"Aria sporca: stramba": "Dirty air: gybe",
 };

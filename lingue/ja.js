@@ -695,4 +695,8 @@ export default {
 "Fine per tutti": "全員終了",
 "{0} è entrato": "{0} が参加",
 "{0} è uscito": "{0} が退出",
+"Aria sporca: vira": "乱れた風：タック",
+"Aria sporca: poggia": "乱れた風：ベア",
+"Aria sporca: orza": "乱れた風：ラフ",
+"Aria sporca: stramba": "乱れた風：ジャイブ",
 };

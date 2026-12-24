@@ -695,4 +695,8 @@ export default {
 "Fine per tutti": "Terminar para todos",
 "{0} è entrato": "{0} ha entrado",
 "{0} è uscito": "{0} ha salido",
+"Aria sporca: vira": "Aire sucio: vira",
+"Aria sporca: poggia": "Aire sucio: cae",
+"Aria sporca: orza": "Aire sucio: orza",
+"Aria sporca: stramba": "Aire sucio: trasluchada",
 };

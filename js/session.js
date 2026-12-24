@@ -1,7 +1,8 @@
 // Una partita: barca, computer, vento, altre barche, regole. Nessun codice grafico: si prova anche senza browser.
 import { Boat, DT, P, advice, DEG as D, versoPrua } from './physics.js';
 import { WindField, Waves, PRESETS, KN, clamp, lerp, smooth, wrap } from './wind.js';
-import { Computer, Race, upTWA, dnTWA, tecnicaMigliore } from './ai.js';
+import { Computer, Race, upTWA, dnTWA, tecnicaMigliore, costoGiro } from './ai.js';
+import { scelte } from './aria.js';
 import { T, num } from './lingua.js';
 import { Flotta } from './flotta.js';
 import { Duo } from './duo.js';
@@ -180,7 +181,7 @@ export class Session {
     if (this.duo) this.duo.step(dt, b.ev);
     for (const e of b.ev) this.onBoat(e); b.ev.length = 0;
     for (const k of ai.calls) { const safety = /Raffica|Buco|Lasca|Cazza|Poggia|Orza|Rientra|Fuori|Dentro|Ammaina|arica!/.test(k.id); if (!this.help.hints && this.role === k.who) continue; this.say(k.txt, safety ? 4 : 3, 1.7, k.who); if (k.id === 'Trapezio!') this.ev.push(['aicall', true]); } ai.calls.length = 0;
-    this.farT = b.farfPuo && b.copJ > .5 && !b.cmd.farf ? (this.farT || 0) + dt : b.farfPuo && !b.cmd.farf ? Math.max(0, (this.farT || 0) - dt * .7) : 0; this.farT = Math.min(3, this.farT); this.shore(); this.gustTick(dt); this.lascoTick(dt); const busy = b.mode !== 'sail' || b.passT > 0 || !!ai.man || (Math.abs(b.r) > .25) || Math.abs(b.TWA) < 33 * D || Math.abs(b.TWA) > 165 * D; this.rem.update(dt, b, this.role, busy, this.msg);
+    this.farT = b.farfPuo && b.copJ > .5 && !b.cmd.farf ? (this.farT || 0) + dt : b.farfPuo && !b.cmd.farf ? Math.max(0, (this.farT || 0) - dt * .7) : 0; this.farT = Math.min(3, this.farT); this.shore(); this.ariaTick(); this.gustTick(dt); this.lascoTick(dt); const busy = b.mode !== 'sail' || b.passT > 0 || !!ai.man || (Math.abs(b.r) > .25) || Math.abs(b.TWA) < 33 * D || Math.abs(b.TWA) > 165 * D; this.rem.update(dt, b, this.role, busy, this.msg);
     this.stats.top = Math.max(this.stats.top, b.speedKn); this.hint(dt); this.pump(dt);
   }
   // il lago ha delle rive: prima si avvisa, poi si riparte dal largo
@@ -209,6 +210,13 @@ export class Session {
     else if (k === 'plane') { this.stats.planes = (this.stats.planes || 0) + 1; this.guida(T('In planata!'), 4, 1.6); }
     else if (k === 'planeoff') { if (!this.ai.man && !this.ai.turning) this.guida(T({ vel: b.w.g < -.12 ? 'Fuori dalla planata: è arrivato un buco' : 'Fuori dalla planata: velocità troppo bassa', piatta: 'Fuori dalla planata: barca troppo sbandata', pesi: 'Fuori dalla planata: pesi troppo avanti', vele: 'Fuori dalla planata: le vele non tiravano più, orza prima' }[v]), 2, 2.4); }
     else if (k === 'passed') this.sync(); else if (k === 'hoisted') { const kn = (this.ai.twsS || b.w.tws) / KN; this.vm = null; this.guida(T(tecnicaMigliore(kn, null, this.ai.mosso) === 'onda' ? 'Gennaker a riva. Con questo vento: orza finché carica, poi poggia' : kn < 9 ? 'Gennaker a riva. Vento leggero: basso e dritto' : 'Gennaker a riva. Si plana sempre: dritto e basso'), 2, 3); } 
+  }
+  // Aria sporca di un'altra barca. Chi timona la sente: la barca rallenta e i filetti ballano. Se c'e' un modo di uscirne che rende davvero gli si dice quale, presto e in tre parole; poi per un pezzo silenzio
+  ariaTick() {
+    const b = this.b, A = this.sporca || (this.sporca = { n: 0, t: 0, che: '', R: {} }); if (++A.n % 60) return; const x = Math.abs(b.TWA) / D, su = x > 33 && x < 64 && b.hoist < .05, giu = x > 112 && x < 162 && (b.hoist > .9 || b.hoist < .02), reg = this.o.mode === 'regata', e = this.me, [a] = this.race.ar(b.x, b.y);
+    const zitto = !(su || giu) || !this.help.hints || this.demo || this.auto || this.specchio || (this.role !== 'timoniere' && !this.duo) || b.mode !== 'sail' || b.noRud || this.ai.turning || Math.abs(b.r) > .2 || (reg && (this.clock < 3 || e.pen > 0 || e.leg === 'fine' || (su ? this.race.len - a : a + this.race.low) < 55)); if (zitto || .7 * b.ar.perso + Math.abs(b.ar.giro) < .035) { A.t = 0; return; }
+    const kn = b.ar.tws / KN, gen = b.hoist > .5, R = scelte(b, b.scie, { twa: su ? upTWA(kn) : gen ? dnTWA(kn) : 140 * D, gira: costoGiro(kn, su, gen) * 1.15 }, A.R); let che = R.poggia < R.orza ? 'poggia' : 'orza', m = R[che]; if (R.gira < m) { che = 'gira'; m = R.gira; } A.t = che === A.che && R.tieni - m > 1.5 ? A.t + .5 : 0; A.che = che;
+    if (A.t >= 1 && this.msgIdle('aria', 35)) this.say(T(che === 'poggia' ? 'Aria sporca: poggia' : che === 'orza' ? 'Aria sporca: orza' : su ? 'Aria sporca: vira' : 'Aria sporca: stramba'), 4, 2.4, this.duo ? null : 'prodiere');
   }
   // Raffica: si misura che cosa costa non fare niente e che cosa si guadagna a orzare o lascare
   gustTick(dt) {

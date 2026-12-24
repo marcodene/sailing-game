@@ -695,4 +695,8 @@ export default {
 "Fine per tutti": "Terminer pour tous",
 "{0} è entrato": "{0} est arrivé",
 "{0} è uscito": "{0} est parti",
+"Aria sporca: vira": "Dévent : vire",
+"Aria sporca: poggia": "Dévent : abats",
+"Aria sporca: orza": "Dévent : lofe",
+"Aria sporca: stramba": "Dévent : empanne",
 };

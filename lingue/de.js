@@ -695,4 +695,8 @@ export default {
 "Fine per tutti": "Für alle beenden",
 "{0} è entrato": "{0} ist dabei",
 "{0} è uscito": "{0} ist gegangen",
+"Aria sporca: vira": "Abwind: wenden",
+"Aria sporca: poggia": "Abwind: abfallen",
+"Aria sporca: orza": "Abwind: anluven",
+"Aria sporca: stramba": "Abwind: halsen",
 };
