@@ -1,6 +1,6 @@
 // Lingue: la chiave e' il testo italiano, il dizionario della lingua scelta lo sostituisce. {0}, {1}… sono i valori.
 export const LINGUE = { it: 'Italiano', en: 'English', es: 'Español', fr: 'Français', de: 'Deutsch', zh: '中文', ja: '日本語', ko: '한국어' };
-export const PRONTE = ['it']; // si possono scegliere solo le lingue col dizionario completo
+export const PRONTE = ['it', 'en', 'es', 'fr', 'de', 'zh', 'ja', 'ko']; // si possono scegliere solo le lingue col dizionario completo
 let L = 'it', DIZ = null, tocco = false; const manca = new Set();
 // col tocco non ci sono tasti: i testi parlano dei cursori e dei pulsanti. La sostituzione si fa sull'italiano, cosi' ogni variante e' una chiave a se'
 const TT = [[/\s*\([A-Z]\)/g, ''], [/Tieni premuta la freccia a destra/, 'Tieni il timone a destra'], [/Tieni la freccia a sinistra/, 'Tieni il timone a sinistra'], [/Freccia a destra/, 'Timone a destra'], [/freccia a sinistra/, 'timone a sinistra'], [/Quando lasci i tasti/, 'Quando lasci il cursore'],
