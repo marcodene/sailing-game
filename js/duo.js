@@ -48,7 +48,7 @@ export const unisci = (a, b) => { if (!b) return a; const o = { ...a }; for (con
 
 // --- che cosa si fa in due: le stesse cose che si fanno da soli -------------------------------------------------------------------
 export const GIOCHI = { regata: 'Regata', libera: 'Vela libera' };
-export const opzioniDuo = (id, base, chi) => ({ ...base, mode: id === 'libera' ? 'libera' : 'regata', role: 'timoniere', umani: { timoniere: true, prodiere: true }, remind: false, consigli: false, duo: { chi } });
+export const opzioniDuo = (id, base, chi) => ({ ...base, mode: id === 'libera' ? 'libera' : 'regata', role: 'timoniere', umani: { timoniere: true, prodiere: true }, remind: false, duo: { chi } });
 
 // posti dove ci si ferma, metri dal centro. Per il prodiere gli ultimi due sono al trapezio: ginocchia piegate, tutto fuori
 export const POSTI = { timoniere: [0, .42, .76, P.yCinghie], prodiere: [0, .45, .88, 1.34, P.yTrap] };

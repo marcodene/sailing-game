@@ -10,6 +10,8 @@ const $ = i => document.getElementById(i), it = num, mmss = s => { const a = Mat
 export { $, it, mmss };
 const TR = [['main', 'Randa', 'W cazza, S lasca'], ['jib', 'Fiocco', 'E cazza, Q lasca'], ['gen', 'Gennaker', 'W cazza, S lasca'], ['out', 'Tesabase', '2 cazza, 1 lasca'], ['vang', 'Vang', '4 cazza, 3 lasca'], ['cun', 'Cunningham', '6 cazza, 5 lasca'], ['der', 'Deriva', '8 giù, 7 su']];
 const EQ = [['randa', 'Randa'], ['fiocco', 'Fiocco'], ['gen', 'Gennaker'], ['sband', 'Sbandamento'], ['timone', 'Timone']]; // momenti che fanno orzare o poggiare
+// quale tasto fa il gesto che l'assistente chiede, col vento da quel lato (1 dritta)
+const TASTO = { orza: w => (w > 0 ? '→' : '←'), poggia: w => (w > 0 ? '←' : '→'), cazza: () => 'W', lasca: () => 'S', cazzaF: () => 'E', lascaF: () => 'Q', fuori: w => (w > 0 ? 'D' : 'A'), dentro: w => (w > 0 ? 'A' : 'D'), trapezio: () => 'T', poppa: () => '↓', prua: () => '↑', issa: () => 'Spazio' };
 export class UI {
   constructor() {
     this.testi();
@@ -20,7 +22,7 @@ export class UI {
     this.rows = TR.map(([k]) => { const r = $('r_' + k); return { k, r, u: r.querySelector('u'), i: r.querySelector('.bar i'), e: r.querySelector('em'), h: r.querySelector('.k') }; }); this.tc = $('tell').firstElementChild.getContext('2d'); this.fc = $('forma').children[1].getContext('2d');
   }
   set(el, v) { if (el._v !== v) { el._v = v; el.textContent = v; } } show(el, v) { v = !!v; if (el.hidden === v) el.hidden = !v; }
-  keyHelp(role, senza) { const a = senza ? [['W S', 'randa'], ['Q E', 'fiocco'], ['A D', 'sbandamento']] : !this.det ? (role === 'timoniere' ? [['← →', 'timone'], ['W S', 'randa'], ['A D', 'peso'], ['T', 'trapezio'], ['G', 'passa la randa'], [T('Spazio'), 'gennaker'], ['↑ ↓', 'pesi avanti e indietro']] : [['W S', 'scotta in mano'], ['Q E', 'fiocco'], ['A D', 'peso, trapezio'], ['T', 'trapezio'], ['G', 'passa la randa'], [T('Spazio'), 'gennaker'], ['↑ ↓', 'pesi avanti e indietro']]) : role === 'timoniere' ? [['← →', 'timone'], ['A D', 'peso'], ['B', 'peso a me o automatico'], ['W S', 'randa'], ['↑ ↓', 'pesi avanti e indietro'], ['T', 'trapezio!'], ['G', 'passa la randa'], ['1 2', 'tesabase'], ['3 4', 'vang'], ['5 6', 'cunningham'], ['7 8', 'deriva su e giù'], ['L', 'tecnica al lasco'], ['Tab', 'cambia ruolo']] : [['A D', 'peso'], ['B', 'peso a me o automatico'], ['T', 'trapezio'], ['W S', 'scotta in mano'], ['Q E', 'fiocco'], [T('Spazio'), 'gennaker'], ['↑ ↓', 'pesi avanti e indietro'], ['← →', 'chiedi orza o poggia'], ['X', 'vira o stramba'], ['L', 'tecnica al lasco'], ['Tab', 'cambia ruolo']]; $('keys').innerHTML = a.map(([k, t]) => `<span><kbd>${k}</kbd>${T(t)}</span>`).join(''); this.keysT = 18; $('keys').style.opacity = 1; this.fit = 1; }
+  keyHelp(role, senza) { const a = senza ? [['W S', 'randa'], ['Q E', 'fiocco'], ['A D', 'sbandamento']] : !this.det ? (role === 'timoniere' ? [['← →', 'timone'], ['W S', 'randa'], ['A D', 'peso'], ['T', 'trapezio'], ['G', 'passa la randa'], [T('Spazio'), 'gennaker'], ['↑ ↓', 'pesi avanti e indietro'], ['K', 'consigli']] : [['W S', 'scotta in mano'], ['Q E', 'fiocco'], ['A D', 'peso, trapezio'], ['T', 'trapezio'], ['G', 'passa la randa'], [T('Spazio'), 'gennaker'], ['↑ ↓', 'pesi avanti e indietro'], ['K', 'consigli']]) : role === 'timoniere' ? [['← →', 'timone'], ['A D', 'peso'], ['B', 'peso a me o automatico'], ['W S', 'randa'], ['↑ ↓', 'pesi avanti e indietro'], ['T', 'trapezio!'], ['G', 'passa la randa'], ['1 2', 'tesabase'], ['3 4', 'vang'], ['5 6', 'cunningham'], ['7 8', 'deriva su e giù'], ['L', 'tecnica al lasco'], ['K', 'consigli'], ['Tab', 'cambia ruolo']] : [['A D', 'peso'], ['B', 'peso a me o automatico'], ['T', 'trapezio'], ['W S', 'scotta in mano'], ['Q E', 'fiocco'], [T('Spazio'), 'gennaker'], ['↑ ↓', 'pesi avanti e indietro'], ['← →', 'chiedi orza o poggia'], ['X', 'vira o stramba'], ['L', 'tecnica al lasco'], ['K', 'consigli'], ['Tab', 'cambia ruolo']]; $('keys').innerHTML = a.map(([k, t]) => `<span><kbd>${k}</kbd>${T(t)}</span>`).join(''); this.keysT = 18; $('keys').style.opacity = 1; this.fit = 1; }
   modo(det) { this.det = det; document.body.classList.toggle('ess', !det); const c = $('gauge'); c.width = det ? 840 : 760; c.height = det ? 330 : 238; }
   update(s, dt) {
     if (this.det !== !!s.det) this.modo(!!s.det); { const q = s.o.mode === 'regata' || !!s.flotta.rete; if (this.boe !== q) { this.boe = q; document.body.classList.toggle('boe', q); } }
@@ -44,11 +46,17 @@ export class UI {
     const V = this.vola(s, b), sh = b.onPlane && s.help.gauges; this.show($('plan'), sh || V.dopo); if (sh || V.dopo) { $('plan').className = b.onPlane ? 'on' : 'on fine'; this.set($('pst'), b.onPlane ? T('In planata') : T(V.rec ? 'Record: {0} s, {1} nodi' : 'Planata: {0} s, {1} nodi', Math.round(V.d), it(V.max))); $('pres').firstElementChild.style.width = clamp(b.res, 0, 1) * 100 + '%'; $('pres').className = b.res < .3 ? 'poca' : ''; }
     // messaggi: uno alla volta
     const m = s.msg, mb = $('msg'); this.show(mb, !!m); if (m) { mb.className = m.prio >= 6 ? 'p6' : m.prio >= 4 ? 'p4' : ''; this.set($('who'), m.who ? T(m.who === role ? 'Tu' : m.who === 'timoniere' ? 'Timoniere' : 'Prodiere') : ''); this.set($('mtxt'), m.txt); }
+    this.aiuta(s);
     const e = s.ai.nextEv; const gv = !!e && b.mode === 'sail' && s.help.gauges; this.show($('gust'), gv); if (gv) { $('gust').className = e.kind; this.set($('gtxt'), e.eta < 1 ? T(e.kind === 'raffica' ? 'Raffica!' : 'Buco!') : T(e.kind === 'raffica' ? 'Raffica fra {0} s' : 'Buco fra {0} s', Math.round(e.eta))); $('garr').style.transform = `rotate(${(e.brg - b.psi) / D}deg)`; }
     // regata
     const R = s.o.mode === 'regata'; this.show($('race'), R); if (R) { const p = s.me.pen > 0 && (s.clock > 0 || s.me.penId === 'comitato'); this.show($('pen'), p); if (p) this.set($('pen'), '360°: ' + clamp(s.giroFatto, 0, 360) + '°'); this.set($('clk'), mmss(s.clock)); this.set($('leg'), s.race.legName(s.me) + (s.race.laps > 1 && s.me.leg !== 'via' ? ' · ' + T('giro {0}/{1}', s.me.lap, s.race.laps) : '')); this.set($('gap'), s.altri.length ? this.gap(s) : ''); }
     this.show($('keys'), !b.dn.albero);
     this.danni(s); this.show($('brip'), s.riparabile && !s.demo && (b.dn.acqua > 25 || b.dn.palo || b.dn.timone || b.dn.albero || b.dn.intera('main') < .8 || b.dn.intera('jib') < .8 || b.dn.intera('gen') < .6));
+  }
+  // l'assistente: il tasto e la frase. A cosa fatta un segno, poi silenzio
+  aiuta(s) {
+    const A = s.duo ? null : s.aiuto(), c = A?.cur, f = A?.fatto, q = $('aiuto'), on = !!(c || f) && s.b.mode === 'sail'; this.show(q, on); if (!on) return; const w = s.b.windSide, tocco = document.body.classList.contains('touch'); const cl = c ? c.tipo : 'fatto'; if (q.className !== cl) q.className = cl;
+    this.set(q.firstElementChild, !c ? '✓' : tocco ? '' : T(TASTO[c.gesto]?.(w) ?? '')); this.set(q.lastElementChild, T(c ? c.txt : f.txt));
   }
   // quando si plana lo schermo si svuota: resta la velocita'
   vola(s, b) {

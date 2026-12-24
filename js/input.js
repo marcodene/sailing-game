@@ -4,7 +4,7 @@ import { impara } from './lingua.js';
 export class Input {
   constructor(el, act) {
     this.k = new Set(); this.wheel = 0; this.act = act; this.pad = {}; this.gp = {}; this.look = { x: 0, y: 0 }; this.zoom = 0; this.enabled = false; const K = this.k;
-    const one = { g: 'pass', t: 'trap', ' ': 'hoist', x: 'turn', tab: 'role', c: 'role', r: 'right', v: 'cam', f: 'forces', z: 'auto', escape: 'pause', enter: 'enter', h: 'keys', m: 'mute', i: 'full', b: 'peso', l: 'tec', n: 'vento', y: 'farf' };
+    const one = { g: 'pass', t: 'trap', ' ': 'hoist', x: 'turn', tab: 'role', c: 'role', r: 'right', v: 'cam', f: 'forces', z: 'auto', escape: 'pause', enter: 'enter', h: 'keys', m: 'mute', i: 'full', b: 'peso', l: 'tec', n: 'vento', y: 'farf', k: 'consigli' };
     // cifre e gruppo W A S D Q E contano per dove stanno (su una tastiera francese W e' il tasto con scritto Z), le altre lettere per quello che c'e' scritto
     const key = e => { if (/^(Digit|Numpad)\d$/.test(e.code)) return e.code.slice(-1); const f = /^Key[A-Z]$/.test(e.code) ? e.code[3].toLowerCase() : '', c = e.key.toLowerCase(); if (f && e.key.length === 1) impara(e.code, e.key); return !f || 'wasdqe'.includes(f) || 'wasdqe'.includes(c) || !/^[a-z]$/.test(c) ? f || c : c; };
     addEventListener('keydown', e => { const k = key(e), tag = e.target.tagName; if (e.ctrlKey || e.metaKey || e.altKey) return; if (!this.enabled) { if (k === 'enter' && tag !== 'BUTTON' && tag !== 'SUMMARY') act('enter'); if (k === 'escape') act('pause'); return; } if (one[k] || /^arrow/.test(k)) e.preventDefault(); if (e.repeat) return; K.add(k); if (one[k]) act(one[k]); if (tag === 'BUTTON') e.target.blur(); });

@@ -70,7 +70,7 @@ export class Computer {
   pressione(dt, s) {
     const b = this.b, kn = this.twsS / KN; if (b.hoist < .95 || Math.abs(s.TWA) < 90 * D || this.man || this.turning) { this.onda = null; this.ondaT = 0; this.pr = b.load.gen; return; }
     this.tecNow = this.tec === 'auto' ? tecnicaMigliore(kn, this.tecNow, this.mosso) : this.tec; const L0 = 1.95 * kn * kn; // N: carico pieno per questo vento
-    this.pr += (b.load.gen - this.pr) * Math.min(1, dt / (this.ctl.rud ? .3 : .8)); this.prN = this.pr / Math.max(30, L0); this.ondaT += dt; if (this.tecNow !== 'onda') { this.onda = null; this.molle = this.prN < .42 && b.onPlane ? (this.molle || 0) + dt : 0; if (this.molle > 1.6 && !this.ctl.rud && this.consigli) { this.molle = 0; this.say('prodiere', 'Non tira: orza un filo', 9); } return; }
+    this.pr += (b.load.gen - this.pr) * Math.min(1, dt / (this.ctl.rud ? .3 : .8)); this.prN = this.pr / Math.max(30, L0); this.ondaT += dt; if (this.tecNow !== 'onda') { this.onda = null; return; }
     if (!this.onda) { this.onda = 'orza'; this.ondaT = 1; }
     const io = !this.umanoPro, muto = !io && this.ondaT < 8; // se il prodiere e' il giocatore le chiamate sono sue; dopo un po' il timoniere sente da solo
     if (muto) return;
@@ -176,15 +176,15 @@ export class Computer {
   posto(dt, nd, cNow, kn, cross, heel) {
     this.ndF = this.ndF === undefined || cross ? nd : this.ndF + (nd - this.ndF) * dt / 2.2; if (this.seat === null) this.seat = this.goal.hold || nd < .7 ? 0 : kn < 6.5 ? 1 : 2; this.seatT += dt; if (cross) { this.outS = this.innS = 0; this.fretta = 0; this.sos = null; return; }
     const b = this.b, h = POSTI[this.seat], cMax = b.trap > .3 || this.trapWant ? P.yTrap : .88, gen = b.hoist > .3, nom = this.goal.hold ? 0 : kn < 6 ? 0 : kn < (gen ? 10 : 8.5) ? 1 : 2, su = (cNow > cMax - .16 && nd - h > cMax + .10) || (this.seat < nom && this.ndF - h > (this.ks ?? .2)), giu = (cNow < -.20 && nd - h < -.30) || (this.seat === 3 && cNow < .95 && nd < POSTI[2] + .95);
-    this.fretta = Math.max(0, (this.fretta || 0) - dt); const muovi = (n, u, txt) => { this.seat = n; this.seatT = 0; this.outS = this.innS = 0; if (u) this.fretta = 1.2; if (this.consigli && !this.solo && this.upT > 4) this.say('prodiere', txt, 8); };
+    this.fretta = Math.max(0, (this.fretta || 0) - dt); const muovi = (n, u) => { this.seat = n; this.seatT = 0; this.outS = this.innS = 0; if (u) this.fretta = 1.2; };
     // la barca gli sta cadendo addosso, o sta per partire sottovento: si sposta subito, senza aspettare la chiamata
-    if (this.seat > 0 && nd - h < -.62 && (gen ? heel < -11 && cNow < (heel < -17 ? .6 : -.3) : heel < -5 || cNow < -.45)) { this.urg = (this.urg || 0) + dt; if (this.urg > .12) { let n = this.seat - 1; while (n > 0 && nd - POSTI[n] < -.35) n--; muovi(n, true, 'Dentro!'); } return; }
+    if (this.seat > 0 && nd - h < -.62 && (gen ? heel < -11 && cNow < (heel < -17 ? .6 : -.3) : heel < -5 || cNow < -.45)) { this.urg = (this.urg || 0) + dt; if (this.urg > .12) { let n = this.seat - 1; while (n > 0 && nd - POSTI[n] < -.35) n--; muovi(n, true); } return; }
     if (this.sos !== null && heel < 16) { this.seat = this.sos; this.sos = null; this.seatT = 2; this.fretta = 1; return; } // la barca torna su: il timoniere rientra subito dov'era, altrimenti cade dall'altra parte
-    if (this.seat < 3 && heel > 23 && -b.p * b.windSide / D > 3 && nd > h + .35) { this.sos = this.seat; muovi(3, true, 'Fuori!'); return; }
-    if (this.seat < 3 && nd - h > cMax + .45 && heel > 15) { this.urg = (this.urg || 0) + dt; if (this.urg > .3) muovi(this.seat + 1, true, 'Fuori!'); return; } this.urg = 0;
+    if (this.seat < 3 && heel > 23 && -b.p * b.windSide / D > 3 && nd > h + .35) { this.sos = this.seat; muovi(3, true); return; }
+    if (this.seat < 3 && nd - h > cMax + .45 && heel > 15) { this.urg = (this.urg || 0) + dt; if (this.urg > .3) muovi(this.seat + 1, true); return; } this.urg = 0;
     this.outS = clamp(this.outS + (su ? dt : -1.5 * dt), 0, 3); this.innS = clamp(this.innS + (giu ? dt : -1.5 * dt), 0, 5); if (this.seatT < 3.5 || this.man) return;
-    if (this.outS > 1.3 && this.seat < 3) muovi(this.seat + 1, false, this.seat === 2 ? 'Vai alle cinghie!' : 'Siediti fuori!');
-    else if (this.innS > (this.seat === 3 ? 3 : 1.6) && this.seat > 0) muovi(this.seat - 1, false, 'Vieni dentro!');
+    if (this.outS > 1.3 && this.seat < 3) muovi(this.seat + 1, false);
+    else if (this.innS > (this.seat === 3 ? 3 : 1.6) && this.seat > 0) muovi(this.seat - 1, false);
   }
   bodies(dt, s, c) {
     const b = this.b, k = this.k, kn = this.twsF / KN, m = P.mMan * G, w = Math.sign(s.TWA) || 1, gen = b.hoist > .3;
@@ -330,10 +330,10 @@ export class Computer {
     const sp = Math.sin(b.psi), cp = Math.cos(b.psi); this.nextEv = this.field.next ? this.field.next(b.x, b.y, b.u * sp + b.v * cp, b.u * cp - b.v * sp, b.t) : null;
     const e = this.nextEv, who = this.ctl.rud ? 'timoniere' : 'prodiere', w = b.windSide, heel = -b.phi * w / D; this.hL = this.hL === undefined ? heel : this.hL + (heel - this.hL) * q / 1.7; // sbandamento medio su un'onda: quello che si puo' correggere
     if (this.solo) return; if (e && e.eta < 4.6 && e.eta > 1.6 && Math.abs(e.st ?? 1) > .13) this.say(who, e.kind === 'raffica' ? 'Raffica!' : 'Buco!', 13);
-    if (this.turning || this.man || b.t - b.t0 < 4 || b.genBusy) { this.troppo = this.poco = 0; return; } const helmH = !this.ctl.rud, mainH = (b.holder === 'helm') === helmH, up = Math.abs(b.TWA) < 100 * D, gen = b.hoist > .5, lim = this.consigli ? 17 : 22; // H: comanda il giocatore
+    if (this.consigli || this.turning || this.man || b.t - b.t0 < 4 || b.genBusy) { this.troppo = this.poco = 0; return; } const helmH = !this.ctl.rud, mainH = (b.holder === 'helm') === helmH, up = Math.abs(b.TWA) < 100 * D, gen = b.hoist > .5, lim = 22; // H: comanda il giocatore. Con l'assistente acceso (js/aiuto.js) queste cose le dice lui, col tasto
     this.troppo = this.hL > lim ? (this.troppo || 0) + q : 0; this.poco = this.hL < -lim * .5 ? (this.poco || 0) + q : 0;
-    if (this.troppo > .9) this.say(who, gen ? (helmH ? 'Poggia!' : 'Lasca il gennaker!') : helmH ? (up ? 'Orza!' : mainH ? 'Lasca!' : 'Poggia!') : mainH ? 'Lasca!' : 'Fuori il peso!', this.consigli ? 7 : 11);
-    else if (this.poco > .9) this.say(who, mainH && up ? 'Cazza!' : helmH ? (up ? 'Poggia!' : 'Orza!') : 'Rientra!', this.consigli ? 7 : 11);
+    if (this.troppo > .9) this.say(who, gen ? (helmH ? 'Poggia!' : 'Lasca il gennaker!') : helmH ? (up ? 'Orza!' : mainH ? 'Lasca!' : 'Poggia!') : mainH ? 'Lasca!' : 'Fuori il peso!', 11);
+    else if (this.poco > .9) this.say(who, mainH && up ? 'Cazza!' : helmH ? (up ? 'Poggia!' : 'Orza!') : 'Rientra!', 11);
   }
 }
 

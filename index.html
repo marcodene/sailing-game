@@ -15,6 +15,7 @@
     <div id="plan" hidden><b id="pst">Planata</b><div id="pres"><i></i></div></div></section>
   <section id="race" hidden><b id="clk">0:00</b><span id="leg"></span><span id="gap"></span><b id="pen" hidden></b></section>
   <div id="msg" role="status" aria-live="polite" hidden><em id="who"></em><span id="mtxt"></span></div>
+  <p id="aiuto" role="status" aria-live="polite" hidden><kbd></kbd><span></span></p>
   <section id="right"><canvas id="map" width="340" height="400" aria-label="Mappa del vento, vento in alto"></canvas><p id="gust" hidden><i id="garr"></i><span id="gtxt"></span></p></section>
   <section id="trim" aria-label="Regolazioni"></section>
   <section id="mid"><button id="bpeso" type="button"><b data-t>Peso</b><span id="pesot"></span><kbd>B</kbd></button><canvas id="gauge" width="840" height="330" aria-label="Sbandamento e momenti"></canvas></section>
@@ -52,7 +53,7 @@
   </div>
 </main>
 <div id="end" class="sheet" hidden><div><h2 id="etit"></h2><p id="etxt"></p><dl id="estat"></dl><div class="btns" id="ebtn"></div></div></div>
-<div id="pause" class="sheet" hidden><div><h2 data-t>Pausa</h2><div class="btns"><button id="presume" type="button" class="pri" data-t>Riprendi</button><button id="pfull" type="button" data-t>Schermo intero</button><button id="pagain" type="button" data-t>Ricomincia, stesso vento</button><button id="pmenu" type="button" data-t>Menu</button></div><div id="phelp"></div><p id="pfps"></p></div></div>
+<div id="pause" class="sheet" hidden><div><h2 data-t>Pausa</h2><div class="btns"><button id="presume" type="button" class="pri" data-t>Riprendi</button><button id="pfull" type="button" data-t>Schermo intero</button><button id="pcons" type="button"></button><button id="pagain" type="button" data-t>Ricomincia, stesso vento</button><button id="pmenu" type="button" data-t>Menu</button></div><div id="phelp"></div><p id="pfps"></p></div></div>
 <script>function nonParte() { const it = /^it/i.test(navigator.language), b = document.getElementById('loadr'); document.getElementById('loadt').textContent = it ? 'Il gioco non si è caricato del tutto.' : 'The game did not load completely.'; b.textContent = it ? 'Ricarica' : 'Reload'; b.hidden = false; b.onclick = () => location.reload(); }</script>
 <script type="module" src="js/main.js" onerror="nonParte()"></script>
 </body></html>

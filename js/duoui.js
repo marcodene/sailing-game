@@ -17,6 +17,7 @@ const PAD = { timoniere: ['L', 'RT LT', 'LB RB', 'R', 'A'], prodiere: ['L', 'RT 
 const CARTA = { sx: { 'sin des': ['KeyA', 'KeyD'], 'su giu': ['KeyW', 'KeyS'], 'asin ades': ['KeyQ', 'KeyE'], 'pop pru': ['KeyZ', 'KeyX'], randa: ['ShiftLeft'] }, dx: { 'sin des': ['KeyL', 'Quote'], 'su giu': ['KeyP', 'Semicolon'], 'asin ades': ['KeyO', 'BracketLeft'], 'pop pru': ['Comma', 'Period'], randa: ['ShiftRight'] } };
 const FILE = [[1.5, 0, ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight']], [1.75, 1, ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote', 'Backslash']], [2.25, 2, ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash']]];
 
+const GESTO = (g, C, tim, w) => { const s = w > 0 ? 1 : 0, lato = C[tim ? 'asin ades' : 'sin des']; return { orza: C['sin des'][s], poggia: C['sin des'][1 - s], cazza: C['su giu'][0], lasca: C['su giu'][1], cazzaF: C['su giu'][0], lascaF: C['su giu'][1], fuori: lato[s], dentro: lato[1 - s], trapezio: lato[s], poppa: C['pop pru'][0], prua: C['pop pru'][1], issa: C['asin ades'][0] }[g]; };
 export class DueUI {
   constructor(api) { // api: { cfg, store, begin, toMenu, act, snd, input, stato(), S(), rilascia }
     this.a = api; const c = api.cfg; c.duo = { ruolo: { sx: 'prodiere', dx: 'timoniere' }, best: {}, ...c.duo }; this.tast = new Tastiera(c.duo.ruolo); this.let = new Map(); this.padLato = {}; this.padSt = {}; this.duelli = {}; this.pronti = {}; this.u = 0;
@@ -75,7 +76,7 @@ export class DueUI {
   aggancia() { this.a.input.altro = () => (this.a.S()?.duo ? this.leggi() : null); }
   umani() { this.tast.ruolo = { ...this.a.cfg.duo.ruolo }; return opzioniDuo('regata', {}, this.chi()); } // in rete il resto lo decide la stanza
   chi() { return this.tast.ruolo.sx === 'timoniere' ? { timoniere: 'sx', prodiere: 'dx' } : { timoniere: 'dx', prodiere: 'sx' }; }
-  opzioni(seed) { const c = this.a.cfg; return opzioniDuo(c.mode, { holder: c.holder, help: c.help, mate: c.mate, rival: c.rival, rivali: c.rivali || 1, laps: c.laps, len: c.len, wind: c.wind, danni: c.danni !== false, seed }, this.chi()); }
+  opzioni(seed) { const c = this.a.cfg; return opzioniDuo(c.mode, { holder: c.holder, help: c.help, mate: c.mate, rival: c.rival, rivali: c.rivali || 1, laps: c.laps, len: c.len, wind: c.wind, danni: c.danni !== false, consigli: c.aiuto !== false, seed }, this.chi()); }
 
   // --- carta prima di partire: chi sta dove, quali tasti. Si parte quando tutti e due premono la maiuscola ---
   // dopo: che cosa fare quando sono pronti, se non e' una partenza (in rete la carta si guarda dalla stanza)
@@ -98,6 +99,7 @@ export class DueUI {
       const r = this.ruolo(l), q = this.L[l], h = r === 'timoniere', mia = (b.holder === 'helm') === h, gen = !h && b.hoist > .02, volo = b.passT > 0; this.cls(q.s, 'tim', h); this.txt(q.r, T(NOME[r])); // colore del ruolo, non del posto: cosi' lo scambio si vede
       const nulla = h && !mia && t - D.vuota < 1.4, n = b.mode !== 'sail' ? '' : gen ? 'Gennaker' : mia ? 'Randa' : nulla ? 'Randa al prodiere' : h ? '' : 'Fiocco', v = gen ? b.sGen : mia ? b.sMain : b.sJib, tira = gen ? clamp(S.ai.prN / 1.3, 0, 1) : mia ? clamp(b.load.main / 900, 0, 1) : .2; this.cls(q.mano, 'su', !!n && (nulla || t - (D.tocco[r] ?? -9) < 2.2)); this.cls(q.mano, 'niente', nulla); this.cls(q.mano, 'vola', volo && !gen); if (n) this.txt(q.mt, T(n)); this.cls(q.r, 'su', t < 9); q.mb.style.left = clamp(v, 0, 1) * 100 + '%'; q.mano.style.setProperty('--t', tira.toFixed(2));
       let f = null, k = CARTA[l].randa[0], p = 1; if (!h && S.gattoOra) { f = 'Passo del gatto!'; k = CARTA[l]['asin ades'][l === 'sx' ? 1 : 0]; p = 1 - b.gatOpen / (b.mode === 'capsized' ? .95 : 1.7); } else if (b.mode === 'capsized' && !b.wantR && !b.gat && b.capT > 1) f = D.pronti[r] !== undefined ? (h ? 'Manca il prodiere' : 'Manca il timoniere') : 'Raddrizza'; else if (D.off && b.mode === 'sail') { f = D.off.r === r ? (D.off.da ? 'Porgi la randa' : 'Chiedi la randa') : D.off.da ? 'Prendi la randa' : 'Passa la randa'; p = 1 - (t - D.off.t) / OFFERTA; }
+      let dico = false; if (!f) { const A = S.aiuto(r)?.cur; if (A) { dico = true; f = A.txt; k = GESTO(A.gesto, CARTA[l], h, b.windSide); p = 0; } } this.cls(q.fai, 'dico', dico); // l'assistente parla a ognuno dei due, dalla sua parte e coi suoi tasti
       const io = !!f && (/^Manca/.test(f) || (D.off && D.off.r === r && b.mode === 'sail')); if (q.fai.hidden === !!f) q.fai.hidden = !f; if (f) { this.txt(q.ft, T(f)); if (q.fk._k !== k) { q.fk._k = k; q.fk.innerHTML = this.tasto(k); } this.cls(q.fai, 'piano', io); q.fk.hidden = io; q.fb.style.width = clamp(p, 0, 1) * 100 + '%'; }
     }
     // al centro, solo quando e' successo qualcosa: insieme, al volo, testata; o di quanto e' arrivato dopo
