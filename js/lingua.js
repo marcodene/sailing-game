@@ -10,7 +10,11 @@ export const touchy = t => TT.reduce((a, [r, b]) => a.replace(r, b), t);
 export const setTocco = v => { tocco = v; };
 export const lang = () => L;
 const uno = s => { const d = DIZ[s]; if (d === undefined) { manca.add(s); return s; } return d; };
-export const T = (s, ...a) => { let t = tocco ? touchy(s) : s; if (DIZ) t = uno(t); return a.length ? t.replace(/\{(\d)\}/g, (m, i) => (a[i] === undefined ? m : a[i])) : t; };
+// lettere stampate sui tasti: le dice il browser, oppure si imparano dal primo tasto premuto. Conta solo dove differiscono (AZERTY)
+const scritte = new Map(); let sicure = false, avvisa = null, RT = null; const rifai = () => { const d = [...'WASDQEZ'].filter(k => scritte.has('Key' + k) && scritte.get('Key' + k) !== k); RT = d.length ? new RegExp(`(^|[\\s(«“„"「])([${d.join('')}])(?=$|[\\s),.:;!»”"」])`, 'g') : null; avvisa?.(); };
+export const impara = (code, k) => { const v = k.toUpperCase(); if (sicure || !/^[A-Z]$/.test(v) || scritte.get(code) === v || (!scritte.has(code) && code === 'Key' + v)) return; scritte.set(code, v); rifai(); };
+export const tasti = f => { avvisa = f; try { navigator.keyboard?.getLayoutMap?.().then(m => { for (const [k, v] of m) if (/^Key/.test(k)) scritte.set(k, v.toUpperCase()); sicure = true; rifai(); }).catch(() => { }); } catch { } };
+export const T = (s, ...a) => { let t = tocco ? touchy(s) : s; if (DIZ) t = uno(t); if (RT) t = t.replace(RT, (m, p, k) => p + scritte.get('Key' + k)); return a.length ? t.replace(/\{(\d)\}/g, (m, i) => (a[i] === undefined ? m : a[i])) : t; };
 export const setLang = (l, diz) => { L = LINGUE[l] ? l : 'en'; DIZ = L === 'it' ? null : diz || {}; };
 export const mancanti = () => [...manca];
 // numeri: virgola o punto secondo la lingua
