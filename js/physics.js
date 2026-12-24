@@ -103,7 +103,7 @@ export class Boat {
     this.w = { tws: 0, twd: 0, g: 0 }; this.wave = { h: 0, sx: 0, sy: 0 };
     this.aw = { x: 0, y: 0 }; this.AWA = 0; this.AWS = 0; this.TWA = 0; this.q = { heel: 0, right: 0, crew: 0, hull: 0 };
     this.dn = new Danni(); this._C = { main: [0, 0, 0, 0], jib: [0, 0], gen: [0, 0, 0] }; this.im = { randa: 0, fiocco: 0, gen: 0, sband: 0, timone: 0 }; this.noRud = false; this.f = { main: [0, 0], jib: [0, 0], gen: [0, 0], board: 0, rud: 0, drag: 0, mainZ: 2.7, genZ: 3 };
-    this.ear = 0; this.al = { main: 0, jib: 0, gen: 0, genTop: 0 }; this.shade = 0; this.copre = 0; this.load = { main: 0, gen: 0 }; this.tt = { main: Array.from({ length: 4 }, () => ({ lu: 0, st: 0, V: 0 })), jib: Array.from({ length: 2 }, () => ({ lu: 0, st: 0, V: 0 })) };
+    this.ear = 0; this.al = { main: 0, jib: 0, gen: 0, genTop: 0 }; this.shade = 0; this.copre = 0; this.load = { main: 0, gen: 0 }; this.tt = { main: Array.from({ length: 4 }, () => ({ lu: 0, st: 0, V: 0 })), jib: Array.from({ length: 2 }, () => ({ lu: 0, st: 0, V: 0 })), gen: Array.from({ length: 3 }, () => ({ lu: 0, st: 0, V: 0 })) }; // per ogni striscia: quanto sbatte, quanto stalla, aria, angolo (ang) e circolazione (G, m2/s): da qui i filetti e l'aria che si vede (flusso.js)
     this.aftH = this.aftC = this.sv = 0; this.plane = 0; this.onPlane = false; this.pumpT = 0; this.pumpRest = 0; this.push = 0; this.pl = { vel: false, piatta: false, pesi: false, vele: false, need: 0 }; this.planeT = 0; this.res = 0; // planata; res: riserva, 1 = barca lanciata, 0 = sta per ricadere
     this.mainLim = 0; this.genLim = 0; this.twist = 0; this.rm = 1000; this.lastTackSide = 0;
   }
@@ -196,7 +196,7 @@ export class Boat {
       sail(a, cam, 4.1, 1 + 9 * (twT * .5) ** 2 * 2, false);
       const T = this.tt.main[i], kt = Math.min(1, dt * 6); T.lu += ((sg !== bs ? 1 : 1 - S.fill) - T.lu) * kt; T.st += ((sg !== bs ? 0 : S.st) - T.st) * kt; T.V = V;
       const back = sg !== bs && !(this.boomV * bs < -1) && Math.abs(this.boom) > .06 ? .2 : 1;  // striscia presa di rovescio: sbatte, non spinge
-      const ef = EF.main[i], q = .5 * RA * V * s.a * up * pmp, L = Math.abs(S.cl) * q * sg * back * ef * cade, Dg = q * (S.cd * ef + .20 * (1 - ef)); CA.main[i] = V2 * Math.hypot(S.cl * back, S.cd) * (.35 + .65 * ef) * up; // brandelli che sventolano: solo resistenza
+      const ef = EF.main[i], q = .5 * RA * V * s.a * up * pmp, L = Math.abs(S.cl) * q * sg * back * ef * cade, Dg = q * (S.cd * ef + .20 * (1 - ef)); T.ang = ang; T.G = L * s.c / (RA * s.a); CA.main[i] = V2 * Math.hypot(S.cl * back, S.cd) * (.35 + .65 * ef) * up; // brandelli che sventolano: solo resistenza
       const Fx = L * ay + Dg * ax, Fy = -L * ax + Dg * ay;
       tq += (Fx * Math.sin(ang) + Fy * Math.cos(ang)) * cp0 * s.c;
       fx += Fx; fy += Fy; if (Fy * bs > 0) { mz += Fy * s.z; ma += Fy; } Kheel += Fy * s.z; Mb += Fx * s.z; al += a * s.a / 8.9; fl += S.fill * s.a / 8.9;
@@ -235,7 +235,7 @@ export class Boat {
       const cp0 = .38 + .12 * this.tt.jib[i].st, cx = P.str(s.z) - cp0 * s.c * Math.cos(ang), ax = wx * g - this.u + this.pitchV * s.z, ay = (wy * g - this.v - this.r * cx) * cph - this.p * s.z;
       const V = Math.hypot(ax, ay) + 1e-6; let a = wrap(Math.atan2(ay, -ax) - ang) / D; const sg = Math.sign(a) || 1; a = Math.abs(a);
       sail(a, .2, 3.6, 1, false);
-      const ef = EF.jib[i], q = .5 * RA * V * s.a * up * jShade, L = Math.abs(S.cl) * q * sg * ef * cade, Dg = q * (S.cd * ef + .20 * (1 - ef)); let Fx = L * ay + Dg * ax, Fy = -L * ax + Dg * ay;
+      const ef = EF.jib[i], q = .5 * RA * V * s.a * up * jShade, L = Math.abs(S.cl) * q * sg * ef * cade, Dg = q * (S.cd * ef + .20 * (1 - ef)); this.tt.jib[i].ang = ang; this.tt.jib[i].G = L * s.c / (RA * s.a); let Fx = L * ay + Dg * ax, Fy = -L * ax + Dg * ay;
       if (far > .02) { const n = (ax * Math.sin(ang) + ay * Math.cos(ang)) * Math.sign(ang), k = q * V * clamp(2.1 * n / V, 0, 1.2) * ef * far * Math.sign(ang); Fx = Fx * (1 - far) + k * Math.sin(ang); Fy = Fy * (1 - far) + k * Math.cos(ang); this.piena = clamp((n / V - .10) / .2, 0, 1); } // farfalla: il vento arriva da dietro e lo riempie come un sacco, spinge perpendicolare alla tela
       { const T = this.tt.jib[i], kt = Math.min(1, dt * 6), lf = sg !== (Math.sign(this.jibA) || 1); const a0 = a + 1.8 * s.f; T.lu += ((lf ? 1 : 1 - smooth(10.2, 14, a0)) - T.lu) * kt; T.st += ((lf ? 0 : smooth(17.4, 20.6, a0)) - T.st) * kt; T.V = V; T.a = lf ? -a : a; if (cop > .4) T.lu = Math.max(T.lu, cop); if (far > .5) { T.lu = 1 - this.piena; T.st = 0; } } // filetti: la finestra buona e' stretta, serve a cercare la bolina
       fx += Fx; fy += Fy; Kheel += Fy * s.z; { const z = GAL.sf * Math.max(0, Fx); Mb += Fx * s.z - z * cx; Zb += z; } jc += S.cl * .5 * S.fill * ef; al += a / 2; CA.jib[i] = V * V * Math.hypot(S.cl, S.cd) * (.35 + .65 * ef) * up; fl += S.fill / 2;
@@ -401,7 +401,7 @@ export class Boat {
       const eff = (1 - .92 * cu), q = .5 * RA * V * k * s.a * open * up * (1 + .22 * Math.sin(Math.PI * clamp(this.pumpT / .75, 0, 1)));
       const flog = smooth(62, 38, Math.abs(free) / D) * cu, jerk = 1 + .8 * flog * Math.sin(this.t * 11 + i * 1.3);
       const L = S.cl * eff * q * dir, Dg = (S.cd * (.35 + .65 * eff) + (.10 + .42 * flog) * jerk * cu) * q;
-      const ef = this.dn.eff.gen[i], Dr = Dg * ef + .10 * q * (1 - ef); add(L * ef * ay + Dr * ax, -L * ef * ax + Dr * ay, s.z, cx, cy); this._C.gen[i] = V * V * (Math.hypot(S.cl * eff, S.cd) + .5 * flog * jerk) * open * up * (.35 + .65 * ef);
+      const ef = this.dn.eff.gen[i], Dr = Dg * ef + .10 * q * (1 - ef); { const T = this.tt.gen[i], kt = .06; T.ang = ang; T.G = L * ef * s.c / (RA * s.a); T.V = V; T.st += ((neg ? 0 : S.st) * open - T.st) * kt; T.lu += (cu - T.lu) * kt; } add(L * ef * ay + Dr * ax, -L * ef * ax + Dr * ay, s.z, cx, cy); this._C.gen[i] = V * V * (Math.hypot(S.cl * eff, S.cd) + .5 * flog * jerk) * open * up * (.35 + .65 * ef);
       gcl += S.cl * eff * ef * k * s.a / 16.8; fl += (1 - cu) * s.a / 16.8; avg += a * s.a / 16.8; if (i === 2) { top = a; const e = open < 1 || this.genSwap < 1 ? 1 : 1 - smooth(crit - 4, crit + 4.5, a); this.ear += (e - this.ear) * Math.min(1, dt * 7); } qtot += Math.abs(L) * V;
     }
     if (open < 1) add(.5 * RA * this.AWS * this.aw.x * 1.2 * h * (1 - open), .5 * RA * this.AWS * this.aw.y * 1.2 * h * (1 - open), 2, 2.4, 0); // sventola mentre sale
