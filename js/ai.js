@@ -5,11 +5,14 @@ import { clamp, lerp, smooth, wrap, KN } from './wind.js';
 import { T } from './lingua.js';
 import { precedenza, incrocio } from './urti.js';
 const G = 9.81;
+// onde: quanto sa leggere l'acqua; peso: secondi prima di muoversi avanti o indietro
 export const SKILL = {
-  principiante: { delay: .40, noise: 1.8, gain: .85, trim: .55, hmax: 10, pred: .45, gat: .9, gatP: .7 },
-  buono:        { delay: .30, noise: 1.0, gain: 1.0, trim: 1.0, hmax: 8, pred: .7, gat: .55, gatP: .1 },
-  esperto:      { delay: .20, noise: .45, gain: 1.1, trim: 1.5, hmax: 7, pred: .9, gat: .35, gatP: -.6 },
+  principiante: { delay: .40, noise: 1.8, gain: .85, trim: .55, hmax: 10, pred: .45, gat: .9, gatP: .7, onde: .35, peso: 1.0 },
+  buono:        { delay: .30, noise: 1.0, gain: 1.0, trim: 1.0, hmax: 8, pred: .7, gat: .55, gatP: .1, onde: .8, peso: .45 },
+  esperto:      { delay: .20, noise: .45, gain: 1.1, trim: 1.5, hmax: 7, pred: .9, gat: .35, gatP: -.6, onde: 1, peso: .22 },
 };
+// come si timona sulle onde. p: gradi di ogni correzione, k: quanto costa allontanarsi dalla rotta migliore, s: quanto deve convenire per cambiare idea, v: gradi al secondo. Col gennaker poco e piano, senza si gira molto di piu'. Di bolina non rende niente: si tira dritto
+export const LEGGE = { giu: { p: 8, k: .03, s: .12, v: 20 }, gen: { p: 5, k: .15, s: .12, v: 14 } };
 export const MATE = { delay: 1.0, pred: 1, trim: .55, h: 4, slow: 7 };
 // I posti del timoniere, metri sopravvento: al centro, dentro, sul bordo, alle cinghie. Sta fermo e guida; a tenere piatta la barca pensa il prodiere,
 // che gli dice quando cambiare posto (guida di classe UK 29er: "crew in charge of balance, direct helm where to sit").
@@ -19,13 +22,14 @@ export const upTWA = kn => (kn < 7 ? 45 : kn < 13 ? 44 : lerp(44, 49, clamp((kn 
 export const dnTWA = kn => (kn < 10 ? lerp(143, 127, smooth(7.6, 9.2, kn)) : lerp(127, 141, clamp((kn - 10) / 8, 0, 1))) * D;
 // carica e scarica: quanto si orza per caricare e quanto si poggia per scaricare
 export const ONDA = { su: kn => lerp(120, 126, clamp(kn - 9.5, 0, 1)) * D, giu: kn => 140 * D, da: 8.8, a: 10.8 };
-export const tecnicaMigliore = (kn, ora) => (kn > ONDA.da - (ora === 'onda' ? .5 : 0) && kn < ONDA.a + (ora === 'onda' ? .6 : 0) ? 'onda' : 'dritta');
+// con l'onda si va dritti: a caricare e scaricare ci pensano gia' le onde. mosso: 0 lago piatto, 1 mosso
+export const tecnicaMigliore = (kn, ora, mosso = 0) => (mosso < (ora === 'onda' ? .45 : .30) && kn > ONDA.da - (ora === 'onda' ? .5 : 0) && kn < ONDA.a + (ora === 'onda' ? .6 : 0) ? 'onda' : 'dritta');
 
 export class Computer {
   constructor(boat, field, o = {}) {
     this.b = boat; this.field = field; this.k = SKILL[o.skill || 'buono']; if (o.mate) { const m = this.k; this.k = { ...m, delay: m.delay * MATE.delay, pred: m.pred * MATE.pred, trim: m.trim * MATE.trim, hmax: m.hmax + MATE.h, slow: MATE.slow }; } // accanto al giocatore reagisce da persona: la raffica si deve sentire
     this.solo = !!o.solo; // solo = tutto computer (rivale)
-    this.ctl = { rud: true, helmY: true, main: true, out: true, vang: true, crewY: true, jib: true, gen: true, hoist: true, aft: true }; this.plan = false; this.planT = 0;
+    this.ctl = { rud: true, helmY: true, main: true, out: true, vang: true, crewY: true, jib: true, gen: true, hoist: true, aft: true, lungo: true }; this.dW = this.dT = 0; this.gT = 0; this.wL = 0; this.wT = 0; this.giuP = 0; this.plan = false; this.planT = 0;
     this.goal = { mode: 'bolina', side: 1, twa: null, hold: false }; // bolina | lasco | libero(twa) | punto
     this.man = null; this.manReq = null; this.buf = []; this.bi = 0; this.n = 0; this.I = 0; this.ease = 0; this.trapWant = false; this.trapCall = null;
     this.calls = []; this.callT = {}; this.seed = o.seed || 7; this.nz = { h: 0, tr: 0, g: 0, st: 0 }; this.lvl = 0; this.adv = {}; this.lastSide = 0;
@@ -38,7 +42,7 @@ export class Computer {
   // cio' che vede e sente, in ritardo
   sense() {
     const b = this.b, N = Math.max(1, Math.round(this.k.delay / (DT * 4)));
-    this.buf.push({ phi: b.phi, p: b.p, TWA: b.TWA, AWA: b.AWA, AWS: b.AWS, tws: b.w.tws, twd: b.w.twd, psi: b.psi, r: b.r, u: b.u, K: b.q.heel, curl: b.curl[2], cur1: b.curl[1], gt: b.al.genTop, mode: b.mode });
+    this.buf.push({ phi: b.phi, p: b.p, TWA: b.TWA, AWA: b.AWA, AWS: b.AWS, tws: b.w.tws, twd: b.w.twd, psi: b.psi, r: b.r, u: b.u, K: b.q.heel, curl: b.curl[2], cur1: b.curl[1], gt: b.al.genTop, mode: b.mode, prua: b.prua + .35 * Math.min(0, b.pitchV) * -1.2, fase: b.w0.fase, alta: b.w0.alta, rel: b.rel ?? -1 });
     if (this.buf.length > N + 1) this.buf.shift();
     const o = this.buf[0]; if (o.done === undefined) { o.done = 1; o.phi += clamp(o.p, -1.2, 1.2) * this.k.delay * this.k.pred; } return o; // anticipa: sa dove sta andando la barca
   }
@@ -51,14 +55,15 @@ export class Computer {
     this.upT += dt; this.manT += dt;
     this.twsF = this.twsF === undefined || b.t < 1 ? s.tws : this.twsF + (s.tws - this.twsF) * dt / 1.2; this.twsS = this.twsS === undefined || b.t < 1 ? s.tws : this.twsS + (s.tws - this.twsS) * dt / 14;
     this.kF = this.kF === undefined ? s.K : this.kF + (s.K - this.kF) * Math.min(1, dt / .12);
+    this.mosso = b.mare ? smooth(.05, .30, b.mare.H) : 0; // quanto e' mosso il lago: con l'onda si tengono le vele un filo piu' dentro e non si va al trapezio per ogni sbandata
     advice(b, this.adv);
-    this.pressione(dt, s); this.steer(dt, s, c); this.bodies(dt, s, c); this.planata(dt, s, c); this.trims(dt, s, c); this.watch(dt, s);
+    this.pressione(dt, s); this.guarda(dt, s); this.steer(dt, s, c); this.bodies(dt, s, c); this.planata(dt, s, c); this.lungo(dt, s, c); this.trims(dt, s, c); this.watch(dt, s);
   }
 
   // --- lasco col gennaker: il prodiere sente sulla scotta se la vela carica o scarica e lo dice; il timoniere poggia o orza ---
   pressione(dt, s) {
     const b = this.b, kn = this.twsS / KN; if (b.hoist < .95 || Math.abs(s.TWA) < 90 * D || this.man || this.turning) { this.onda = null; this.ondaT = 0; this.pr = b.load.gen; return; }
-    this.tecNow = this.tec === 'auto' ? tecnicaMigliore(kn, this.tecNow) : this.tec; const L0 = 1.95 * kn * kn; // N: carico pieno per questo vento
+    this.tecNow = this.tec === 'auto' ? tecnicaMigliore(kn, this.tecNow, this.mosso) : this.tec; const L0 = 1.95 * kn * kn; // N: carico pieno per questo vento
     this.pr += (b.load.gen - this.pr) * Math.min(1, dt / (this.ctl.rud ? .3 : .8)); this.prN = this.pr / Math.max(30, L0); this.ondaT += dt; if (this.tecNow !== 'onda') { this.onda = null; this.molle = this.prN < .42 && b.onPlane ? (this.molle || 0) + dt : 0; if (this.molle > 1.6 && !this.ctl.rud && this.consigli) { this.molle = 0; this.say('prodiere', 'Non tira: orza un filo', 9); } return; }
     if (!this.onda) { this.onda = 'orza'; this.ondaT = 1; }
     const io = !this.umanoPro, muto = !io && this.ondaT < 8; // se il prodiere e' il giocatore le chiamate sono sue; dopo un po' il timoniere sente da solo
@@ -66,6 +71,19 @@ export class Computer {
     if (this.onda === "orza" && this.ondaT > (this.o3 ?? (this.ctl.rud ? 3.8 : 4.6)) && this.prN > (this.o1 ?? .93) && b.onPlane) this.chiama("poggia", io); else if (this.onda === "poggia" && this.ondaT > (this.o3 ?? (this.ctl.rud ? 3.8 : 4.6)) && (this.prN < (this.o2 ?? .62) || b.res < (this.o4 ?? .4))) this.chiama("orza", io);
   }
   chiama(v, voce = true) { if (this.onda === v) return; this.onda = v; this.ondaT = 0; if (voce && !this.solo) this.say('prodiere', v === 'poggia' ? 'Carica!' : 'Scarica!', 1); }
+
+  // --- onde: si guarda l'acqua davanti e si sceglie la strada che scende ---------------------------------------
+  // Per i prossimi due secondi si immagina di orzare o poggiare un po' e si tiene la rotta che da' piu' discesa. E' cosi' che si resta sulla faccia, si passa nel punto basso dell'onda davanti
+  // e si cerca la prossima. Una correzione per volta: si cambia idea solo se conviene davvero
+  guarda(dt, s) {
+    const b = this.b, W = b.mare, x = Math.abs(s.TWA) / D, R = b.hoist > .5 ? LEGGE.gen : LEGGE.giu, rate = R.v * D * dt; if (!W || W.H < .06 || this.man || this.turning || this.goal.hold || this.goal.frena || !this.ctl.rud || x < 104) { this.dT = 0; this.dW -= clamp(this.dW, -rate, rate); return; }
+    if ((this.gT -= dt) <= 0 && this.twaB) { this.gT = .20; const o = this._w || (this._w = {}), w = Math.sign(s.TWA) || 1, V = Math.max(1.5, s.u), P0 = b.psi, h = .42, n = 5, passo = R.p * D, kq = R.k; let best = -9, bd = 0, ora = -9;
+      for (let j = -2; j <= 2; j++) { const d = j * passo, H = wrap(s.twd - w * clamp(this.twaB + d, 38 * D, 168 * D)); let X = b.x, Y = b.y, a = P0, J = 0; for (let k = 1; k <= n; k++) { a += clamp(wrap(H - a), -.55 * h, .55 * h); const sa = Math.sin(a), ca = Math.cos(a); X += sa * V * h; Y += ca * V * h; W.at(X, Y, b.t + k * h, o); J -= (o.sx * sa + o.sy * ca) * (k > 3 ? .7 : 1); }
+        J = J * G * h * Math.abs(Math.cos(this.twaB + d)) - kq * V * (d / D / 10) ** 2; if (Math.abs(d - this.dT) < 1e-6) ora = J; if (J > best) { best = J; bd = d; } }
+      if (best > ora + R.s) this.dT = bd; }
+    const hl = -s.phi * (Math.sign(s.TWA) || 1) / D; if (hl < -3.5) this.dT = Math.min(0, this.dT); else if (hl > 13) this.dT = Math.max(0, this.dT); // prima la barca in piedi, poi le onde
+    this.dW += clamp(this.dT * this.k.onde - this.dW, -rate, rate);
+  }
 
   // --- timone -----------------------------------------------------------
   request(type) { this.manReq = type; }
@@ -88,12 +106,12 @@ export class Computer {
       twa += clamp((-heel - 1) * 1.2, 0, 10) * D + clamp((1.9 - s.u) * 7, 0, 12) * D;                       // buco: poggia un po'
       if (b.onPlane) twa += 6.5 * D; else if (this.plan) twa += 9 * D;                                      // per planare di bolina si poggia qualche grado
     } else if (g.mode === 'lasco') {
-      const gen = b.hoist > .5, ks = this.twsS / KN; twa = g.twa || (gen ? dnTWA(ks) : 140 * D);
+      const gen = b.hoist > .5, ks = this.twsS / KN; twa = g.twa || (gen ? dnTWA(ks) + (this.dn0 || 0) * D : 140 * D);
       if (gen && !g.twa && this.onda) { const t = this.onda === 'poggia' ? ONDA.giu(ks) : ONDA.su(ks); this.ondaA = this.ondaA === undefined ? Math.abs(s.TWA) : this.ondaA + clamp(t - this.ondaA, -13 * D * dt, 10 * D * dt); twa = this.ondaA; } else this.ondaA = undefined;
-      if (gen) twa += clamp((heel - 9) * 1.7, 0, 24) * D - clamp((Math.abs(s.AWA) / D - 97) * .55, 0, 20) * D; // poggia se sbanda troppo, orza se l'apparente scappa a poppa
+      if (gen) twa += (clamp((heel - 9) * 1.7, 0, 24) - clamp((-heel - 4) * 1.1, 0, 16)) * D - clamp((Math.abs(s.AWA) / D - 97) * .55, 0, 20) * D; // poggia se sbanda troppo, orza se l'apparente scappa a poppa
       if (gen && !this.onda && (b.onPlane || this.plan)) twa -= clamp((4.5 - s.u) * 9, 0, 11) * D;         // vicino alla soglia orza per restare in planata
-      twa = clamp(twa, 100 * D, 165 * D);
-    } else { twa = g.twa; if (twa > 100 * D && b.hoist > .5) twa += clamp((heel - 8) * 1.7, 0, 25) * D; else twa -= clamp((heel - 12) * 1, 0, 14) * D; }
+      this.twaB = twa; twa = clamp(twa + this.dW, 100 * D, 165 * D);
+    } else { twa = g.twa; if (twa > 100 * D && b.hoist > .5) twa += clamp((heel - 8) * 1.7, 0, 25) * D; else twa -= clamp((heel - 12) * 1, 0, 14) * D; this.twaB = twa; twa += this.dW; }
     if (g.hold) twa = 58 * D;
     let want = wrap(s.twd - side * twa);
     // cambio di lato richiesto dalla tattica: e' una manovra
@@ -150,7 +168,7 @@ export class Computer {
     const b = this.b, h = POSTI[this.seat], cMax = b.trap > .3 || this.trapWant ? P.yTrap : .88, gen = b.hoist > .3, nom = this.goal.hold ? 0 : kn < 6 ? 0 : kn < (gen ? 10 : 8.5) ? 1 : 2, su = (cNow > cMax - .16 && nd - h > cMax + .10) || (this.seat < nom && this.ndF - h > (this.ks ?? .2)), giu = (cNow < -.20 && nd - h < -.30) || (this.seat === 3 && cNow < .95 && nd < POSTI[2] + .95);
     this.fretta = Math.max(0, (this.fretta || 0) - dt); const muovi = (n, u, txt) => { this.seat = n; this.seatT = 0; this.outS = this.innS = 0; if (u) this.fretta = 1.2; if (this.consigli && !this.solo && this.upT > 4) this.say('prodiere', txt, 8); };
     // la barca gli sta cadendo addosso, o sta per partire sottovento: si sposta subito, senza aspettare la chiamata
-    if (this.seat > 0 && nd - h < -.62 && (gen ? heel < -11 && cNow < -.3 : heel < -5 || cNow < -.45)) { this.urg = (this.urg || 0) + dt; if (this.urg > .12) { let n = this.seat - 1; while (n > 0 && nd - POSTI[n] < -.35) n--; muovi(n, true, 'Dentro!'); } return; }
+    if (this.seat > 0 && nd - h < -.62 && (gen ? heel < -11 && cNow < (heel < -17 ? .6 : -.3) : heel < -5 || cNow < -.45)) { this.urg = (this.urg || 0) + dt; if (this.urg > .12) { let n = this.seat - 1; while (n > 0 && nd - POSTI[n] < -.35) n--; muovi(n, true, 'Dentro!'); } return; }
     if (this.seat < 3 && nd - h > cMax + .45 && heel > 15) { this.urg = (this.urg || 0) + dt; if (this.urg > .3) muovi(this.seat + 1, true, 'Fuori!'); return; } this.urg = 0;
     this.outS = clamp(this.outS + (su ? dt : -1.5 * dt), 0, 3); this.innS = clamp(this.innS + (giu ? dt : -1.5 * dt), 0, 5); if (this.seatT < 3.5 || this.man) return;
     if (this.outS > 1.3 && this.seat < 3) muovi(this.seat + 1, false, this.seat === 2 ? 'Vai alle cinghie!' : 'Siediti fuori!');
@@ -186,7 +204,8 @@ export class Computer {
     const settled = !this.turning && !this.man && this.upT > 1.5 && Math.abs(s.TWA) > 30 * D && Math.abs(s.TWA) < 158 * D;
     if (this.man || cross) { this.trapWant = false; this.trapT = 0; }
     else { this.trapT += dt; this.outT = cn > .78 ? (this.outT || 0) + dt : 0; this.inT = cn < (b.trap > .5 ? .30 : .45) ? (this.inT || 0) + dt : 0;
-      const askOut = this.outT > .25 && settled && b.passT <= 0 && !b.genBusy && this.trapT > .9, askIn = this.inT > (gen ? .9 : .35);
+      const askOut = this.outT > .25 + (gen ? this.mosso * (kn < 11 ? 1.3 : .5) : 0) && settled && b.passT <= 0 && !b.genBusy && this.trapT > .9, askIn = this.inT > (gen ? heel < -6 ? .10 : .9 : .35); // la vela si e' scaricata e la barca cade sopravvento: dentro subito
+      
       if (holderHelmHuman) { // decide il giocatore chiamando; il prodiere rientra da solo solo per non cadere
         if (this.trapCall === true && settled && !b.genBusy && !(nd < .55 && b.trap > 0)) this.trapWant = nd > .75 || (b.trap > .3 && nd > .55); else this.trapWant = false;
       } else if (askOut) this.trapWant = true; else if (askIn) { if (b.trap > .1 && this.trapWant && nd < .4) this.say('prodiere', 'Entro!', 8); this.trapWant = false; }
@@ -210,12 +229,20 @@ export class Computer {
 
   // --- planata: pesi indietro e una pompata, quando ci sono vento, velocita' e barca piatta ---
   planata(dt, s, c) {
-    const b = this.b; this.planT += dt; if (!this.ctl.aft) return; if (this.planOff > 0) { this.planOff -= dt; this.plan = false; c.aft = b.hoist > .5 && s.u > 2.8 ? .25 : 0; return; }
+    const b = this.b; this.planT += dt; if (!this.ctl.aft) return; if (this.planOff > 0) { this.planOff -= dt; this.plan = false; return; }
     const kn = this.twsF / KN, x = Math.abs(s.TWA) / D, gen = b.hoist > .5, heel = Math.abs(s.phi) / D, tack = this.turning === 'virata' || (this.man && this.man.type === 'virata');
     const pot = gen ? kn > 7.9 && x > 95 : x > 70 ? kn > 9.5 : kn > 14.3 && x < 66;
     if (tack || b.genBusy) this.plan = false; else if (b.onPlane) { this.plan = true; this.planT = 0; } else if (this.plan) { if (this.planT > 5) { this.plan = false; this.planT = 0; } }
     else if (pot && heel < 14 && s.u > 3.0 && this.planT > 3.5 / this.k.trim) { this.plan = true; this.planT = 0; if (this.consigli) this.say(this.ctl.rud ? 'timoniere' : 'prodiere', 'Planata!', 12); }
-    c.aft = this.plan ? 1 : gen && s.u > 2.8 ? .25 : 0; if (this.plan && !b.onPlane && b.aft > .55 && heel < 13 && (s.u > 3.5 || this.planT > 1.5)) b.pump();
+    if (this.plan && !b.onPlane && b.aft > .55 && heel < 13 && (s.u > 3.5 || this.planT > 1.5)) b.pump();
+  }
+  // --- pesi avanti e indietro: avanti quando l'onda alza la poppa e la barca e' piu' lenta di lei, per farla scivolare; indietro appena corre, e subito se la prua si abbassa
+  lungo(dt, s, c) {
+    const b = this.b, x = Math.abs(s.TWA) / D, gen = b.hoist > .5, kn = this.twsF / KN; let w = this.plan || b.onPlane ? 1 : gen && s.u > 2.8 ? .25 : kn < 6 && !gen ? -.35 : 0; const W = b.mare; this.prende = false;
+    if (W && x > 104 && !this.man && !this.turning && s.alta * W.k0 > .04) { const q = s.fase; if (q > -1.1 && q < 1.7 && s.rel > -.62 && s.rel < -.05 && s.u < 4.6) { this.prende = true; w = -.8; } else if (s.rel >= -.05 && s.u > 3.3) w = Math.max(w, .7); }
+    w = Math.max(w, clamp((s.prua + .24) / .16, -1, 1)); // margine di prua, visto un attimo prima
+    if (Math.abs(w - this.wL) < .12) this.wT = 0; else if ((this.wT += dt) > (s.prua > -.10 ? .5 : 1) * this.k.peso) { this.wL = w; this.wT = 0; }
+    if (this.ctl.lungo) c.aft = this.wL;
   }
   // --- vele ---------------------------------------------------------------
   trims(dt, s, c) {
@@ -258,7 +285,7 @@ export class Computer {
     // gennaker: lasca finche' compare l'orecchia, poi recupera quel tanto che basta
     if (this.ctl.gen) {
       this.genE = clamp(this.genE + ((s.curl > .30 ? 1.1 * (s.curl - .25) : 0) - this.genE * 1.6) * dt * k.trim, 0, .14);
-      this.gF = this.gF === undefined ? a.gen : this.gF + (a.gen - this.gF) * Math.min(1, dt / (.12 / k.trim)); let g = this.gF + (this.gB || 0) + this.genE + this.nz.g * .015 / Math.max(.6, k.trim); if (s.cur1 > .6) g += .10;
+      this.gF = this.gF === undefined ? a.gen : this.gF + (a.gen - this.gF) * Math.min(1, dt / (.12 / k.trim)); let g = this.gF + (this.gB ?? .045 * this.mosso) + this.genE + this.nz.g * .015 / Math.max(.6, k.trim); if (s.cur1 > .6) g += .10;
       if (heel > (this.ctl.rud ? 14 : 18)) g -= .22; if (this.turning === 'strambata') g = .35; if (b.hoist < 1 && b.hoist > 0) g = Math.max(.2, a.gen);
       c.gen = slow(c.gen, clamp(g, 0, 1), .9 * k.trim);
     }

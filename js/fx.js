@@ -1,12 +1,12 @@
 // Scia, spruzzi, boe, barca comitato, vele lontane
 import * as THREE from '../vendor/three.module.min.js';
-import { clamp, lerp, smooth } from './wind.js';
+import { clamp, lerp, smooth, ONDE_GLSL } from './wind.js';
 const N = 150;
 export class Wake {
   constructor(scene, world) {
     this.n = 0; this.last = -9; const pos = new Float32Array(N * 6), a = this.a = new Float32Array(N * 2 * 4), idx = []; for (let i = 0; i < N - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     const g = this.g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aW', new THREE.BufferAttribute(a, 4)); g.setIndex(idx); this.s = []; this.pos = pos;
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: world.wu.uT, uW: world.wu.uW, uP: world.wu.uP, uNoise: world.wu.uNoise, uSun: world.wu.uSun }, vertexShader: `uniform float uT; uniform vec4 uW[5]; uniform float uP[5]; attribute vec4 aW; varying vec4 vW; varying vec2 vP; void main(){ vW=aW; vec3 p=position; vP=p.xz; float h=0.; for(int i=0;i<5;i++) h+=uW[i].w*sin(uW[i].x*p.x-uW[i].y*p.z-uW[i].z*uT+uP[i]); p.y=h+.035; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_Position.z-=.0006*gl_Position.w; }`,
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: world.wu.uT, uW: world.wu.uW, uP: world.wu.uP, uQ2: world.wu.uQ2, uNoise: world.wu.uNoise, uSun: world.wu.uSun }, vertexShader: `uniform float uT; ${ONDE_GLSL} attribute vec4 aW; varying vec4 vW; varying vec2 vP; void main(){ vW=aW; vec3 p=position; vP=p.xz; p.y=onda(vec2(p.x,-p.z),uT).x+.035; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_Position.z-=.0006*gl_Position.w; }`,
       fragmentShader: `uniform sampler2D uNoise; uniform float uT; varying vec4 vW; varying vec2 vP; void main(){ float s=vW.x, age=vW.y, k=vW.z; float n=texture2D(uNoise,vP*.19).r*.45+texture2D(uNoise,vP.yx*.53+.3).r*.35+texture2D(uNoise,vP*1.7).r*.20; float ww=(n-.5)*.55; float core=exp(-pow(s+ww,2.)*4.2)*exp(-age*.50); float edge=exp(-pow((abs(s+ww*.6)-.74)/.17,2.))*exp(-age*.34)*.55; float f=(core*1.2+edge)*k; f*=smoothstep(.34+.22*clamp(age*.12,0.,1.),.66,n+f*.22); vec3 c=mix(vec3(.55,.78,.78),vec3(1.05,1.05,1.02),clamp(f*1.6,0.,1.)); float al=clamp(f*.95+core*k*.13,0.,.88)*smoothstep(1.,.86,abs(s)); gl_FragColor=vec4(c,al);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

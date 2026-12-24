@@ -1,6 +1,6 @@
 // Lago di Garda nel pomeriggio: cielo, montagne, paese, acqua. Solo grafica.
 import * as THREE from '../vendor/three.module.min.js';
-import { clamp, lerp, smooth, KN } from './wind.js';
+import { clamp, lerp, smooth, KN, ONDE_GLSL, TUTTE } from './wind.js';
 import { Cascade, Field, Foam, foamTexture } from './water.js';
 import { ACQUA } from './hull3d.js';
 import { Terra } from './terra.js';
@@ -67,7 +67,7 @@ export class World {
     // griglia polare che segue la barca: maglie di 20-25 cm vicino, larghe lontano
     const A = this.q.seg, B = this.q.rings, pos = new Float32Array((A + 1) * (B + 1) * 3), idx = []; for (let j = 0; j <= B; j++) { const t = j / B, rad = j ? .21 * j + 9000 * t ** 8.5 + 26 * t ** 3 : 0; for (let i = 0; i <= A; i++) { const a = i / A * Math.PI * 2, k = (j * (A + 1) + i) * 3; pos[k] = Math.cos(a) * rad; pos[k + 2] = Math.sin(a) * rad; if (i < A && j < B) { const p = j * (A + 1) + i, q = p + A + 1; idx.push(p, p + 1, q, p + 1, q + 1, q); } } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
-    this.cA = new Cascade(27, 2, 15, 4711, 256); this.cB = new Cascade(6.1, 2, 17, 991, 256); this.foam = new Foam(this.cA); this.field = new Field(this.q.field || 384, 48); this.field.u.uNoise.value = this.noise;
+    this.cA = new Cascade(27, 9, 22, 4711, 256); this.cB = new Cascade(6.1, 2, 17, 991, 256); this.foam = new Foam(this.cA); this.field = new Field(this.q.field || 384, 48); this.field.u.uNoise.value = this.noise;
     // mappa del vento disegnata dalla lista delle chiazze
     this.windRT = new THREE.WebGLRenderTarget(256, 256, { type: THREE.HalfFloatType, depthBuffer: false }); this.patches = new Float32Array(32 * 6); this.windSize = 760;
     this.windU = { uA: { value: Array.from({ length: 32 }, () => new THREE.Vector4()) }, uB: { value: Array.from({ length: 32 }, () => new THREE.Vector2()) }, uN: { value: 0 }, uC: { value: new THREE.Vector2() }, uS: { value: this.windSize }, uAx: { value: new THREE.Vector4() } };
@@ -76,18 +76,18 @@ export class World {
     this.windScene = new THREE.Scene(); this.windScene.add(quad); this.windCam = new THREE.Camera();
     // riflesso e ombra della barca
     { this.mirRT = new THREE.WebGLRenderTarget(this.q.mirror, this.q.mirror >> 1, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, samples: 0 }); this.mirCam = new THREE.PerspectiveCamera(); this.shRT = new THREE.WebGLRenderTarget(512, 512); this.shCam = new THREE.OrthographicCamera(-9, 9, 9, -9, 1, 80); }
-    const U = this.wu = { ...this.shared, uT: { value: 0 }, uW: { value: Array.from({ length: 5 }, () => new THREE.Vector4()) }, uP: { value: new Float32Array(5) }, uRip: { value: this.ripple }, uEnv: { value: this.envRT.texture }, uWind: { value: this.windRT.texture }, uWC: { value: new THREE.Vector2() }, uWS: { value: this.windSize }, uDrift: { value: new THREE.Vector2(0, 1) }, uU: { value: 6 }, uH: { value: .4 },
+    const U = this.wu = { ...this.shared, uT: { value: 0 }, uW: { value: Array.from({ length: TUTTE }, () => new THREE.Vector4()) }, uP: { value: new Float32Array(TUTTE) }, uQ2: { value: 0 }, uRip: { value: this.ripple }, uEnv: { value: this.envRT.texture }, uWind: { value: this.windRT.texture }, uWC: { value: new THREE.Vector2() }, uWS: { value: this.windSize }, uDrift: { value: new THREE.Vector2(0, 1) }, uU: { value: 6 }, uH: { value: .4 },
       tA: { value: this.cA.rt.textures[0] }, tAs: { value: this.cA.rt.textures[1] }, tBs: { value: this.cB.rt.textures[1] }, tF: { value: null }, tL: { value: null }, uLC: { value: new THREE.Vector2() }, uLS: { value: this.field.size }, uLA: { value: this.cA.L }, uLB: { value: this.cB.L }, tBub: { value: this.bub }, uSec: { value: null }, uB1: { value: new THREE.Matrix4() }, uB2: { value: new THREE.Matrix4() }, uBon: { value: new THREE.Vector2() }, uHull: { value: new THREE.Vector4() }, uHull2: { value: new THREE.Vector4() },
       uMir: { value: this.mirRT ? this.mirRT.texture : null }, uMM: { value: new THREE.Matrix4() }, uSh: { value: this.shRT ? this.shRT.texture : null }, uSM: { value: new THREE.Matrix4() }, uLod: { value: Math.log2(this.q.env) }, uVedo: { value: new THREE.Vector3(.25, 2.6, .80) } };
     const FN = /* glsl */`uniform vec4 uHull,uHull2; uniform vec2 uLC; uniform float uLS; uniform sampler2D tL;
       float inHull(vec2 p, vec4 h){ vec2 d=p-h.xy; float s=sin(h.z),c=cos(h.z); vec2 l=vec2(d.x*s+d.y*c,d.x*c-d.y*s); float t=clamp((l.x+.2)/2.5,0.,1.); float w=.60*(1.-pow(t,2.2))+.02; return h.w*smoothstep(-2.45,-2.1,l.x)*smoothstep(2.35,2.1,l.x)*smoothstep(w+.18,w-.05,abs(l.y)); }
       float hullE(vec2 p, vec4 h){ vec2 d=p-h.xy; float s=sin(h.z),c=cos(h.z); vec2 l=vec2(d.x*s+d.y*c,d.x*c-d.y*s); float t=clamp((l.x+.2)/2.45,0.,1.); vec2 q=vec2(max(max(l.x-2.2,-2.12-l.x),0.),max(abs(l.y)-.52*(1.-pow(t,2.3)),0.)); return length(q); } // metri dal bordo dello scafo sul pelo dell'acqua
       vec4 local(vec2 p){ vec2 u=(p-uLC)/uLS+.5; vec2 e=smoothstep(vec2(0.),vec2(.05),u)*smoothstep(vec2(0.),vec2(.05),1.-u); return texture2D(tL,u)*e.x*e.y; }`;
-    this.waterMat = new THREE.ShaderMaterial({ uniforms: U, defines: { MIRROR: 1 }, vertexShader: /* glsl */`uniform float uT,uLA; uniform vec4 uW[5]; uniform float uP[5]; uniform sampler2D tA; uniform vec2 uDrift; varying vec3 vP; varying vec2 vQ; varying float vF; ${FN}
-      void main(){ vec4 w=modelMatrix*vec4(position,1.); float r=length(position.xz); vF=1.-smoothstep(120.,420.,r); vec2 p=vec2(w.x,-w.z); vQ=p; float h=0.; for(int i=0;i<5;i++) h+=uW[i].w*sin(uW[i].x*p.x+uW[i].y*p.y-uW[i].z*uT+uP[i]);
+    this.waterMat = new THREE.ShaderMaterial({ uniforms: U, defines: { MIRROR: 1 }, vertexShader: /* glsl */`uniform float uT,uLA; ${ONDE_GLSL} uniform sampler2D tA; uniform vec2 uDrift; varying vec3 vP; varying vec2 vQ; varying float vF; ${FN}
+      void main(){ vec4 w=modelMatrix*vec4(position,1.); float r=length(position.xz); vF=1.-smoothstep(120.,420.,r); vec2 p=vec2(w.x,-w.z); vQ=p; float h=onda(p,uT).x;
         vec2 bx=vec2(uDrift.y,-uDrift.x); vec2 q=vec2(dot(p,bx),dot(p,uDrift)); float n=1.-smoothstep(35.,95.,r), hm=max(inHull(p,uHull),inHull(p,uHull2)); vec4 a=texture2DLodEXT(tA,q/uLA,0.); float k=n*(1.-.55*hm);
         vec2 d=(bx*a.x+uDrift*a.y)*1.15*k; vec4 L=local(p); w.xz+=vec2(d.x,-d.y); w.y+=h*vF+a.z*n+L.x*n*(1.-hm*.35); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`.replace(/texture2DLodEXT/g, 'textureLod'),
-      fragmentShader: SKY + HAZEF + /* glsl */`uniform float uT,uWS,uU,uH,uLod,uLA,uLB; uniform vec4 uW[5]; uniform float uP[5]; uniform sampler2D uRip,uWind,tAs,tBs,tF,tBub; uniform samplerCube uEnv; uniform vec2 uWC,uDrift; uniform vec3 uVedo; varying vec3 vP; varying vec2 vQ; varying float vF; ${FN}
+      fragmentShader: SKY + HAZEF + /* glsl */`uniform float uT,uWS,uU,uH,uLod,uLA,uLB; ${ONDE_GLSL} uniform sampler2D uRip,uWind,tAs,tBs,tF,tBub; uniform samplerCube uEnv; uniform vec2 uWC,uDrift; uniform vec3 uVedo; varying vec3 vP; varying vec2 vQ; varying float vF; ${FN}
         #ifdef MIRROR
         uniform sampler2D uMir,uSh; uniform mat4 uMM,uSM;
         #endif
@@ -98,7 +98,7 @@ export class World {
           float g=0.; { vec2 u=(p-uWC)/uWS+.5; vec2 e=smoothstep(vec2(0.),vec2(.06),u)*smoothstep(vec2(0.),vec2(.06),1.-u); g=texture2D(uWind,u).r*e.x*e.y; }
           // raffiche: bordi irregolari, come le zampe di gatto; buchi: acqua liscia
           float cat=texture2D(uNoise,p*.021-uDrift*uT*.05).r, cat2=texture2D(uNoise,p*.09-uDrift*uT*.10).r; float gv=g*(.72+.75*(cat-.5)+.55*(cat2-.5)+.28);
-          float U=uU*(1.+gv); vec2 s=vec2(0.); float h=0.; for(int i=0;i<5;i++){ float f=uW[i].x*vQ.x+uW[i].y*vQ.y-uW[i].z*uT+uP[i]; s+=uW[i].xy*uW[i].w*cos(f); h+=uW[i].w*sin(f); } s*=vF;
+          float U=uU*(1.+gv); vec3 on=onda(vQ,uT); vec2 s=on.yz*vF; float h=on.x;
           vec2 bx=vec2(uDrift.y,-uDrift.x), q=vec2(dot(vQ,bx),dot(vQ,uDrift)); vec4 LF=local(p); float calm=1.-.55*clamp(LF.w,0.,1.);
           float mA=clamp(1.+gv*1.1,.45,1.7), mB=clamp(1.+gv*2.4,.16,2.3)*calm, mC=clamp(1.+gv*3.0,.10,2.7)*calm;
           vec4 a1=texture2D(tAs,q/uLA), a2=texture2D(tAs,q.yx*vec2(1.,-1.)/(uLA*2.63)+.31), b1=texture2D(tBs,q/uLB), b2=uLow>.5?b1.yxzw:texture2D(tBs,vec2(q.x*.83+q.y*.56,q.y*.83-q.x*.56)/(uLB*1.71)+.4);
@@ -138,10 +138,10 @@ export class World {
     this.waterM = new THREE.Mesh(g, this.waterMat); this.waterM.frustumCulled = false; this.waterM.renderOrder = -5; this.scene.add(this.waterM);
   }
   setWind(field, waves) {
-    this.wf = field; this.waves = waves; const U = this.wu; waves.c.forEach((c, i) => { U.uW.value[i].set(c.kx, c.ky, c.w, c.a); U.uP.value[i] = c.p; }); U.uH.value = Math.max(.05, waves.H * .6);
+    this.wf = field; this.waves = waves; const U = this.wu; waves.c.forEach((c, i) => { U.uW.value[i].set(c.kx, c.ky, c.w, c.a); U.uP.value[i] = c.p; }); U.uQ2.value = waves.q2; U.uH.value = Math.max(.05, waves.H * .6);
     U.uDrift.value.set(field.ax ?? 0, field.ay ?? 1); const Uw = U.uU.value = (field.U ?? field.cfg.mean * KN); this.cA.wind(.0135 * Uw); this.cB.wind(.03 + .0105 * Uw); this.foamTh = .0135 * Uw * lerp(3.4, 1.45, smooth(4.9, 8.8, Uw)); this.field.reset(); this.windU.uAx.value.set(field.ax ?? 0, field.ay ?? 1, field.bx ?? 1, field.by ?? 0);
   }
-  // quota dell'acqua che si vede: onde della fisica piu' onde corte (che nella fisica non ci sono). corte = solo la seconda parte
+  // quota dell'acqua che si vede: le onde della fisica piu' le increspature sotto i tre metri, che nella fisica non ci sono. corte = solo la seconda parte
   corte(x, y, t) { const U = this.wu.uDrift.value, o = this._o || (this._o = [0, 0, 0]), A = this.cA; let a = x * U.y - y * U.x, c = x * U.x + y * U.y; A.punto(a, c, t, o); return A.punto(a - 1.15 * o[0], c - 1.15 * o[1], t, o)[2]; }
   pelo(x, y, t) { return this.waves.at(x, y, t, this._w || (this._w = { h: 0, sx: 0, sy: 0 })).h + this.corte(x, y, t); }
   // boats: scafi vicini; dt per far avanzare campo e schiuma

@@ -121,7 +121,7 @@ export class Session {
   gattoKey() { if (!this.gattoOra) return false; const fuori = this.b.trap > .05; if (!this.b.startGatto()) return false; this.stats.gatti = (this.stats.gatti || 0) + 1; this.say(T(this.role === 'timoniere' ? 'Sulla deriva!' : fuori ? 'Sgancia e scavalca!' : 'Scavalca!'), 7, 1.3, this.role === 'timoniere' ? 'timoniere' : null); return true; }
   // Lasco: rotta dritta oppure carica e scarica
   tecKey() { const a = this.ai, q = ['auto', 'dritta', 'onda']; a.tec = q[(q.indexOf(a.tec) + 1) % 3]; a.onda = null; this.say(this.tecNome(), 3, 2.6); this.ev.push(['tec']); }
-  tecNome() { const a = this.ai, kn = (a.twsS || this.b.w.tws) / KN; return a.tec === 'dritta' ? T('Rotta dritta: bassa e costante') : a.tec === 'onda' ? T('Carica e scarica: orza per caricare, poi poggia') : T(tecnicaMigliore(kn, a.tecNow) === 'onda' ? 'Rotta automatica: con questo vento carica e scarica' : 'Rotta automatica: con questo vento dritti'); }
+  tecNome() { const a = this.ai, kn = (a.twsS || this.b.w.tws) / KN; return a.tec === 'dritta' ? T('Rotta dritta: bassa e costante') : a.tec === 'onda' ? T('Carica e scarica: orza per caricare, poi poggia') : T(tecnicaMigliore(kn, a.tecNow, a.mosso) === 'onda' ? 'Rotta automatica: con questo vento carica e scarica' : 'Rotta automatica: con questo vento dritti'); }
   get inLasco() { return this.b.mode === 'sail' && this.b.hoist > .95 && Math.abs(this.b.TWA) > 95 * D; }
 
   // in: { rud:-1..1, sheet:-1..1, body:-1..1, jib, out, vang, course, fine, sheetAbs, bodyAbs, rudAbs }
@@ -191,7 +191,7 @@ export class Session {
     else if (k === 'palo') this.say(T('Palo spezzato: niente gennaker'), 6, 3.6); else if (k === 'timone') { this.sync(); this.say(T('Timone rotto: si guida con vele e peso'), 7, 4.5); }
     else if (k === 'plane') { this.stats.planes = (this.stats.planes || 0) + 1; this.guida(T('In planata!'), 4, 1.6); }
     else if (k === 'planeoff') { if (!this.ai.man && !this.ai.turning) this.guida(T({ vel: b.w.g < -.12 ? 'Fuori dalla planata: è arrivato un buco' : 'Fuori dalla planata: velocità troppo bassa', piatta: 'Fuori dalla planata: barca troppo sbandata', pesi: 'Fuori dalla planata: pesi troppo avanti', vele: 'Fuori dalla planata: le vele non tiravano più, orza prima' }[v]), 2, 2.4); }
-    else if (k === 'passed') this.sync(); else if (k === 'hoisted') { const kn = (this.ai.twsS || b.w.tws) / KN; this.vm = null; this.guida(T(tecnicaMigliore(kn) === 'onda' ? 'Gennaker a riva. Con questo vento: orza finché carica, poi poggia' : kn < 9 ? 'Gennaker a riva. Vento leggero: basso e dritto' : 'Gennaker a riva. Si plana sempre: dritto e basso'), 2, 3); } 
+    else if (k === 'passed') this.sync(); else if (k === 'hoisted') { const kn = (this.ai.twsS || b.w.tws) / KN; this.vm = null; this.guida(T(tecnicaMigliore(kn, null, this.ai.mosso) === 'onda' ? 'Gennaker a riva. Con questo vento: orza finché carica, poi poggia' : kn < 9 ? 'Gennaker a riva. Vento leggero: basso e dritto' : 'Gennaker a riva. Si plana sempre: dritto e basso'), 2, 3); } 
   }
   // Raffica: si misura che cosa costa non fare niente e che cosa si guadagna a orzare o lascare
   gustTick(dt) {
