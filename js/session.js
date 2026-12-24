@@ -157,7 +157,8 @@ export class Session {
       if (i.rudAbs != null && Math.abs(i.rudAbs) > .03) { c.rud = i.rudAbs * mx; this.rk = c.rud; this.steerHold = null; }
       else if (i.rud) { const k = Math.sign(i.rud); this.rkT = k === this.rkS ? this.rkT + dt : 0; this.rkS = k; this.steerHold = null;
         if (this.help.hold) { // con gli aiuti la freccia chiede un'accostata, non un angolo di timone: un tocco sposta la prua di un paio di gradi, tenendo premuto gira sempre piu' in fretta
-          const rT = k * lerp(17, 66, smooth(.14, .95, this.rkT)) * D * f, w = clamp(rT * 2.5 / Math.max(1.2, u) + .55 * (rT - b.r), -mx, mx) * (b.u < -.1 ? -1 : 1); this.rk += clamp(w - this.rk, -3.4 * dt, 3.4 * dt); }
+          const via = k * b.windSide < 0 ? lerp(36, 66, smooth(145, 162, Math.abs(b.TWA) / D)) : 66, rT = k * lerp(17, via, smooth(.14, .95, this.rkT)) * D * f, // poggiando si gira piu' larghi: di colpo la vela si scarica coi pesi ancora fuori
+             w = clamp(rT * 2.5 / Math.max(1.2, u) + .55 * (rT - b.r), -mx, mx) * (b.u < -.1 ? -1 : 1); this.rk += clamp(w - this.rk, -3.4 * dt, 3.4 * dt); }
         else { const v = Math.sign(this.rk) !== k && Math.abs(this.rk) > .01 ? 3.4 : 1.25; this.rk = clamp(this.rk + i.rud * v * f * dt, -mx, mx); } c.rud = this.rk; }
       else { this.rkS = 0; const back = 2.8 * dt; this.rk -= clamp(this.rk, -back, back); if (this.help.hold && Math.sign(this.rk) === Math.sign(b.r)) this.rk *= 1 - Math.min(1, dt * 9); const h = this.help.hold;
         if (h && Math.abs(this.rk) < .05) { // un timoniere vero tiene la barca dritta
@@ -174,9 +175,10 @@ export class Session {
         if (!out && fuori && s === b.windSide && Math.abs(b.crewY) > .78 && b.passT <= 0) { this.esceT = (this.esceT || 0) + dt; if (b.genBusy) { if (this.esceT > .8 && this.msgIdle('drizza', 4)) this.say(T('Prima la drizza'), 2, 1.8); } else if (this.esceT > .22) { if (c.aftC < -1) c.aftC = -1; if (b.aftC > -1.04) { c.trap = true; c.trapExt = .3; } } } else this.esceT = 0; } else if (this.manual.crewY && this._cb) { if (b.trapPhase === 'in') c.crewY = b.crewY; else c.trapExt = Math.max(.12, b.trap); this.esceT = 0; } this._cb = !!i.body;
       if (i.jib) { this.touch('jib'); c.jib = clamp(c.jib + i.jib * .45 * f * dt, 0, 1); }
       const g = b.hoist > .5, k = g ? 'gen' : b.holder === 'crew' ? 'main' : null; if (k && (i.sheet || i.sheetD)) { this.touch(k); c[k] = clamp(c[k] + (i.sheet || 0) * .50 * f * dt + (i.sheetD || 0), 0, 1); }
-      if (insieme) { if (i.course && !this._ca) { const v = i.course > 0; this.comp.voce(v ? 'poggia' : 'orza'); this.say(T(v ? 'Poggia' : 'Orza'), 3, 1, 'prodiere'); } this._ca = !!i.course; } // al timone c'e' una persona: gli si dice
-      else if (i.course && !this.ai.man && this.inLasco && this.ai.tecNow === 'onda' && this.ai.tec !== 'dritta') { if (!this._ca) { const v = i.course > 0 ? 'poggia' : 'orza'; this.ai.onda = this.ai.onda === v ? null : this.ai.onda; this.ai.chiama(v, false); this.say(T(v === 'poggia' ? 'Carica!' : 'Scarica!'), 4, 1.3, 'prodiere'); this.vmTip = 1; this.ev.push(['call', v === 'poggia']); } this._ca = true; }
-      else if (i.course && !this.ai.man) { const a = this.ask ?? Math.abs(b.TWA), n = clamp(a + i.course * 14 * D * dt, 30 * D, 170 * D); if (!this._ca) this.say(T(i.course > 0 ? 'Poggia' : 'Orza'), 1, 1, 'prodiere'); this._ca = true; this.tactic = 8; this.setAsk(n); } else this._ca = false;
+      const giu = i.course ? -i.course * (b.windSide || 1) : 0; // le frecce sono da che parte gira la prua, come per chi timona: sopra zero vuol dire poggiare
+      if (insieme) { if (i.course && !this._ca) { const v = giu > 0; this.comp.voce(v ? 'poggia' : 'orza'); this.say(T(v ? 'Poggia' : 'Orza'), 3, 1, 'prodiere'); } this._ca = !!i.course; } // al timone c'e' una persona: gli si dice
+      else if (i.course && !this.ai.man && this.inLasco && this.ai.tecNow === 'onda' && this.ai.tec !== 'dritta') { if (!this._ca) { const v = giu > 0 ? 'poggia' : 'orza'; this.ai.onda = this.ai.onda === v ? null : this.ai.onda; this.ai.chiama(v, false); this.say(T(v === 'poggia' ? 'Carica!' : 'Scarica!'), 4, 1.3, 'prodiere'); this.vmTip = 1; this.ev.push(['call', v === 'poggia']); } this._ca = true; }
+      else if (i.course && !this.ai.man) { const a = this.ask ?? Math.abs(b.TWA), n = clamp(a + giu * (14 * dt + (this._ca ? 0 : 5)) * D, 30 * D, 170 * D); if (!this._ca) this.say(T(giu > 0 ? 'Poggia' : 'Orza'), 1, 1, 'prodiere'); this._ca = true; this.tactic = 8; this.setAsk(n); } else this._ca = false;
     }
   }
 
@@ -231,7 +233,7 @@ export class Session {
   gustTick(dt) {
     const b = this.b, ai = this.ai, kn = b.w.tws / KN, heel = b.heelLee / D, a = Math.abs(b.TWA) / D, up = a > 33 && a < 75 && b.hoist < .05 && b.mode === 'sail' && !ai.man && !ai.turning; this.knS = this.knS === undefined ? kn : this.knS + (kn - this.knS) * dt / (this.G ? 30 : 6); this.vS = this.vS === undefined ? b.speedKn : this.vS + (b.speedKn - this.vS) * dt / 3;
     const G = this.G; if (!G) { if (up && b.w.g > .10 && kn > this.knS * 1.10 && kn > 9 && this.t > 5) this.G = { t: 0, v0: this.vS, vm0: this.vS * Math.cos(b.TWA), kn0: this.knS, twa0: a, main0: b.sMain, h: 0, m: 0, orza: 0, lasca: 0, v1: 99, knM: kn }; return; }
-    G.t += dt; G.h = Math.max(G.h, heel); G.knM = Math.max(G.knM, kn); G.m += (b.speedKn * Math.cos(b.TWA) - G.vm0) * KN * dt; { const i = this.inp, w = b.windSide, o = (i.rud || i.rudAbs || i.course || 0) * (i.course ? 1 : w); if (o > 0) G.orza += dt; if ((i.sheet || 0) < 0 || (i.sheetD || 0) < 0) G.lasca += dt; } G.v1 = Math.min(G.v1, b.speedKn);
+    G.t += dt; G.h = Math.max(G.h, heel); G.knM = Math.max(G.knM, kn); G.m += (b.speedKn * Math.cos(b.TWA) - G.vm0) * KN * dt; { const i = this.inp, w = b.windSide, o = (i.rud || i.rudAbs || i.course || 0) * w; if (o > 0) G.orza += dt; if ((i.sheet || 0) < 0 || (i.sheetD || 0) < 0) G.lasca += dt; } G.v1 = Math.min(G.v1, b.speedKn);
     if (!up) { this.G = null; return; } if (!(G.t > 8 || (G.t > 2.5 && b.w.g < .05))) return; this.G = null; this.gusts = (this.gusts || 0) + 1; const giu = G.v0 - G.v1; this.lastGust = { ...G, giu };
   }
   // Al lasco conta la VMG: si tiene la media per ogni tecnica, cosi' si vede quale rende

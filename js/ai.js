@@ -197,7 +197,8 @@ export class Computer {
     if (gybing) { const ahead = wrap(s.TWA - s.r * (.35 + k.delay)); if (Math.sign(ahead) !== w) K = w * 260; }
     // Di bolina si decide dai nodi che si sentono in faccia: pesi fuori per la potenza disponibile, la randa rifinisce.
     // Alle portanti si segue lo sbandamento che c'e'.
-    const upw = Math.abs(s.TWA) < 100 * D && !gen, q = .5 * 1.225 * s.AWS * s.AWS, ca = Math.cos(s.AWA) + .3 * Math.abs(Math.sin(s.AWA));
+    // Se la barca sta poggiando si guarda gia' dove sara' fra otto decimi: chi resta fuori mentre la vela si scarica la tira giu' sopravvento
+    const via = cross || gen ? 0 : clamp(-s.r * w - .12, 0, 1) * .8, upw = Math.abs(s.TWA) + via < 100 * D && !gen, q = .5 * 1.225 * s.AWS * s.AWS, aw = Math.min(Math.PI, Math.abs(s.AWA) + via), ca = Math.cos(aw) + .3 * Math.sin(aw);
     let pot = upw ? q * 46 * Math.max(0, ca) / m - .5 : -(this.kF * w) / m - .3; const raw = pot; pot = clamp(pot, -.6, 2.9);
     this.over = (this.over || 0) + ((upw ? clamp(raw - 2.75, 0, 3) : 0) - (this.over || 0)) * Math.min(1, dt / .5);
     this.pot = this.pot === undefined ? pot : this.pot + (pot - this.pot) * Math.min(1, dt / (.35 * (k.slow || 1))); const heel = -s.phi * w / D;
