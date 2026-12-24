@@ -4,13 +4,13 @@ import { P, DT, advice, DEG as D } from './physics.js';
 import { clamp, lerp, smooth, wrap, KN } from './wind.js';
 import { T } from './lingua.js';
 import { precedenza, incrocio } from './urti.js';
-import { scelte } from './aria.js';
+import { scelte, PIEGA } from './aria.js';
 const G = 9.81;
 // onde: quanto sa leggere l'acqua; peso: secondi prima di muoversi avanti o indietro. aria: nell'aria sporca di un altro, quanti metri deve convenire una manovra, dopo quanti secondi se ne accorge, quanto gli importa di coprire chi sta davanti in poppa
 export const SKILL = {
-  principiante: { delay: .40, noise: 1.8, gain: .85, trim: .55, hmax: 10, pred: .45, gat: .9, gatP: .7, onde: .35, peso: 1.0, aria: { m: 7, s: 5, uso: 0 } },
-  buono:        { delay: .30, noise: 1.0, gain: 1.0, trim: 1.0, hmax: 8, pred: .7, gat: .55, gatP: .1, onde: .8, peso: .45, aria: { m: 3.5, s: 2.5, uso: .2 } },
-  esperto:      { delay: .20, noise: .45, gain: 1.1, trim: 1.5, hmax: 7, pred: .9, gat: .35, gatP: -.6, onde: 1, peso: .22, aria: { m: 2, s: 1.5, uso: .4 } },
+  principiante: { delay: .40, noise: 1.8, gain: .85, trim: .55, hmax: 10, pred: .45, gat: .9, gatP: .7, onde: .35, peso: 1.0, aria: { m: 3, s: 5, uso: 0 } },
+  buono:        { delay: .30, noise: 1.0, gain: 1.0, trim: 1.0, hmax: 8, pred: .7, gat: .55, gatP: .1, onde: .8, peso: .45, aria: { m: 1.2, s: 2.5, uso: .2 } },
+  esperto:      { delay: .20, noise: .45, gain: 1.1, trim: 1.5, hmax: 7, pred: .9, gat: .35, gatP: -.6, onde: 1, peso: .22, aria: { m: .5, s: 1.5, uso: .4 } },
 };
 // come si timona sulle onde. p: gradi di ogni correzione, k: quanto costa allontanarsi dalla rotta migliore, s: quanto deve convenire per cambiare idea, v: gradi al secondo. Col gennaker poco e piano, senza si gira molto di piu'. Di bolina non rende niente: si tira dritto
 export const LEGGE = { giu: { p: 8, k: .03, s: .12, v: 20 }, gen: { p: 5, k: .15, s: .12, v: 14 } };
@@ -27,6 +27,8 @@ export const ONDA = { su: kn => lerp(120, 126, clamp(kn - 9.5, 0, 1)) * D, giu: 
 export const tecnicaMigliore = (kn, ora, mosso = 0) => (mosso < (ora === 'onda' ? .45 : .30) && kn > ONDA.da - (ora === 'onda' ? .5 : 0) && kn < ONDA.a + (ora === 'onda' ? .6 : 0) ? 'onda' : 'dritta');
 
 const tackIn = a => !!(a.man || a.turning);
+// metri che costa una virata o una strambata, misurati (docs/ARIA.md)
+export const costoGiro = (kn, su, gen) => (su ? lerp(5.2, 10, smooth(13, 18, kn)) : gen ? lerp(8, 13, smooth(8, 13, kn)) : 5);
 export class Computer {
   constructor(boat, field, o = {}) {
     this.b = boat; this.field = field; this.k = SKILL[o.skill || 'buono']; if (o.mate) { const m = this.k; this.k = { ...m, delay: m.delay * MATE.delay, pred: m.pred * MATE.pred, trim: m.trim * MATE.trim, hmax: m.hmax + MATE.h, slow: MATE.slow }; } // accanto al giocatore reagisce da persona: la raffica si deve sentire
@@ -393,11 +395,11 @@ export class Race {
     if (!b.scie || !K || e.pen > 0 || e.wp || !(su || giu) || b.mode !== 'sail' || b.genBusy || clock < 4) { ai.dA = 0; A.t = A.via = A.attesa = 0; A.tieni = false; return; } if (A.lato !== side) { A.lato = side; A.via = A.t = A.attesa = 0; A.tieni = false; ai.dA = 0; }
     const vuole = g.side !== side; if (A.n++ % 5 === 0) {
       const [a, r] = this.ar(b.x, b.y), gen = b.hoist > .5, kn = (ai.twsS || b.w.tws) / KN, manca = su ? this.len - a : a + this.low, v = b.ar; A.gia = Math.max(0, A.gia - .012); let q = null, d = 45; if (giu && gen && K.uso && manca > 70) for (const o of L) { const k = Math.hypot(o.x - b.x, o.y - b.y); if (k < d && o.mode === 'sail' && this.ar(o.x, o.y)[0] < a - 3) { d = k; q = o; } }
-      const R = scelte(b, b.scie, { twa: su ? upTWA(kn) : gen ? dnTWA(kn) : 140 * D, gira: su ? lerp(5, 8, smooth(11, 16, kn)) : gen ? lerp(8, 13, smooth(8, 13, kn)) : 5, contro: q, uso: K.uso }, A.R), piega = R.poggia < R.orza ? 'poggia' : 'orza', m = R[piega];
+      const R = scelte(b, b.scie, { twa: su ? upTWA(kn) : gen ? dnTWA(kn) : 140 * D, gira: costoGiro(kn, su, gen) * (manca > 110 && Math.abs(r) < 90 ? .75 : 1), contro: q, uso: K.uso }, A.R), piega = R.poggia < R.orza ? 'poggia' : 'orza', m = R[piega];
       if (vuole) { A.tieni = R.nuova - R.tieni > 3 && A.attesa < (manca < 90 ? 3 : 8); A.attesa += A.tieni ? .5 : 0; } else { A.tieni = false; A.attesa = Math.max(0, A.attesa - .1); }
-      const puo = !vuole && ai.manT > 14 && b.u > 1.6 && !e.dev && manca > (su ? 50 : 80) && r * side < 120, caro = g.twa ? 12 : 0, G = R.tieni - R.gira - caro; // gia' in rotta per la boa: girare costa il doppio
-      A.t = puo && G > K.m * (1 + A.gia) && R.gira + caro < m - 1 ? A.t + .5 : Math.max(0, A.t - .5); if (A.t >= K.s) { A.via = clock + 5; A.t = 0; A.gia++; }
-      if (ai.dA) { if (clock > A.fino || (Math.abs(v.perso) < .015 && Math.abs(v.giro) < 1 * D && !q)) ai.dA = 0; } else if (!vuole && !g.twa && manca > 45 && R.tieni - m > K.m * .3 && (!b.onPlane || giu)) { ai.dA = (piega === 'poggia' ? (su ? 8 : 6) : su ? -4 : -7) * D; A.fino = clock + 5; }
+      const puo = !vuole && ai.manT > 12 && b.u > 1.6 && !e.dev && manca > (su ? 50 : 80) && r * side < 120, caro = g.twa ? 12 : 0, G = R.tieni - R.gira - caro; // gia' in rotta per la boa: girare costa il doppio
+      A.t = puo && G > K.m * (1 + A.gia) && R.gira + caro < m - .5 ? A.t + .5 : Math.max(0, A.t - .5); if (A.t >= K.s) { A.via = clock + 5; A.t = 0; A.gia++; }
+      if (ai.dA) { if (clock > A.fino || (Math.abs(v.perso) < .015 && Math.abs(v.giro) < 1 * D && !q)) ai.dA = 0; } else if (!vuole && !g.twa && manca > 45 && R.tieni - m > K.m * .4 && (!b.onPlane || giu)) { ai.dA = (piega === 'poggia' ? (su ? 8 : 6) : su ? -4 : -7) * D; A.fino = clock + PIEGA; }
     }
     if (A.via > clock) g.side = -side; else if (vuole && A.tieni) g.side = side;
   }
