@@ -9,10 +9,11 @@
 <div id="load"><b>Ventinove sul Garda</b><span id="loadt"></span><i id="loadb"><i></i></i><button id="loadr" type="button" hidden data-t>Riparti</button></div>
 
 <div id="hud" hidden>
-  <section id="nav"><div id="spd"><b id="kn">0,0</b><span data-t>nodi</span></div><p id="anda">Bolina</p>
-    <dl><dt>VMG</dt><dd id="vmg">0,0</dd><dt data-t>Vento reale</dt><dd id="tw">0</dd><dt data-t>Apparente</dt><dd id="aw">0</dd></dl>
+  <section id="nav"><div id="spd"><b id="kn">0,0</b><span data-t>nodi</span></div><p id="anda" class="d">Bolina</p>
+    <dl><dt>VMG</dt><dd id="vmg">0,0</dd><dt data-t>Vento</dt><dd id="tw">0</dd><dt class="d" data-t>Apparente</dt><dd class="d" id="aw">0</dd><dt class="d" data-t>Scarroccio</dt><dd class="d" id="scar">0</dd></dl>
+    <ul id="danni" hidden></ul>
     <div id="plan" hidden><b id="pst">Planata</b><ul><li id="pv"></li><li id="ph" data-t>barca piatta</li><li id="ps" data-t>vele che spingono</li><li id="pw" data-t>pesi indietro</li></ul><div id="pres"><i></i></div></div></section>
-  <section id="race" hidden><b id="clk">0:00</b><span id="leg"></span><span id="gap"></span></section>
+  <section id="race" hidden><b id="clk">0:00</b><span id="leg"></span><span id="gap"></span><b id="pen" hidden></b></section>
   <section id="task" hidden><p id="tname"></p><p id="ttext"></p><div class="pbar"><i id="tbar"></i></div></section>
   <div id="msg" role="status" aria-live="polite" hidden><em id="who"></em><span id="mtxt"></span></div>
   <section id="right"><canvas id="map" width="340" height="400" aria-label="Mappa del vento, vento in alto"></canvas><p id="gust" hidden><i id="garr"></i><span id="gtxt"></span></p></section>
@@ -25,6 +26,7 @@
     <button id="bplan" type="button"><span></span><kbd>P</kbd></button><button id="bturn" type="button" hidden><span></span><kbd>X</kbd></button><button id="btune" type="button" data-t>Regola</button><button id="brole" type="button"><span></span><kbd>Tab</kbd></button>
   </section>
   <button id="bright" type="button" hidden><span data-t>Raddrizza</span><kbd>R</kbd></button>
+  <button id="brip" type="button" hidden data-t>Ripara la barca</button>
   <button id="bgat" type="button" hidden><b data-t>Passo del gatto!</b><small id="gatt"></small><kbd data-t>Spazio</kbd><i></i></button>
   <div id="keys"></div>
   <nav id="top"><button id="bcam" type="button" title="Cambia vista"><span data-t>Vista</span> <kbd>V</kbd></button><button id="bfor" type="button" title="Mostra le forze"><span data-t>Forze</span> <kbd>F</kbd></button><button id="bauto" type="button" title="Ridai peso e regolazioni al computer"><span data-t>Auto</span> <kbd>Z</kbd></button><button id="bfull" type="button" title="Schermo intero"><span data-t>Schermo</span> <kbd>I</kbd></button><button id="bpause" type="button"><span data-t>Pausa</span> <kbd>Esc</kbd></button></nav>
