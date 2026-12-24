@@ -1,4 +1,0 @@
-import { WindField, Waves, D, KN, lee } from './lib.mjs'; import { PRESETS } from '../js/wind.js'; import { rig } from './aiprobe.mjs';
-const cfg=PRESETS.medio; const go=(fix,o={})=>{ let R=[0,0,0,0,0,0]; for(const sd of [3,11,27]){ const w=new WindField(cfg,sd),wv=new Waves(cfg,sd),r=rig({wind:w,waves:wv,twa:135,gen:true,u:5,skill:'esperto'}); if(fix!==null) r.ai.ctl.gen=false; if(o.twa){ r.ai.goal.mode='libero'; r.ai.goal.twa=o.twa*D; } let n=0; r.go(75,(b,t)=>{ if(fix!==null) b.cmd.gen=fix; if(t>15){ n++; [b.u*-Math.cos(b.TWA)/KN,b.u/KN,Math.abs(b.TWA)/D,b.curl[2],b.sGen,b.w.tws/KN].forEach((v,i)=>R[i]+=v/3/(60*120)); }}); } return R.map(x=>x.toFixed(2)).join('  '); };
-console.log('        vmg kn twa curl sGen tws'); console.log('attivo ',go(null)); for(const f of [.3,.4,.46,.53,.6]) console.log(f,'   ',go(f));
-console.log('a TWA fisso 134'); console.log('attivo ',go(null,{twa:134})); for(const f of [.3,.4,.46,.53,.6]) console.log(f,'   ',go(f,{twa:134}));

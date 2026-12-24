@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8">
-<title>Ventinove sul Garda</title>
+<title>Sailing Game</title>
 <meta name="claude:search" content="Gioco di vela in 3D nel browser: si porta uno skiff 29er sul Lago di Garda con l’Ora del pomeriggio, da timoniere o da prodiere. Si passa la randa, si esce al trapezio, si issa il gennaker, si parte in planata e si evitano le scuffie fra raffiche e buchi di vento. Regata contro un rivale, vela libera, esercizi e tutorial. In italiano, inglese, spagnolo, francese, tedesco, cinese, giapponese e coreano. 3D sailing simulator game, 29er skiff dinghy racing, in 8 languages.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"></head>
 <body class="menu">
 <canvas id="c" aria-label="Scena di gioco"></canvas>
-<div id="load"><b>Ventinove sul Garda</b><span id="loadt"></span><i id="loadb"><i></i></i><button id="loadr" type="button" hidden data-t>Riparti</button></div>
+<div id="load"><b>Sailing Game</b><span id="loadt"></span><i id="loadb"><i></i></i><button id="loadr" type="button" hidden data-t>Riparti</button></div>
 
 <div id="hud" hidden>
   <section id="nav"><div id="spd"><b id="kn">0,0</b><span data-t>nodi</span></div><p id="anda" class="d">Bolina</p>
@@ -37,7 +37,7 @@
 <main id="menu" hidden>
   <div id="panel">
     <div class="seg" id="oLang" role="radiogroup" aria-label="Lingua"></div>
-    <header><h1>Ventinove sul Garda</h1><p data-t>Uno skiff 29er e due persone: una la fai tu, l’altra il computer.</p></header>
+    <header><h1>Sailing Game</h1><p data-t>Uno skiff 29er e due persone: una la fai tu, l’altra il computer.</p></header>
     <div class="seg big" id="oMode" role="radiogroup" aria-label="Modalità"></div>
     <div id="modex"></div>
     <div class="row"><div><h2 data-t>Il tuo ruolo</h2><div class="seg" id="oRole" role="radiogroup" aria-label="Il tuo ruolo"></div></div><div><h2 data-t>Randa alla partenza</h2><div class="seg" id="oHold" role="radiogroup" aria-label="Chi tiene la randa"></div></div></div>
@@ -50,6 +50,6 @@
   </div>
 </main>
 <div id="end" class="sheet" hidden><div><h2 id="etit"></h2><p id="etxt"></p><dl id="estat"></dl><div class="btns" id="ebtn"></div></div></div>
-<div id="pause" class="sheet" hidden><div><h2 data-t>Pausa</h2><div id="phelp"></div><p id="pfps"></p><div class="btns"><button id="presume" type="button" class="pri" data-t>Riprendi</button><button id="pfull" type="button" data-t>Schermo intero</button><button id="pagain" type="button" data-t>Ricomincia, stesso vento</button><button id="pmenu" type="button" data-t>Menu</button></div></div></div>
+<div id="pause" class="sheet" hidden><div><h2 data-t>Pausa</h2><div class="btns"><button id="presume" type="button" class="pri" data-t>Riprendi</button><button id="pfull" type="button" data-t>Schermo intero</button><button id="pagain" type="button" data-t>Ricomincia, stesso vento</button><button id="pmenu" type="button" data-t>Menu</button></div><div id="phelp"></div><p id="pfps"></p></div></div>
 <script type="module" src="js/main.js"></script>
 </body></html>
