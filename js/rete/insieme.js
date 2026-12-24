@@ -44,7 +44,8 @@ export class Compagno {
   torna() { if (!this.S.me.done) this.S.say(T('{0} è tornato a bordo', this.nome), 4, 2.4); }
 
   // --- la mano del prodiere, spedita ---
-  azione(q) { if (this.F.porto) return; this.az.push({ n: this.num = (this.num + 1) & 255, q, p: this.F.passo }); if (this.az.length > 6) this.az.shift(); if (q === 'dai') this.fin.passa = this.F.passo + SECONDO + GRAZIA; if (q === 'pompa') this.fin.pompa = this.F.passo + 90 + GRAZIA; this.chiave = ''; }
+  // il gesto cade fra un passo e l'altro: si scrive anche nell'ultimo passo ricordato, altrimenti uno stato che arriva subito dopo lo cancella
+  azione(q) { if (this.F.porto) return; { const P = this.F.passo - 1, h = this.H[P & (ANELLO - 1)], g = q === 'dai' ? 'passa' : q; if (h && h.q === P && CAMPI[g]) for (const k of CAMPI[g][0]) h.b[k] = this.b[k]; } this.az.push({ n: this.num = (this.num + 1) & 255, q, p: this.F.passo }); if (this.az.length > 6) this.az.shift(); if (q === 'dai') this.fin.passa = this.F.passo + SECONDO + GRAZIA; if (q === 'pompa') this.fin.pompa = this.F.passo + 90 + GRAZIA; this.chiave = ''; }
   voce(c) { this.F.filo.manda({ t: 'dice', c }); }
   sente(c) { if (VOCI[c]) this.S.say(T(VOCI[c]), 5, 2.2, this.S.role === 'timoniere' ? 'prodiere' : 'timoniere'); if (c === 'orza' || c === 'poggia' || c === 'trapezio' || c === 'entra') this.S.ev.push(['call', c === 'poggia' || c === 'trapezio']); }
   mia() {
