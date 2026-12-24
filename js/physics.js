@@ -270,7 +270,7 @@ export class Boat {
     let Kc = m * (hy * cph + P.zMan * sph * this.abH) + m * (1 - .12 * dipC) * (cy * cph + P.zMan * sph * this.abC);
     X -= dipC * 55 * au * Math.min(au, 4); N -= dipC * 55 * au * cy * .5; this.dip = dipC;
     Kc += this.mobMoment(m, deg);
-    let Kd = -(85 + 50 * this.der + 80 * this.aboard + (20 + 35 * this.der) * au) * (1 + .40 * pl) * this.p; // in planata lo scafo largo appoggia sull'acqua: piu' ferma. Gambe e busto di chi e' a bordo assorbono una parte del rollio, come fa chi scia
+    let Kd = -(35 + 100 * this.der + 80 * this.aboard + (8 + 47 * this.der) * au) * (1 + .40 * pl) * this.p; // in planata lo scafo largo appoggia sull'acqua: piu' ferma. Gambe e busto di chi e' a bordo assorbono una parte del rollio, come fa chi scia
     if (this.mode !== 'sail') Kd -= (900 + 2300 * smooth(60, 88, deg)) * this.p;
     const I = 370 + P.mMan * (hy * hy + cy * cy) + (this.mode !== 'sail' ? 260 : 0);
     this.q.heel = (Kheel - (f.board * this.bd.d + f.rud * P.rud.d)); this.q.crew = Kc; this.q.hull = Kh;
