@@ -38,7 +38,7 @@ export class Computer {
     this.tec = 'auto'; this.tecNow = 'dritta'; this.onda = null; this.ondaT = 0; this.pr = 0; this.prN = 1; this.prU = 0; this.gatT = 0;
   }
   rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647 * 2 - 1; }
-  say(who, id, gap = 4) { const t = this.b.t; if (t - (this.callT[id] ?? -99) < gap) return false; this.callT[id] = t; this.calls.push({ who, id, txt: T(id), t }); return true; }
+  say(who, id, gap = 4) { if (this.muto) return false; const t = this.b.t; if (t - (this.callT[id] ?? -99) < gap) return false; this.callT[id] = t; this.calls.push({ who, id, txt: T(id), t }); return true; }
   // cio' che vede e sente, in ritardo
   sense() {
     const b = this.b, N = Math.max(1, Math.round(this.k.delay / (DT * 4)));
@@ -53,7 +53,7 @@ export class Computer {
     if (b.gatOpen && this.solo) { this.gatT += dt; if (this.gatT > (k.gat ?? .5)) { this.gatT = 0; if (this.rnd() > (k.gatP ?? 0)) b.startGatto(); } } else this.gatT = 0;
     if (b.mode !== 'sail') { this.man = null; this.manReq = null; this.I = 0; this.ease = .4; this.trapWant = false; this.trapCall = null; this.hoistWant = false; this.upT = 0; this.manT = 0; this.seat = null; this.onda = null; this.cwF = undefined; c.vH = 0; return; }
     this.upT += dt; this.manT += dt;
-    this.twsF = this.twsF === undefined || b.t < 1 ? s.tws : this.twsF + (s.tws - this.twsF) * dt / 1.2; this.twsS = this.twsS === undefined || b.t < 1 ? s.tws : this.twsS + (s.tws - this.twsS) * dt / 14;
+    this.twsF = this.twsF === undefined || b.t - b.t0 < 1 ? s.tws : this.twsF + (s.tws - this.twsF) * dt / 1.2; this.twsS = this.twsS === undefined || b.t - b.t0 < 1 ? s.tws : this.twsS + (s.tws - this.twsS) * dt / 14;
     this.oscilla = Math.max((this.oscilla || 0) * (1 - dt / 1.6), Math.abs(s.p)); // quanto sta dondolando, radianti al secondo
     this.kF = this.kF === undefined ? s.K : this.kF + (s.K - this.kF) * Math.min(1, dt / (.12 + (Math.abs(s.TWA) > 100 * D ? (this.kt ?? .9) * smooth(.25, .75, this.oscilla) : 0)));
     this.mosso = b.mare ? smooth(.05, .30, b.mare.H) : 0; // quanto e' mosso il lago: con l'onda si tengono le vele un filo piu' dentro e non si va al trapezio per ogni sbandata
@@ -197,7 +197,7 @@ export class Computer {
     if (cross) Y = clamp(-(K + hull) / m, -1.7, 1.7); else Y = upw && !this.goal.hold ? w * Math.min(this.pot, -(this.kF + hull) * w / m + lerp(1.85, .35, smooth(7, 20, Math.abs(heel - tgt) + .45 * Math.abs(s.p) / D))) : -(this.kF + hull) / m;
     const run = !gen && !cross && Math.abs(s.TWA) > 112 * D; // in poppa senza gennaker si smorza il rollio, non lo si insegue
     if (run) Y = clamp(Y, -.7, .9) - k.gain * (.9 * (s.phi - pt) + 1.15 * s.p) - this.nz.h * .02; else
-    { const f = gen && !cross ? 1 - (this.kr ?? .6) * smooth(.30, .85, this.oscilla) : 1; Y -= k.gain * ((heel < -2 ? 3.4 : 2.1) * (this.kp ?? .5) * f * (s.phi - pt) + (this.kd ?? 2) * (.4 + .6 * f) * s.p) - this.nz.h * .02; } // se dondola forte chi corre da un lato all'altro arriva sempre tardi e peggiora: si sta fermi e la barca si calma
+    { const f = gen && !cross ? 1 - (this.kr ?? .6) * smooth(.30, .85, this.oscilla) : 1; Y -= k.gain * ((heel < -2 ? 3.4 : 2.1) * (this.kp ?? lerp(.5, .15, this.mosso)) * f * (s.phi - pt) + (this.kd ?? lerp(2, 1.5, this.mosso)) * (.4 + .6 * f) * s.p) - this.nz.h * .02; } // se dondola forte chi corre da un lato all'altro arriva sempre tardi e peggiora: si sta fermi e la barca si calma
     if (cross) this.lvl *= 1 - dt; else this.lvl = clamp(this.lvl - (s.phi - pt) * dt * .7, -.6, .6); Y += this.lvl;
     if ((this.goal.hold || (this.goal.frena && !gen)) && this.ctl.rud && !cross) Y = w * Math.max(-.25, Math.min(Y * w, Math.max(.3, (b.helmY + b.crewPos) * w - .75))); // si aspetta: i pesi rientrano per primi, la randa si lascia andare dopo
     this.need = Y * w;                                        // >0 = serve peso sopravvento
@@ -238,7 +238,7 @@ export class Computer {
     const pot = gen ? kn > 7.9 && x > 95 : x > 70 ? kn > 9.5 : kn > 14.3 && x < 66;
     if (tack || b.genBusy) this.plan = false; else if (b.onPlane) { this.plan = true; this.planT = 0; } else if (this.plan) { if (this.planT > 5) { this.plan = false; this.planT = 0; } }
     else if (pot && heel < 14 && s.u > 3.0 && this.planT > 3.5 / this.k.trim) { this.plan = true; this.planT = 0; if (this.consigli) this.say(this.ctl.rud ? 'timoniere' : 'prodiere', 'Planata!', 12); }
-    if (this.plan && !b.onPlane && b.aft > .55 && heel < 13 && (s.u > 3.5 || this.planT > 1.5)) b.pump();
+    if (this.plan && !b.onPlane && b.aft > .55 && heel < 13 && (s.u > 3.5 || this.planT > 1.5) && !this.noPump) b.pump();
   }
   // --- pesi avanti e indietro: avanti quando l'onda alza la poppa e la barca e' piu' lenta di lei, per farla scivolare; indietro appena corre, e subito se la prua si abbassa
   lungo(dt, s, c) {
@@ -312,7 +312,7 @@ export class Computer {
     const sp = Math.sin(b.psi), cp = Math.cos(b.psi); this.nextEv = this.field.next ? this.field.next(b.x, b.y, b.u * sp + b.v * cp, b.u * cp - b.v * sp, b.t) : null;
     const e = this.nextEv, who = this.ctl.rud ? 'timoniere' : 'prodiere', w = b.windSide, heel = -b.phi * w / D; this.hL = this.hL === undefined ? heel : this.hL + (heel - this.hL) * q / 1.7; // sbandamento medio su un'onda: quello che si puo' correggere
     if (this.solo) return; if (e && e.eta < 4.6 && e.eta > 1.6 && Math.abs(e.st ?? 1) > .13) this.say(who, e.kind === 'raffica' ? 'Raffica!' : 'Buco!', 13);
-    if (this.turning || this.man || b.t < 4 || b.genBusy) { this.troppo = this.poco = 0; return; } const helmH = !this.ctl.rud, mainH = (b.holder === 'helm') === helmH, up = Math.abs(b.TWA) < 100 * D, gen = b.hoist > .5, lim = this.consigli ? 17 : 22; // H: comanda il giocatore
+    if (this.turning || this.man || b.t - b.t0 < 4 || b.genBusy) { this.troppo = this.poco = 0; return; } const helmH = !this.ctl.rud, mainH = (b.holder === 'helm') === helmH, up = Math.abs(b.TWA) < 100 * D, gen = b.hoist > .5, lim = this.consigli ? 17 : 22; // H: comanda il giocatore
     this.troppo = this.hL > lim ? (this.troppo || 0) + q : 0; this.poco = this.hL < -lim * .5 ? (this.poco || 0) + q : 0;
     if (this.troppo > .9) this.say(who, gen ? (helmH ? 'Poggia!' : 'Lasca il gennaker!') : helmH ? (up ? 'Orza!' : mainH ? 'Lasca!' : 'Poggia!') : mainH ? 'Lasca!' : 'Fuori il peso!', this.consigli ? 7 : 11);
     else if (this.poco > .9) this.say(who, mainH && up ? 'Cazza!' : helmH ? (up ? 'Poggia!' : 'Orza!') : 'Rientra!', this.consigli ? 7 : 11);

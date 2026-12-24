@@ -1,10 +1,12 @@
 // Tastiera, rotella, gamepad, tocco -> un solo stato di comandi
 import { clamp } from './wind.js';
+import { impara } from './lingua.js';
 export class Input {
   constructor(el, act) {
     this.k = new Set(); this.wheel = 0; this.act = act; this.pad = {}; this.gp = {}; this.look = { x: 0, y: 0 }; this.zoom = 0; this.enabled = false; const K = this.k;
     const one = { g: 'pass', t: 'trap', ' ': 'hoist', x: 'turn', tab: 'role', c: 'role', r: 'right', v: 'cam', f: 'forces', z: 'auto', escape: 'pause', p: 'plane', enter: 'enter', h: 'keys', m: 'mute', i: 'full', b: 'peso', l: 'tec' };
-    const key = e => (/^(Digit|Numpad)\d$/.test(e.code) ? e.code.slice(-1) : e.key.toLowerCase()); // le cifre restano cifre anche col Maiusc premuto
+    // cifre e gruppo W A S D Q E contano per dove stanno (su una tastiera francese W e' il tasto con scritto Z), le altre lettere per quello che c'e' scritto
+    const key = e => { if (/^(Digit|Numpad)\d$/.test(e.code)) return e.code.slice(-1); const f = /^Key[A-Z]$/.test(e.code) ? e.code[3].toLowerCase() : '', c = e.key.toLowerCase(); if (f && e.key.length === 1) impara(e.code, e.key); return !f || 'wasdqe'.includes(f) || 'wasdqe'.includes(c) || !/^[a-z]$/.test(c) ? f || c : c; };
     addEventListener('keydown', e => { const k = key(e), tag = e.target.tagName; if (e.ctrlKey || e.metaKey || e.altKey) return; if (!this.enabled) { if (k === 'enter' && tag !== 'BUTTON' && tag !== 'SUMMARY') act('enter'); if (k === 'escape') act('pause'); return; } if (one[k] || /^arrow/.test(k)) e.preventDefault(); if (e.repeat) return; K.add(k); if (one[k]) act(one[k]); if (tag === 'BUTTON') e.target.blur(); });
     addEventListener('keyup', e => { K.delete(key(e)); }); addEventListener('blur', () => K.clear());
     el.addEventListener('wheel', e => { if (!this.enabled) return; e.preventDefault(); if (e.shiftKey) this.zoom += clamp(e.deltaY || e.deltaX, -90, 90) * .004; else this.wheel += -clamp(e.deltaY, -120, 120) * .00036; }, { passive: false });
@@ -21,6 +23,7 @@ export class Input {
     if (this.noPad) return; let g = null; try { g = [...(navigator.getGamepads?.() || [])].find(Boolean); } catch { this.noPad = true; } if (!g) return; for (const [i, a] of [[9, 'pause'], [0, 'confirm']]) { const d = (g.buttons[i]?.value || 0) > .5; if (d && !this.gp[i]) this.act(a); this.gp[i] = d; }
   }
   read(role) {
+    const q = this.altro?.(); if (q) return q; // in due i comandi li raccoglie js/duoui.js, uno per ruolo
     const K = this.k, h = (a, b) => (K.has(a) ? 1 : 0) - (K.has(b) ? 1 : 0), o = { fine: K.has('shift'), sheet: h('w', 's'), body: h('d', 'a'), sheetD: this.wheel }; this.wheel = 0; const lr = h('arrowright', 'arrowleft');
     if (role === 'timoniere') { o.rud = lr; o.out = h('2', '1'); o.vang = h('4', '3'); } else { o.jib = h('e', 'q'); o.course = lr; }
     const p = this.pad; if (p.rud != null) { if (role === 'timoniere') o.rudAbs = Math.sign(p.rud) * Math.abs(p.rud) ** 1.4; else o.course = Math.abs(p.rud) > .25 ? Math.sign(p.rud) : 0; } if (p.sheet) o.sheet = p.sheet; if (p.body != null) { o.bodyAbs = p.body; } for (const k of ['jib', 'out', 'vang']) if (p[k]) o[k] = p[k];

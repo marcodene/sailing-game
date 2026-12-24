@@ -1,0 +1,2 @@
+// nomi dei computer e delle persone nelle stanze pubbliche: venti e paesi del Garda. Nelle stanze pubbliche si sceglie da qui e basta: niente testo libero fra sconosciuti, niente da moderare
+export const NOMI = ['Ora', 'Peler', 'Ander', 'Ponale', 'Vinessa', 'Sarca', 'Tremosine', 'Limone', 'Campione', 'Torbole', 'Malcesine', 'Brenzone', 'Tignale', 'Ledro', 'Tenno', 'Altissimo', 'Stivo', 'Brione'];

@@ -1,0 +1,32 @@
+// Il gioco con le stanze su un computer solo: per provare, per giocare in una rete di casa, o di riserva. Le regole sono le stesse di Cloudflare (js/rete/stanza.js).
+//   npm run locale                      http://127.0.0.1:8080
+//   HOST=0.0.0.0 PORTA=8080 npm run locale     anche dagli altri computer di casa
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { WebSocketServer } from 'ws';
+import { Stanza, Porto } from '../js/rete/stanza.js';
+import { MIME, segna, ELENCO } from './costruisci.mjs';
+const RADICE = path.resolve(import.meta.dirname, '..'), PORTA = +(process.env.PORTA || 8080), CHI = process.env.HOST || '127.0.0.1';
+const ora = () => Date.now(), caso = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296, porto = new Porto({ ora, caso }), stanze = new Map(), CONTI = { entrati: 0, usciti: 0, byte: 0 };
+
+function apri(codice, pubblica, conf) {
+  const fili = new Map(), S = new Stanza({ codice, pubblica, conf, ora, caso, avvisa: r => porto.aggiorna(r),
+    manda: (n, d) => { const w = fili.get(n); if (w?.readyState !== 1) return; const x = d instanceof Uint8Array ? d : JSON.stringify(d); CONTI.usciti++; CONTI.byte += x.length; w.send(x); },
+    chiudi: (n, m) => { const w = fili.get(n); fili.delete(n); if (w) { w.n = -1; w.close(4000, m); } } }); S.fili = fili; stanze.set(codice, S); return S;
+}
+setInterval(() => { for (const [c, S] of stanze) { const t = S.prossimo(); if (t && ora() >= t - 1000 && S.tic()) { stanze.delete(c); porto.togli(c); } } }, 1000).unref();
+
+const srv = http.createServer((q, r) => {
+  const U = new URL(q.url, 'http://x'), ip = q.socket.remoteAddress, J = (d, s = 200) => r.writeHead(s, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(d));
+  if (U.pathname === '/api/elenco') return J(porto.elenco()); if (U.pathname === '/api/conti') return J({ ...CONTI, stanze: [...stanze.values()].map(S => ({ ...S.riassunto(), uso: S.uso, scartati: S.arb?.no })) });
+  if (U.pathname === '/api/crea' && q.method === 'POST') { let t = ''; q.on('data', d => { t += d; if (t.length > 4000) q.destroy(); }); q.on('end', () => { let m = {}; try { m = JSON.parse(t) || {}; } catch { } const c = porto.crea(ip); if (c.no) return J(c, 429); apri(c.codice, !!m.pubblica, m.conf); J(c); }); return; }
+  let u; try { u = decodeURIComponent(U.pathname); } catch { return r.writeHead(400).end(); } if (u.endsWith('/')) u += 'index.html'; if (!ELENCO.test(u.slice(1))) return r.writeHead(404).end('non c’è'); // solo quello che andrebbe in linea
+  fs.readFile(path.join(RADICE, path.normalize(u)), (e, d) => { if (e) return r.writeHead(404).end('non c’è'); r.writeHead(200, { 'content-type': MIME[u.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-cache' }).end(u === '/index.html' ? segna(d.toString()) : d); });
+});
+const wss = new WebSocketServer({ server: srv, maxPayload: 8000, perMessageDeflate: false }); srv.listen(PORTA, CHI, () => console.log(`http://${CHI}:${PORTA}/`));
+wss.on('connection', (w, q) => {
+  q.socket.setNoDelay(true); const U = new URL(q.url, 'http://x'), c = porto.cerca(decodeURIComponent(U.pathname.replace('/api/stanza/', '')), q.socket.remoteAddress), S = c.codice && stanze.get(c.codice), via = p => { w.send(JSON.stringify({ t: 'no', perche: p })); w.close(4001, p); }; w.n = -1; w.on('error', () => { }); if (!S) return via(c.no || 'codice');
+  const scade = setTimeout(() => w.close(4002, 'muto'), 5000);
+  w.on('message', (d, bin) => {
+    CONTI.entrati++; if (!bin && d.length === 4 && d.toString() === 'ping') return w.send('pong'); if (w.n >= 0 && !S.frena(w.n)) { S.fili.delete(w.n); S.caduta(w.n); w.n = -1; return w.close(4003, 'troppi'); } if (bin) { if (w.n >= 0) S.binario(w.n, new Uint8Array(d)); return; }
+    let m; try { m = JSON.parse(d); } catch { return; } if (w.n >= 0) return S.testo(w.n, m); if (m?.t !== 'entra') return; clearTimeout(scade); const n = S.entra(m, n => { w.n = n; S.fili.set(n, w); }); if (typeof n !== 'number') via(n.no); });
+  w.on('close', () => { clearTimeout(scade); if (w.n >= 0 && S.fili.get(w.n) === w) { S.fili.delete(w.n); S.caduta(w.n); } });
+});
