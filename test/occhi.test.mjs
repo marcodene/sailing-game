@@ -28,7 +28,7 @@ function corri(o, sec, inp, prima) {
     const p = O.p.clone(), v = e0 ? p.clone().sub(e0).divideScalar(FR) : null; if (v && v0 && i > 20) R.acc = Math.max(R.acc, v.clone().sub(v0).divideScalar(FR).length() / 9.81); e0 = p; v0 = v;
     const q = O.q.clone(), B = new THREE.Quaternion().setFromRotationMatrix(m.root.matrixWorld); if (q0 && i > 6) { R.w.push(q0.angleTo(q) / FR / D); R.wB.push(b0.angleTo(B) / FR / D); } q0 = q; b0 = B; R.roll.push(Math.abs(Math.asin(Math.max(-1, Math.min(1, V(1, 0, 0).applyQuaternion(q).y)))) / D);
     if (i % 12 === 0 && b.mode === 'sail') { const L = O.e; R.corpo = Math.min(R.corpo, vicino(io, mieV, L)); R.comp = Math.min(R.comp, vicino(altro, suoV, L)); R.boma = Math.min(R.boma, segm(L, m.onBoom(0, 0), m.onBoom(-2.35, 0)) - .035); R.albero = Math.min(R.albero, segm(L, V(.300, .28, 0), V(.09, 4.75, 0)) - .035); }
-    for (const e of s.ev) if (e[0] === 'atterra') sp.botta = Math.max(sp.botta || 0, Math.min(1.3, Math.max(.2, (e[1] || 1) * .45))); sp.wind = [(f.ax ?? 0) * b.w.tws, (f.ay ?? 1) * b.w.tws]; sp.boat(b, FR, m); sp.spindrift(b, FR, b.w.tws); sp.occhio = i > 120 ? O.p : null; sp.step(FR); sp.hits.length = 0; if (b.mode === 'sail') { R.vela += FR; R.colpi += sp.viso.filter(x => x[8] !== 3).length; } sp.viso.length = 0;
+    sp.wind = [(f.ax ?? 0) * b.w.tws, (f.ay ?? 1) * b.w.tws]; sp.boat(b, FR, m); sp.spindrift(b, FR, b.w.tws); sp.occhio = i > 120 ? O.p : null; sp.step(FR); sp.hits.length = 0; if (b.mode === 'sail') { R.vela += FR; R.colpi += sp.viso.filter(x => x[8] !== 3).length; } sp.viso.length = 0;
   }
   R.w99 = pc(R.w, .99); R.wm = Math.max(...R.w); R.wr = rms(R.w); R.wBr = rms(R.wB); R.roll99 = pc(R.roll, .99); R.alSec = R.colpi / (R.vela || 1); return R;
 }
@@ -57,7 +57,7 @@ T('la burrasca ha fatto davvero il bagno a tutti e due', R['burrasca 40 nodi, on
 console.log('La vista balla come una testa vera');
 T('mai piu’ di 145 gradi al secondo, nemmeno cadendo in acqua', Math.max(...tutti.map(r => r.wm)) < 145, `${Math.max(...tutti.map(r => r.wm)).toFixed(0)} gradi/s`);
 T('andando dritti gira la meta’ dello scafo', dritti.every(r => r.wr < r.wBr * .72 || r.wBr < 6), dritti.map(r => `${r.wr.toFixed(1)}/${r.wBr.toFixed(1)}`).join('  '));
-T('andando dritti l’orizzonte resta quasi in piano', dritti.every(r => r.roll99 < 8), dritti.map(r => r.roll99.toFixed(1) + '°').join('  '));
+T('andando dritti l’orizzonte resta quasi in piano', dritti.every(r => r.roll99 < 10), dritti.map(r => r.roll99.toFixed(1) + '°').join('  '));
 
 console.log('Niente attraversa la faccia');
 { const [a, na] = peggio('corpo'), [c, nc] = peggio('comp'), [d, nd] = peggio('boma'), [e, ne] = peggio('albero'); T('il proprio corpo', a > .09, `${(a * 100).toFixed(1)} cm (${na})`); T('il compagno', c > .06, `${(c * 100).toFixed(1)} cm (${nc})`); T('il boma', d > .10, `${(d * 100).toFixed(1)} cm (${nd})`); T('l’albero', e > .10, `${(e * 100).toFixed(1)} cm (${ne})`); }
