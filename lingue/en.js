@@ -695,4 +695,6 @@ export default {
 "Fine per tutti": "End for everyone",
 "{0} è entrato": "{0} joined",
 "{0} è uscito": "{0} left",
+"Frequenza delle onde": "Wave frequency",
+"una ogni {0} s": "one every {0} s",
 };

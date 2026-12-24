@@ -695,4 +695,6 @@ export default {
 "Fine per tutti": "모두 종료",
 "{0} è entrato": "{0} 참가",
 "{0} è uscito": "{0} 나감",
+"Frequenza delle onde": "파도 주기",
+"una ogni {0} s": "{0}초마다 하나",
 };

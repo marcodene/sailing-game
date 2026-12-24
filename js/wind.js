@@ -154,7 +154,7 @@ export const oraTorbole = U => { const q = G0 * 9070 / (U * U); return { H: .283
 const NF = 9, sB = new Float64Array(NF), cB = new Float64Array(NF), dB = new Float64Array(NF), eB = new Float64Array(NF), fB = new Float64Array(NF), gB = new Float64Array(NF); // appoggio di fila(): niente memoria nuova a ogni passo
 export class Waves {
   constructor(cfg, seed = 1, dir = 180) {
-    const U = Math.max(1.5, (cfg.mean || 10) * KN), o = oraTorbole(U), mia = cfg.onda != null, H = this.H = mia ? cfg.onda : Waves.altezza(cfg), s = mia ? H / o.H : 2 * (cfg.waves || 0), T = this.T0 = Math.max(o.T * Math.cbrt(clamp(s, .064, 4)), mia ? Math.sqrt(2 * Math.PI * H / (.05 * G0)) : 0), w0 = 2 * Math.PI / T, L0 = this.L0 = 2 * Math.PI * G0 / (w0 * w0); this.c = []; // H altezza significativa, L0 lunghezza, T0 periodo delle onde da cavalcare
+    const U = Math.max(1.5, (cfg.mean || 10) * KN), o = oraTorbole(U), mia = cfg.onda != null, H = this.H = mia ? cfg.onda : Waves.altezza(cfg), s = mia ? H / o.H : 2 * (cfg.waves || 0), T = this.T0 = Waves.periodo(cfg), w0 = 2 * Math.PI / T, L0 = this.L0 = 2 * Math.PI * G0 / (w0 * w0); this.c = []; // H altezza significativa, L0 lunghezza, T0 periodo delle onde da cavalcare
     const add = (w, a, turn) => { const k = w * w / G0, t = (dir + 180 + turn) * D; this.c.push({ kx: k * Math.sin(t), ky: k * Math.cos(t), w, a, p: hash(this.c.length, 3, 9, seed) * 6.28 }); };
     // le corte non crescono piu' di tanto: si rompono. Quello che manca all'altezza ce lo mettono le lunghe
     const rc = [.50, .34, .24], tc = [-29, 33, -15], Lc = Math.min(L0, Math.max(14, 9 * o.T)), q = Math.min(1, s * 1.2), ac = rc.map(r => .0115 * r * Lc * q), m0 = (H / 4) ** 2, vc = ac.reduce((a, x) => a + x * x / 2, 0), vl = Math.max(.6 * m0, m0 - vc), kc = vc > 0 ? Math.min(1, Math.sqrt((m0 - vl) / vc)) : 0;
@@ -163,6 +163,8 @@ export class Waves {
   }
   // quanto e' alta l'onda che quel vento alza sul lago
   static altezza(cfg) { return Math.tanh(oraTorbole(Math.max(1.5, (cfg.mean || 10) * KN)).H * 2 * (cfg.waves || 0)); }
+  // ogni quanti secondi passa un'onda. cfg.ogni: lo sceglie chi gioca; un mare vecchio, di oceano, ha onde alte e rade: lunghe, veloci, dolci da cavalcare. Sotto un certo periodo onde cosi' alte non esistono: si rompono (altezza significativa oltre un quattordicesimo della lunghezza)
+  static periodo(cfg) { const o = oraTorbole(Math.max(1.5, (cfg.mean || 10) * KN)), mia = cfg.onda != null, H = mia ? cfg.onda : Waves.altezza(cfg), s = mia ? H / o.H : 2 * (cfg.waves || 0), rip = r => Math.sqrt(2 * Math.PI * H * r / G0); return cfg.ogni != null ? Math.max(cfg.ogni, rip(14)) : Math.max(o.T * Math.cbrt(clamp(s, .064, 4)), mia ? rip(20) : 0); }
   // un'onda sola, sempre uguale: serve alle prove
   static regolari(H, L, dir = 180) { const W = new Waves({ mean: 10, waves: 0 }, 1, dir), k = 2 * Math.PI / L, w = Math.sqrt(G0 * k), t = (dir + 180) * D; W.c.forEach((c, i) => Object.assign(c, { kx: k * Math.sin(t), ky: k * Math.cos(t), w, a: i ? 0 : H / 2, p: 0 })); Object.assign(W, { H, L0: L, T0: 2 * Math.PI / w, k0: k, c0: w / k, q2: .5 * k, dx: Math.sin(t), dy: Math.cos(t) }); return W; }
   at(x, y, t, out) { // quota e pendenze

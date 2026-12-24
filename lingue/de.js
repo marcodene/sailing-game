@@ -695,4 +695,6 @@ export default {
 "Fine per tutti": "Für alle beenden",
 "{0} è entrato": "{0} ist dabei",
 "{0} è uscito": "{0} ist gegangen",
+"Frequenza delle onde": "Wellenfrequenz",
+"una ogni {0} s": "eine alle {0} s",
 };

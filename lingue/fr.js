@@ -695,4 +695,6 @@ export default {
 "Fine per tutti": "Terminer pour tous",
 "{0} è entrato": "{0} est arrivé",
 "{0} è uscito": "{0} est parti",
+"Frequenza delle onde": "Fréquence des vagues",
+"una ogni {0} s": "une toutes les {0} s",
 };

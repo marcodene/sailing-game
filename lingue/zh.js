@@ -695,4 +695,6 @@ export default {
 "Fine per tutti": "全部结束",
 "{0} è entrato": "{0} 加入了",
 "{0} è uscito": "{0} 离开了",
+"Frequenza delle onde": "浪的频率",
+"una ogni {0} s": "每 {0} 秒一个",
 };
