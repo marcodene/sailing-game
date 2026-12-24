@@ -690,4 +690,9 @@ export default {
 "Stramba!": "자이브!",
 "{0} giri": "{0}바퀴",
 "Il prodiere è a prua": "크루가 뱃머리에 있음",
+"in acqua": "물 위",
+"vela libera": "자유 세일링",
+"Fine per tutti": "모두 종료",
+"{0} è entrato": "{0} 참가",
+"{0} è uscito": "{0} 나감",
 };

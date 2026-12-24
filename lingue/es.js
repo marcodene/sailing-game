@@ -690,4 +690,9 @@ export default {
 "Stramba!": "¡Trasluchada!",
 "{0} giri": "{0} vueltas",
 "Il prodiere è a prua": "El tripulante está a proa",
+"in acqua": "en el agua",
+"vela libera": "vela libre",
+"Fine per tutti": "Terminar para todos",
+"{0} è entrato": "{0} ha entrado",
+"{0} è uscito": "{0} ha salido",
 };

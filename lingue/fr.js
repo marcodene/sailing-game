@@ -690,4 +690,9 @@ export default {
 "Stramba!": "Empanne !",
 "{0} giri": "{0} tours",
 "Il prodiere è a prua": "L’équipier est à l’avant",
+"in acqua": "sur l’eau",
+"vela libera": "navigation libre",
+"Fine per tutti": "Terminer pour tous",
+"{0} è entrato": "{0} est arrivé",
+"{0} è uscito": "{0} est parti",
 };

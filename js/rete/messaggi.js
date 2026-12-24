@@ -1,7 +1,7 @@
 // Quello che viaggia fra pagina e servitore. Lo stato di una barca sta in 87 byte: 1 mm, 0,01 gradi, 1 mm/s. Nessuna dipendenza dal browser.
 // Il tempo e' in passi di fisica (1/120 s) contati dal via: negativi prima della partenza, uguali per tutti.
 // Una spedizione binaria: [tipo][quante barche][barca][barca]... Tipo 1: stati. Tipo 2: la mano del prodiere, quando le due persone di una barca stanno su due computer.
-export const PROTOCOLLO = 5, BYTE = 87, TIPO_STATO = 1, TIPO_MANO = 2, TESTA = 2;
+export const PROTOCOLLO = 6, BYTE = 87, TIPO_STATO = 1, TIPO_MANO = 2, TESTA = 2;
 export const COMPUTER = 200; // da qui in su i numeri delle barche portate dal computer di chi comanda la stanza
 const PI = Math.PI, FASI = ['in', 'hook', 'out', 'unhook'], GAMBE = ['via', 'bolina', 'poppa', 'arrivo', 'fine'], GENTE = ['cade', 'nuota', 'tiene', 'sale', 'deriva', 'scavalca', 'bordo', 'dentro', 'appeso', 'gatto'], VELE = [['main', 4], ['jib', 2], ['gen', 3]];
 const lim = (v, a, b) => (v < a ? a : v > b ? b : v), i16 = v => lim(Math.round(v), -32767, 32767), i8 = v => lim(Math.round(v), -127, 127), u8 = v => lim(Math.round(v), 0, 255);
@@ -33,7 +33,7 @@ export function leggi(u, k) {
 export function testata(u, k) { const v = new DataView(u.buffer, u.byteOffset + TESTA + k * BYTE, BYTE), q = v.getUint8(1), g = v.getUint8(63); return { n: v.getUint8(0), leg: GAMBE[q & 7], pen: q >> 6, passo: v.getInt32(2, true), x: v.getInt32(6, true) / 1000, y: v.getInt32(10, true) / 1000, psi: v.getInt16(14, true) / 1e4, phi: v.getInt16(16, true) / 1e4, u: v.getInt16(18, true) / 1000, v: v.getInt16(20, true) / 1000, r: v.getInt16(22, true) / 5000, scuffia: !!(v.getUint8(62) & 128), timone: !!(g & 64) }; }
 // --- la mano del prodiere: che cosa comanda adesso chi sta sulla stessa barca da un altro computer. 16 byte, piu' due per ogni colpo ---
 // M: { n barca, passo, vita: numero a caso di questa pagina, mie: quali comandi muove la persona e non il computer, issa: la drizza l'ha toccata lui da poco, c: comandi, az: [[numero, colpo]...] }
-export const MIE = ['corpo', 'fiocco', 'gennaker', 'randa', 'lungo', 'cun', 'deriva'], COLPI = ['', 'dai', 'pompa', 'gatto', 'raddrizza'], MANO = 18;
+export const MIE = ['corpo', 'fiocco', 'gennaker', 'randa', 'lungo', 'cun', 'deriva'], COLPI = ['', 'dai', 'pompa', 'gatto', 'raddrizza', 'ripara'], MANO = 18;
 export function scriviMano(M) {
   const L = M.az || [], u = new Uint8Array(MANO + 2 * L.length), v = new DataView(u.buffer), c = M.c; u[0] = TIPO_MANO; u[1] = M.n; v.setInt32(2, M.passo, true); u[6] = M.vita; MIE.forEach((k, i) => { if (M.mie[k]) u[7] |= 1 << i; }); u[8] = (c.trap ? 1 : 0) | (c.gen_up ? 2 : 0) | (M.issa ? 4 : 0) | (c.farf ? 8 : 0) | (M.apre ? 16 : 0);
   v.setInt8(9, i8(c.crewY * 130)); u[10] = u8(c.trapExt * 255); v.setInt8(11, i8(c.aftC * 60)); u[12] = u8(c.jib * 255); u[13] = u8(c.gen * 255); u[14] = u8(c.main * 255); u[15] = L.length; u[16] = u8(c.cun * 255); u[17] = u8(c.der * 255); L.forEach(([n, q], i) => { u[MANO + 2 * i] = n; u[MANO + 1 + 2 * i] = COLPI.indexOf(q); }); return u;

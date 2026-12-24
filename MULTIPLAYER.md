@@ -1,6 +1,6 @@
 # Online play
 
-The "Online" entry of the menu: races between people on different computers, up to 6 boats, private rooms with a code or public ones.
+The "Online" entry of the menu: races or free sailing between people on different computers, up to 6 boats, private rooms with a code or public ones. Races have 1 to 6 laps.
 Two friends can also sail **the same boat**, one at the helm and one as crew, each from his own computer.
 "Measured" means measured on the development machine: two or three real Chrome pages, no graphics card, servers running locally. The first version also ran on the real site on 24 December 2026: two pages, about 40 ms round trip, 10 states a second, no errors.
 
@@ -60,6 +60,18 @@ In the room: **Different boats / Same boat**, then **Helm / Crew**. With three o
 | 250 ms | 31 mm | 3.9° | next frame | 260 to 280 ms |
 
 The boat on the crew's page does not shake more than on the helm's page. Three real pages on one machine: 3 mm and 0.2°.
+
+## Free sailing together
+
+The host chooses **Race / Free sailing** in the room. Same wind and waves for everybody; no start, marks, finish, results or penalties, no computer boats.
+
+- It starts at once. Who comes later presses **Set sail** and starts about twenty metres from the others, or steps aboard if his mate is already sailing.
+- **Back to the room** takes my boat off the lake; I can go in again. If my mate stays aboard, the computer takes my place.
+- Boats still collide and break, as the damage setting says. Each crew can put its own boat back in order; the service then forgets the old damage, so late arrivals see a sound boat.
+- It ends when the host presses **End for everyone** or when nobody is left. No time limit while someone is sailing. In the public list it reads "free sailing".
+- Inside, it is a race without rules: the room is in the same state (`regata`) with `conf.tipo = 'libera'`.
+
+Tested with `node test/rete/libera.mjs` (41 checks, among them a quarter of an hour with nobody at the keyboard and over an hour of room time) and with three real pages, `python3 test/rete/pagine_libera.py`.
 
 ## Files
 

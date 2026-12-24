@@ -690,4 +690,9 @@ export default {
 "Stramba!": "Gybe!",
 "{0} giri": "{0} laps",
 "Il prodiere è a prua": "The crew is at the bow",
+"in acqua": "on the water",
+"vela libera": "free sailing",
+"Fine per tutti": "End for everyone",
+"{0} è entrato": "{0} joined",
+"{0} è uscito": "{0} left",
 };

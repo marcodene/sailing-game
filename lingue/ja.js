@@ -690,4 +690,9 @@ export default {
 "Stramba!": "ジャイブ！",
 "{0} giri": "{0} 周",
 "Il prodiere è a prua": "クルーはバウにいます",
+"in acqua": "水上",
+"vela libera": "フリー帆走",
+"Fine per tutti": "全員終了",
+"{0} è entrato": "{0} が参加",
+"{0} è uscito": "{0} が退出",
 };
