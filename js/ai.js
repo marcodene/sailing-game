@@ -386,8 +386,8 @@ export class Race {
     if (g.side !== e.b.windSide && !L.every(o => this.libera(e, ai, o, g.side)) && (e.aspetta = (e.aspetta || 0) + .1) < 9) { g.side = e.b.windSide; if (g.mode === 'bolina' || g.twa === null) { } } else if (g.side === e.b.windSide) e.aspetta = Math.max(0, (e.aspetta || 0) - .05);
     this.evita(e, ai, L);
   }
-  // Aria sporca. Due volte al secondo si pesano in metri le cose che si possono fare: restarci, girare, poggiare o stringere un filo per uscirne. Si gira solo se conviene davvero e da un po', mai due volte di fila;
-  // e quando si gira per altri motivi si guarda prima se di la' c'e' una corsia pulita, altrimenti si aspetta qualche secondo. In poppa chi sta dietro mette la sua ombra su chi sta davanti
+  // Aria sporca. Due volte al secondo si pesano in metri le cose che si possono fare: restarci, girare, poggiare o stringere un filo per uscirne. Si gira solo se conviene davvero e da un po', mai due volte di fila.
+  // Quando si gira per altri motivi si guarda prima se di la' c'e' una corsia pulita, altrimenti si aspetta qualche secondo. In poppa chi sta dietro mette la sua ombra su chi sta davanti
   aria(e, ai, clock, L) {
     const b = e.b, g = ai.goal, K = ai.k.aria, side = b.windSide, su = e.leg === 'bolina' && g.mode === 'bolina', giu = e.leg === 'poppa' && g.mode === 'lasco', A = e.ar || (e.ar = { n: 0, t: 0, via: 0, lato: 0, tieni: false, attesa: 0, fino: 0, gia: 0, R: {} });
     if (!b.scie || !K || e.pen > 0 || e.wp || !(su || giu) || b.mode !== 'sail' || b.genBusy || clock < 4) { ai.dA = 0; A.t = A.via = A.attesa = 0; A.tieni = false; return; } if (A.lato !== side) { A.lato = side; A.via = A.t = A.attesa = 0; A.tieni = false; ai.dA = 0; }
