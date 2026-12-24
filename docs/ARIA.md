@@ -53,7 +53,7 @@ Each boat leaves one horseshoe vortex and one slow wake, both computed at every 
 - **Slow wake** (takes speed): the drag that is not already in the vortex, spread over a width that grows with distance.
 - The effects of several boats add up, but never take more than three quarters of the wind.
 - Each boat listens at two heights. Every strip of sail gets its own wind, so forces, telltales and instruments all feel it. In dirty air the wind also shakes, two or three times a second.
-- Cost: ten boats, about 85 microseconds for each picture on the screen.
+- Cost: ten boats, 50 to 90 microseconds for each picture on the screen (measured on the slow test machine).
 
 `Scie.vento(x, y, z, wind, skip)` gives, for any point and height, the wind there, the part lost (`perso`) and the turn (`giro`).
 
@@ -62,7 +62,7 @@ Each boat leaves one horseshoe vortex and one slow wake, both computed at every 
 | | Source | Game |
 |---|---|---|
 | Header behind a boat, upwind | 3 to 6 degrees (Auckland, CFD checked with a wind tunnel) | 4.8, 3.7, 2.4 degrees at 1, 2, 4 lengths, 10 knots |
-| Very close | more than 8 degrees, speed down more than 60% (Southampton, CFD) | 5 to 8 degrees. The speed loss is averaged over the size of a sail, so it is smaller |
+| Very close | more than 8 degrees, speed down more than 60% (Southampton, CFD) | 5 degrees at one length upwind, 7 at two lengths behind a gennaker. The speed loss is averaged over the size of a sail, so it is smaller |
 | Width | about 1 length (Southampton) | half strength at about 1 length on each side |
 | Length | 10 lengths in light air, 6 in wind (Horton, rule of thumb) | 3% lost at 10 lengths in 8 knots, 1.4% at 6 lengths in 18 |
 | How much slower | 10 to 20% (Dellenbaugh, rule of thumb) | 9 to 15% within 4 lengths in 8 knots |
@@ -75,7 +75,7 @@ Each boat leaves one horseshoe vortex and one slow wake, both computed at every 
 
 ## The sailors and the player
 - Computer sailors compare, twice a second, the metres they would lose in the next 40 seconds by staying, tacking or gybing, bearing away and heading up. They act only if it pays for a while, never twice in a row, and they look for a clear lane before a tack they had already planned. A beginner notices after 5 seconds, an expert after 1.5.
-- In a duel they lose less than a computer sailor who ignores dirty air. In a whole race with six boats they tack for clear air once every ten boats.
+- In a duel they lose less than a computer sailor who ignores dirty air. In a whole race with six boats it changes little: the boats spread out quickly, dirty air fills 2 to 3% of the time, one boat in ten tacks for clear air, contacts stay the same and the finishing order does not change in a measurable way.
 - The player hears at most one short call, about 2 seconds after getting covered and then not for 35 seconds: tack, bear away, head up or gybe. Never at expert level.
 - On the small map a pale tail shows where the dirty air of each near boat goes.
 - To cover someone: be close, ahead and to windward, and look at your own apparent wind, not at the true wind.
