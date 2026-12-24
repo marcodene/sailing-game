@@ -27,7 +27,7 @@ export class Altra {
 }
 
 export class Flotta {
-  constructor(S) { this.S = S; this.altri = []; this.coppie = new Map(); this.ost = {}; }
+  constructor(S) { this.S = S; this.altri = []; this.coppie = new Map(); this.ost = S.race.ost = {}; }
   // k: 0..4. Il primo e' il rivale di sempre, gli altri hanno solo posto, seme e nome diversi
   computer(k, a) {
     const S = this.S, o = S.o, [x, y] = S.race.pt(...GRIGLIA[k % GRIGLIA.length]), r = new Boat({ x, y, psi: (180 - 58) * D, u: .8 }); r.TWA = 58 * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.dn.on = o.danni !== false; r.dn.forza = .94 + .12 * (((o.seed * 104729 + k * 31) % 89) / 89);
@@ -45,7 +45,7 @@ export class Flotta {
   }
   // Un passo di contatti: ogni barca con boe e comitato, ogni barca con ogni altra. In regata chi non doveva essere li' paga con un 360
   contatti(dt) {
-    const S = this.S, L = this.tutti; if (S.o.mode === 'regata') for (const q of L) if (q.b.mode === 'sail') for (const id of ostacoli(q.b, S.race, dt, L.length > 2 ? (q.ost ||= {}) : this.ost)) S.toccaBoa(q.e, id, q === S.io);
+    const S = this.S, L = this.tutti; if (S.o.mode === 'regata') for (const q of L) if (q.b.mode === 'sail') for (const id of L.length > 2 ? ostacoli(q.b, S.race, dt, this.ost, q.ost ||= {}, 2 / L.length) : ostacoli(q.b, S.race, dt, this.ost)) S.toccaBoa(q.e, id, q === S.io);
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) this.fra(L[i], L[j], dt);
   }
   coppia(A, B) { const k = A.id + '-' + B.id; let C = this.coppie.get(k); if (!C) this.coppie.set(k, C = { cp: coppia(), prS: [], prT: 0, inc: 0, ult: -9 }); return C; }
