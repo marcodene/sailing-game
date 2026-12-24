@@ -210,7 +210,7 @@ export default {
 "Rivincita, stesso vento": "リベンジ、同じ風",
 "Menu": "メニュー",
 "Regata": "レース",
-"Vela libera": "フリーセーリング",
+"Vela libera": "フリー帆走",
 "Esercizi": "練習",
 "Tutorial": "チュートリアル",
 "Al timoniere": "スキッパーが持つ",
