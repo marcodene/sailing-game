@@ -44,7 +44,8 @@ export class Occhi {
 
   // un fotogramma: b barca, m modello gia' aggiornato, pro prodiere (altrimenti timoniere), a: { sx, sy scosse, calmo }
   passo(b, m, pro, dt, a = {}) {
-    const io = this.io, nuovo = !this.ok || io.pro !== pro; if (nuovo) { this.reset(); io.pro = pro; } const me = pro ? m.crew : m.helm, M = m.root.matrixWorld, S = this.s, E = me.eye, vela = b.mode === 'sail';
+    const io = this.io, nuovo = !this.ok || io.pro !== pro; if (nuovo) { if (io.pro !== undefined && io.pro !== pro) this.dritto(); this.reset(); io.pro = pro; } // chi cambia posto ricomincia a guardare avanti
+    const me = pro ? m.crew : m.helm, M = m.root.matrixWorld, S = this.s, E = me.eye, vela = b.mode === 'sail';
     // --- il posto
     if (nuovo) for (const k of ['x', 'y', 'z']) { S[k].x = E[k]; S[k].v = 0; } else for (const k of ['x', 'y', 'z']) molla(S[k], E[k], 24, dt);
     this.e.set(S.x.x, S.y.x, S.z.x).sub(E); { const l = this.e.length(); if (l > 1e-6) this.e.multiplyScalar(LARGO * Math.tanh(l / LARGO) / l); } this.e.add(E); this.p.copy(this.e).applyMatrix4(M);
