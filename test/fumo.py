@@ -1,11 +1,11 @@
-# giro veloce di tutta la pagina a schermo piccolo: ogni modalita', esercizio e lezione parte, avanza e si disegna senza errori
+# giro veloce di tutta la pagina a schermo piccolo: ogni modalita' parte, avanza e si disegna senza errori
 import asyncio, sys, json, os
 from playwright.async_api import async_playwright
 JS="""async()=>{ const v=__v, out=[], T0=performance.now(); const prova=async(n,f)=>{ try{ await f(); out.push(n+' ok'); }catch(e){ out.push(n+' ERRORE '+(e.stack||e).toString().slice(0,300)); } };
  v.hold(true); v.cfg.quality='bassa'; v.setQ();
  const go=(o)=>{ Object.assign(v.cfg,o); v.begin(true); v.hold(true); v.step(1.2,()=>({})); v.shot(); };
  for(const ui of ['ess','det']) for(const role of ['timoniere','prodiere']) { await prova('libera '+role+' '+ui,()=>go({ui,mode:'libera',role,holder:'crew'})); await prova('regata '+role+' '+ui,()=>go({ui,mode:'regata',role})); }
- v.cfg.ui='ess'; const E=v.liste; for(const id of E.esercizi) await prova('esercizio '+id,()=>go({mode:'esercizi',ex:id})); for(let i=0;i<E.lezioni;i++) await prova('lezione '+i,()=>go({mode:'tutorial',step:i}));
+ v.cfg.ui='ess'; for(const mode of ['libera','regata']) await prova('in due '+mode,()=>{ v.cfg.eq='due'; v.cfg.mode=mode; v.begin(true); if(document.getElementById('due-carta').hidden) throw new Error('manca la carta dei tasti'); v.due.via(); v.hold(true); if(!v.S.duo) throw new Error('non sono in due'); v.step(1.2,()=>({timoniere:{},prodiere:{}})); v.shot(); }); v.cfg.eq='solo'; v.cfg.mode='libera';
  await prova('scuffia',()=>{ go({mode:'libera',role:'timoniere'}); let n=0; while(n++<400&&v.S.b.mode==='sail'){ v.S.b.extK=-v.S.b.windSide*1500; v.step(1/30,{}); } v.S.b.extK=0; for(let i=0;i<12;i++){ v.step(3,{}); if(i===2) v.S.righting(); v.shot(); } out.push('dopo la scuffia: '+v.S.b.mode); });
  await prova('danni',()=>{ go({mode:'libera'}); const Q=v.S.b; Q.dn.colpo(-.5,.88,0,-1,600,false,Q.ev); Q.dn.strappa('main',1,.7,'carico',Q.ev); Q.dn.palo=1; Q.dn.ver++; v.step(1,{}); v.shot(); v.act('ripara'); v.step(.5,{}); v.shot(); });
  await prova('pausa',()=>{ v.act('pause'); v.act('pause'); v.act('keys'); v.act('cam'); v.step(.3,{}); v.shot(); v.act('cam'); v.act('forces'); v.shot(); v.act('forces'); });

@@ -43,7 +43,7 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | Folder | Content |
 |---|---|
 | `js/physics.js`, `wind.js`, `danni.js`, `urti.js` | Boat, wind and waves, damage, collisions. No graphics, 120 steps a second, repeatable |
-| `js/ai.js`, `session.js`, `flotta.js` | The computer sailor, rules of the race, lessons and exercises, other boats |
+| `js/ai.js`, `session.js`, `flotta.js` | The computer sailor, rules of the race, other boats |
 | `js/duo.js`, `duoui.js` | Two people on one keyboard |
 | `js/rete/`, `server/` | Online races: messages, rooms, referee, screens; the service for Cloudflare and for Node |
 | `js/world.js`, `water.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `sailor3d.js`, `motion.js`, `lontane.js`, `mare.js`, `fx.js`, `post.js` | Everything you see |
@@ -58,7 +58,7 @@ Names and comments in the code are in Italian.
 
 ```
 node test/physics.test.mjs    # speeds, angles, planing, capsize, balance of the boat
-node test/session.test.mjs    # rules, lessons, messages
+node test/session.test.mjs    # rules, messages
 node test/gioco.test.mjs      # whole games played by a simulated person
 node test/duo.test.mjs        # two people on one keyboard
 node test/lingue.test.mjs     # every text in every language

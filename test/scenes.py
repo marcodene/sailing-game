@@ -47,7 +47,6 @@ S["reg1"]="v.cfg.mode='regata'; P({mode:'regata',kn:12}); v.step(26,()=>({})); i
 S["reg2"]="v.S.solo=1; v.S.ai.solo=true; Object.assign(v.S.ai.ctl,{rud:true,helmY:true,main:true,out:true,vang:true,crewY:true,jib:true,gen:true,hoist:true}); v.step(45,s=>{ s.race.steer(s.me,s.ai,s.clock,s.rb); return {}; }); info()"
 S["v22"]="P({kn:21,w:.8}); v.step(14,kb(52)); info()"
 S["v22b"]="v.orb.x=2.6; v.orb.z=.9; info()"
-S["senza"]="v.cfg.mode='esercizi'; v.cfg.ex='senza'; v.cfg.role='timoniere'; v.cfg.quality='media'; v.begin(); let q=0; v.step(9,s=>{ q+=1/120; return q<1.2?{sheet:1}:{}; }); info()"
 S["equil"]="P({kn:13}); v.step(14,kb(45)); v.act('forces'); v.step(.2,kb(45)); info()"
 S["planata"]="P({kn:12,holder:'helm'}); v.S.b.psi=50*D; v.S.b.TWA=130*D; v.S.b.u=4; v.step(3,kb(130)); v.S.hoistKey(); v.step(9,kb(130)); v.S.planeKey(); v.step(4,kb(130)); info()"
 S["plan_bolina"]="P({kn:17}); v.step(12,kb(46)); v.S.planeKey(); v.step(7,kb(52)); v.orb.x=-.6; v.orb.z=.7; info()"

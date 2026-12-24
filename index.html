@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8">
 <title>Sailing Game</title>
-<meta name="claude:search" content="Gioco di vela in 3D nel browser: si porta uno skiff 29er sul Lago di Garda con l’Ora del pomeriggio, da timoniere o da prodiere. Si passa la randa, si esce al trapezio, si issa il gennaker, si parte in planata e si evitano le scuffie fra raffiche e buchi di vento. Regata contro un rivale, vela libera, esercizi e tutorial. In italiano, inglese, spagnolo, francese, tedesco, cinese, giapponese e coreano. 3D sailing simulator game, 29er skiff dinghy racing, in 8 languages.">
+<meta name="claude:search" content="Gioco di vela in 3D nel browser: si porta uno skiff 29er sul Lago di Garda con l’Ora del pomeriggio, da timoniere o da prodiere. Si passa la randa, si esce al trapezio, si issa il gennaker, si parte in planata e si evitano le scuffie fra raffiche e buchi di vento. Vela libera o regata, da soli col computer o in due sulla stessa tastiera. In italiano, inglese, spagnolo, francese, tedesco, cinese, giapponese e coreano. 3D sailing simulator game, 29er skiff dinghy racing, in 8 languages.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"></head>
 <body class="menu">
@@ -14,7 +14,6 @@
     <ul id="danni" hidden></ul>
     <div id="plan" hidden><b id="pst">Planata</b><ul><li id="pv"></li><li id="ph" data-t>barca piatta</li><li id="ps" data-t>vele che spingono</li><li id="pw" data-t>pesi indietro</li></ul><div id="pres"><i></i></div></div></section>
   <section id="race" hidden><b id="clk">0:00</b><span id="leg"></span><span id="gap"></span><b id="pen" hidden></b></section>
-  <section id="task" hidden><p id="tname"></p><p id="ttext"></p><div class="pbar"><i id="tbar"></i></div></section>
   <div id="msg" role="status" aria-live="polite" hidden><em id="who"></em><span id="mtxt"></span></div>
   <section id="right"><canvas id="map" width="340" height="400" aria-label="Mappa del vento, vento in alto"></canvas><p id="gust" hidden><i id="garr"></i><span id="gtxt"></span></p></section>
   <section id="trim" aria-label="Regolazioni"></section>
@@ -37,10 +36,11 @@
 <main id="menu" hidden>
   <div id="panel">
     <div class="seg" id="oLang" role="radiogroup" aria-label="Lingua"></div>
-    <header><h1>Sailing Game</h1><p data-t>Uno skiff 29er e due persone: una la fai tu, l’altra il computer.</p></header>
+    <header><h1>Sailing Game</h1><p id="chi"></p></header>
+    <div class="seg big" id="oEq" role="radiogroup" aria-label="Equipaggio"></div>
     <div class="seg big" id="oMode" role="radiogroup" aria-label="Modalità"></div>
     <div id="modex"></div>
-    <div class="row"><div><h2 data-t>Il tuo ruolo</h2><div class="seg" id="oRole" role="radiogroup" aria-label="Il tuo ruolo"></div></div><div><h2 data-t>Randa alla partenza</h2><div class="seg" id="oHold" role="radiogroup" aria-label="Chi tiene la randa"></div></div></div>
+    <div class="row" id="ruoli"><div><h2 data-t>Il tuo ruolo</h2><div class="seg" id="oRole" role="radiogroup" aria-label="Il tuo ruolo"></div></div><div><h2 data-t>Randa alla partenza</h2><div class="seg" id="oHold" role="radiogroup" aria-label="Chi tiene la randa"></div></div></div>
     <div id="windbox"><h2 data-t>Vento</h2><div class="seg" id="oWind" role="radiogroup" aria-label="Vento"></div>
       <canvas id="prev" width="880" height="190" aria-label="Anteprima del vento"></canvas><p id="warn" role="status"></p>
       <details id="wd"><summary data-t>Regola il vento</summary><div id="sliders"></div></details></div>
