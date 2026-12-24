@@ -232,7 +232,8 @@ function advance(dt) { // comandi, fisica, suoni ed esiti di un fotogramma: ness
   if (S.over && (state === 'play' || (state === 'pause' && inRete()))) { S.endT = (S.endT || 0) + dt; if (S.endT > 1.2) finish(); }
 }
 function frame(now) {
-  requestAnimationFrame(frame); let dt = clamp((now - last) / 1000, 0, .1); last = now; if (state === 'load' || held) return; if (state !== 'play') input.idlePad(); fpsA += (1 / Math.max(.001, dt) - fpsA) * .04;
+  requestAnimationFrame(frame); if (state === 'menu' && now - last < 11) return; // nel menu bastano 60 immagini al secondo: su uno schermo a 120 la scheda grafica, sotto il pannello, andava a scatti
+  let dt = clamp((now - last) / 1000, 0, .1); last = now; if (state === 'load' || held) return; if (state !== 'play') input.idlePad(); fpsA += (1 / Math.max(.001, dt) - fpsA) * .04;
   if (state !== 'pause' || inRete()) advance(dt); else dt = 0; // in rete la regata non si ferma
   due?.frame(state, dt);
   render(dt); // risoluzione dinamica: si adatta per restare fluidi
