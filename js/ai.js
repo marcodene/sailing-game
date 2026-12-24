@@ -263,7 +263,7 @@ export class Computer {
     const tocca = heel > hm - 1 && !this.turning && !this.man; const raf = this.twsF > this.twsS * 1.07; this.ovT = tocca && raf ? this.ovT + dt : Math.max(0, this.ovT - dt * .6); const orza = up && (this.ctl.rud ? (this.orzo || 0) > 1.5 : b.r * w > .035), aspetta = !up ? .25 : (this.solo ? .25 : this.ctl.rud ? .5 : this.pazienza ?? 1.15) + (orza ? this.solo ? .4 : .9 : 0);
     this.ovG += ((raf && this.ovT < aspetta && heel < 20 ? 6 : 0) - this.ovG) * Math.min(1, dt / .25); const over = heel - hm - this.ovG; this.lasco = this.ovT > aspetta && over > 0;
     const kq = clamp(42 / Math.max(10, .6125 * s.AWS * s.AWS), .42, 1.25) * k.gain; // piu' vento, meno scotta serve
-    this.ease = clamp(this.ease + (over > 0 ? over * .05 * kq : -(heel < hm - 2 ? .14 : .04)) * dt, 0, .8);
+    this.ease = clamp(this.ease + (over > 0 ? over * (gen ? .03 : .05) * kq : -(heel < hm - 2 ? .14 : .04)) * dt, 0, .8);
     // trapezio e randa insieme: la scotta va dentro man mano che il peso esce davvero, non prima
     const manca = up && !this.turning && !this.man ? clamp(Math.min(this.pot ?? 0, 2.8) - lever - .30, 0, 2.4) * .20 : 0;
     let main = a.main - manca - this.ease - (pwr ? .045 : .085) * (this.over || 0) * smooth(1.6, 2.7, lever) - clamp((over + clamp(hr - 4, 0, 30) * .30 * (1 - .6 * res) * (this.ovG > 2 ? .3 : 1)) * .018 * (this.km ?? 1), -.05, .5) * kq + this.nz.tr * .012;

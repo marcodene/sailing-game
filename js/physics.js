@@ -28,6 +28,8 @@ export const P = {
 // g: kg per metro dall'albero, z: gli stessi per la quota, I: inerzia attorno all'albero; ag, az, aI: l'aria
 export const GIRA = (() => { const o = { kg: 0, g: 0, z: 0, I: 1.9, ag: 0, az: 0, aI: 0 }; for (const [m, r, z] of [[4.2, 1.25, 1.0], [1.5, 1.01, 1.35], [1.4, .88, 2.40], [1.2, .70, 3.70], [.8, .47, 5.05]]) { o.kg += m; o.g += m * r; o.z += m * r * z; o.I += m * r * r; }
   for (const s of P.main) { const m = RA * Math.PI / 4 * s.c * s.a; o.ag += m * s.c / 2; o.az += m * s.c / 2 * s.z; o.aI += m * s.c * s.c * .28; } return o; })();
+const GIRA_ALTO = [.55, .85, 1.25, 1.75]; // in alto la randa e' stretta e il gennaker vicino: li' l'aria gira tre volte piu' che alla base, percio' col gennaker la balumina va tenuta chiusa col vang
+export const GIRO_GEN = 1.3; // vortice legato e vortici di scia del gennaker, specchio dell'acqua compreso: stima buona a un terzo circa, presa alta perche' chi va in 29er tiene la randa sopra lo spigolo di poppa
 export const GIRO = { d: 12 }; // resistenza dell'aria a boma e vela che girano
 const BOMA = { L: 2.35, z: 1.0, d: .07 }; // lunghezza, quota sull'acqua, diametro
 
@@ -158,6 +160,8 @@ export class Boat {
     const cu = this.cun, twV = (2.5 + 27 * (1 - down) * (.35 + .65 * smooth(5, 55, qA))) * D, apre = 6.5 * D * cu * smooth(6, 50, qA), twT = twV + apre; this.twist = twT;
     this.alzo += (.27 * (1 - down) * (.25 + .75 * smooth(4, 45, qA)) * (.35 + .65 * this.fill.main) - this.alzo) * Math.min(1, dt * 6);
     const bs = Math.sign(this.boom) || 1;
+    // il gennaker, davanti e sottovento, piega l'aria prima che arrivi alla randa: la vede piu' da prua, circa 6-9 gradi quando si corre, 4 quando il vento apparente e' al traverso. Per questo col gennaker la randa si tiene piu' cazzata. Quello che la randa perde lo prende il gennaker (vedi ombra)
+    const gir = this.gir = (this._gcl || 0) * GIRO_GEN * Math.max(0, 1.7 - 5.1 * this.aw.x / Math.max(.5, this.AWS)); // gradi
     let tq = 0, fx = 0, fy = 0, mz = 0, ma = 0, al = 0, fl = 0; const jcl = this._jcl || 0;
     for (let i = 0; i < 4; i++) {
       const s = P.main[i], g = Math.pow(s.z / 3, .11), ang = this.boom + bs * (twV * s.f + apre * s.f * s.f);
@@ -166,6 +170,7 @@ export class Boat {
       const V2 = ax * ax + ay * ay, V = Math.sqrt(V2) + 1e-6;
       let a = wrap(Math.atan2(ay, -ax) - ang) / D; let sg = Math.sign(a) || 1; a = Math.abs(a);
       if (i < 2) a = Math.max(0, a - 2.2 * jcl);               // svento del fiocco
+      if (sg === bs) a = Math.max(0, a - gir * GIRA_ALTO[i]);
       const cam = clamp(i < 2 ? .95 - .85 * this.out - .42 * this.vang - .10 * cu : .72 - .25 * this.out - .24 * this.vang - .40 * cu, 0, 1);
       if (a > 140) { sg = -sg; a = Math.min(60, (a - 140) * 1.8); } // preso dalla balumina: la vela spinge verso l'altro lato
       sail(a, cam, 4.1, 1 + 9 * (twT * .5) ** 2 * 2, false);
@@ -218,7 +223,7 @@ export class Boat {
     f.gen[0] = f.gen[1] = 0; this.load.gen = 0;
     if (this.hoist > .01) this.gennaker(dt, wx, wy, cph, sph, up, free, (Fx, Fy, z, cx, cy) => {
       X += Fx; Yh += Fy * cph; Kheel += Fy * z; { const q = GAL.sg * Math.max(0, Fx); Mb += Fx * z - q * cx; Zb += q; } N += cx * Fy * cph - (cy * cph + z * sph) * Fx; Ns -= z * sph * Fx; nGe += cx * Fy * cph - cy * cph * Fx; f.gen[0] += Fx; f.gen[1] += Fy;
-    }); else { this.fill.gen = 0; this.curl.fill(1); }
+    }); else { this.fill.gen = this._gcl = 0; this.curl.fill(1); }
     // === aria su scafo, albero ed equipaggio ===
     { const ax = this.aw.x, ay = this.aw.y / Math.max(.2, cph), V = this.AWS, k = .5 * RA * V, Ax = .62 + .22 * this.trap, Ay = 1.5;
       X += k * Ax * ax; Yh += k * Ay * ay; K += k * Ay * ay * .5 * cph; N += k * Ay * ay * .05; }
@@ -350,7 +355,7 @@ export class Boat {
     // randa tutta lasca: la vela sventola o sta di traverso davanti al vento, non accelera piu' l'aria sulla balumina del gennaker e lo copre
     const copre = .20 * Math.max(smooth(57, 76, Math.abs(this.boom) / D), .8 * (1 - this.fill.main)); this.copre = copre;
     this.shade += (Math.max(sh, copre) - this.shade) * Math.min(1, dt * 3);
-    const dir = this.genSide; let fl = 0, qtot = 0, top = 0, avg = 0;
+    const dir = this.genSide; let fl = 0, qtot = 0, top = 0, avg = 0, gcl = 0;
     const tw = (3.5 + 9 * (1 - this.sGen)) * D;
     for (let i = 0; i < 3; i++) {
       const s = P.gen[i], g = Math.pow(s.z / 3, .11), ang = dir * (this.genA + tw * s.f);
@@ -369,10 +374,10 @@ export class Boat {
       const flog = smooth(62, 38, Math.abs(free) / D) * cu, jerk = 1 + .8 * flog * Math.sin(this.t * 11 + i * 1.3);
       const L = S.cl * eff * q * dir, Dg = (S.cd * (.35 + .65 * eff) + (.10 + .42 * flog) * jerk * cu) * q;
       const ef = this.dn.eff.gen[i], Dr = Dg * ef + .10 * q * (1 - ef); add(L * ef * ay + Dr * ax, -L * ef * ax + Dr * ay, s.z, cx, cy); this._C.gen[i] = V * V * (Math.hypot(S.cl * eff, S.cd) + .5 * flog * jerk) * open * up * (.35 + .65 * ef);
-      fl += (1 - cu) * s.a / 16.8; avg += a * s.a / 16.8; if (i === 2) { top = a; const e = open < 1 || this.genSwap < 1 ? 1 : 1 - smooth(crit - 4, crit + 4.5, a); this.ear += (e - this.ear) * Math.min(1, dt * 7); } qtot += Math.abs(L) * V;
+      gcl += S.cl * eff * ef * k * s.a / 16.8; fl += (1 - cu) * s.a / 16.8; avg += a * s.a / 16.8; if (i === 2) { top = a; const e = open < 1 || this.genSwap < 1 ? 1 : 1 - smooth(crit - 4, crit + 4.5, a); this.ear += (e - this.ear) * Math.min(1, dt * 7); } qtot += Math.abs(L) * V;
     }
     if (open < 1) add(.5 * RA * this.AWS * this.aw.x * 1.2 * h * (1 - open), .5 * RA * this.AWS * this.aw.y * 1.2 * h * (1 - open), 2, 2.4, 0); // sventola mentre sale
-    this.fill.gen += (fl * open - this.fill.gen) * Math.min(1, dt * 8); this.al.gen = avg; this.al.genTop = top; this.load.gen = qtot * .55 * this.dn.intera('gen'); if (open > .5 && this.mode === 'sail') this.dn.vela(dt, 'gen', this._C.gen, this.AWS, smooth(.2, .6, this.sGen), this.fill.gen, this.ev);
+    this._gcl = gcl * open * up; this.fill.gen += (fl * open - this.fill.gen) * Math.min(1, dt * 8); this.al.gen = avg; this.al.genTop = top; this.load.gen = qtot * .55 * this.dn.intera('gen'); if (open > .5 && this.mode === 'sail') this.dn.vela(dt, 'gen', this._C.gen, this.AWS, smooth(.2, .6, this.sGen), this.fill.gen, this.ev);
   }
 
   get handsFree() { return this.holder === 'helm' && this.passT <= 0; } // mani del prodiere libere per il gennaker
@@ -526,7 +531,7 @@ export function advice(b, o = {}) {
   const awa = Math.abs(b.AWA) / D, tws = b.w.tws / KN;
   const lim2s = d => clamp(1 - Math.pow(clamp((d - 3) / 77, 0, 1), 1 / 1.35), 0, 1);
   const tw = b.twist / D * .42;
-  o.main = lim2s(awa - 17 - tw);                    // angolo d'attacco medio ~15
+  o.main = lim2s(awa - 17 - tw - (b.gir || 0));                    // angolo d'attacco medio ~15
   o.jib = clamp(lerp(1, 1 - (awa - 16.5 - FIOCCO) / 28, smooth(29, 36, awa)), 0, 1); // di bolina cazzato al massimo e non si tocca piu'
   // gennaker: la striscia alta appena sopra la soglia dell'orecchia
   const twg = 3.5 + 9 * (1 - b.sGen), top = 12.3;
