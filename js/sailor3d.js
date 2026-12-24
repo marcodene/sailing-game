@@ -70,7 +70,7 @@ export class Sailor {
   // La testa non salta mai. Quando una posa nuova la sposta di colpo (si cade, ci si aggrappa, si risale a bordo) lo scatto diventa uno scarto del bacino che si scioglie in mezzo secondo
   liscio(q) {
     const dt = q.dt, c = this.cont ||= { e: V(), v: V(), o: V(), ov: V(), ok: false }, h = q.hip, w = 8; if (!(dt > 0)) { this.solve(q); return; } { const e = Math.exp(-w * dt); for (const k of ['x', 'y', 'z']) { const j = c.ov[k] + w * c.o[k]; c.o[k] = (c.o[k] + j * dt) * e; c.ov[k] = (c.ov[k] - w * j * dt) * e; } }
-    const fai = () => { q.hip = c.o.lengthSq() > 1e-7 ? h.clone().add(c.o) : h; this.solve(q); }; fai(); if (c.ok) { const g = c.e.clone().addScaledVector(c.v, dt).sub(this.eye), l = g.length(), mx = 20 * dt * dt + .001; if (l > 1.2) { c.o.set(0, 0, 0); c.ov.set(0, 0, 0); c.e.copy(this.eye); fai(); } else if (l > mx) { c.o.addScaledVector(g, 1 - mx / l); fai(); } c.v.subVectors(this.eye, c.e).divideScalar(dt); } c.ok = true; c.e.copy(this.eye); q.hip = h;
+    const fai = () => { q.hip = c.o.lengthSq() > 1e-7 ? h.clone().add(c.o) : h; this.solve(q); }; fai(); if (c.ok) { const g = c.e.clone().addScaledVector(c.v, dt).sub(this.eye), l = g.length(), mx = 28 * dt * dt + .001; if (l > 1.2) { c.o.set(0, 0, 0); c.ov.set(0, 0, 0); c.e.copy(this.eye); fai(); } else if (l > mx) { c.o.addScaledVector(g, 1 - mx / l); fai(); } c.v.subVectors(this.eye, c.e).divideScalar(dt); } c.ok = true; c.e.copy(this.eye); q.hip = h;
   }
   // q: hip, pu pf (bacino: alto, avanti), cu cf (torace), look, foot{L,R}{p caviglia,toe,up,bend}, knee{L,R}, hand{L,R}{p, ax asse impugnato, th lato del pollice, grip}
   solve(q) {
