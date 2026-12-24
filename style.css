@@ -75,7 +75,7 @@ details summary{cursor:pointer;font-weight:600;font-size:16px;padding:8px 0}#sli
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* --- interfaccia essenziale: solo quello che serve per giocare. La dettagliata si accende nelle impostazioni --- */
-.ess .d,.ess #bfor,.ess #bauto,.ess #phold,.ess #trim .ends,.ess .tr .k,.ess .tr:not(.mine),.ess .tr .bar u,.ess #prt,.ess #vmm,.ess .prl,.ess #equ,.ess #tell>div,.ess #plan:not(.on),.ess #btec small{display:none}
+.ess .d,.ess #bfor,.ess #bauto,.ess #phold,.ess #trim .ends,.ess .tr .k,.ess .tr:not(.mine),.ess .tr .bar u,.ess #prt,.ess #vmm,.ess .prl,.ess #equ,.ess #tell>div,.ess:not(.lez) #plan:not(.on),.ess #btec small{display:none}
 .ess #nav dl{font-size:17px;margin-top:6px}.ess #trim{width:216px;padding:9px 12px 10px;gap:8px;background:rgba(5,34,41,.52)}.ess .tr{grid-template-columns:70px 1fr 32px;gap:0 8px;font-size:14px}.ess .tr .bar{height:8px}.ess .tr .bar i{top:-4px;height:16px}.ess .tr em{font-size:12px}.ess .tr.man em{visibility:hidden}
 .ess #tell{grid-template-columns:1fr;justify-items:center;border:0;padding:0;margin:0}.ess #tell canvas{width:150px;height:124px}.ess #las{border:0;padding:0;margin:0}.ess #btec b{font-size:15px}.ess #prs{height:12px}
 .ess #mid{display:flex;align-items:center;gap:10px;flex-direction:row-reverse}.ess #gauge{width:206px;height:94px}.ess #bpeso{position:static;background:rgba(5,34,41,.52)}.ess #bpeso.tu{background:var(--c)}
@@ -96,3 +96,5 @@ details summary{cursor:pointer;font-weight:600;font-size:16px;padding:8px 0}#sli
 .vola #kn{font-size:92px}
 .ess #plan.on{background:none;color:#fff;padding:0;min-width:0;text-shadow:0 1px 6px rgba(4,32,40,.75)}.ess #plan.on b{font-size:19px;color:#fff}.ess #plan.on #pres{height:4px;width:190px;margin-top:7px;background:rgba(255,255,255,.28)}.ess #plan.on #pres i{background:#fff}.ess #plan.on #pres.poca i{background:#ff6a4d}.ess #plan.fine #pres{display:none}
 #cred p{margin:0 0 6px;font-size:13px}#fonti summary{font-size:14px;color:var(--dim)}
+.touch.vola #kn{font-size:60px}.ess #plan.on ul,.touch.ess #plan.on ul{display:none}.touch.ess #plan.on #pres{width:120px}
+@media (max-width:640px) and (orientation:portrait){.touch.vola #plan{display:none}}
