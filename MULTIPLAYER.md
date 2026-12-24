@@ -101,7 +101,7 @@ A picture with five other boats at 14, 28, 45, 70 and 120 m, all passes together
 - If a page freezes, the others see its boat stop and then jump to where it is.
 - People who enter during a race wait in the room; they cannot watch it.
 - On the Node server rooms live in memory: a restart closes them.
-- Two people on the same boat from two computers: only the room in the messages is ready. A prototype measured 133 ms from the crew's command to its effect at 100 ms ping.
+- Two people on the same boat: they can share one keyboard (role **In due** in the room). From two computers only the room in the messages is ready. A prototype measured 133 ms from the crew's command to its effect at 100 ms ping.
 
 # Research of 24 December 2026
 

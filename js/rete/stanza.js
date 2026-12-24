@@ -5,6 +5,7 @@ import { NOMI } from '../nomi.js';
 export const ALFABETO = '23456789BCDFGHJKMNPQRSTVWXYZ'; // 28 segni: senza 0 1 I L O U che si confondono e senza vocali, cosi' non escono parole
 export const nuovoCodice = caso => Array.from({ length: 6 }, () => ALFABETO[Math.floor(caso() * ALFABETO.length)]).join('');
 export const codicePulito = t => { const c = String(t || '').toUpperCase().replace(/[\s\-.#]/g, ''); return c.length === 6 && [...c].every(k => ALFABETO.includes(k)) ? c : null; };
+const ruoloPulito = r => (r === 'prodiere' || r === 'due' ? r : 'timoniere'); // 'due': due persone sulla stessa tastiera
 export const nomePulito = t => [...String(t || '').normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 16).join('');
 export const MAX = 6, CONF = { vento: { mean: 11, gust: .25, gustFreq: .45, lull: .25, lullFreq: .35, shift: 5, waves: .45 }, len: 260, laps: 1, conto: 30, barche: 6, computer: 0, livello: 'buono', danni: true };
 const num = (v, a, b, d) => (Number.isFinite(+v) && v !== null ? Math.min(b, Math.max(a, +v)) : d);
@@ -23,7 +24,7 @@ export class Stanza {
     for (const p of this.g.values()) if (t && p.gettone === t) { if (p.su) this.chiudi(p.n, 'doppio'); p.su = true; p.giu = 0; apri(p.n); this.benvenuto(p); this.cambio(); return p.n; }
     let n = 0; while (this.g.has(n) || this.barche.some(b => b.n === n)) n++; if (this.g.size >= this.conf.barche - this.conf.computer) return { no: 'piena' };
     const usati = new Set([...this.g.values()].map(p => p.nome)), liberi = NOMI.filter(n => !usati.has(n)); let nome = nomePulito(m.nome); if (!nome || (this.pubblica && !liberi.includes(nome))) nome = liberi[Math.floor(this.caso() * liberi.length)]; if (usati.has(nome)) { let k = 2; while (usati.has(nome + ' ' + k)) k++; nome += ' ' + k; }
-    const p = { n, nome, gettone: Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(this.caso() * 16)]).join(''), pronto: false, su: true, giu: 0, dal: this.ora(), corre: false, barca: n, ruolo: m.ruolo === 'prodiere' ? 'prodiere' : 'timoniere' }; this.g.set(n, p); if (this.capo === null) this.capo = n; apri(n); this.benvenuto(p); this.cambio(); return n;
+    const p = { n, nome, gettone: Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(this.caso() * 16)]).join(''), pronto: false, su: true, giu: 0, dal: this.ora(), corre: false, barca: n, ruolo: ruoloPulito(m.ruolo) }; this.g.set(n, p); if (this.capo === null) this.capo = n; apri(n); this.benvenuto(p); this.cambio(); return n;
   }
   // chi rientra a regata iniziata riceve i danni di tutti e l'ultima posizione di tutti, la sua compresa: da li' riparte
   benvenuto(p) { const r = this.stato === 'regata'; this.manda(p.n, { t: 'dentro', tu: p.n, gettone: p.gettone, ...this.foto(), ...(r ? { danni: this.danni, multe: this.multe, arrivi: this.arrivi, ritiri: this.ritiri } : null) }); if (r && this.ultimo.size) this.manda(p.n, unisci([...this.ultimo.values()])); }
@@ -54,7 +55,7 @@ export class Stanza {
     if (m.t === 'ora') return this.manda(n, { t: 'ora', c: m.c, s: this.ora() });
     if (m.t === 'esci') return this.togli(n, 'uscito');
     if (m.t === 'pronto') { p.pronto = !!m.si; return this.cambio(); }
-    if (m.t === 'ruolo') { p.ruolo = m.ruolo === 'prodiere' ? 'prodiere' : 'timoniere'; return this.cambio(); }
+    if (m.t === 'ruolo') { p.ruolo = ruoloPulito(m.ruolo); return this.cambio(); }
     if (m.t === 'lascio' && gara && p.corre) { p.corre = false; if (!this.arrivi.some(a => a.n === n) && !this.ritiri.includes(n)) { this.ritiri.push(n); this.tutti({ t: 'ritiro', n }); } this.passa(); this.cambio(); return this.finita(); } // e' tornato nella stanza: la sua pagina non muove piu' barche
     if (gara && p.corre) {
       if (m.t === 'urto') { if (!this.porta(n, m.a | 0) && !this.porta(n, m.b | 0)) return; const v = this.arb.urto(n, m); if (!v) return; for (const [k, id] of [[0, v.a], [1, v.b]]) if (id >= 0 && v.D[k].length) { const L = this.danni[id] ||= []; L.push(...v.D[k]); if (L.length > 300) L.splice(0, L.length - 300); } if (v.paga !== undefined) (this.multe[v.paga] ||= []).push(v.p); this.tutti(v); if (v.D[0].length || v.D[1].length || v.paga !== undefined) this.salva(); return; }

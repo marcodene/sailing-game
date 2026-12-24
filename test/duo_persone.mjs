@@ -1,4 +1,4 @@
-// Due persone simulate alla stessa tastiera: vedono con 0,25-0,4 s di ritardo, premono tasti veri (KeyboardEvent.code) con dita vere e si parlano solo col gioco.
+// Due persone simulate alla stessa tastiera: vedono con 0,25-0,4 s di ritardo, premono tasti veri (KeyboardEvent.code) con dita vere e capiscono la manovra da come si muove la barca.
 import { Session } from '../js/session.js'; import { Duo, Tastiera, META, opzioniDuo, POSTI } from '../js/duo.js'; import { upTWA, dnTWA } from '../js/ai.js'; import { PRESETS, KN, clamp, wrap } from '../js/wind.js'; import { DT, DEG as D } from '../js/physics.js';
 export const FR = 1 / 60;
 const tastoDi = (lato, cmd) => Object.keys(META[lato]).find(c => META[lato][c] === cmd);
@@ -33,7 +33,7 @@ export class Persona {
       const Q = m.pen || (m.pen = { t: 0, ph: 0, w: v.w }), y = v.hy * w; Q.t += dt; const fatto = !P.penale || Q.t > 40; if (fatto) { m.pen = null; for (const c of ['sin', 'des']) this.tieni(c, false); return; }
       if (Math.abs(v.hy) > .6 && this.t > (this.pT || 0)) { this.premi(v.hy > 0 ? 'asin' : 'ades', .08); this.pT = this.t + .5; } else if (y < -.2 && this.t > (this.pT || 0)) { this.premi(w > 0 ? 'ades' : 'asin', .08); this.pT = this.t + .6; }
       if (Q.ph === 0) { if (Q.t > 2 && v.u > 2.2 && Math.abs(h) < 14) { Q.ph = 1; Q.dir = -w; } else if (Q.t > .3 && this.t > (this.tT || 0) && a < 85) { this.premi(w > 0 ? 'sin' : 'des', .2); this.tT = this.t + .6; } return; } this.tieni(Q.dir > 0 ? 'des' : 'sin', Math.abs(v.r) < (a > 140 ? .34 : a > 70 ? .45 : .62)); if (v.holder === 'helm' && this.t > (this.sT || 0)) { const vuole = a > 100 ? .25 : a > 50 ? .55 : .7; if (Math.abs(vuole - v.main) > .1) { this.premi(vuole > v.main ? 'su' : 'giu', .2); this.sT = this.t + .4; } } return; }
-    if (P.lato !== v.w && this.t > (this.dopo || 0) && v.passT <= 0 && !(s.b.genBusy) && v.u > 1.5) { m.giro = { ph: 0, t: 0, da: v.w, su: a < 95 }; this.premi('voce', .1); return; }
+    if (P.lato !== v.w && this.t > (this.dopo || 0) && v.passT <= 0 && !(s.b.genBusy) && v.u > 1.5) { m.giro = { ph: 0, t: 0, da: v.w, su: a < 95 }; return; }
     // rotta: colpetti di timone, poi si aspetta di vedere l'effetto
     const see = Math.abs(v.TWA + v.r * -.45), t = P.twa + (a < 75 ? -clamp((h - 13) * .8, 0, 8) * D : a > 100 ? clamp((h - 12) * 1.0, 0, 18) * D : 0), e = see - t; if (this.t > (this.tT || 0) && Math.abs(e) > (a < 75 ? 3.2 : 5) * D) { const dir = Math.sign(e) * w; this.premi(dir > 0 ? 'des' : 'sin', clamp(Math.abs(e) / D * .026, .09, .9)); this.tT = this.t + clamp(Math.abs(e) / D * .026, .09, .9) + .5; }
     if (v.holder === 'helm' && v.passT <= 0) this.scotta(v, s, 'main', s.good().main);
@@ -61,7 +61,6 @@ export class Persona {
     if (this.t > (this.pT || 0) && !s.b.genBusy) {
       if (P.aspetta) { if (y > .6) { this.premi(w > 0 ? 'sin' : 'des', .09); this.pT = this.t + .5; } } else { const S = POSTI.prodiere, i = s.duo.peso.prodiere.i * w, top = gen ? 2 : 4, vuole = y + (h - 4) * .062, q = [-2, -1, 0, 1, 2, 3, 4].filter(k => k <= top).reduce((A, k) => (Math.abs(Math.sign(k) * S[Math.abs(k)] - vuole) < Math.abs(Math.sign(A) * S[Math.abs(A)] - vuole) ? k : A), 0); const mano = v.holder === 'crew' && !gen && v.passT <= 0 && a < 100, margine = mano && v.main < s.good().main - .07; if (Math.abs(h - 4) > 4.5 && q !== i && !(q < i && margine && h > -16)) { this.premi((q > i) === (w > 0) ? 'des' : 'sin', .08); this.pT = this.t + (Math.abs(q - i) > 1 || Math.abs(h - 4) > 14 ? .20 : .85); } } }
     if (this.t > (this.gT || 0)) { const su = s.b.cmd.gen_up; if (P.gen && !su && a > 108 && a < 165 && v.u > 1.5) { this.premi('ades', .1); this.gT = this.t + 5; } else if (!P.gen && su) { this.premi('ades', .1); this.gT = this.t + 5; } }
-    if (gen && v.hoist > .97 && this.chiama && this.t > (this.vT || 0) && (s.ai.prN > 1 || s.ai.prN < .55)) { this.premi('voce', .1); this.vT = this.t + 4; }
   }
 }
 // tavolo di gioco: una tastiera, una partita, due persone, 60 fotogrammi al secondo
@@ -75,7 +74,7 @@ export class Tavolo {
   }
   frame(extra) {
     const s = this.s; this.t += FR; this.regia?.(this); this.sx.step(FR); this.dx.step(FR); const n = this.giu.size; this.max[Math.min(6, n)]++; if (n > 2) { const q = [...this.giu].sort().join(' '); this.combo.set(q, (this.combo.get(q) || 0) + 1); }
-    const I = this.k.leggi(); if (extra) extra(I); for (let i = 0; i < 2; i++) s.step(DT, I); for (const [r, a] of this.k.colpi.splice(0)) s.duo.azione(r, a); for (const e of s.duo.ev.splice(0)) { this.messi[e[0]] = (this.messi[e[0]] || 0) + 1; if (e[0] === 'cambio') this.k.scambia(); } if (s.msg && s.msg !== this._m) { this._m = s.msg; (this.detti || (this.detti = [])).push([s.t.toFixed(0), s.msg.txt]); } s.ev.length = 0;
+    const I = this.k.leggi(); if (extra) extra(I); for (let i = 0; i < 2; i++) s.step(DT, I); for (const [r, a] of this.k.colpi.splice(0)) s.duo.azione(r, a); for (const e of s.duo.ev.splice(0)) { this.messi[e[0]] = (this.messi[e[0]] || 0) + 1; } if (s.msg && s.msg !== this._m) { this._m = s.msg; (this.detti || (this.detti = [])).push([s.t.toFixed(0), s.msg.txt]); } s.ev.length = 0;
   }
   vai(sec, f) { const n = Math.round(sec / FR); for (let i = 0; i < n && !s_over(this); i++) { this.frame(); if (f && f(this) === false) break; } return this; }
 }
