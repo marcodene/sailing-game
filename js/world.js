@@ -31,7 +31,7 @@ export function terrain(x, y) {
   return h * smooth(-10, 26, d) - 6 * smooth(20, -60, d);
 }
 
-const SKY = /* glsl */`
+export const SKY = /* glsl */`
 uniform vec3 uSun; uniform sampler2D uNoise; uniform float uLow;
 vec3 skyBase(vec3 d){ float h=max(d.y,0.); float s=max(dot(d,uSun),0.);
   vec3 c=mix(vec3(.58,.73,.84),vec3(.095,.27,.60),1.-exp(-h*3.1)); c=mix(c,vec3(.80,.80,.76),exp(-h*9.)*(.25+.55*pow(s,3.)));
@@ -42,7 +42,7 @@ vec3 skyFull(vec3 d){ vec3 c=skyBase(d); if(d.y>.01){ vec2 p=d.xz/(d.y+.16); flo
     float q=cloudN(p*.085+vec2(.13,.41)); float q2=cloudN(p*.085+vec2(.13,.41)+uSun.xz*.012); float cu=smoothstep(.565,.70,q)*smoothstep(.03,.12,d.y)*(1.-smoothstep(.34,.62,d.y)*.85);
     vec3 lit=mix(vec3(.60,.67,.76),vec3(1.12,1.05,.96),clamp(.62+(q-q2)*7.,0.,1.)); c=mix(c,lit+vec3(1.,.8,.5)*pow(s,12.)*.4,cu*.92); }
   return c; }`;
-const HAZEF = /* glsl */`
+export const HAZEF = /* glsl */`
 vec3 haze(vec3 c, vec3 V, float dist){ float s=max(dot(V,uSun),0.); vec3 h=mix(vec3(.40,.58,.77),vec3(.92,.80,.62),pow(s,4.)*.72); float f=1.-exp(-dist*.000072); return mix(c,h,clamp(f,0.,.93)); }`;
 
 function noiseTex(n = 256) { // rumore ripetibile
