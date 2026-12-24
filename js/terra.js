@@ -15,7 +15,7 @@ export function height(x, y) { // quota in metri sul lago; negativa in acqua
   if (!D) return -1; const [q, r] = where(x, y), Q = D.q, w = D.nv + 1; let a = 0, b = D.nu; while (b - a > 1) { const m = (a + b) >> 1; Q[m] <= q ? a = m : b = m; } const f = (q - Q[a]) / (Q[a + 1] - Q[a]);
   const col = c => { const o = c * w; if (r <= D.d[o]) return -1.6; let i = 0, j = D.nv; while (j - i > 1) { const m = (i + j) >> 1; D.d[o + m] <= r ? i = m : j = m; } const g = Math.min(1, (r - D.d[o + i]) / (D.d[o + i + 1] - D.d[o + i])); return D.z[o + i] * (1 - g) + D.z[o + i + 1] * g; }; return col(a) * (1 - f) + col(a + 1) * f;
 }
-export const shoreline = () => (D ? D.riva : []); // linee di riva semplificate, coordinate di gioco
+export const shoreline = () => (D ? D.riva : []); // poligono chiuso dell'acqua [[x, y], ...] in coordinate di gioco, per la mappa
 export class Terra {
   // shared: uSun, uNoise, uLow; glsl: { SKY, HAZEF }; leggera: telefoni e avvii prudenti
   constructor(scene, shared, glsl, leggera = false) { this.leggera = leggera; this.scene = scene; this.shared = shared; this.glsl = glsl; this.g = new THREE.Group(); this.tris = 0; }
@@ -71,7 +71,7 @@ export class Terra {
   }
   // case: pianta, altezza e tetto dall'ortofoto; finestre e persiane nel colore
   case() {
-    const C = D.case, k = 11, n = C.length / k, a = new Float32Array(n * 4), b = new Float32Array(n * 4), w = new Float32Array(n * 3), t = new Float32Array(n * 3), pal = [[.62, .47, .27], [.66, .50, .33], [.70, .62, .48], [.63, .40, .27], [.68, .57, .40], [.52, .30, .21], [.72, .68, .58], [.60, .52, .42], [.66, .44, .33], [.55, .47, .34], [.70, .56, .30], [.74, .72, .66]];
+    const C = D.case, k = 11, n = C.length / k, a = new Float32Array(n * 4), b = new Float32Array(n * 4), w = new Float32Array(n * 3), t = new Float32Array(n * 3), pal = [[.60, .42, .17], [.62, .47, .27], [.70, .64, .52], [.60, .33, .20], [.68, .56, .34], [.46, .22, .14], [.74, .72, .66], [.55, .49, .40], [.62, .38, .29], [.50, .44, .34], [.70, .54, .22], [.76, .75, .71]];
     for (let i = 0; i < n; i++) { const o = i * k; a.set([C[o] / 9 - 3500, C[o + 2] / 10 - 100, -(C[o + 1] / 7 - 4500), C[o + 3] / 100], i * 4); b.set([C[o + 4] / 100, C[o + 5] / 100, C[o + 6] / 1e4, (i * .618) % 1], i * 4); w.set(pal[C[o + 7] % 12], i * 3); t.set([0, 1, 2].map(j => (C[o + 8 + j] / 255) ** 2 * .5), i * 3); }
     // cassa piu' tetto a padiglione: z = 0 a terra, 1 gronda, 2 colmo
     const P = [], q = (...v) => { for (const j of [0, 1, 2, 0, 2, 3]) P.push(...v[j]); }, W = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; for (let i = 0; i < 4; i++) { const u = W[i], v = W[(i + 1) % 4]; q([...u, 0], [...v, 0], [...v, 1], [...u, 1]); } const e = W.map(v => [v[0], v[1], 1.5]), c0 = [-1, 0, 2], c1 = [1, 0, 2]; q(e[0], e[1], c1, c0); q(e[2], e[3], c0, c1); P.push(...e[1], ...e[2], ...c1, ...e[3], ...e[0], ...c0);
@@ -81,7 +81,7 @@ export class Terra {
           if(z>1.25&&z<1.75&&!lx) l=vec2(-position.y,position.x)*(h+.55); float c=cos(iB.z), s=sin(iB.z); vec2 w=vec2(l.x*c-l.y*s,l.x*s+l.y*c); vP=vec3(iA.x+w.x,iA.y+y,iA.z+w.y); vS=vec4(l,y,iA.w); vF=roof; vC=iW; vT=iT; if(iB.w<.0) vC*=1.; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
       fragmentShader: this.glsl.SKY + this.glsl.HAZEF + '\n' + /* glsl */`varying vec3 vP,vC,vT; varying vec4 vS; varying float vF;
         void main(){ vec3 n=normalize(cross(dFdx(vP),dFdy(vP))); vec3 V=vP-cameraPosition; float dist=length(V); V/=dist; if(dot(n,V)>0.) n=-n; vec3 al; float ao=1.; float px=max(length(dFdx(vP)),length(dFdy(vP)));
-          if(vF>.5){ al=mix(vT*1.15,vec3(.36,.175,.105),.45); al*=.86+.30*texture2D(uNoise,vP.xz*.045).r+.12*sin((vS.x+vS.y)*9.)*smoothstep(.35,.1,px); }
+          if(vF>.5){ al=mix(vT*.95,vec3(.27,.115,.062),.55); al*=.86+.30*texture2D(uNoise,vP.xz*.045).r+.12*sin((vS.x+vS.y)*9.)*smoothstep(.35,.1,px); }
           else { float u=abs(n.x*cos(0.)+0.)>2.?0.:0.; vec2 T=normalize(vec2(-n.z,n.x)); float s=dot(vP.xz,T), t=vS.z; al=vC*(.90+.2*texture2D(uNoise,vP.xz*.02+vP.y*.013).r); float fl=fract((t-.4)/3.05), cx=abs(fract(s/2.9)-.5)*2.9, k=smoothstep(1.5,.45,px); float w=smoothstep(.50+px*.5,.50-px*.5,cx)*smoothstep(.30-px*.15,.30+px*.15,fl)*smoothstep(.80+px*.15,.80-px*.15,fl)*step(.4,t); float ps=smoothstep(1.02+px*.5,1.02-px*.5,cx)*smoothstep(.29-px*.15,.29+px*.15,fl)*smoothstep(.81+px*.15,.81-px*.15,fl)*step(.4,t)-w; float hs=fract(dot(vC,vec3(17.3,9.1,31.7)));
             vec3 pc=hs<.4?vec3(.06,.12,.07):hs<.7?vec3(.16,.09,.05):vec3(.34,.32,.28); w=mix(.17,w,k); ps=mix(.16,max(ps,0.),k); al=mix(mix(al,pc,ps),vec3(.035,.042,.05),w); ao=.55+.45*smoothstep(0.,4.,t); ao*=1.-.45*smoothstep(vS.w-1.1,vS.w-.2,t); }
           float L=max(dot(n,uSun),0.); vec3 am=mix(vec3(.12,.135,.13),vec3(.27,.38,.54),n.y*.5+.5)*ao; vec3 c=al*(vec3(3.15,2.62,1.95)*L*(vF>.5?1.:.9)+am*1.15); gl_FragColor=vec4(haze(c,V,dist),1.);
