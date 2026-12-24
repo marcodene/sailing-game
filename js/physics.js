@@ -5,6 +5,7 @@ import { clamp, lerp, smooth, wrap, KN } from './wind.js';
 import { T as tr } from './lingua.js';
 import { Danni } from './danni.js';
 import { Influssi, vela } from './influssi.js';
+import { pulita } from './aria.js';
 export const DT = 1 / 120;
 const D = Math.PI / 180, G = 9.81, RA = 1.225, RW = 1000;
 
@@ -112,7 +113,7 @@ export class Boat {
     this.mode = 'sail'; this.capT = 0; this.wet = 0; this.rightT = 0; this.righting = null; this.wantR = false; this.abH = 1; this.abC = 1; this.gat = null; this.gatOpen = 0; this.mob = null;
     this.ev = []; this.hist = []; this.histT = 0; this.cause = null; this.capsizes = 0; this.dist = 0;
     this.w = { tws: 0, twd: 0, g: 0 }; this.wave = { h: 0, sx: 0, sy: 0 };
-    this.aw = { x: 0, y: 0 }; this.AWA = 0; this.AWS = 0; this.TWA = 0; this.q = { heel: 0, right: 0, crew: 0, hull: 0 };
+    this.scie = null; this.scia = null; this.ar = pulita(); this.aw = { x: 0, y: 0 }; this.AWA = 0; this.AWS = 0; this.TWA = 0; this.q = { heel: 0, right: 0, crew: 0, hull: 0 };
     this.dn = new Danni(); this._C = { main: [0, 0, 0, 0], jib: [0, 0], gen: [0, 0, 0] }; this.im = { randa: 0, fiocco: 0, gen: 0, sband: 0, timone: 0 }; this.noRud = false; this.f = { main: [0, 0], jib: [0, 0], gen: [0, 0], board: 0, rud: 0, drag: 0, mainZ: 2.7, genZ: 3 };
     this.inf = new Influssi(); this.nInf = 0; this.Gs = { main: [0, 0, 0, 0], jib: [0, 0], gen: [0, 0, 0] }; this.gir = 0; this.giusto = { main: 30, jib: 30 }; // le vele che piegano l'aria l'una per l'altra; gir: gradi che la randa vede piu' da prua per colpa di fiocco e gennaker
     this.ear = 0; this.al = { main: 0, jib: 0, gen: 0, genTop: 0 }; this.shade = 0; this.copre = 0; this.load = { main: 0, gen: 0 }; this.tt = { main: Array.from({ length: 4 }, () => ({ lu: 0, st: 0, V: 0 })), jib: Array.from({ length: 2 }, () => ({ lu: 0, st: 0, V: 0 })), gen: Array.from({ length: 3 }, () => ({ lu: 0, st: 0, V: 0 })) }; // per ogni striscia: quanto sbatte, quanto stalla, aria, angolo (ang) e circolazione (G, m2/s): da qui i filetti e l'aria che si vede (flusso.js)
@@ -170,14 +171,14 @@ export class Boat {
   inAttesa(tws) { const w = this.windSide, y = clamp((tws / KN - 6) / 16, 0, 1), c = this.cmd; this.boom = -w * 54 * D; this.jibA = -w * 34 * D; c.helmY = this.helmY = w * lerp(.35, 1.0, y); c.crewY = this.crewY = w * lerp(.05, .85, y); }
 
   step(dt, field, waves) {
-    const c = this.cmd, w = field.sample(this.x, this.y, this.t, this.w);
+    const c = this.cmd, w = field.sample(this.x, this.y, this.t, this.w), spo = this.scie ? this.scie.su(this, w) : null; // spo: che cosa fanno al vento le altre barche (js/aria.js)
     const sp = Math.sin(this.psi), cp = Math.cos(this.psi), A = this.A; this.mare = waves || null;
     if (waves) waves.fila(this.x + sp * FETTE.x0, this.y + cp * FETTE.x0, this.t, sp, cp, FETTE.d, NF, A); else A.fill(0); { const w = this.wave; w.h = A[24]; w.sx = A[25] * sp + A[26] * cp; w.sy = A[25] * cp - A[26] * sp; }
     this.TWA = wrap(w.twd - this.psi);
     if (c.farf) this.farfalla(c, dt); else this.farY = null; this.hands(dt, c); this.bodies(dt, c); this.farf += clamp((c.farf && this.aftC < -1.75 && this.crewY * this.boom < 0 && Math.abs(this.crewY) > .42 && this.handsFree ? 1 : 0) - this.farf, -dt / .5, dt / .8);
     if (this.dn.albero) this.disalberata(dt, c); else this.giuA = 0;
     // vento nel riferimento barca (vettore verso cui soffia)
-    const wx = -w.tws * Math.cos(this.TWA), wy = -w.tws * Math.sin(this.TWA);
+    let wx = -w.tws * Math.cos(this.TWA), wy = -w.tws * Math.sin(this.TWA), gx = 0, gy = 0; if (spo && spo.tb > 0) { wx += spo.fx * sp + spo.fy * cp; wy += spo.fx * cp - spo.fy * sp; gx = spo.gx * sp + spo.gy * cp; gy = spo.gx * cp - spo.gy * sp; } this.gx = gx; this.gy = gy; // nell'aria sporca il vento e' agitato e non e' uguale a tutte le altezze
     const cph = Math.cos(this.phi), sph = Math.sin(this.phi);
     // Mb: le vele spingono in alto e tengono giu' la prua. Zb: strallo e inferitura del gennaker pendono all'indietro, percio' una parte della spinta va in su, davanti
     let X = 0, Yh = 0, N = 0, K = 0, Kheel = 0, Ns = 0, Mb = 0, Zb = 0; const f = this.f, I0 = this.im, dn = this.dn, EF = dn.eff, CA = this._C;
@@ -201,7 +202,7 @@ export class Boat {
       const s = P.main[i], g = Math.pow(s.z / 3, .11), ang = this.boom + bs * (twV * s.f + apre * s.f * s.f);
       const cp0 = .40 - .035 * cu + .13 * this.tt.main[i].st, cx = P.alb(s.z) - cp0 * s.c * Math.cos(ang), cy = cp0 * s.c * Math.sin(ang); // centro di spinta al 40% della corda, che scivola indietro quando la vela stalla: troppo cazzata = piu' orziera
       // vento della striscia: quello della sua quota, piu' l'aria che fiocco e gennaker le mandano. L'angolo si decide a tre quarti di corda, la spinta nasce a un quarto
-      const lx = wx * g - this.u + this.pitchV * s.z, ly = (wy * g - this.v - this.r * cx) * cph - this.p * s.z, ax = lx + IM[i * 4 + 2], ay = ly + IM[i * 4 + 3], qui = Math.atan2(ly + IM[i * 4 + 1], -(lx + IM[i * 4]));
+      const lx = wx * g + gx * (s.z - 3) - this.u + this.pitchV * s.z, ly = (wy * g + gy * (s.z - 3) - this.v - this.r * cx) * cph - this.p * s.z, ax = lx + IM[i * 4 + 2], ay = ly + IM[i * 4 + 3], qui = Math.atan2(ly + IM[i * 4 + 1], -(lx + IM[i * 4]));
       const V2 = ax * ax + ay * ay, V = Math.sqrt(V2) + 1e-6; gi += wrap(Math.atan2(ly, -lx) - qui) * bs / D * s.a / 8.9; gu += (giro(qui * bs) - bs * (ang - this.boom)) / D * s.a / 8.9;
       let a = wrap(qui - ang) / D; let sg = Math.sign(a) || 1; a = Math.abs(a);
       const cam = grasso(i, this.out, this.vang, cu);
@@ -245,7 +246,7 @@ export class Boat {
     fx = fy = al = fl = 0; let jc = 0, nFi = 0, nGe = 0, gj = 0; const js = Math.sign(free) || 1; const jShade = 1 - lerp(.92 * cop, .08 + .80 * smooth(125, 160, Math.abs(this.AWA) / D), smooth(.7, 1, this.hoist));
     for (let i = 0; i < 2; i++) {
       const s = P.jib[i], g = Math.pow(s.z / 3, .11), ang = this.jibA + Math.sign(this.jibA) * (3 + 8 * (1 - this.sJib)) * D * s.f;
-      const cp0 = .38 + .12 * this.tt.jib[i].st, cx = P.str(s.z) - cp0 * s.c * Math.cos(ang), lx = wx * g - this.u + this.pitchV * s.z, ly = (wy * g - this.v - this.r * cx) * cph - this.p * s.z, ax = lx + IJ[i * 4 + 2], ay = ly + IJ[i * 4 + 3], qui = Math.atan2(ly + IJ[i * 4 + 1], -(lx + IJ[i * 4]));
+      const cp0 = .38 + .12 * this.tt.jib[i].st, cx = P.str(s.z) - cp0 * s.c * Math.cos(ang), lx = wx * g + gx * (s.z - 3) - this.u + this.pitchV * s.z, ly = (wy * g + gy * (s.z - 3) - this.v - this.r * cx) * cph - this.p * s.z, ax = lx + IJ[i * 4 + 2], ay = ly + IJ[i * 4 + 3], qui = Math.atan2(ly + IJ[i * 4 + 1], -(lx + IJ[i * 4]));
       const V = Math.hypot(ax, ay) + 1e-6; let a = wrap(qui - ang) / D; const sg = Math.sign(a) || 1; a = Math.abs(a);
       sail(a, .5, 7.6, 1, false);
       const ef = EF.jib[i], q = .5 * RA * V * s.a * up * jShade, L = Math.abs(S.cl) * q * sg * ef * cade, Dg = q * (S.cd * ef + .20 * (1 - ef)); this.tt.jib[i].ang = ang; this.tt.jib[i].vento = qui; gj += (giro(qui * js) - (3 + 8 * (1 - this.sJib)) * D * s.f) / D * s.a / 3.6; this.tt.jib[i].G = L * s.c / (RA * s.a); let Fx = L * ay + Dg * ax, Fy = -L * ax + Dg * ay;
@@ -402,7 +403,7 @@ export class Boat {
     for (let i = 0; i < 3; i++) {
       const s = P.gen[i], g = Math.pow(s.z / 3, .11), ang = dir * (this.genA + tw * s.f);
       const cx = P.gx(s.z) - .40 * s.c * Math.cos(ang), cy = .40 * s.c * Math.sin(ang);
-      const IG = this.inf.o.gen, lx = wx * g - this.u + this.pitchV * s.z, ly = (wy * g - this.v - this.r * cx) * cph - this.p * s.z, ax = lx + IG[i * 4 + 2], ay = ly + IG[i * 4 + 3], qui = Math.atan2(ly + (IG[i * 4 + 1] + IG[i * 4 + 3]) / 2, -(lx + (IG[i * 4] + IG[i * 4 + 2]) / 2));
+      const IG = this.inf.o.gen, lx = wx * g + this.gx * (s.z - 3) - this.u + this.pitchV * s.z, ly = (wy * g + this.gy * (s.z - 3) - this.v - this.r * cx) * cph - this.p * s.z, ax = lx + IG[i * 4 + 2], ay = ly + IG[i * 4 + 3], qui = Math.atan2(ly + (IG[i * 4 + 1] + IG[i * 4 + 3]) / 2, -(lx + (IG[i * 4] + IG[i * 4 + 2]) / 2));
       const k = 1 - this.shade, V = Math.hypot(ax, ay) * k + 1e-6;
       let a = wrap(qui - ang) / D * dir; const neg = a < 0; a = Math.max(0, a);
       // orecchia: l'inferitura si piega quando l'angolo cala, e si riapre solo con un po' di margine

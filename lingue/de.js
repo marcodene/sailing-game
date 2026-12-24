@@ -701,4 +701,8 @@ export default {
 "Il rivale ha rotto l’albero": "Gegner hat Mastbruch",
 "aria sulle vele": "Luft an den Segeln",
 "Aria sulle vele": "Luft an den Segeln",
+"Aria sporca: vira": "Abwind: wenden",
+"Aria sporca: poggia": "Abwind: abfallen",
+"Aria sporca: orza": "Abwind: anluven",
+"Aria sporca: stramba": "Abwind: halsen",
 };

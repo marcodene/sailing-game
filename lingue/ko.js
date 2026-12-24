@@ -701,4 +701,8 @@ export default {
 "Il rivale ha rotto l’albero": "상대의 마스트가 부러졌습니다",
 "aria sulle vele": "세일 주변 공기",
 "Aria sulle vele": "세일 주변 공기",
+"Aria sporca: vira": "나쁜 바람: 택",
+"Aria sporca: poggia": "나쁜 바람: 베어",
+"Aria sporca: orza": "나쁜 바람: 러핑",
+"Aria sporca: stramba": "나쁜 바람: 자이브",
 };

@@ -701,4 +701,8 @@ export default {
 "Il rivale ha rotto l’albero": "ライバルのマストが折れた",
 "aria sulle vele": "帆の空気の流れ",
 "Aria sulle vele": "帆の空気の流れ",
+"Aria sporca: vira": "乱れた風：タック",
+"Aria sporca: poggia": "乱れた風：ベア",
+"Aria sporca: orza": "乱れた風：ラフ",
+"Aria sporca: stramba": "乱れた風：ジャイブ",
 };

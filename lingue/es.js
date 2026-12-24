@@ -701,4 +701,8 @@ export default {
 "Il rivale ha rotto l’albero": "El rival ha roto el mástil",
 "aria sulle vele": "aire en las velas",
 "Aria sulle vele": "Aire en las velas",
+"Aria sporca: vira": "Aire sucio: vira",
+"Aria sporca: poggia": "Aire sucio: cae",
+"Aria sporca: orza": "Aire sucio: orza",
+"Aria sporca: stramba": "Aire sucio: trasluchada",
 };

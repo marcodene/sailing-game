@@ -701,4 +701,8 @@ export default {
 "Il rivale ha rotto l’albero": "Le rival a cassé son mât",
 "aria sulle vele": "air sur les voiles",
 "Aria sulle vele": "Air sur les voiles",
+"Aria sporca: vira": "Dévent : vire",
+"Aria sporca: poggia": "Dévent : abats",
+"Aria sporca: orza": "Dévent : lofe",
+"Aria sporca: stramba": "Dévent : empanne",
 };

@@ -701,4 +701,8 @@ export default {
 "Il rivale ha rotto l’albero": "Rival broke their mast",
 "aria sulle vele": "air on the sails",
 "Aria sulle vele": "Air on the sails",
+"Aria sporca: vira": "Dirty air: tack",
+"Aria sporca: poggia": "Dirty air: bear away",
+"Aria sporca: orza": "Dirty air: head up",
+"Aria sporca: stramba": "Dirty air: gybe",
 };

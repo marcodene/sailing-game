@@ -701,4 +701,8 @@ export default {
 "Il rivale ha rotto l’albero": "对手的桅杆断了",
 "aria sulle vele": "帆面气流",
 "Aria sulle vele": "帆面气流",
+"Aria sporca: vira": "脏风：换舷",
+"Aria sporca: poggia": "脏风：顺风偏",
+"Aria sporca: orza": "脏风：迎风偏",
+"Aria sporca: stramba": "脏风：顺风换舷",
 };
