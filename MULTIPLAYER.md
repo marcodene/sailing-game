@@ -51,7 +51,7 @@ The "Online" entry of the menu: races between people on different computers, up 
 ## Run, test, publish
 
 - Play at home: `npm install`, then `npm run locale` and open http://127.0.0.1:8080. With `HOST=0.0.0.0` other computers in the house can join.
-- Rules and wire: `npm run prove-rete`. Against another server: `node test/rete/server.mjs http://127.0.0.1:8080`.
+- Rules, wire, whole races and collisions: `npm run prove-rete`. Against another server: `node test/rete/server.mjs http://127.0.0.1:8080`.
 - Whole races without a browser: `node test/rete/gara.mjs 6 100`, forced collisions: `node test/rete/urti.mjs 16`.
 - Real pages: `PORTA=8151 npm run locale`, then `python3 test/rete/pagine.py`. Through a slow line that loses packets: `test/rete/lontano.sh 100 2`.
 - Cloudflare's own runtime on this machine: `npm run prova-cloudflare`.
