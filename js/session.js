@@ -193,7 +193,8 @@ export class Session {
     this.flotta.muovi(dt); this.flotta.contatti(dt); this.flotta.eventi();
     if (this.duo) this.duo.step(dt, b.ev);
     for (const e of b.ev) this.onBoat(e); b.ev.length = 0;
-    for (const k of ai.calls) { const safety = /Raffica|Buco|Lasca|Cazza|Poggia|Orza|Rientra|Fuori|Dentro|Ammaina|arica!/.test(k.id); if (!this.help.hints && this.role === k.who) continue; this.say(k.txt, safety ? 4 : 3, 1.7, k.who); if (k.id === 'Trapezio!') this.ev.push(['aicall', true]); } ai.calls.length = 0;
+    for (const k of ai.calls) { const safety = /Raffica|Buco|Lasca|Cazza|Poggia|Orza|Rientra|Fuori|Dentro|Ammaina|arica!/.test(k.id); if (!this.help.hints && this.role === k.who || this.help.gauges && /^(Raffica|Buco)!/.test(k.id)) continue; // con gli strumenti la raffica la conta gia' l'etichetta in alto: gridarla mentre dice «fra 4 s» si contraddice
+      this.say(k.txt, safety ? 4 : 3, 1.7, k.who); if (k.id === 'Trapezio!') this.ev.push(['aicall', true]); } ai.calls.length = 0;
     this.farT = b.farfPuo && b.copJ > .5 && !b.cmd.farf ? (this.farT || 0) + dt : b.farfPuo && !b.cmd.farf ? Math.max(0, (this.farT || 0) - dt * .7) : 0; this.farT = Math.min(3, this.farT); this.shore(); this.ariaTick(); this.gustTick(dt); this.lascoTick(dt); const busy = b.mode !== 'sail' || b.passT > 0 || !!ai.man || (Math.abs(b.r) > .25) || Math.abs(b.TWA) < 33 * D || Math.abs(b.TWA) > 165 * D; this.rem.update(dt, b, this.role, busy, this.msg, !this.due);
     this.stats.top = Math.max(this.stats.top, b.speedKn); this.hint(dt); this.pump(dt);
   }

@@ -726,4 +726,5 @@ export default {
 "Salta": "Überspringen",
 "Invio": "Enter",
 "Rivedi i comandi": "Steuerung nochmal zeigen",
+"Adesso tocca a te": "Jetzt bist du dran",
 };

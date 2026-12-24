@@ -726,4 +726,5 @@ export default {
 "Salta": "跳过",
 "Invio": "回车",
 "Rivedi i comandi": "重看操作",
+"Adesso tocca a te": "现在轮到你了",
 };

@@ -726,4 +726,5 @@ export default {
 "Salta": "Passer",
 "Invio": "Entrée",
 "Rivedi i comandi": "Revoir les commandes",
+"Adesso tocca a te": "À toi de jouer",
 };

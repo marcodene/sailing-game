@@ -726,4 +726,5 @@ export default {
 "Salta": "건너뛰기",
 "Invio": "Enter",
 "Rivedi i comandi": "조작 다시 보기",
+"Adesso tocca a te": "이제 직접 해 보세요",
 };

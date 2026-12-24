@@ -726,4 +726,5 @@ export default {
 "Salta": "スキップ",
 "Invio": "Enter",
 "Rivedi i comandi": "操作をもう一度",
+"Adesso tocca a te": "ここからはあなたの番",
 };

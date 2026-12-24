@@ -726,4 +726,5 @@ export default {
 "Salta": "Saltar",
 "Invio": "Intro",
 "Rivedi i comandi": "Repasar los controles",
+"Adesso tocca a te": "Ahora te toca a ti",
 };

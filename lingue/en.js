@@ -726,4 +726,5 @@ export default {
 "Salta": "Skip",
 "Invio": "Enter",
 "Rivedi i comandi": "Controls again",
+"Adesso tocca a te": "Now it's all yours",
 };
