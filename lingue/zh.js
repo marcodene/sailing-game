@@ -703,4 +703,10 @@ export default {
 "Spinta": "推力",
 "bassa pressione": "低压",
 "alta pressione": "高压",
+"tutto": "全部",
+"strumento": "仪表",
+"aria": "气流线",
+"nastri": "风带",
+"spento": "关闭",
+"tasti": "按键",
 };

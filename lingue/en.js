@@ -703,4 +703,10 @@ export default {
 "Spinta": "Drive",
 "bassa pressione": "low pressure",
 "alta pressione": "high pressure",
+"tutto": "everything",
+"strumento": "instrument",
+"aria": "air streaks",
+"nastri": "ribbons",
+"spento": "off",
+"tasti": "keys",
 };

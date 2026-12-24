@@ -119,6 +119,7 @@ export class Session {
     const b = this.b, c = b.cmd; if (b.mode !== 'sail') return; const up = c.gen_up || b.hoist > .02;
     if (role === 'timoniere' && this.insieme) { this.comp.voce(up ? 'ammaina' : 'issa'); this.say(T(up ? 'Ammaina!' : 'Issa!'), 4, 1.4, 'timoniere'); return; } // la drizza e' in mano a una persona: si chiama
     if (!up && b.passT > 0) { this.say(T('Randa in passaggio'), 2, 1.6); return; }
+    if (!up && b.holder === 'crew' && !this.duo && Math.abs(b.TWA) >= 75 * D && (role === 'prodiere' || !this.insieme) && b.aftC > -1.05) { if (this.pass()) this.poiG = role; return; } // con una mano sola non si fa tutto: prima la randa va al timoniere, poi si issa da se'
     if (!up && b.holder === 'crew') { this.say(Reminder.text('portanti', role), 3, 3, null, 'block'); this.ev.push(['blocked']); return; }
     if (!up && Math.abs(b.TWA) < 75 * D) { this.say(T('Troppo stretti: poggia, poi issa'), 3, 3); this.ev.push(['blocked']); return; }
     if (role === 'timoniere' && c.gen_up && b.hoist < .6 && this.ai.hoistReq !== true) { this.ai.hoistReq = true; this.say(T('Issa!'), 4, 1.4, 'timoniere'); return; } // il prodiere aveva gia' cominciato
@@ -147,6 +148,7 @@ export class Session {
       if (j) c.jib = clamp(c.jib + j * .25 * f * dt, 0, 1); if (i.sheet || i.sheetD) c.main = clamp(c.main + (i.sheet || 0) * .17 * f * dt + (i.sheetD || 0) * .5, 0, 1); // piano: ogni regolazione ha la sua rotta, la barca ci mette qualche secondo a trovarla
       if (i.body) this.sbT = clamp((this.sbT ?? 3) - i.body * b.windSide * 14 * f * dt, -9, 14); else if (i.bodyAbs != null) this.sbT = 3 - i.bodyAbs * b.windSide * 11; this.ai.sbT = this.sbT ?? 3; return; } // A e D scelgono quanto tenerla sbandata: i due corpi si muovono insieme per tenerla li'
     { const H = !insieme || helm, C = !insieme || !helm; if (i.fore) { this.touch('aft'); if (H) c.aftH = clamp(b.aftH - i.fore * .3, LUNGO.H[0], LUNGO.H[1]); if (C) c.aftC = versoPrua(b, c, i.fore, !this._ha, dt, this._pr ||= {}); } else if (this.manual.aft && this._ha) { if (H) c.aftH = b.aftH; if (C) c.aftC = lasciato(b, c); } this._ha = !!i.fore; } // in due ognuno sposta il suo
+    if (this.poiG && b.passT <= 0) { const r = this.poiG; this.poiG = null; if (b.mode === 'sail' && b.holder === 'helm' && b.hoist < .02) this.hoistKey(r); }
     if (this.poi && (b.aftC > -1.03 || b.holder === 'crew' || b.mode !== 'sail')) { this.poi = false; if (b.mode === 'sail' && b.holder === 'helm') this.pass(); }
     if (!(insieme && helm)) for (const k of COMUNI) if (i[k]) { this.regola = { k, t: this.t }; this.touch(k); c[k] = clamp(c[k] + i[k] * (k === 'der' ? .7 : .45) * dt, 0, 1); }
     if (i.sheet > 0 && !(this._sh > 0) && !this.duo && (b.hoist > .5 ? !helm : this.meHolds) && b.aft > .5 && !b.onPlane && b.u > 3.2 && b.pump()) this.comp?.azione('pompa'); this._sh = i.sheet || 0; // una tirata secca coi pesi gia' indietro

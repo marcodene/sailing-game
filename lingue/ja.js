@@ -703,4 +703,10 @@ export default {
 "Spinta": "推進力",
 "bassa pressione": "低圧",
 "alta pressione": "高圧",
+"tutto": "すべて",
+"strumento": "計器",
+"aria": "空気の筋",
+"nastri": "リボン",
+"spento": "オフ",
+"tasti": "キー",
 };

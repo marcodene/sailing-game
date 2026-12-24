@@ -703,4 +703,10 @@ export default {
 "Spinta": "Vortrieb",
 "bassa pressione": "Unterdruck",
 "alta pressione": "Überdruck",
+"tutto": "alles",
+"strumento": "Anzeige",
+"aria": "Luftfäden",
+"nastri": "Bändsel",
+"spento": "aus",
+"tasti": "Tasten",
 };

@@ -703,4 +703,10 @@ export default {
 "Spinta": "추진력",
 "bassa pressione": "저압",
 "alta pressione": "고압",
+"tutto": "전체",
+"strumento": "계기",
+"aria": "공기 줄기",
+"nastri": "리본",
+"spento": "꺼짐",
+"tasti": "키",
 };

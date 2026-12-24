@@ -703,4 +703,10 @@ export default {
 "Spinta": "Empuje",
 "bassa pressione": "baja presión",
 "alta pressione": "alta presión",
+"tutto": "todo",
+"strumento": "instrumento",
+"aria": "hilos de aire",
+"nastri": "cintas",
+"spento": "apagado",
+"tasti": "teclas",
 };

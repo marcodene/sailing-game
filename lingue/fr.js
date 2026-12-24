@@ -703,4 +703,10 @@ export default {
 "Spinta": "Poussée",
 "bassa pressione": "basse pression",
 "alta pressione": "haute pression",
+"tutto": "tout",
+"strumento": "instrument",
+"aria": "filets d’air",
+"nastri": "rubans",
+"spento": "coupé",
+"tasti": "touches",
 };
