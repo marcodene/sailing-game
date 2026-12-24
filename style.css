@@ -98,3 +98,6 @@ details summary{cursor:pointer;font-weight:600;font-size:16px;padding:8px 0}#sli
 #cred p{margin:0 0 6px;font-size:13px}#fonti summary{font-size:14px;color:var(--dim)}
 .touch.vola #kn{font-size:60px}.ess #plan.on ul,.touch.ess #plan.on ul{display:none}.touch.ess #plan.on #pres{width:120px}
 @media (max-width:640px) and (orientation:portrait){.touch.vola #plan{display:none}}
+.touch #phelp{display:none}
+@media (max-width:640px) and (orientation:portrait){.touch #danni{position:absolute;top:44px;left:0;width:max-content}.touch #hud:has(#race:not([hidden])) #danni,.touch #hud:has(#task:not([hidden])) #danni{top:196px}}
+@media (max-height:480px) and (orientation:landscape){.touch #msg{left:37%;max-width:42vw}}
