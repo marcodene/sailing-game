@@ -61,7 +61,7 @@ export class BoatModel {
     const r = b.rud, cl = this.rig.jibClew; this.carZ += (clamp(cl.z, -.40 - .30 * b.farf, .40 + .30 * b.farf) - this.carZ) * Math.min(1, dt * 10); this.car.position.set(trackX(this.carZ), trackY(this.carZ) + .006, this.carZ); this.car.rotation.x = -Math.sign(this.carZ) * .30 * Math.abs(this.carZ) / .4;
     const ls = Math.sign(b.hoist > .02 && this.rig.clew ? this.rig.clew.z : -b.windSide) || 1; this.ls = ls; const top = s => V(mastX(HOUNDS), HOUNDS - .03, s * .03);
     this.a = { tip: V(RUDX + .885 * Math.cos(r), .428, -.885 * Math.sin(r)), mid: this.onBoom(-1.02, -.095), boomGrab: this.onBoom(-1.16, -.02), boomDir: V(-Math.cos(b.boom), 0, Math.sin(b.boom)), halyard: V(.175, .262, 0), sail: this.main.at(.30, .45), bugna: this.rig.jibClew, gblock: b.hoist > .70 && this.rig.clew ? SHOULDER(ls) : null, top,
-      handle: s => { const C = this.people.crew, hk = C.belly.clone().addScaledVector(C.pf, .13), T = top(s); return hk.addScaledVector(T.sub(hk).normalize(), .47).add(V(.09, 0, -s * .04)); } };
+      handle: s => { const C = this.people.crew, hk = C.belly.clone().addScaledVector(C.pf, .13), T = top(s); const teso = smooth(0, .5, b.trap); return hk.addScaledVector(T.sub(hk).normalize(), .47).add(V(lerp(.30, .09, teso), 0, -s * lerp(.15, .04, teso))); } }; // finche' il filo non e' in tensione la maniglia si tira un poco avanti, non accanto alla faccia
   }
   lines(b, dt, t) {
     const R = this.ropes, wu = this.wu, dn = wu.clone().negate(), sail = b.mode === 'sail', a = this.a, S = this.people; R.begin(dn); const fl = (x, z, h = .012) => V(x, deckY(x, z) + h, z);
