@@ -6,7 +6,7 @@ let D = null, attesa = null;
 const image = async u => createImageBitmap(await (await fetch(u)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 const b16 = (t, col) => { const s = atob(t), n = s.length >> 1, o = new Uint16Array(n); for (let i = 0; i < n; i++) o[i] = s.charCodeAt(i * 2) | s.charCodeAt(i * 2 + 1) << 8; for (let i = col; i < n; i++) o[i] += o[i - col]; return o; };
 export function loadTerra(dir = 'data/') { // scarica una volta sola
-  return attesa ??= (async () => { const [j, ...im] = await Promise.all([fetch(dir + 'terra.json').then(r => r.json()), ...[0, 1, 2, 3].map(k => image(dir + 'terra' + k + '.webp'))]); const w = j.nv + 1; D = { ...j, d: Float32Array.from(b16(j.d, w), v => j.da * Math.exp(j.db * v)), z: Float32Array.from(b16(j.z, w), v => v * j.zb - j.za), im }; return D; })().catch(e => { attesa = null; throw e; });
+  return attesa ??= (async () => { const [j, ...im] = await Promise.all([fetch(dir + 'terra.json').then(r => r.json()), ...['0', '1', '2', '3', '_alberi'].map(k => image(dir + 'terra' + k + '.webp'))]); const w = j.nv + 1; D = { ...j, d: Float32Array.from(b16(j.d, w), v => j.da * Math.exp(j.db * v)), z: Float32Array.from(b16(j.z, w), v => v * j.zb - j.za), case: b16(j.case, 1e9), alberi: b16(j.alberi, 1e9), im }; return D; })().catch(e => { attesa = null; throw e; });
 }
 // raggio alla posizione q lungo il giro: base e direzione (x est, y nord)
 function ray(q) { const [sx, s, n] = D.seg, L = n - s, a = PI * R0, P = 2 * (L + a); q = ((q % P) + P) % P; if (q < L) return [sx, s + q, -1, 0]; q -= L; if (q < a) { const t = q / R0 - PI / 2; return [sx, n, Math.sin(t), Math.cos(t)]; } q -= a; if (q < L) return [sx, n - q, 1, 0]; const t = PI / 2 + (q - L) / R0; return [sx, s, Math.sin(t), Math.cos(t)]; }
@@ -28,12 +28,49 @@ export class Terra {
       const t = new THREE.Texture(D.im[s]); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true;
       const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...this.shared, tA: { value: t }, uK: { value: D.luce } }, vertexShader: 'varying vec3 vP; varying vec2 vT; void main(){ vP=position; vT=uv; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
         fragmentShader: this.glsl.SKY + this.glsl.HAZEF + '\n' + /* glsl */`varying vec3 vP; varying vec2 vT; uniform sampler2D tA; uniform float uK;
-          void main(){ vec3 V=vP-cameraPosition; float dist=length(V); vec3 c=texture2D(tA,vT).rgb*uK; c=haze(c,V/dist,dist*1.55); gl_FragColor=vec4(c,1.);
+          void main(){ vec3 V=vP-cameraPosition; float dist=length(V); vec3 c=texture2D(tA,vT).rgb*uK; c=haze(c,V/dist,dist); gl_FragColor=vec4(c,1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           }` });
       const M = new THREE.Mesh(g, m); this.mats.push(m); this.g.add(M); this.tris += nu * nv * 2; await tick();
     }
-    this.scene.add(this.g); return this;
+    this.alberi(); this.case(); this.scene.add(this.g); return this;
+  }
+  tex(im, srgb) { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; }
+  // alberi lungo la riva e nelle piane: sagome girate verso chi guarda, con normali vere
+  alberi() {
+    const A = D.alberi, n = A.length / 7, a = new Float32Array(n * 4), b = new Float32Array(n * 4), c = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const o = i * 7, x = A[o] / 9 - 3500, y = A[o + 1] / 7 - 4500, h = A[o + 3] / 100, r = A[o + 4] >> 8, pi = A[o + 6] >> 8, r2 = (r * 37 % 256) / 256; a.set([x, A[o + 2] / 10 - 100, -y, h], i * 4); const q = v => (v / 255) ** 2 * .25; b.set([q(A[o + 4] & 255), q(A[o + 5] >> 8), q(A[o + 5] & 255), r / 255], i * 4);
+      const est = x > 400; c[i * 2] = pi && h < 6.2 ? (r2 < .8 ? 5 : 2) : r2 < (est ? .16 : .06) ? 4 : r2 < .30 ? 0 : r2 < .46 ? 1 : r2 < .70 ? 2 : r2 < .80 ? 3 : r2 < .84 ? 6 : 7; c[i * 2 + 1] = (A[o + 6] & 255) / 255; }
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(b, 4)); g.setAttribute('iC', new THREE.InstancedBufferAttribute(c, 2)); g.instanceCount = n;
+    const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, alphaToCoverage: true, uniforms: { ...this.shared, tT: { value: this.tex(D.im[4]) } }, vertexShader: /* glsl */`attribute vec4 iA,iB; attribute vec2 iC; varying vec3 vP,vC,vR; varying vec4 vT; varying float vL,vY;
+        void main(){ vec3 d=cameraPosition-iA.xyz; d.y=0.; d=normalize(d); vec3 r=vec3(d.z,0.,-d.x); float t=iC.x, f=fract(iB.w*7.3)<.5?-1.:1.; float w=(t==4.?1.15:t==1.?.95:.82)*(.88+.24*iB.w); vR=r*f; vec3 p=iA.xyz+r*position.x*f*iA.w*w+vec3(0.,position.y*iA.w-.4,0.)+d*(.5+.3*iA.w); vP=p; vY=position.y; vL=iC.y;
+          vec2 u=vec2(position.x*.5+.5,1.-position.y)*.246+.002; vec2 c=vec2(mod(t,4.),floor(t/4.))*.25; vT=vec4(c+u,c+u+vec2(0.,.5)); float k=.74+.52*fract(iB.w*13.7); vec3 al=iB.rgb*1.25*k; float gr=dot(al,vec3(.25,.65,.1)); if(t==4.) al=vec3(.030,.048,.020)*(.8+.5*k)*.75; if(t==5.) al=mix(al,vec3(.115,.125,.080)*k,.6); if(t==3.||t==6.) al=mix(al,vec3(.034,.054,.024)*k,.6); vC=al*vec3(1.+.25*(fract(iB.w*5.1)-.5),1.,1.); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+      fragmentShader: this.glsl.SKY + this.glsl.HAZEF + '\n' + /* glsl */`varying vec3 vP,vC,vR; varying vec4 vT; varying float vL,vY; uniform sampler2D tT;
+        void main(){ float a=texture2D(tT,vT.zw).r; float w=max(fwidth(a),.02); a=clamp((a-.42)/w+.5,0.,1.); if(a<.06) discard; vec3 t=texture2D(tT,vT.xy).rgb; vec3 V=vP-cameraPosition; float dist=length(V); V/=dist; vec2 q=t.xy*2.-1.; vec3 F=normalize(vec3(-V.x,.08,-V.z)); vec3 n=normalize(vR*q.x+vec3(0.,1.,0.)*q.y+F*sqrt(max(0.,1.-dot(q,q)))); float d=dot(n,uSun);
+          float L=pow(max((d+.25)/1.25,0.),1.2)*vL; float bk=pow(max(dot(V,uSun),0.),2.)*vL*(.35+.65*(1.-t.b)); vec3 am=mix(vec3(.09,.12,.11),vec3(.25,.37,.55),n.y*.5+.5)*t.b*(.45+.55*vY);
+          vec3 c=vC*(vec3(3.15,2.62,1.95)*(L*(.35+.65*t.b)*1.05+bk*.45*vec3(1.3,1.5,.6))+am*1.1); if(vY<.09&&t.b>0.) c*=.7; gl_FragColor=vec4(haze(c,V,dist),a);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }` }); const M = new THREE.Mesh(g, m); M.frustumCulled = false; this.mats.push(m); this.g.add(M); this.tris += n * 2; this.nAlberi = n;
+  }
+  // case: pianta, altezza e tetto dall'ortofoto; finestre e persiane nel colore
+  case() {
+    const C = D.case, k = 11, n = C.length / k, a = new Float32Array(n * 4), b = new Float32Array(n * 4), w = new Float32Array(n * 3), t = new Float32Array(n * 3), pal = [[.62, .47, .27], [.66, .50, .33], [.70, .62, .48], [.63, .40, .27], [.68, .57, .40], [.52, .30, .21], [.72, .68, .58], [.60, .52, .42], [.66, .44, .33], [.55, .47, .34], [.70, .56, .30], [.74, .72, .66]];
+    for (let i = 0; i < n; i++) { const o = i * k; a.set([C[o] / 9 - 3500, C[o + 2] / 10 - 100, -(C[o + 1] / 7 - 4500), C[o + 3] / 100], i * 4); b.set([C[o + 4] / 100, C[o + 5] / 100, C[o + 6] / 1e4, (i * .618) % 1], i * 4); w.set(pal[C[o + 7] % 12], i * 3); t.set([0, 1, 2].map(j => (C[o + 8 + j] / 255) ** 2 * .5), i * 3); }
+    // cassa piu' tetto a padiglione: z = 0 a terra, 1 gronda, 2 colmo
+    const P = [], q = (...v) => { for (const j of [0, 1, 2, 0, 2, 3]) P.push(...v[j]); }, W = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; for (let i = 0; i < 4; i++) { const u = W[i], v = W[(i + 1) % 4]; q([...u, 0], [...v, 0], [...v, 1], [...u, 1]); } const e = W.map(v => [v[0], v[1], 1.5]), c0 = [-1, 0, 2], c1 = [1, 0, 2]; q(e[0], e[1], c1, c0); q(e[2], e[3], c0, c1); P.push(...e[1], ...e[2], ...c1, ...e[3], ...e[0], ...c0);
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); for (const [m, v, s] of [['iA', a, 4], ['iB', b, 4], ['iW', w, 3], ['iT', t, 3]]) g.setAttribute(m, new THREE.InstancedBufferAttribute(v, s)); g.instanceCount = n;
+    const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: this.shared, vertexShader: /* glsl */`attribute vec4 iA,iB; attribute vec3 iW,iT; varying vec3 vP,vC,vT; varying vec4 vS; varying float vF;
+        void main(){ vec2 h=iB.xy; bool lx=h.x>=h.y; float m=min(h.x,h.y), M=max(h.x,h.y), z=position.z; vec2 l; float y; float roof=step(1.25,z); if(z<1.25){ l=position.xy*h; y=z*iA.w-(1.-z)*3.; } else if(z<1.75){ l=position.xy*(h+.55); y=iA.w-.12; } else { float r=max(0.,M-m*.92); l=lx?vec2(position.x*r,0.):vec2(0.,position.x*r); y=iA.w+m*.40; }
+          if(z>1.25&&z<1.75&&!lx) l=vec2(-position.y,position.x)*(h+.55); float c=cos(iB.z), s=sin(iB.z); vec2 w=vec2(l.x*c-l.y*s,l.x*s+l.y*c); vP=vec3(iA.x+w.x,iA.y+y,iA.z+w.y); vS=vec4(l,y,iA.w); vF=roof; vC=iW; vT=iT; if(iB.w<.0) vC*=1.; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
+      fragmentShader: this.glsl.SKY + this.glsl.HAZEF + '\n' + /* glsl */`varying vec3 vP,vC,vT; varying vec4 vS; varying float vF;
+        void main(){ vec3 n=normalize(cross(dFdx(vP),dFdy(vP))); vec3 V=vP-cameraPosition; float dist=length(V); V/=dist; if(dot(n,V)>0.) n=-n; vec3 al; float ao=1.; float px=max(length(dFdx(vP)),length(dFdy(vP)));
+          if(vF>.5){ al=mix(vT*1.15,vec3(.36,.175,.105),.45); al*=.86+.30*texture2D(uNoise,vP.xz*.045).r+.12*sin((vS.x+vS.y)*9.)*smoothstep(.35,.1,px); }
+          else { float u=abs(n.x*cos(0.)+0.)>2.?0.:0.; vec2 T=normalize(vec2(-n.z,n.x)); float s=dot(vP.xz,T), t=vS.z; al=vC*(.90+.2*texture2D(uNoise,vP.xz*.02+vP.y*.013).r); float fl=fract((t-.4)/3.05), cx=abs(fract(s/2.9)-.5)*2.9, k=smoothstep(1.5,.45,px); float w=smoothstep(.50+px*.5,.50-px*.5,cx)*smoothstep(.30-px*.15,.30+px*.15,fl)*smoothstep(.80+px*.15,.80-px*.15,fl)*step(.4,t); float ps=smoothstep(1.02+px*.5,1.02-px*.5,cx)*smoothstep(.29-px*.15,.29+px*.15,fl)*smoothstep(.81+px*.15,.81-px*.15,fl)*step(.4,t)-w; float hs=fract(dot(vC,vec3(17.3,9.1,31.7)));
+            vec3 pc=hs<.4?vec3(.06,.12,.07):hs<.7?vec3(.16,.09,.05):vec3(.34,.32,.28); w=mix(.17,w,k); ps=mix(.16,max(ps,0.),k); al=mix(mix(al,pc,ps),vec3(.035,.042,.05),w); ao=.55+.45*smoothstep(0.,4.,t); ao*=1.-.45*smoothstep(vS.w-1.1,vS.w-.2,t); }
+          float L=max(dot(n,uSun),0.); vec3 am=mix(vec3(.12,.135,.13),vec3(.27,.38,.54),n.y*.5+.5)*ao; vec3 c=al*(vec3(3.15,2.62,1.95)*L*(vF>.5?1.:.9)+am*1.15); gl_FragColor=vec4(haze(c,V,dist),1.);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }` }); const M = new THREE.Mesh(g, m); M.frustumCulled = false; this.mats.push(m); this.g.add(M); this.tris += n * 14; this.nCase = n;
   }
 }

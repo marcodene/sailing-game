@@ -43,7 +43,7 @@ vec3 skyFull(vec3 d){ vec3 c=skyBase(d); if(d.y>.01){ vec2 p=d.xz/(d.y+.16); flo
     vec3 lit=mix(vec3(.60,.67,.76),vec3(1.12,1.05,.96),clamp(.62+(q-q2)*7.,0.,1.)); c=mix(c,lit+vec3(1.,.8,.5)*pow(s,12.)*.4,cu*.92); }
   return c; }`;
 export const HAZEF = /* glsl */`
-vec3 haze(vec3 c, vec3 V, float dist){ float s=max(dot(V,uSun),0.); vec3 h=mix(vec3(.40,.58,.77),vec3(.92,.80,.62),pow(s,4.)*.72); float f=1.-exp(-dist*.000072); return mix(c,h,clamp(f,0.,.93)); }`;
+vec3 haze(vec3 c, vec3 V, float dist){ float s=max(dot(V,uSun),0.), z=max(V.y*dist,0.)/1500.; float k=dist*(z>.01?(1.-exp(-z))/z:1.); vec3 T=exp(-k*vec3(3.6,4.7,6.6)*1e-5); vec3 h=mix(vec3(.33,.51,.74),vec3(.62,.735,.82),1.-exp(-k*3.2e-5)); h=mix(h,vec3(.98,.84,.64),pow(s,4.)*.70); return c*T+h*(1.-T); }`;
 
 function noiseTex(n = 256) { // rumore ripetibile
   const d = new Uint16Array(n * n * 4), hf = THREE.DataUtils.toHalfFloat, one = hf(1), r = rng(77), oct = [4, 8, 16, 32], g = oct.map(k => Float32Array.from({ length: k * k }, r));

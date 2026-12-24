@@ -227,17 +227,17 @@ def _chiome(V4, W8, Lo, Q, lin):  # altezza (dm) e albedo (radice) della chioma 
     for i in nb.prange(3667):
         for j in range(2667):
             e = 636000. + 6. * (j + .15 + .7 * hsh(i, j, 1)); n = 5092000. - 6. * (i + .15 + .7 * hsh(i, j, 2)); r = int((5085500 - n) / 4); c = int((e - 640000) / 4)
-            if r >= 0 and c >= 0 and r < 2500 and c < 2000: R = lin[V4[r, c, 0]]; G = lin[V4[r, c, 1]]; B = lin[V4[r, c, 2]]
-            else: r = int((5106000 - n) / 8); c = int((e - 628000) / 8); R = lin[W8[r, c, 0]]; G = lin[W8[r, c, 1]]; B = lin[W8[r, c, 2]]
+            if r >= 0 and c >= 0 and r < 2500 and c < 2000: R = max(.004, lin[V4[r, c, 0]] - .014); G = max(.005, lin[V4[r, c, 1]] - .013); B = max(.003, lin[V4[r, c, 2]] - .014)
+            else: r = int((5106000 - n) / 8); c = int((e - 628000) / 8); R = max(.004, lin[W8[r, c, 0]] - .014); G = max(.005, lin[W8[r, c, 1]] - .013); B = max(.003, lin[W8[r, c, 2]] - .014)
             Y = .25 * R + .65 * G + .1 * B; ge = (2 * G - R - B) / (R + G + B + 1e-4); z = qutm(Q, e, n)
             if z < 1.2: continue
-            f = min(1., max(0., (ge - .10) / .09)) * min(1., max(0., (.118 - Y) / .040))
-            if Y < .022: f = max(f, .7 * min(1., max(0., (ge + .02) / .08)))
+            f = min(1., max(0., (ge - .10) / .09)) * min(1., max(0., (.104 - Y) / .040))
+            if Y < .012: f = max(f, .7 * min(1., max(0., (ge + .02) / .08)))
             if f < .30 + .32 * hsh(i, j, 3): continue
             gx = (qutm(Q, e + 12, n) - qutm(Q, e - 12, n)) / 24; gy = (qutm(Q, e, n + 12) - qutm(Q, e, n - 12)) / 24; sl = np.sqrt(gx * gx + gy * gy)
             H = (6.5 + 6.5 * hsh(i, j, 4)) * (.42 + .58 * min(1., f * 1.15)) * (1 - .52 * min(1., max(0., (sl - .75) / .85)))
             if z > 1350: H *= max(.28, 1 - (z - 1350) / 420)
-            if Y > .058 and z < 330: H = min(H, 5.5)  # ulivi e frutteti
+            if Y > .046 and z < 330: H = min(H, 5.5)  # ulivi e frutteti
             k = max(.42, min(1.25, bil(Lo, (5091995. - n) / 10, (e - 634005.) / 10) if e > 634010 and e < 651980 else 1.)); o[i, j, 0] = int(min(250., H * 10)); o[i, j, 1] = int(255 * np.sqrt(min(.25, R / k) / .25)); o[i, j, 2] = int(255 * np.sqrt(min(.25, G / k) / .25)); o[i, j, 3] = int(255 * np.sqrt(min(.25, B / k) / .25))
     return o
 def chiome():
@@ -276,7 +276,7 @@ def sopra(Ch, e, n):  # (altezza sul suolo in cima alla chioma, i, j, rho2) nel 
     return m, bi, bj, br
 
 def maglia():
-    q, d = nodi(); bx, by, dx, dy = raggio(np.where(q >= PERIM, q - PERIM, q)); x = bx[:, None] + dx[:, None] * d; y = by[:, None] + dy[:, None] * d; E, N = utm(x, y); Q = dem(); Ch = np.load(F('chiome.npy'))
+    q, d = nodi(); bx, by, dx, dy = raggio(np.where(q >= PERIM, q - PERIM, q)); x = bx[:, None] + dx[:, None] * d; y = by[:, None] + dy[:, None] * d; E, N = utm(x, y); Q = dem(); Ch = np.load(F('chiome_b.npy'))
     dE = np.stack([np.gradient(E, axis=0), np.gradient(N, axis=0)], -1); dN = np.stack([np.gradient(E, axis=1), np.gradient(N, axis=1)], -1); z = cima(Q, Ch, E, N, dE, dN); z[:, 0] = -1.6; z[:, 1] = np.minimum(z[:, 1], .55); z -= (KT * (x * x + y * y)).astype(np.float32); z[:, 0] = np.minimum(z[:, 0], -1.6); np.savez(F('maglia.npz'), q=q, d=d, x=x, y=y, z=z); print('maglia', x.shape, z.max())
 
 # ---------- cottura: per ogni texel si marcia lo sguardo dal lago dentro chiome e roccia ----------
@@ -289,10 +289,14 @@ def fbm(x, y, k, o):
 def grad(u):  # strati: alzata ripida, poi cengia
     t = u - np.floor(u); return (t * 2.15 if t < .34 else .731 + (t - .34) * .4076) - t
 @nb.njit(fastmath=True)
+def strato(e, n):  # piano degli strati: a est e sul Brione immergono verso ovest
+    if e > 643300 and n > 5081500: return -.24 * (e - 644700) + .05 * (n - 5082700)
+    return .30 * (e - 642000) + .16 * (n - 5080000) if e < 643300 else -.34 * (e - 645500) + .06 * (n - 5079000)
+@nb.njit(fastmath=True)
 def suolo(Q, Rk, e, n, fine):  # terreno con costoloni e strati dove c'e' roccia. fine 0..1: ampiezza dei dettagli
     h = qutm(Q, e, n); a = bil(Rk, (5091995. - n) / 10, (e - 634005.) / 10)
     if a < .02 or h < .3: return h
-    a *= fine * min(1., h / 14.); w = fbm(e / 190., n / 190., 40, 2); r = fbm(e / 34., n / 34., 50, 4); st = h + .30 * (e - 642000) + .16 * (n - 5080000) + 26 * w + 7 * r
+    a *= fine * min(1., h / 14.); w = fbm(e / 190., n / 190., 40, 2); r = fbm(e / 34., n / 34., 50, 4); st = h + strato(e, n) + 22 * w + 6 * r
     p = max(0., min(1., .55 + 3.2 * fbm(e / 120., n / 120., 60, 2))); return h + a * (11. * r + (14. * p + 3) * .55 * grad(st / 15.) + 2.6 * grad(st / 4.3 + .3 + 2 * w))
 @nb.njit(fastmath=True)
 def cielo(sx, sy, sz, S):  # luminanza del cielo, come SKY nel gioco (senza sole)
@@ -318,7 +322,7 @@ def lato(V1, V4, W8, lin, e, n, lev):  # albedo grezzo dall'orto alla risoluzion
     j = int(x); i = int(y); u = x - j; v = y - i; o0 = o1 = o2 = 0.
     for a in range(2):
         for b in range(2): w = (v if a else 1 - v) * (u if b else 1 - u); q = A[i + a, j + b]; o0 += w * lin[q[0]]; o1 += w * lin[q[1]]; o2 += w * lin[q[2]]
-    return o0, o1, o2
+    return max(.004, o0 - .014), max(.005, o1 - .013), max(.003, o2 - .014)
 
 @nb.njit(fastmath=True)
 def chioma(Ch, Q, e, n):  # come sopra() ma quota assoluta, col suolo preso al centro dell'albero
@@ -372,15 +376,16 @@ def _cuoci(out, i0, Q, Rk, Ch, V1, V4, W8, Lo, O10, O40, Z20, Z80, lin, mx, my, 
                 if foglia:
                     Hc = Ch[ci, cj, 0] * .1; r = min(1.02, .30 + .072 * Hc) * (.86 + .30 * hsh(ci, cj, 5)) * 6; gx = pe - (636000. + 6 * (cj + .15 + .7 * hsh(ci, cj, 1))); gy = pn - (5092000. - 6 * (ci + .15 + .7 * hsh(ci, cj, 2))); f = .66 * Hc / (r * r * np.sqrt(max(.06, 1 - cq))); nx = gx * f; nyy = gy * f; nz = 1.
                     w = 1 / np.sqrt(nx * nx + nyy * nyy + 1); nx *= w; nyy *= w; nz *= w; q = .95 * (1 - .6 * sm((lat - 1.5) / 4)); vx = pe + .7 * pz; vy = pn - .6 * pz; nx += q * (vn(vx / 1.5, vy / 1.5, 11) - .5) + .7 * q * (vn(vx / .7, vy / .7, 14) - .5); nyy += q * (vn(vx / 1.5, vy / 1.5, 12) - .5) + .7 * q * (vn(vx / .7, vy / .7, 15) - .5); nz += .6 * q * (vn(vx / 1.5, vy / 1.5, 13) - .4)
-                    f = (.74 + .52 * hsh(ci, cj, 7)) * (.80 + .40 * vn(vx / 1.1, vy / 1.1, 16)); c0 = (Ch[ci, cj, 1] / 255.) ** 2 * .25; c1 = (Ch[ci, cj, 2] / 255.) ** 2 * .25; c2 = (Ch[ci, cj, 3] / 255.) ** 2 * .25; hu = (hsh(ci, cj, 8) - .45) * .30; f *= 1.55; al0 = c0 * f * (1 + hu); al1 = c1 * f; al2 = c2 * f * (1 - .5 * abs(hu)) * .9; p = max(0., min(1., (pz - (top - .66 * Hc * np.sqrt(max(0., 1 - cq))) ) / max(1., .66 * Hc))); ao = .30 + .70 * p; trans = cq
+                    f = (.74 + .52 * hsh(ci, cj, 7)) * (.80 + .40 * vn(vx / 1.1, vy / 1.1, 16)); c0 = (Ch[ci, cj, 1] / 255.) ** 2 * .25; c1 = (Ch[ci, cj, 2] / 255.) ** 2 * .25; c2 = (Ch[ci, cj, 3] / 255.) ** 2 * .25; hu = (hsh(ci, cj, 8) - .45) * .30; f *= 1.30; al0 = c0 * f * (1 + hu); al1 = c1 * f; al2 = c2 * f * (1 - .5 * abs(hu)) * .9; p = max(0., min(1., (pz - (top - .66 * Hc * np.sqrt(max(0., 1 - cq))) ) / max(1., .66 * Hc))); ao = .30 + .70 * p; trans = cq
                 else:
                     ep = max(.6, min(12., lat * .7)); gx = (suolo(Q, Rk, pe + ep, pn, fine) - suolo(Q, Rk, pe - ep, pn, fine)) / (2 * ep); gy = (suolo(Q, Rk, pe, pn + ep, fine) - suolo(Q, Rk, pe, pn - ep, fine)) / (2 * ep); w = 1 / np.sqrt(1 + gx * gx + gy * gy); nx = -gx * w; nyy = -gy * w; nz = w
                     lv = max(lat, min(rad, 4.)); r0, r1, r2 = lato(V1, V4, W8, lin, pe, pn, lv); al0 = r0 / k; al1 = r1 / k; al2 = r2 / k; rk = max(0., bil(Rk, (5091995. - pn) / 10, (pe - 634005.) / 10)); ao = 1.
                     if rk > .02:
-                        q0, q1, q2 = lato(V1, V4, W8, lin, pe + 5, pn + 3, 9.); w0, w1, w2 = lato(V1, V4, W8, lin, pe - 4, pn - 5, 9.); c0 = .5 * (q0 + w0) / k; c1 = .5 * (q1 + w1) / k; c2 = .5 * (q2 + w2) / k; Y = .25 * c0 + .65 * c1 + .1 * c2; Yl = min(.44, max(.17, Y * 1.25)); m = .62; c0 = (c0 / Y * (1 - m) + 1.06 * m) * Yl; c1 = (c1 / Y * (1 - m) + 1.0 * m) * Yl; c2 = (c2 / Y * (1 - m) + .88 * m) * Yl
-                        sl = np.sqrt(gx * gx + gy * gy); st = sm((sl - .9) / 1.3); det = (.25 * al0 + .65 * al1 + .1 * al2) / (Y + 1e-3); det = max(.45, min(1.7, det)); det = det * (1 - st) + st; w = fbm(pe / 190., pn / 190., 40, 2); ss = pz + .30 * (pe - 642000) + .16 * (pn - 5080000) + 26 * w; vv = fbm(pe / 5., pn / 5., 70, 3); big = fbm(pe / 70. + pz / 60., pn / 70., 75, 2)
+                        q0, q1, q2 = lato(V1, V4, W8, lin, pe + 5, pn + 3, 9.); w0, w1, w2 = lato(V1, V4, W8, lin, pe - 4, pn - 5, 9.); c0 = .5 * (q0 + w0) / k; c1 = .5 * (q1 + w1) / k; c2 = .5 * (q2 + w2) / k; Y = .25 * c0 + .65 * c1 + .1 * c2; Yl = min(.44, max(.17, Y * 1.25)); m = .45; c0 = (c0 / Y * (1 - m) + 1.06 * m) * Yl; c1 = (c1 / Y * (1 - m) + 1.0 * m) * Yl; c2 = (c2 / Y * (1 - m) + .88 * m) * Yl
+                        sl = np.sqrt(gx * gx + gy * gy); st = sm((sl - .9) / 1.3); det = (.25 * al0 + .65 * al1 + .1 * al2) / (Y + 1e-3); det = max(.45, min(1.7, det)); det = det * (1 - st) + st; w = fbm(pe / 190., pn / 190., 40, 2); ss = pz + strato(pe, pn) + 22 * w; vv = fbm(pe / 5., pn / 5., 70, 3); big = fbm(pe / 70. + pz / 60., pn / 70., 75, 2)
                         det *= 1 - .50 * st * sm((vv + .01) / .13) * sm(.5 + big * 3); det *= 1 + .5 * (vn(ss / 1.9, w * 30, 77) - .5) + .55 * fbm(pe / 1.6 + pz / 2.3, pn / 1.6 - pz / 2.9, 78, 3); oc = .55 * sm((big - .06) / .12) * (.3 + .7 * st); c0 *= 1 + .26 * oc; c2 *= 1 - .34 * oc
-                        f = sm(rk * 1.6); al0 = al0 * (1 - f) + f * c0 * det; al1 = al1 * (1 - f) + f * c1 * det; al2 = al2 * (1 - f) + f * c2 * det; av = .25 * (suolo(Q, Rk, pe + 5, pn, fine) + suolo(Q, Rk, pe - 5, pn, fine) + suolo(Q, Rk, pe, pn + 5, fine) + suolo(Q, Rk, pe, pn - 5, fine)); ao = max(.30, min(1.15, .80 + .20 * (g - av)))
+                        vg = sm((vn(ss / 7.5, big * 9., 81) - .60) / .10) * sm((vn(pe / 9., pn / 9., 82) + .5 * vn(pe / 3., pn / 3., 83) - .62) / .15) * sm(2.4 - sl)
+                        c0 = c0 * det * (1 - vg) + .030 * vg; c1 = c1 * det * (1 - vg) + .046 * vg; c2 = c2 * det * (1 - vg) + .016 * vg; det = 1.; f = sm(rk * 1.6); al0 = al0 * (1 - f) + f * c0 * det; al1 = al1 * (1 - f) + f * c1 * det; al2 = al2 * (1 - f) + f * c2 * det; av = .25 * (suolo(Q, Rk, pe + 5, pn, fine) + suolo(Q, Rk, pe - 5, pn, fine) + suolo(Q, Rk, pe, pn + 5, fine) + suolo(Q, Rk, pe, pn - 5, fine)); ao = max(.30, min(1.15, .80 + .20 * (g - av)))
                     if al1 > al0 * 1.04 and rk < .3 and .25 * al0 + .65 * al1 < .07: ao = .6
                 w = 1 / np.sqrt(nx * nx + nyy * nyy + nz * nz); nx *= w; nyy *= w; nz *= w; d = nx * S[0] + nyy * S[1] + nz * S[2]
                 # ombre: versante lontano, poi vicini
@@ -406,7 +411,7 @@ def roccia10():  # quanta roccia nuda c'e' in ogni maglia da 10 m
     gx, gy = pendenza(cv2.GaussianBlur(D, (0, 0), .7), 10.); sl = np.hypot(gx, gy); S = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1)); g = np.clip((ge - .08) / .12, 0, 1) * np.clip((.12 - Y) / .05, 0, 1); r = S(.55, 1.15, sl) * (1 - .55 * g) + .8 * S(.40, .8, sl) * (1 - g) * S(.06, .14, Y); r += S(1.3, 1.9, sl) * .5; r = np.clip(cv2.GaussianBlur(r.astype(np.float32), (0, 0), .9), 0, 1); np.save(F('roccia10.npy'), r); return r
 def codifica(c): c = np.clip(c / 1.6, 0, 1); return (np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055) * 255 + .5).astype(np.uint8)
 def dati():
-    return dict(Q=dem(), Rk=np.load(F('roccia10.npy')) if os.path.exists(F('roccia10.npy')) else roccia10(), Ch=np.load(F('chiome.npy')), V1=np.load(F('vicino1.npy')), V4=np.load(F('vicino4.npy')), W8=np.load(F('largo8.npy')), Lo=np.load(F('luceorto10.npy')), O10=np.load(F('ombra10.npy')), O40=np.load(F('ombra40.npy')), Z20=np.load(F('oriz20.npy')), Z80=np.load(F('oriz80.npy')), lin=LIN)
+    return dict(Q=dem(), Rk=np.load(F('roccia10.npy')) if os.path.exists(F('roccia10.npy')) else roccia10(), Ch=np.load(F('chiome_b.npy')), V1=np.load(F('vicino1.npy')), V4=np.load(F('vicino4.npy')), W8=np.load(F('largo8.npy')), Lo=np.load(F('luceorto10.npy')), O10=np.load(F('ombra10.npy')), O40=np.load(F('ombra40.npy')), Z20=np.load(F('oriz20.npy')), Z80=np.load(F('oriz80.npy')), lin=LIN)
 def cuoci(settori='0123', spp='4', scala='1'):
     from PIL import Image
     M = np.load(F('maglia.npz')); K = dati(); q = M['q']; bx, by, _, _ = raggio(np.where(q >= PERIM, q - PERIM, q)); f = int(scala); W, H = CW // f, CH // f
@@ -414,6 +419,7 @@ def cuoci(settori='0123', spp='4', scala='1'):
         t = time.time(); T = slice(k * 256, k * 256 + 257); o = np.zeros((H, W, 3), np.float32); _cuoci(o, 0, K['Q'], K['Rk'], K['Ch'], K['V1'], K['V4'], K['W8'], K['Lo'], K['O10'], K['O40'], K['Z20'], K['Z80'], K['lin'], M['x'][T], M['y'][T], M['z'][T].astype(np.float64), bx[T], by[T], W, H, int(spp), SU, k); Image.fromarray(codifica(o)).save(F('atl%d%s.png' % (k, '' if f == 1 else '_p'))); print('settore', k, W, H, round(time.time() - t, 1), 's; media', o.mean((0, 1)).round(3), flush=True)
 
 # ---------- file per il gioco ----------
+def curv(x, y): return KT * (x * x + y * y)
 DA, DB, ZA, ZB = 900., np.log(34100 / 900.) / 65535, 200., .06  # codici a 16 bit: distanza logaritmica, quota
 def scrivi(scala='1', qual='62'):
     import base64, cv2
@@ -427,12 +433,91 @@ def scrivi(scala='1', qual='62'):
     if run: g.append(run)
     if len(g) > 1 and ok[0] and ok[MU - 1]: g[0] = g.pop() + g[0]
     riva = [[[round(float(v)) for v in p[0]] for p in cv2.approxPolyDP(np.array(r, np.float32)[:, None], 7., False)] for r in g if len(r) > 2]
-    J = dict(origine=dict(lat=45.8608, lon=10.8498, utm32=[OX, OY], rotazione=TH, livello=LAGO), seg=[SX, SYS, SYN], nu=MU, nv=MV, ns=NS, da=DA, db=DB, za=ZA, zb=ZB, luce=1.6, q=[round(float(v), 2) for v in q], d=b64(cd), z=b64(cz), riva=riva)
+    J = dict(origine=dict(lat=45.8608, lon=10.8498, utm32=[OX, OY], rotazione=TH, livello=LAGO), seg=[SX, SYS, SYN], nu=MU, nv=MV, ns=NS, da=DA, db=DB, za=ZA, zb=ZB, luce=1.6, q=[round(float(v), 2) for v in q], d=b64(cd), z=b64(cz), riva=riva); b16 = lambda a: base64.b64encode(np.round(a).astype(np.int64).astype(np.uint16).tobytes()).decode()
+    B = np.load(F('case.npy')); kc = np.array([curv(x, y) for x, y in zip(B[:, 11], B[:, 12])]); J['case'] = b16(np.c_[(B[:, 11] + 3500) * 9, (B[:, 12] + 4500) * 7, (B[:, 5] - kc + 100) * 10, B[:, 6] * 100, B[:, 2] * 100, B[:, 3] * 100, np.mod(B[:, 4] + np.radians(TH), np.pi) * 1e4, B[:, 7], np.sqrt(np.clip(B[:, 8:11], 0, .5) / .5) * 255])
+    A = np.load(F('alberi.npy')); kc = np.array([curv(x, y) for x, y in zip(A[:, 0], A[:, 1])]); col = np.round(np.sqrt(np.clip(A[:, 5:8], 0, .25) / .25) * 255); J['alberi'] = b16(np.c_[(A[:, 0] + 3500) * 9, (A[:, 1] + 4500) * 7, (A[:, 2] - kc + 100) * 10, A[:, 3] * 100, np.floor(A[:, 4] * 255.9) * 256 + col[:, 0], col[:, 1] * 256 + col[:, 2], A[:, 8] * 256 + np.round(A[:, 9] * 255)])
     from pyproj import Transformer
     lo, la = Transformer.from_crs(32632, 4326, always_xy=True).transform(OX, OY); J['origine']['lat'] = round(la, 5); J['origine']['lon'] = round(lo, 5); json.dump(J, open(os.path.join(OUT, 'terra.json'), 'w'), separators=(',', ':')); tot = os.path.getsize(os.path.join(OUT, 'terra.json'))
     for k in range(NS):
         im = Image.open(F('atl%d%s.png' % (k, '' if f == 1 else '_p'))); o = os.path.join(OUT, 'terra%d.webp' % k); im.save(o, quality=int(qual), method=6, exact=False); tot += os.path.getsize(o); print(o, im.size, os.path.getsize(o))
     print('punti riva', [len(r) for r in riva], 'totale', tot, J['origine'])
+
+# ---------- case: tetti riconosciuti nell'ortofoto ----------
+KE0, KN1, KW, KH = 641300, 5084700, 5900, 4500
+def case():
+    import cv2
+    v = np.load(F('vicino1.npy'), mmap_mode='r'); r0, c0 = NN1 - KN1, KE0 - NE0; im = np.array(v[r0:r0 + KH, c0:c0 + KW]); land = np.load(F('terra1.npy'))[r0:r0 + KH, c0:c0 + KW]; q = np.load(F('vicino_q.npy'))[r0:r0 + KH, c0:c0 + KW]; b = cv2.bilateralFilter(im, 7, 28, 4); C = LIN[b]; S = C.sum(2) + 1e-4; Y = C @ np.array([.25, .65, .1], np.float32); rg = C[..., 0] / (C[..., 1] + 1e-4); rb = C[..., 0] / (C[..., 2] + 1e-4)
+    red = (rg > 1.16) & (rb > 1.45) & (Y > .045) & (Y < .42) & land & (q == 3); red = cv2.morphologyEx(red.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); red = cv2.morphologyEx(red, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)); Q = dem(); out = []
+    e, n = np.meshgrid(KE0 + 40 * (np.arange(KW // 40 + 1)), KN1 - 40 * np.arange(KH // 40 + 1)); sl = np.zeros(e.shape, np.float32)
+    for a in range(e.shape[0]):
+        for c in range(e.shape[1]): sl[a, c] = np.hypot(qutm(Q, e[a, c] + 25., float(n[a, c])) - qutm(Q, e[a, c] - 25., float(n[a, c])), qutm(Q, float(e[a, c]), n[a, c] + 25.) - qutm(Q, float(e[a, c]), n[a, c] - 25.)) / 50
+    def taglia(P, liv=0):
+        if len(P) < 28: return
+        (cx, cy), (w, h), a = cv2.minAreaRect(P.astype(np.float32)); w += 1; h += 1; A = w * h; fill = len(P) / A; M, m = max(w, h), min(w, h)
+        if (M < 25 and fill > .62) or M < 13 or liv > 15:
+            if m >= 5 and fill > .45 and M < 34: out.append((cx, cy, w, h, a, len(P)))
+            return
+        t = np.radians(a if w >= h else a + 90); s = (P[:, 0] - cx) * np.cos(t) + (P[:, 1] - cy) * np.sin(t); hs, ed = np.histogram(s, bins=max(4, int(M / 2))); k = np.arange(len(hs)); f = hs + 1e-3 + (np.abs(k - len(hs) / 2 + .5) / len(hs)) * hs.max() * .9; f[0] = f[-1] = 1e9; c = (ed[f.argmin()] + ed[f.argmin() + 1]) / 2; taglia(P[s < c], liv + 1); taglia(P[s >= c], liv + 1)
+    nl, lb, st, _ = cv2.connectedComponentsWithStats(red, connectivity=4)
+    for k in range(1, nl):
+        x, y, w, h, a = st[k]
+        if a < 32 or max(w, h) > 900 or sl[min(sl.shape[0] - 1, (y + h // 2) // 40), min(sl.shape[1] - 1, (x + w // 2) // 40)] > .62: continue
+        yy, xx = np.nonzero(lb[y:y + h, x:x + w] == k); taglia(np.stack([xx + x, yy + y], 1))
+    R = np.random.default_rng(7); B = []; col = C / 1.0
+    for cx, cy, w, h, a, npx in out:
+        E, N = KE0 + cx + .5, KN1 - cy - .5; t = np.radians(a); xs, ys = np.meshgrid(np.linspace(-.4, .4, 5) * w, np.linspace(-.4, .4, 5) * h); px = np.clip(cx + xs * np.cos(t) - ys * np.sin(t), 0, KW - 1).astype(int); py = np.clip(cy + xs * np.sin(t) + ys * np.cos(t), 0, KH - 1).astype(int); z = min(qutm(Q, float(KE0 + i), float(KN1 - j)) for i, j in zip(px.ravel()[::3], py.ravel()[::3]))
+        if z < .4: continue
+        gx, gy = gioco(E, N); vecchia = np.hypot(E - 642680, N - 5083020) < 300; pi = (3 + R.integers(0, 3) if vecchia else 3 + (R.random() < .35) if w * h > 330 else 2 + (R.random() < .45)); H = 3.05 * pi + .8 + R.random() * .8; c = np.median(col[py, px].reshape(-1, 3), 0); B.append((E, N, w / 2 + .3, h / 2 + .3, t, z - .6, H, R.integers(0, 12), c[0], c[1], c[2], gx, gy))
+    B = np.array(B); np.save(F('case.npy'), B); I = np.zeros((KH, KW), np.uint16)
+    for i, b in enumerate(B): pts = cv2.boxPoints(((float(b[0] - KE0 - .5), float(KN1 - b[1] - .5)), (float(2 * b[2]), float(2 * b[3])), float(np.degrees(b[4])))); cv2.fillPoly(I, [np.round(pts * 16).astype(np.int32)], i + 1, shift=4)
+    np.save(F('case_id.npy'), I); print('case', len(B), 'lati medi', (2 * B[:, 2:4]).mean(0)); s = 3; vis = im.copy(); vis[cv2.morphologyEx(I, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)) > 0] = (0, 255, 255)
+    from PIL import Image
+    Image.fromarray(np.vstack([vis[1300:2000, 500:1700], vis[2750:3450, 3500:4700]])).save(F('m_case.jpg'), quality=85)
+
+def dove(x, y):  # inverso di raggio(): (q, distanza)
+    x = np.asarray(x, float); y = np.asarray(y, float); a = np.pi * 1000.; q = np.zeros(x.shape); r = np.zeros(x.shape); m = (y >= SYS) & (y <= SYN); w = x < SX
+    q = np.where(m & w, y - SYS, np.where(m, LW + a + SYN - y, 0)); r = np.where(m, np.abs(x - SX), 0); N = y > SYN; t = np.arctan2(x - SX, y - np.where(N, SYN, SYS)); q = np.where(~m & N, LW + (t + np.pi / 2) * 1000, q); t2 = np.where(t < 0, t + 2 * np.pi, t); q = np.where(~m & ~N, 2 * LW + a + (t2 - np.pi / 2) * 1000, q); return q, np.where(m, r, np.hypot(x - SX, y - np.where(N, SYN, SYS)))
+def alberi():  # alberi veri (istanze) lungo la riva e nelle piane; tolti dalle chiome da cuocere
+    Ch = np.load(F('chiome.npy')); Q = dem(); i, j = np.nonzero(Ch[..., 0]); H = np.array([[hsh(int(a), int(b), k) for k in (1, 2, 9)] for a, b in zip(i[:1], j[:1])]); E = CE0 + 6 * (j + .5); N = CN1 - 6 * (i + .5); x, y = gioco(E, N); m = (np.abs(x) < 3300) & (y > -3900) & (y < 3600); i, j, x, y = i[m], j[m], x[m], y[m]
+    q, r = dove(x, y); qq = np.linspace(0, PERIM, 6001); dr = rive(np.where(qq >= PERIM, 0, qq)); s = r - np.interp(q, qq, dr); m = (s > -8) & (s < 700); i, j, x, y, s = i[m], j[m], x[m], y[m], s[m]
+    hs = np.array([[hsh(int(a), int(b), k) for k in (1, 2, 9, 10)] for a, b in zip(i, j)]); E = CE0 + 6 * (j + .15 + .7 * hs[:, 0]); N = CN1 - 6 * (i + .15 + .7 * hs[:, 1]); z = np.array([qutm(Q, a, b) for a, b in zip(E, N)]); sl = np.array([np.hypot(qutm(Q, a + 10, b) - qutm(Q, a - 10, b), qutm(Q, a, b + 10) - qutm(Q, a, b - 10)) / 20 for a, b in zip(E, N)])
+    piana = (sl < .20) & (z < 40); m = (piana & (s < 420)) | (s < 26) | (piana & (hs[:, 2] < .5)); print('candidati', m.sum(), 'in piana', (m & piana).sum()); B = Ch.copy(); B[i[m], j[m]] = 0; np.save(F('chiome_b.npy'), B)
+    c = (Ch[i[m], j[m], 1:4] / 255.) ** 2 * .25; x, y = gioco(E[m], N[m]); O = np.load(F('ombra10.npy')); A = Ch[i[m], j[m], 0] / 10.; par = piana[m] & (s[m] < 170); A = np.where(par, 6.5 + 9.5 * hs[m, 3] ** 1.5, A); A = np.where(piana[m] & ~par, A * (.9 + .8 * hs[m, 3]), A)
+    lit = np.array([np.clip((zz + .6 * h - bil(O, (5091995. - b) / 10, (a - 634005.) / 10)) / 6 + .5, 0, 1) for a, b, zz, h in zip(E[m], N[m], z[m], A)]); np.save(F('alberi.npy'), np.c_[x, y, z[m], A, hs[m, 3], c, piana[m], lit]); print('al sole', lit.mean()); print('altezze', np.percentile(Ch[i[m], j[m], 0] / 10., [5, 50, 95]))
+
+def fronde():  # otto alberi visti di lato: normale (rg), luce ambiente (b) sopra; sagoma (r) sotto
+    from PIL import Image
+    n = 256; R = np.random.default_rng(11); T = np.zeros((4 * n, 4 * n, 3), np.float32); T[..., :2] = .5; yy, xx = np.mgrid[0:n, 0:n]; X = (xx + .5) / n * 2 - 1; Y = 1 - (yy + .5) / n  # x -1..1, y 0..1
+    def blob(kind):
+        P = []
+        def pal(cx, cy, cz, rx, ry, k, r0, r1):  # foglie sparse sulla buccia di un ellissoide
+            for _ in range(k): d = R.normal(size=3); d /= np.linalg.norm(d); u = R.random() ** .33 * .97; P.append((cx + d[0] * rx * u, cy + d[1] * ry * u, cz + d[2] * rx * u, r0 + (r1 - r0) * R.random()))
+        if kind in (0, 1, 7):
+            w, h0 = (.56, .10) if kind == 0 else (.40, .08) if kind == 1 else (.66, .13); lob = 24 if kind != 7 else 30
+            for _ in range(lob): a = R.random() * 6.283; u = R.random() ** .8; cy = h0 + (1 - h0) * (.16 + .70 * R.random()); sq = np.sqrt(max(.05, 1 - ((cy - (h0 + 1) / 2) / ((1 - h0) / 2 * 1.02)) ** 2)); pal(np.cos(a) * u * w * .72 * sq, cy, np.sin(a) * u * w * .72 * sq, .27 * w / .56, .125, 80, .016, .042)
+        if kind == 2:
+            for _ in range(20): a = R.random() * 6.283; u = R.random() ** .75; pal(np.cos(a) * u * .56, .17 + .62 * R.random() * (1 - .4 * u), np.sin(a) * u * .56, .27, .17, 85, .016, .040)
+        if kind == 3:  # pino: palchi larghi e tronco nudo
+            for _ in range(26): a = R.random() * 6.283; u = R.random() ** .8; cy = .40 + .54 * R.random(); pal(np.cos(a) * u * .46 * (1.35 - .6 * cy), cy - .08 * u, np.sin(a) * u * .46, .20, .060, 62, .014, .032)
+        if kind == 4:  # cipresso
+            for _ in range(1500): cy = R.random(); w = .175 * np.sin(np.pi * min(1, (cy * .93 + .07)) ** .62) ** .8 + .012; a = R.random() * 6.283; u = R.random() ** .5; P.append((np.cos(a) * u * w, cy * .97 + .01, np.sin(a) * u * w, .013 + .016 * R.random()))
+        if kind == 5:  # ulivo: chioma ariosa a pi\u00f9 lobi
+            for _ in range(20): a = R.random() * 6.283; u = R.random() ** .85; pal(np.cos(a) * u * .56, .30 + .54 * R.random() * (1 - .35 * u), np.sin(a) * u * .56, .21, .13, 52, .012, .030)
+        if kind == 6:  # abete o cedro
+            for _ in range(1700): cy = R.random() ** 1.35; k = (cy * 13) % 1; w = (.46 * (1 - cy) + .02) * (.62 + .38 * (1 - k)); a = R.random() * 6.283; u = R.random() ** .45; P.append((np.cos(a) * u * w, .07 + cy * .92 - .05 * u, np.sin(a) * u * w, .014 + .020 * R.random()))
+        return np.array(P)
+    for k in range(8):
+        P = blob(k); Zb = np.full((n, n), -9., np.float32); N = np.zeros((n, n, 3), np.float32); A = np.zeros((n, n), np.float32); C = np.array([0, P[:, 1].mean(), 0]); th = {0: .030, 1: .026, 2: .016, 3: .030, 5: .036, 7: .034}.get(k)
+        if th: m = (np.abs(X + .03 * np.sin(Y * 9 + k)) < th * (1.3 - Y)) & (Y < .62); Zb[m] = 0; A[m] = 1; N[m] = np.stack([X[m] / th * .8, 0 * X[m], np.full(m.sum(), .6)], 1)
+        for x, y, z, r in P[np.argsort(P[:, 2])]:
+            i0, i1 = int((1 - y - r) * n), int((1 - y + r) * n) + 2; j0, j1 = int((x - r + 1) / 2 * n), int((x + r + 1) / 2 * n) + 2; i0, j0 = max(0, i0), max(0, j0); S = (slice(i0, min(n, i1)), slice(j0, min(n, j1)))
+            if i0 >= n or j0 >= n: continue
+            dx, dy = X[S] - x, Y[S] - y; q = (dx * dx + dy * dy) / (r * r) * (1 + .7 * np.sin(dx * 310 + x * 90) * np.sin(dy * 290 + y * 70)); m = q < 1; zz = z + r * np.sqrt(np.clip(1 - q, 0, 1)); m &= zz > Zb[S]; g = np.array([x - C[0], (y - C[1]) * 1.1, z * .9 + .10]); g /= np.linalg.norm(g) + 1e-6; nn = np.stack([.55 * dx / r + g[0], .55 * dy / r + g[1], .45 * np.sqrt(np.clip(1 - q, 0, 1)) + g[2]], -1); N[S][m] = nn[m]; Zb[S][m] = zz[m]; A[S][m] = 1
+        L = np.linalg.norm(N, axis=2, keepdims=True); N = np.where(L > 0, N / np.maximum(L, 1e-6), 0); blur = lambda a, s: ndi.gaussian_filter(a, s); Zf = np.where(A > 0, Zb, 0); mz = blur(Zf, 7) / np.maximum(blur(A, 7), .05); ao = np.clip(.62 + 2.6 * (Zb - mz), .25, 1) * np.clip(.55 + .55 * Y, 0, 1); ao = np.where(A > 0, ao, .6)
+        # sotto la sagoma si allargano i colori, cosi' le mip non sporcano i bordi
+        for s in (2, 5, 12): w = blur(A, s); fill = np.stack([blur(N[..., c] * A, s) for c in range(3)] + [blur(ao * A, s)], -1) / np.maximum(w, 1e-3)[..., None]; m = (A == 0) & (w > .02) & (np.abs(N).sum(2) == 0); N[m] = fill[m][:, :3]; ao[m] = fill[m][:, 3]
+        r, c = (k // 4) * n, (k % 4) * n; T[r:r + n, c:c + n] = np.dstack([N[..., 0] * .5 + .5, N[..., 1] * .5 + .5, ao]); T[2 * n + r:2 * n + r + n, c:c + n] = A[..., None]
+    im = Image.fromarray((np.clip(T, 0, 1) * 255 + .5).astype(np.uint8)); im.save(F('fronde.png')); im.save(os.path.join(OUT, 'terra_alberi.webp'), quality=82, method=6); print('fronde', os.path.getsize(os.path.join(OUT, 'terra_alberi.webp')))
 
 if __name__ == '__main__':
     t0 = time.time(); globals()[sys.argv[1]](*sys.argv[2:]); print('%.1f s' % (time.time() - t0))
