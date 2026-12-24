@@ -1,7 +1,7 @@
 import { Boat, DT, D, WindField, Waves, KN, lee } from './lib.mjs'; import { Computer, Race } from '../js/ai.js'; import { PRESETS } from '../js/wind.js';
 export function race({ kn = 12, seed = 1, skill = 'buono', prefer = true, never = false, cfg = {}, laps = 1, log = false, max = 700 }) {
   const c = { mean: kn, gust: .28, gustFreq: .5, lull: .28, lullFreq: .4, shift: 6, waves: .5, ...cfg }, w = new WindField(c, seed), wv = new Waves(c, seed), R = new Race({ laps });
-  const [x, y] = R.pt(-34, 12), b = new Boat({ x, y, psi: (180 - 55) * D, u: .6 }); b.TWA = 55 * D; b.holder = prefer && !never ? 'crew' : 'helm'; b.cmd.main = b.sMain = 0;
+  const [x, y] = R.pt(-34, 12), b = new Boat({ x, y, psi: (180 - 55) * D, u: .6 }); b.TWA = 55 * D; b.holder = prefer && !never ? 'crew' : 'helm'; b.cmd.main = b.sMain = 0; b.inAttesa?.(kn * KN);
   const ai = new Computer(b, w, { skill, seed: seed * 77 + 5, solo: !never }); ai.preferCrew = prefer; const e = R.entrant(b); let clock = -20, n = 0, res = { legs: [], tacks: 0, gybes: 0, heel: 0, passes: 0, minH: 0, maxH: 0 };
   while (!e.done && clock < max) {
     if (n % 12 === 0) { const ev = R.update(e, clock); if (ev) { res.legs.push([ev, +clock.toFixed(0)]); if (log) console.log('  ', clock.toFixed(0), ev, e.leg); } R.steer(e, ai, clock); }

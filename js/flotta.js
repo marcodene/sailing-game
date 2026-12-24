@@ -35,7 +35,7 @@ export class Flotta {
   constructor(S) { this.S = S; this.altri = []; this.coppie = new Map(); this.ost = S.race.ost = {}; }
   // k: 0..4. Il primo e' il rivale di sempre, gli altri hanno solo posto, seme e nome diversi
   computer(k, a) {
-    const S = this.S, o = S.o, [x, y] = S.race.pt(...GRIGLIA[k % GRIGLIA.length]), r = new Boat({ x, y, psi: (180 - 58) * D, u: .8 }); r.TWA = 58 * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.dn.on = o.danni !== false; r.dn.forza = .94 + .12 * (((o.seed * 104729 + k * 31) % 89) / 89);
+    const S = this.S, o = S.o, [x, y] = S.race.pt(...GRIGLIA[k % GRIGLIA.length]), r = new Boat({ x, y, psi: (180 - 58) * D, u: .8 }); r.TWA = 58 * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.inAttesa(S.b.w.tws); r.dn.on = o.danni !== false; r.dn.forza = .94 + .12 * (((o.seed * 104729 + k * 31) % 89) / 89);
     const ai = new Computer(r, S.field, { skill: o.rival, seed: o.seed * 29 + 11 + k * 1009, solo: true }); ai.lateStart = { principiante: -3, buono: -1, esperto: .5 }[o.rival] + [0, .9, -.6, 1.6, 2.4][k % 5];
     const q = new Altra({ id: k + 1, nome: NOMI[(o.seed + k * 5) % NOMI.length], b: r, e: S.race.entrant(r), ai, k }); this.altri.push(q); return q;
   }
