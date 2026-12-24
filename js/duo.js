@@ -49,10 +49,10 @@ export const unisci = (a, b) => { if (!b) return a; const o = { ...a }; for (con
 // --- i giochi in due --------------------------------------------------------------------------------------------------------------
 export const GIOCHI = {
   regata: { nome: 'Regata', txt: 'Voi due contro tutti.', mode: 'regata' },
-  muta: { nome: 'Gara muta', txt: 'Vietato parlare. C’è solo il tasto voce.', mode: 'regata' },
+  muta: { nome: 'Gara muta', txt: 'Si parla solo col tasto voce.', mode: 'regata' },
   cambio: { nome: 'Cambio!', txt: 'A ogni boa vi scambiate i ruoli.', mode: 'regata' },
-  virate: { nome: 'Sei virate', txt: 'Una dietro l’altra, il più in fretta possibile.', mode: 'libera', holder: 'crew', wind: { mean: 11, gust: .12, gustFreq: .2, lull: .12, lullFreq: .15, shift: 2, waves: .35 } },
-  planata: { nome: 'Tutto in planata', txt: 'Gennaker su: quanti metri prima di ricadere?', mode: 'libera', holder: 'helm', start: 'lasco', gen: true, wind: { mean: 13, gust: .22, gustFreq: .5, lull: .22, lullFreq: .35, shift: 4, waves: .45 } },
+  virate: { nome: 'Sei virate', txt: 'Una dietro l’altra, a tempo.', mode: 'libera', holder: 'crew', wind: { mean: 11, gust: .12, gustFreq: .2, lull: .12, lullFreq: .15, shift: 2, waves: .35 } },
+  planata: { nome: 'Tutto in planata', txt: 'Gennaker su: quanti metri?', mode: 'libera', holder: 'helm', start: 'lasco', gen: true, wind: { mean: 13, gust: .22, gustFreq: .5, lull: .22, lullFreq: .35, shift: 4, waves: .45 } },
   libera: { nome: 'Vela libera', txt: 'Il lago è vostro.', mode: 'libera' },
 };
 export function opzioniDuo(id, base, chi) { const g = GIOCHI[id] || GIOCHI.regata; return { ...base, mode: g.mode, holder: g.holder || base.holder, start: g.start, gen: g.gen, wind: g.wind ? { ...base.wind, ...g.wind } : base.wind, role: 'timoniere', umani: { timoniere: true, prodiere: true }, remind: false, consigli: false, duo: { gioco: id, chi } }; }

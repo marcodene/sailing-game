@@ -18,7 +18,7 @@ body:not(.due) #due-voce,body:not(.due) #due-fine{display:none}
 #due-hud #tell{border:0;padding:0;margin:0;grid-template-columns:1fr;background:rgba(5,34,41,.52);border-radius:14px;padding:6px 10px}#due-hud #tell>div{display:none}#due-hud #tell canvas{width:132px;height:109px}
 body:not(.touch):not(.fs) #due-hud .lato.dx{bottom:68px}
 @keyframes due-su{from{transform:translateY(12px);opacity:0}}@keyframes due-batte{to{box-shadow:0 0 0 7px color-mix(in srgb,var(--c) 38%,transparent),0 8px 26px rgba(0,0,0,.35)}}@keyframes due-parola{from{scale:.6;opacity:0}}
-#modex .list.duo{grid-template-columns:1fr 1fr;max-height:none;padding:0}#modex .list.duo button{align-content:start}
+#panel:has(.list.duo) header p:not(.due),#panel:not(:has(.list.duo)) header p.due{display:none}#modex .list.duo{grid-template-columns:1fr 1fr;max-height:none;padding:0}#modex .list.duo button{align-content:start}
 /* carta dei tasti */
 #due-carta{position:fixed;inset:0;z-index:5;display:grid;place-items:center;overflow:auto;padding:14px;background:radial-gradient(ellipse at center,rgba(4,28,34,.90),rgba(4,24,30,.72))}#due-carta[hidden]{display:none}
 #due-carta .cx{--sx:var(--crew);--dx:var(--helm);width:min(1010px,100%);display:grid;gap:18px}#due-carta.inverti .cx{--sx:var(--helm);--dx:var(--crew)}

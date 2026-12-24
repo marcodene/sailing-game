@@ -72,7 +72,7 @@ export class DueUI {
   }
 
   // --- menu ---
-  bottone(box, sel) { if (document.body.classList.contains('touch')) return; this.a.input.altro = () => (this.a.S()?.duo ? this.leggi() : null); const b = el('button'); b.type = 'button'; b.textContent = T('In due'); b.setAttribute('role', 'radio'); b.dataset.v = 'due'; b.onclick = sel; const p = box.children[2]; box.insertBefore(b, p || null); }
+  bottone(box, sel) { if (document.body.classList.contains('touch')) return; this.a.input.altro = () => (this.a.S()?.duo ? this.leggi() : null); const b = el('button'); b.type = 'button'; b.textContent = T('In due'); b.setAttribute('role', 'radio'); b.dataset.v = 'due'; b.onclick = sel; const p = box.children[2]; box.insertBefore(b, p || null); let q = document.querySelector('#panel header p.due'); if (!q) { q = el('p', 'due'); document.querySelector('#panel header').append(q); } q.textContent = T('Uno skiff 29er e voi due: uno al timone, l’altro al trapezio.'); }
   menu(aggiorna) {
     const c = this.a.cfg, M = $('modex'), d = el('div', 'list duo'); d.append(...Object.entries(GIOCHI).map(([k, g]) => { const b = el('button', '', `<b>${T(g.nome)}</b><span class="ok">${this.record(k)}</span><small>${T(g.txt)}</small>`); b.type = 'button'; b.setAttribute('aria-checked', String(c.duo.gioco === k)); b.onclick = () => { c.duo.gioco = k; this.a.store(); aggiorna(); }; return b; })); M.replaceChildren(d);
     document.querySelector('.row').hidden = true; $('windbox').hidden = !!GIOCHI[c.duo.gioco].wind; $('best').textContent = ''; $('bagain').hidden = true; $('bgo').textContent = T('Salpate');
