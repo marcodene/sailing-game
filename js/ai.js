@@ -34,7 +34,7 @@ export class Computer {
     this.tec = 'auto'; this.tecNow = 'dritta'; this.onda = null; this.ondaT = 0; this.pr = 0; this.prN = 1; this.prU = 0; this.gatT = 0;
   }
   rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647 * 2 - 1; }
-  say(who, id, gap = 4) { const t = this.b.t; if (t - (this.callT[id] ?? -99) < gap) return false; this.callT[id] = t; this.calls.push({ who, id, txt: T(id), t }); return true; }
+  say(who, id, gap = 4) { if (this.muto) return false; const t = this.b.t; if (t - (this.callT[id] ?? -99) < gap) return false; this.callT[id] = t; this.calls.push({ who, id, txt: T(id), t }); return true; }
   // cio' che vede e sente, in ritardo
   sense() {
     const b = this.b, N = Math.max(1, Math.round(this.k.delay / (DT * 4)));
@@ -215,7 +215,7 @@ export class Computer {
     const pot = gen ? kn > 7.9 && x > 95 : x > 70 ? kn > 9.5 : kn > 14.3 && x < 66;
     if (tack || b.genBusy) this.plan = false; else if (b.onPlane) { this.plan = true; this.planT = 0; } else if (this.plan) { if (this.planT > 5) { this.plan = false; this.planT = 0; } }
     else if (pot && heel < 14 && s.u > 3.0 && this.planT > 3.5 / this.k.trim) { this.plan = true; this.planT = 0; if (this.consigli) this.say(this.ctl.rud ? 'timoniere' : 'prodiere', 'Planata!', 12); }
-    c.aft = this.plan ? 1 : gen && s.u > 2.8 ? .25 : 0; if (this.plan && !b.onPlane && b.aft > .55 && heel < 13 && (s.u > 3.5 || this.planT > 1.5)) b.pump();
+    c.aft = this.plan ? 1 : gen && s.u > 2.8 ? .25 : 0; if (this.plan && !b.onPlane && b.aft > .55 && heel < 13 && (s.u > 3.5 || this.planT > 1.5) && !this.noPump) b.pump();
   }
   // --- vele ---------------------------------------------------------------
   trims(dt, s, c) {
