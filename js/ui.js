@@ -1,7 +1,7 @@
 // Interfaccia di gioco. I testi sono in italiano e passano da T()
 import { clamp, lerp, smooth, KN, WindField, Waves } from './wind.js';
 import { P, DEG as D } from './physics.js';
-import { andatura, SHORE } from './session.js';
+import { andatura } from './session.js';
 import { TellReader, drawTells, drawJib, readJib, inBolina, leggiRegola, drawSections } from './filetti.js';
 import { T, num } from './lingua.js';
 const $ = i => document.getElementById(i), it = num, mmss = s => { const a = Math.abs(s), m = Math.floor(a / 60), q = Math.floor(a % 60); return (s < 0 ? '−' : '') + m + ':' + String(q).padStart(2, '0'); };
@@ -89,7 +89,8 @@ export class UI {
   }
   map(s) { // vento in alto, chiazze vere
     const g = this.m, b = s.b, W = 340, H = 400, f = s.field, Z = s.o.mode === 'regata' ? Math.min(.98, 330 / (s.race.len + 130)) : .86, up = Math.atan2(-(f.ax ?? 0), -(f.ay ?? 1)); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.save(); g.beginPath(); g.roundRect(0, 0, W, H, 24); g.clip(); g.fillStyle = '#2c7f87'; g.fillRect(0, 0, W, H); const c = Math.cos(up), n = Math.sin(up); let ox = b.x, oy = b.y, py = H * .58; if (s.o.mode === 'regata') { [ox, oy] = s.race.pt((s.race.len - s.race.low) / 2, 0); py = H / 2; const [, r] = s.race.ar(b.x, b.y); if (Math.abs(r) > 140) { const q = s.race.pt(0, Math.sign(r) * (Math.abs(r) - 140)), z = s.race.pt(0, 0); ox += q[0] - z[0]; oy += q[1] - z[1]; } } const X = (x, y) => { const dx = x - ox, dy = y - oy; return [W / 2 + (dx * c - dy * n) * Z, py - (dx * n + dy * c) * Z]; };
-    { const q = SHORE, B = 4000; g.fillStyle = '#5d7a55'; for (const [x1, y1, x2, y2] of [[q.w - B, -B, q.w, B], [q.e, -B, q.e + B, B], [-B, q.n, B, q.n + B]]) { g.beginPath(); for (const [i, [x, y]] of [[x1, y1], [x2, y1], [x2, y2], [x1, y2]].entries()) { const p = X(x, y); i ? g.lineTo(...p) : g.moveTo(...p); } g.fill(); } }
+    // costa vera: tutto terra, poi il lago sopra
+    if (this.riva) { g.fillStyle = '#5d7a55'; g.fillRect(0, 0, W, H); g.save(); g.transform(c * Z, -n * Z, -n * Z, -c * Z, W / 2 + (n * oy - c * ox) * Z, py + (n * ox + c * oy) * Z); g.fillStyle = '#2c7f87'; g.fill(this.riva); g.restore(); }
     if (f.list) { const k = f.list(ox, oy, b.t, 330, 40, this.arr), A = this.arr; for (let i = 0; i < k; i++) { const [x, y] = X(A[i * 6], A[i * 6 + 1]), st = A[i * 6 + 4], gr = g.createRadialGradient(0, 0, 0, 0, 0, 1), al = clamp(Math.abs(st) * 2.1, .15, .85), cl = st > 0 ? `4,28,44` : `196,226,224`; gr.addColorStop(0, `rgba(${cl},${al})`); gr.addColorStop(A[i * 6 + 5], `rgba(${cl},${al})`); gr.addColorStop(1, `rgba(${cl},0)`); g.save(); g.translate(x, y); g.scale(A[i * 6 + 3] * Z, A[i * 6 + 2] * Z); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore(); } }
     if (s.o.mode === 'regata') { const R = s.race, dot = (p, cl, on) => { const [x, y] = X(...p); g.fillStyle = cl; g.beginPath(); g.arc(x, y, on ? 11 : 7, 0, 7); g.fill(); if (on) { g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); } }; const [x1, y1] = X(...R.pin), [x2, y2] = X(...R.com); g.strokeStyle = '#fff'; g.lineWidth = 3; g.setLineDash([8, 7]); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.setLineDash([]); dot(R.windMark, '#ff6a13', s.me.leg === 'bolina'); dot(R.leeMark, '#ffd21f', s.me.leg === 'poppa'); }
     const boat = (q, cl) => { const [x, y] = X(q.x, q.y); g.save(); g.translate(clamp(x, 12, W - 12), clamp(y, 12, H - 12)); g.rotate(q.psi - up); g.fillStyle = cl; g.strokeStyle = '#06262d'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -17); g.lineTo(9, 12); g.lineTo(-9, 12); g.closePath(); g.fill(); g.stroke(); g.restore(); }; if (s.rb) boat(s.rb, '#ffd21f'); boat(b, '#fff');
