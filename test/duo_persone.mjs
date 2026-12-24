@@ -28,6 +28,8 @@ export class Persona {
   timone(dt, v, s) {
     if (this.comune(v, s)) return; const P = this.g.piano, a = Math.abs(v.TWA) / D, w = Math.sign(v.TWA) || 1, m = this.m, h = this.hP;
     if (m.giro) { this.gira(dt, v, s, a, w, m); return; }
+    if (P.penale || m.pen) { // il 360: si poggia, si stramba, si orza e si vira, sempre dalla stessa parte
+      const Q = m.pen || (m.pen = { dir: -w, t: 0 }); Q.t += dt; const fatto = !P.penale || Q.t > 32; this.tieni(Q.dir > 0 ? 'des' : 'sin', !fatto && Math.abs(v.r) < (a > 140 ? .40 : a > 70 ? .50 : .62)); const y = v.hy * w; this.tieni(w > 0 ? 'ades' : 'asin', !fatto && y < .25); this.tieni(w > 0 ? 'asin' : 'ades', false); if (fatto) { m.pen = null; for (const c of ['sin', 'des', 'asin', 'ades']) this.tieni(c, false); } return; }
     if (P.lato !== v.w && this.t > (this.dopo || 0) && v.passT <= 0 && !(s.b.genBusy) && v.u > 1.5) { m.giro = { ph: 0, t: 0, da: v.w, su: a < 95 }; this.premi('voce', .1); return; }
     // rotta: colpetti di timone, poi si aspetta di vedere l'effetto
     const see = Math.abs(v.TWA + v.r * -.45), t = P.twa + (a < 75 ? -clamp((h - 13) * .8, 0, 8) * D : a > 100 ? clamp((h - 12) * 1.0, 0, 18) * D : 0), e = see - t; if (this.t > (this.tT || 0) && Math.abs(e) > (a < 75 ? 3.2 : 5) * D) { const dir = Math.sign(e) * w; this.premi(dir > 0 ? 'des' : 'sin', clamp(Math.abs(e) / D * .026, .09, .9)); this.tT = this.t + clamp(Math.abs(e) / D * .026, .09, .9) + .5; }
@@ -49,7 +51,7 @@ export class Persona {
     if (v.gat > 0 && v.gat < 2 && this.gatto && this.t > (this.gT || 0)) { this.premi('ades', .1); this.gT = this.t + 3; } if (this.comune(v, s)) return; const P = this.g.piano, a = Math.abs(v.TWA) / D, w = Math.sign(v.TWA) || 1, h = this.hP, m = this.m, y = v.cy * w, gen = v.hoist > .5;
     // la manovra si legge dalla barca: quando la prua (o la poppa) sta per passare nel vento si attraversa
     const giraSu = a < 38 && v.r * w > .22, giraGiu = a > 160 && -v.r * w > .06; if (!m.x && (giraSu || giraGiu)) m.x = { da: v.w, t: 0, su: giraSu };
-    if (m.x) { const X = m.x; X.t += dt; const parti = X.su ? a < (v.trap > .3 ? 27 : 12) || v.w !== X.da : a > 174 || v.w !== X.da, lato = -X.da, fatto = v.w !== X.da, dove = X.su ? (P.trapezio ? 1.3 : .72) : .08; if (parti || X.via) { X.via = true; const ok = v.cy * lato > dove; this.tieni(lato > 0 ? 'des' : 'sin', !ok); if ((ok && fatto) || X.t > 7) { this.tieni('des', false); this.tieni('sin', false); m.x = null; this.pT = this.t + .5; } } else if (X.t > 3.5) m.x = null; return; }
+    if (m.x) { const X = m.x; X.t += dt; const parti = X.su ? a < (v.trap > .3 ? 27 : 12) || v.w !== X.da : a > 174 || v.w !== X.da, lato = -X.da, fatto = v.w !== X.da, dove = P.penale ? .08 : X.su ? (P.trapezio ? 1.3 : .72) : .08; if (parti || X.via) { X.via = true; const ok = v.cy * lato > dove; this.tieni(lato > 0 ? 'des' : 'sin', !ok); if ((ok && fatto) || X.t > 7) { this.tieni('des', false); this.tieni('sin', false); m.x = null; this.pT = this.t + .5; } } else if (X.t > 3.5) m.x = null; return; }
     if (v.holder === 'crew' && !gen && v.passT <= 0) this.scotta(v, s, 'main', s.good().main);
     if (gen && v.hoist > .97 && this.t > (this.sT || 0)) { if (v.curl > .35) { this.premi('su', .2); this.sT = this.t + .5; } else if (v.ear < .04 && v.gen > .05) { this.premi('giu', .11); this.sT = this.t + .7; } }
     // barca piatta: ogni posto vale una decina di gradi; ci si sposta di quel che serve, un po' meno, e si aspetta di vedere
@@ -78,5 +80,5 @@ const s_over = g => !!g.s.over;
 // la regata: la strada la dice la stessa tattica del rivale, ma a portare la barca sono i tasti
 export function regista(g) {
   const s = g.s, P = g.piano, b = s.b; g.n = (g.n || 0) + 1; if (g.n % 6) return; s.race.steer(s.me, s.ai, s.clock, s.flotta.vicini(s.io)); const G = s.ai.goal, kn = (s.ai.twsF || b.w.tws) / KN; P.lato = G.side; P.aspetta = !!G.hold; P.gen = s.me.leg === 'poppa' && !s.ai.noGen && !s.b.dn.palo; P.trapezio = kn > 8.5;
-  P.twa = G.twa ?? (G.mode === 'bolina' ? upTWA(kn) + 2 * D : dnTWA(kn)); if (P.aspetta) P.twa = 60 * D; P.randaAlProdiere = s.me.leg === 'bolina' && kn > 6.5; if (b.hoist < .5 && Math.abs(b.TWA) > 95 * D && P.gen) P.twa = 135 * D;
+  P.twa = G.twa ?? (G.mode === 'bolina' ? upTWA(kn) + 2 * D : dnTWA(kn)); if (P.aspetta) P.twa = 60 * D; P.randaAlProdiere = s.me.leg === 'bolina' && kn > 6.5; P.penale = s.me.pen > 0 && s.clock > 0 && b.hoist < .02 && s.me.leg !== 'fine'; if (s.me.pen > 0) { P.gen = false; P.lato = b.windSide; P.trapezio = false; } if (b.hoist < .5 && Math.abs(b.TWA) > 95 * D && P.gen) P.twa = 135 * D;
 }

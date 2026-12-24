@@ -62,10 +62,10 @@ export const POSTI = { timoniere: [0, .42, .76, P.yCinghie], prodiere: [0, .45, 
 const posto = (r, i) => Math.sign(i) * POSTI[r][Math.abs(i)], vicino = (r, y) => { let m = 9, k = 0; POSTI[r].forEach((v, i) => { const d = Math.abs(Math.abs(y) - v); if (d < m) { m = d; k = i; } }); return k * (Math.sign(y) || 1); };
 export const VOLO = .45, INSIEME = .5, OFFERTA = 3.2; // secondi: presa al volo, corpi che passano insieme, quanto resta tesa la mano con la scotta
 
-export const GA = { kp: .9, kd: 1.5 };
+export const GA = { kp: .9, kd: 2.5 };
 export class Duo {
   constructor(s, o = {}) {
-    this.s = s; this.gioco = o.gioco || 'libera'; this.chi = { timoniere: 'dx', prodiere: 'sx', ...o.chi }; this.t = 0; this.n = 0; this.ev = []; this.voci = {}; this.lampo = null; this.off = null; this.coda = null; this.intesa = .35; this.pronti = {}; this.gambe = o.gambe ?? (s.help.auto ? 1 : 0); this.mano = o.mano ?? (s.help.auto ? 1 : 0);
+    this.s = s; this.gioco = o.gioco || 'libera'; this.chi = { timoniere: 'dx', prodiere: 'sx', ...o.chi }; this.t = 0; this.n = 0; this.ev = []; this.voci = {}; this.lampo = null; this.off = null; this.coda = null; this.intesa = .35; this.pronti = {}; this.tocco = {}; this.vuota = -9; this.cambiato = 0; const A = { principiante: 1.4, normale: 1, esperto: .5 }[s.o.help] ?? 1; this.gambe = o.gambe ?? A; this.mano = o.mano ?? A;
     this.peso = {}; for (const r of RUOLI) this.peso[r] = { i: 0, da: 0, d: 0, fermo: 0, lato: 0, passa: null }; this.siedi(); this.w0 = s.b.windSide; this.M = null; this.hv = []; this.sg = {};
     const p = () => ({ ritardo: 0, manovre: 0, vuoti: 0, mosse: 0, timonate: 0, colpe: 0, voci: 0, tuffi: 0, prese: 0 }); this.st = { sx: p(), dx: p(), manovre: [], passaggi: [], scuffie: [], piatta: [0, 0], gen: [0, 0], issate: [], insieme: 0, testate: 0, plan: 0, tim: 0 };
     s.ai.muto = true; s.ai.noPump = true;
@@ -81,9 +81,9 @@ export class Duo {
     const s = this.s, b = s.b, k = b.cmd; if (b.mode !== 'sail') { s.rk = 0; s.steerHold = null; for (const r of RUOLI) this.peso[r].d = 0; this.vivo = 0; return; }
     k.main -= this.vivo || 0; // la regolazione scelta dalla persona, senza il gioco della mano
     for (const r of RUOLI) {
-      const i = I[r]; if (!i) { s.controls(dt, {}, r); continue; } const mia = (b.holder === 'helm') === (r === 'timoniere'), gen = r === 'prodiere' && b.hoist > .5, q = this.sg[r] || (this.sg[r] = { s: 0, r: 0 }), v = b.passT > 0 && !gen ? 0 : i.sheet || 0;
+      const i = I[r]; if (!i) { s.controls(dt, {}, r); continue; } const mia = (b.holder === 'helm') === (r === 'timoniere'), gen = r === 'prodiere' && b.hoist > .5, q = this.sg[r] || (this.sg[r] = { s: 0, r: 0 }), v = b.passT > 0 && !gen ? 0 : i.sheet || 0; if (i.sheet || i.sheetD) { if (mia || r === 'prodiere') this.tocco[r] = this.t; else this.vuota = this.t; }
       if (i.sheet > 0 && !(q.s > 0)) this.pompa(r, mia, gen); q.s = i.sheet || 0; if (r === 'timoniere') { const d = Math.sign(i.rud || (Math.abs(i.rudAbs || 0) > .3 ? i.rudAbs : 0)); if (d && d !== q.r) this.persona(r).timonate++; q.r = d; }
-      const c = this.in || (this.in = {}); c.rud = b.noRud ? 0 : i.rud; c.rudAbs = b.noRud ? undefined : i.rudAbs; c.out = i.out; c.vang = i.vang; c.sheet = v < 0 ? v * 1.5 : v; c.jib = 0; if (r === 'prodiere' && !gen && !mia) { c.jib = c.sheet; c.sheet = 0; } s.controls(dt, c, r); // lascare e' piu' svelto che cazzare; a mani libere il prodiere regola il fiocco
+      const c = this.in || (this.in = {}); c.rud = b.noRud ? 0 : i.rud; c.rudAbs = b.noRud ? undefined : i.rudAbs; c.out = i.out; c.vang = i.vang; c.sheet = v < 0 ? v * 1.5 : v; c.sheetD = b.passT > 0 && !gen ? 0 : i.sheetD || 0; i.sheetD = 0; c.jib = 0; if (r === 'prodiere' && !gen && !mia) { c.jib = c.sheet; c.sheet = 0; } s.controls(dt, c, r); // lascare e' piu' svelto che cazzare; a mani libere il prodiere regola il fiocco
       if (r === 'prodiere' && (mia || gen) && s.manual.jib) { delete s.manual.jib; s.sync(); } // appena ha un'altra scotta in mano il fiocco torna da solo
     }
     this.pesi(dt, I); this.manoViva(dt);
@@ -148,7 +148,7 @@ export class Duo {
     if (b.mode === 'sail') { this.corpi(dt); this.manovra(dt); this.spinta(dt); } if (this.n % 12 === 0) this.conta(.1); if (this.sfida && !this.finita) this.gara(dt);
   }
   evento(e) { if (e[0] === 'hoisted') { if (this.issaT !== undefined) this.st.issate.push(this.t - this.issaT); this.issaT = undefined; } }
-  scambia() { this.chi = { timoniere: this.chi.prodiere, prodiere: this.chi.timoniere }; this.off = null; this.coda = null; this.lampo = { txt: T('Cambio!'), t: this.t, tipo: 'cambio' }; this.ev.push(['cambio']); }
+  scambia() { this.chi = { timoniere: this.chi.prodiere, prodiere: this.chi.timoniere }; this.off = null; this.coda = null; this.cambiato = this.t; this.lampo = { txt: T('Cambio!'), t: this.t, tipo: 'cambio' }; this.ev.push(['cambio']); }
   // quando ciascuno attraversa la barca, e se i due si scontrano a meta' strada
   corpi(dt) {
     const b = this.s.b, y = { timoniere: b.helmY, prodiere: b.crewPos }, v = {}; for (const r of RUOLI) { const q = this.peso[r], l = y[r] > .06 ? 1 : y[r] < -.06 ? -1 : q.lato; v[r] = (y[r] - (q.y ?? y[r])) / dt; q.y = y[r]; if (l !== q.lato) { if (q.lato) q.passa = { t: this.t, a: l }; q.lato = l; } }
