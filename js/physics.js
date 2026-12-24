@@ -86,6 +86,7 @@ export const lasciato = (b, c) => (Math.min(b.aftC, c.aftC) >= -1 || b.aftC <= -
 export const bordoY = x => { const q = clamp((x - FETTE.x0) / FETTE.d, 0, NF - 1.001), i = Math.floor(q); return lerp(FETTE.w[i], FETTE.w[i + 1], q - i); };
 // i comandi. aft muove tutti e due insieme avanti (-1) e indietro (1); aftH e aftC uno alla volta
 const comandi = () => ({ rud: 0, main: .6, jib: .75, gen: .35, out: .5, vang: .4, helmY: 0, crewY: 0, trap: false, trapExt: 1, gen_up: false, boomPull: 0, get aft() { return (this.aftH + this.aftC) / 2; }, set aft(v) { this.aftH = this.aftC = v; }, aftH: 0, aftC: 0, cun: 0, der: 1, farf: false }); // cun: cunningham, der: deriva (1 tutta giu', 0 tutta su)
+const giro = a => { a = wrap(a); return a < -Math.PI / 2 ? a + 2 * Math.PI : a; }; // angolo dal lato della vela, da -90 a 270: in poppa piena, con aria che passa di qua e di la' della poppa, non salta di un giro
 const bodyMove = (y, want, v, dt) => y + clamp(want - y, -v * dt, v * dt);
 
 export const FIOCCO = 11.5; // gradi del fiocco tutto cazzato: un filo troppo chiuso di bolina, dove la randa gli porta aria piu' larga. Il punto buono e' tre gradi piu' fuori
@@ -199,7 +200,7 @@ export class Boat {
       const cp0 = .40 - .035 * cu + .13 * this.tt.main[i].st, cx = P.alb(s.z) - cp0 * s.c * Math.cos(ang), cy = cp0 * s.c * Math.sin(ang); // centro di spinta al 40% della corda, che scivola indietro quando la vela stalla: troppo cazzata = piu' orziera
       // vento della striscia: quello della sua quota, piu' l'aria che fiocco e gennaker le mandano. L'angolo si decide a tre quarti di corda, la spinta nasce a un quarto
       const lx = wx * g - this.u + this.pitchV * s.z, ly = (wy * g - this.v - this.r * cx) * cph - this.p * s.z, ax = lx + IM[i * 4 + 2], ay = ly + IM[i * 4 + 3], qui = Math.atan2(ly + IM[i * 4 + 1], -(lx + IM[i * 4]));
-      const V2 = ax * ax + ay * ay, V = Math.sqrt(V2) + 1e-6; gi += wrap(Math.atan2(ly, -lx) - qui) * bs / D * s.a / 8.9; gu += (wrap(qui * bs) - bs * (ang - this.boom)) / D * s.a / 8.9;
+      const V2 = ax * ax + ay * ay, V = Math.sqrt(V2) + 1e-6; gi += wrap(Math.atan2(ly, -lx) - qui) * bs / D * s.a / 8.9; gu += (giro(qui * bs) - bs * (ang - this.boom)) / D * s.a / 8.9;
       let a = wrap(qui - ang) / D; let sg = Math.sign(a) || 1; a = Math.abs(a);
       const cam = clamp(i < 2 ? .95 - .85 * this.out - .42 * this.vang - .10 * cu : .72 - .25 * this.out - .24 * this.vang - .40 * cu, 0, 1);
       if (a > 140) { sg = -sg; a = Math.min(60, (a - 140) * 1.8); } // preso dalla balumina: la vela spinge verso l'altro lato
@@ -245,7 +246,7 @@ export class Boat {
       const cp0 = .38 + .12 * this.tt.jib[i].st, cx = P.str(s.z) - cp0 * s.c * Math.cos(ang), lx = wx * g - this.u + this.pitchV * s.z, ly = (wy * g - this.v - this.r * cx) * cph - this.p * s.z, ax = lx + IJ[i * 4 + 2], ay = ly + IJ[i * 4 + 3], qui = Math.atan2(ly + IJ[i * 4 + 1], -(lx + IJ[i * 4]));
       const V = Math.hypot(ax, ay) + 1e-6; let a = wrap(qui - ang) / D; const sg = Math.sign(a) || 1; a = Math.abs(a);
       sail(a, .5, 7.6, 1, false);
-      const ef = EF.jib[i], q = .5 * RA * V * s.a * up * jShade, L = Math.abs(S.cl) * q * sg * ef * cade, Dg = q * (S.cd * ef + .20 * (1 - ef)); this.tt.jib[i].ang = ang; this.tt.jib[i].vento = qui; gj += (qui * js - (3 + 8 * (1 - this.sJib)) * D * s.f) / D * s.a / 3.6; this.tt.jib[i].G = L * s.c / (RA * s.a); let Fx = L * ay + Dg * ax, Fy = -L * ax + Dg * ay;
+      const ef = EF.jib[i], q = .5 * RA * V * s.a * up * jShade, L = Math.abs(S.cl) * q * sg * ef * cade, Dg = q * (S.cd * ef + .20 * (1 - ef)); this.tt.jib[i].ang = ang; this.tt.jib[i].vento = qui; gj += (giro(qui * js) - (3 + 8 * (1 - this.sJib)) * D * s.f) / D * s.a / 3.6; this.tt.jib[i].G = L * s.c / (RA * s.a); let Fx = L * ay + Dg * ax, Fy = -L * ax + Dg * ay;
       if (far > .02) { const n = (ax * Math.sin(ang) + ay * Math.cos(ang)) * Math.sign(ang), k = q * V * clamp(2.1 * n / V, 0, 1.2) * ef * far * Math.sign(ang); Fx = Fx * (1 - far) + k * Math.sin(ang); Fy = Fy * (1 - far) + k * Math.cos(ang); this.piena = clamp((n / V - .10) / .2, 0, 1); } // farfalla: il vento arriva da dietro e lo riempie come un sacco, spinge perpendicolare alla tela
       { const T = this.tt.jib[i], kt = Math.min(1, dt * 6), lf = sg !== (Math.sign(this.jibA) || 1); const a0 = a + 1.8 * s.f; T.lu += ((lf ? 1 : 1 - smooth(10.2, 14, a0)) - T.lu) * kt; T.st += ((lf ? 0 : smooth(17.4, 20.6, a0)) - T.st) * kt; T.V = V; T.a = lf ? -a : a; if (cop > .4) T.lu = Math.max(T.lu, cop); if (far > .5) { T.lu = 1 - this.piena; T.st = 0; } } // filetti: la finestra buona e' stretta, serve a cercare la bolina
       fx += Fx; fy += Fy; Kheel += Fy * s.z; { const z = GAL.sf * Math.max(0, Fx); Mb += Fx * s.z - z * cx; Zb += z; } jc += S.cl * .5 * S.fill * ef; al += a / 2; CA.jib[i] = V * V * Math.hypot(S.cl, S.cd) * (.35 + .65 * ef) * up; fl += S.fill / 2;
