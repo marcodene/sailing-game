@@ -270,7 +270,7 @@ export class Boat {
     let Kc = m * (hy * cph + P.zMan * sph * this.abH) + m * (1 - .12 * dipC) * (cy * cph + P.zMan * sph * this.abC);
     X -= dipC * 55 * au * Math.min(au, 4); N -= dipC * 55 * au * cy * .5; this.dip = dipC;
     Kc += this.mobMoment(m, deg);
-    let Kd = -(135 + 80 * this.aboard + 55 * au) * (1 + .40 * pl) * this.p; // in planata lo scafo largo appoggia sull'acqua: piu' ferma. Gambe e busto di chi e' a bordo assorbono una parte del rollio, come fa chi scia
+    let Kd = -(85 + 50 * this.der + 80 * this.aboard + (20 + 35 * this.der) * au) * (1 + .40 * pl) * this.p; // in planata lo scafo largo appoggia sull'acqua: piu' ferma. Gambe e busto di chi e' a bordo assorbono una parte del rollio, come fa chi scia
     if (this.mode !== 'sail') Kd -= (900 + 2300 * smooth(60, 88, deg)) * this.p;
     const I = 370 + P.mMan * (hy * hy + cy * cy) + (this.mode !== 'sail' ? 260 : 0);
     this.q.heel = (Kheel - (f.board * this.bd.d + f.rud * P.rud.d)); this.q.crew = Kc; this.q.hull = Kh;
@@ -330,7 +330,7 @@ export class Boat {
     const on = this.onPlane, c = this.pl; if (this.mode !== 'sail') { this.plane = Math.max(0, this.plane - dt * 2); this.onPlane = false; this.planeT = 0; this.res = 0; return this.plane; }
     { const v = 1.67 * dt, q = this.cmd; this.aftH += clamp(clamp(q.aftH, -1, 1) - this.aftH, -v, v); this.aftC += clamp(clamp(q.aftC, -1, 1) - this.aftC, -v, v); } this.push += (push - this.push) * Math.min(1, dt / .9);
     const v = Math.max(au, 3.6), need = .5 * RW * .0043 * 2.15 * v * v + W * crPlan(v, Math.max(this.aft, .6)); c.need = need;
-    c.vel = au > (on ? P.planeOff : P.planeOn) * (1 + this.dn.acqua / 220); c.piatta = deg < (on ? P.planeHeel + 8 : P.planeHeel); c.pesi = this.aft > (on ? .42 : .55); c.vele = this.push > (on ? need * .55 : Math.max(need, lerp(214, RES.on, smooth(.5, 1, this.hoist))) * 1.02); // N; col gennaker, alto e avanti, per alzare la prua ci vuole piu' spinta: si parte orzando o in raffica
+    c.vel = au > (on ? P.planeOff : P.planeOn) * (1 + this.dn.acqua / 220); c.piatta = deg < (on ? P.planeHeel + 8 : P.planeHeel); c.pesi = this.aft > (on ? .42 : .55); c.vele = this.push > (on ? need * .55 : Math.max(need, lerp(214, RES.on, smooth(.5, 1, this.hoist))) * lerp(1.11, 1.02, this.hoist)); // N; col gennaker, alto e avanti, per alzare la prua ci vuole piu' spinta: si parte orzando o in raffica
     if (!on) { if (c.vel && c.piatta && c.pesi && c.vele) { this.planeT += dt; if (this.planeT > .25) { this.onPlane = true; this.planeT = 0; this.res = .55; this.ev.push(['plane']); } } else this.planeT = 0; }
     else { // senza spinta la barca plana ancora qualche secondo sull'abbrivio, poi la prua ricade: e' il tempo che si ha per poggiare prima di dover orzare
       const ra = clamp(this.push / Math.max(need, lerp(RES.p0, RES.p1, this.hoist)), 0, 1.7); this.res = clamp(this.res + (ra < .93 ? -Math.min(RES.mg, (.93 - ra) * RES.giu) : Math.min(RES.ms, (ra - .93) * RES.su)) * dt, 0, 1);
@@ -539,8 +539,8 @@ export function advice(b, o = {}) {
   // tesabase, vang, cunningham e deriva, da docs/FONTI.md e dalle prove (test/onde.test.mjs, test/regola.mjs). Con pochissima aria la vela grassa stacca: si tiene piatta; fra 6 e 10 nodi grassa; poi via via piatta
   const g = b.hoist > .5, largo = smooth(40, 60, awa), forte = smooth(13, 18, tws);
   o.out = clamp(tws < 6 ? lerp(.60, .15, smooth(3.5, 6, tws)) : lerp(.15, .97, (tws - 7) / 8.5), 0, 1) * lerp(1, .35 + .55 * forte, largo);
-  o.vang = g ? lerp(.15, .40, smooth(8, 16, tws)) : lerp(tws < 6 ? .04 : tws < 16 ? lerp(.05, .70, (tws - 6) / 10) : lerp(.70, .55, (tws - 16) / 5), awa > 105 ? .75 : .48, largo); // in poppa il vang ferma la balumina e il rollio
-  o.vang = clamp(o.vang, 0, 1); o.cun = smooth(g ? 16 : 12, g ? 22 : 17, tws) * (g ? .5 : awa > 105 ? 0 : 1);
+  o.vang = g ? lerp(.15, .40, smooth(8, 16, tws)) : lerp(tws < 6 ? .04 : tws < 16 ? lerp(.05, .84, (tws - 6) / 10) : lerp(.84, .62, (tws - 16) / 6), awa > 105 ? .75 : .48, largo); // in poppa il vang ferma la balumina e il rollio
+  o.vang = clamp(o.vang, 0, 1); o.cun = smooth(g ? 16 : 12.5, g ? 22 : 18.5, tws) * (g ? .5 : awa > 105 ? 0 : 1);
   o.der = g ? .62 : awa > 105 ? .45 : awa > 62 ? .60 : lerp(1, .82, smooth(14.5, 19, tws));
   if (g) o.main = Math.max(o.main, .24);
   return o;
