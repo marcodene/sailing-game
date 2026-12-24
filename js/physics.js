@@ -198,7 +198,8 @@ export class Boat {
     { const q = this.botta, e = Math.min(1, dt / .07) / dt; if (q.k || q.n) { K += q.k * e; Yh += q.y * e; X += q.x * e; N += (q.n + .25 * q.y) * e; const m = 1 - e * dt; q.k *= m; q.y *= m; q.x *= m; q.n *= m; } } // la scotta cede un poco: il colpo dura un decimo di secondo
     // === FIOCCO (autovirante) ===
     const jl = (FIOCCO + 28 * (1 - this.sJib)) * D, free = Math.atan2(this.aw.y, -this.aw.x);
-    this.jibA += (clamp(free, -jl, jl) - this.jibA) * Math.min(1, dt * 7);
+    // a barca coricata il fiocco cade dalla parte bassa e resta li', appoggiato all'acqua: il vento che passa sopra lo scafo non lo alza piu'
+    { const giu = smooth(48, 74, Math.abs(this.phi) / D); this.jibA += (lerp(clamp(free, -jl, jl), Math.sign(this.phi) * jl, giu) - this.jibA) * Math.min(1, dt * lerp(7, 3, giu)); }
     fx = fy = al = fl = 0; let jc = 0, nFi = 0, nGe = 0; const jShade = 1 - .45 * smooth(.7, 1, this.hoist) - .5 * smooth(130, 165, Math.abs(this.AWA) / D);
     for (let i = 0; i < 2; i++) {
       const s = P.jib[i], g = Math.pow(s.z / 3, .11), ang = this.jibA + Math.sign(this.jibA) * (3 + 8 * (1 - this.sJib)) * D * s.f;
@@ -331,8 +332,8 @@ export class Boat {
   gennaker(dt, wx, wy, cph, sph, up, free, add) {
     const h = this.hoist, open = smooth(.70, 1, h), awa = -free; // awa>0 vento da dritta
     // cambio di mura del gennaker: la bugna gira davanti allo strallo quando il vento passa dall'altra parte
-    const want = free >= 0 ? 1 : -1;
-    if (want !== this.genSide && Math.abs(free) > 20 * D) { this.genSide = want; this.genSwap = 0; this.ev.push(['genswap']); }
+    const cor = Math.abs(this.phi) > 1, want = cor ? Math.sign(this.phi) : free >= 0 ? 1 : -1; // coricata: cade dalla parte bassa anche lui
+    if (want !== this.genSide && (cor || Math.abs(free) > 20 * D)) { this.genSide = want; this.genSwap = 0; this.ev.push(['genswap']); }
     if (this.genSwap < 1) this.genSwap = Math.min(1, this.genSwap + dt / 1.35 * (this.handsFree ? 1 : .4));
     const lim = (14 + 66 * (1 - this.sGen)) * D; this.genLim = lim;
     const tgt = clamp(Math.abs(free) - 2 * D, 5 * D, lim);
