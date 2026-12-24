@@ -417,7 +417,7 @@ export class Boat {
 
 // Una riga in italiano che dice perche', letta dai dati e non da un copione
 export function diagnose(b) {
-  const h = b.hist, R = (id, txt, ...a) => ({ id, txt: tr(txt, ...a) }); if (h.length < 5) return R('altro', 'Scuffia: la barca ha perso l’equilibrio.');
+  const h = b.hist, R = (id, txt, ...a) => ({ id, txt: tr(txt, ...a) }); if (h.length < 5) return R('altro', 'Scuffia');
   const kn = v => Math.round(v / KN), last = h[h.length - 1], at = s => h[Math.max(0, h.length - 1 - Math.round(s * 10))];
   const side = Math.sign(b.phi), ws = Math.sign(last.TWA) || 1, toWind = side === ws; // side: il lato che affonda
   let f = -1; for (let i = h.length - 1; i > 0; i--) if (Math.sign(h[i].TWA) !== Math.sign(h[i - 1].TWA)) { f = i; break; } // ultimo passaggio della prua o della poppa nel vento
@@ -425,27 +425,27 @@ export function diagnose(b) {
   // dov'erano i corpi mentre la barca andava giu'; e chi e' rimasto fermo da prima della manovra
   const crewBad = m.crew * side > .5, helmBad = m.helm * side > .5, trapBad = crewBad && m.trap > .25, stuck = k => f > 3 && Math.sign(h[f - 3][k]) === side && h.slice(f - 3).every(q => q[k] * side > .3);
   const recent = since < 5 || (since < 11 && (stuck('crew') || stuck('helm')));
-  if (recent && gybed) return crewBad || helmBad ? R('strambata-peso', 'Scuffia in strambata: i pesi erano ancora dal lato sbagliato quando il boma è passato.') : R('strambata', 'Scuffia in strambata: uscita troppo stretta e troppo vento nelle vele. Esci più poggiato e lasca subito.');
+  if (recent && gybed) return crewBad || helmBad ? R('strambata-peso', 'Scuffia in strambata: pesi dal lato sbagliato') : R('strambata', 'Scuffia in strambata: uscita troppo stretta');
   if (recent && f >= 0) {
-    if (trapBad || (stuck('crew') && h.slice(f - 3).some(q => q.trap > .4))) return R('virata-trapezio', 'Scuffia in virata: il prodiere era ancora al trapezio, finito sottovento.');
-    if (crewBad || helmBad) return R('virata-peso', crewBad && helmBad ? 'Scuffia in virata: l’equipaggio non è passato in tempo sull’altro lato.' : crewBad ? 'Scuffia in virata: il prodiere non è passato in tempo sull’altro lato.' : 'Scuffia in virata: il timoniere non è passato in tempo sull’altro lato.');
-    if (since < 5 && !toWind) return R('virata', m.main > .45 ? 'Scuffia in virata: barca girata troppo in fretta con la randa ancora cazzata.' : 'Scuffia in virata: barca girata troppo in fretta, sbandata prima di riprendere velocità.'); }
+    if (trapBad || (stuck('crew') && h.slice(f - 3).some(q => q.trap > .4))) return R('virata-trapezio', 'Scuffia in virata: prodiere ancora al trapezio');
+    if (crewBad || helmBad) return R('virata-peso', crewBad && helmBad ? 'Scuffia in virata: equipaggio in ritardo' : crewBad ? 'Scuffia in virata: prodiere in ritardo' : 'Scuffia in virata: timoniere in ritardo');
+    if (since < 5 && !toWind) return R('virata', m.main > .45 ? 'Scuffia in virata: randa ancora cazzata' : 'Scuffia in virata: girata troppo in fretta'); }
   const past = h.slice(-60), maxW = Math.max(...past.map(k => k.tws)), first = Math.min(...past.slice(0, 25).map(k => k.tws));
   if (toWind) {
-    if (last.tws < maxW * .82) return R('buco', 'Scuffia sopravvento: il vento è calato da {0} a {1} nodi e i pesi erano ancora fuori.', kn(maxW), kn(last.tws));
-    if (a4.trap < last.trap - .3) return R('trapezio-presto', 'Scuffia sopravvento: il prodiere è uscito al trapezio prima che la randa desse potenza.');
-    if (last.main < a4.main - .15) return R('lasca-fuori', 'Scuffia sopravvento: randa lascata con i pesi ancora fuori. Prima rientra, poi lasca.');
-    return R('sopravvento', 'Scuffia sopravvento: troppo peso fuori per la spinta delle vele.');
+    if (last.tws < maxW * .82) return R('buco', 'Scuffia sopravvento: buco, da {0} a {1} nodi', kn(maxW), kn(last.tws));
+    if (a4.trap < last.trap - .3) return R('trapezio-presto', 'Scuffia sopravvento: al trapezio troppo presto');
+    if (last.main < a4.main - .15) return R('lasca-fuori', 'Scuffia sopravvento: randa lascata coi pesi fuori');
+    return R('sopravvento', 'Scuffia sopravvento: troppo peso fuori');
   }
-  if (trapBad) return R('trapezio-sotto', 'Scuffia sottovento: il prodiere era al trapezio dal lato che affondava.');
-  if (crewBad || helmBad) return R('peso', crewBad && helmBad ? 'Scuffia sottovento: i pesi erano dal lato che affondava.' : crewBad ? 'Scuffia sottovento: il prodiere era dal lato che affondava.' : 'Scuffia sottovento: il timoniere era dal lato che affondava.');
-  if (m.gen > .6 && Math.abs(m.TWA) < 1.80) return R('gennaker-orza', 'Scuffia sottovento: gennaker a riva con la prua troppo vicina al vento. In raffica si poggia.');
+  if (trapBad) return R('trapezio-sotto', 'Scuffia: prodiere al trapezio sottovento');
+  if (crewBad || helmBad) return R('peso', crewBad && helmBad ? 'Scuffia: pesi sottovento' : crewBad ? 'Scuffia: prodiere sottovento' : 'Scuffia: timoniere sottovento');
+  if (m.gen > .6 && Math.abs(m.TWA) < 1.80) return R('gennaker-orza', 'Scuffia: troppo orzati col gennaker');
   const tight = Math.max(m.main, at(1.8).main) > .5;
-  if (maxW > first * 1.18) return m.gen > .6 ? R('raffica-gennaker', 'Scuffia in raffica ({0} nodi) sotto gennaker: bisognava poggiare e lascare.', kn(maxW))
-    : tight ? R('raffica', 'Scuffia in raffica: {0} nodi con la randa troppo cazzata. Lasca e orza.', kn(maxW)) : R('raffica', 'Scuffia in raffica: {0} nodi, troppi per i pesi che avevate fuori. Orza prima e porta fuori il peso.', kn(maxW));
-  if (tight && m.main > a4.main + .12 && m.trap < .6) return R('cazza-presto', 'Scuffia sottovento: randa cazzata prima che il prodiere fosse fuori al trapezio.');
-  if (tight && m.trap < .4) return R('randa', 'Scuffia sottovento: randa troppo cazzata per il peso che avevate fuori.');
-  return R('sottovento', 'Scuffia sottovento: le vele sbandavano più di quanto i pesi raddrizzassero.');
+  if (maxW > first * 1.18) return m.gen > .6 ? R('raffica-gennaker', 'Scuffia in raffica, {0} nodi: col gennaker si poggia', kn(maxW))
+    : tight ? R('raffica', 'Scuffia in raffica, {0} nodi: randa troppo cazzata', kn(maxW)) : R('raffica', 'Scuffia in raffica, {0} nodi: poco peso fuori', kn(maxW));
+  if (tight && m.main > a4.main + .12 && m.trap < .6) return R('cazza-presto', 'Scuffia: randa cazzata prima del trapezio');
+  if (tight && m.trap < .4) return R('randa', 'Scuffia: randa troppo cazzata');
+  return R('sottovento', 'Scuffia sottovento: poco peso fuori');
 }
 
 // Regolazioni consigliate: servono al computer e alle fasce verdi dell'interfaccia

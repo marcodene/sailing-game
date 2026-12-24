@@ -59,11 +59,11 @@ export class Computer {
   pressione(dt, s) {
     const b = this.b, kn = this.twsS / KN; if (b.hoist < .95 || Math.abs(s.TWA) < 90 * D || this.man || this.turning) { this.onda = null; this.ondaT = 0; this.pr = b.load.gen; return; }
     this.tecNow = this.tec === 'auto' ? tecnicaMigliore(kn, this.tecNow) : this.tec; const L0 = 1.95 * kn * kn; // N: carico pieno per questo vento
-    this.pr += (b.load.gen - this.pr) * Math.min(1, dt / .3); this.prN = this.pr / Math.max(30, L0); this.ondaT += dt; if (this.tecNow !== 'onda') { this.onda = null; this.molle = this.prN < .42 && b.onPlane ? (this.molle || 0) + dt : 0; if (this.molle > 1.6 && !this.ctl.rud) { this.molle = 0; this.say('prodiere', 'Non tira: orza un filo', 9); } return; }
+    this.pr += (b.load.gen - this.pr) * Math.min(1, dt / (this.ctl.rud ? .3 : .8)); this.prN = this.pr / Math.max(30, L0); this.ondaT += dt; if (this.tecNow !== 'onda') { this.onda = null; this.molle = this.prN < .42 && b.onPlane ? (this.molle || 0) + dt : 0; if (this.molle > 1.6 && !this.ctl.rud && this.consigli) { this.molle = 0; this.say('prodiere', 'Non tira: orza un filo', 9); } return; }
     if (!this.onda) { this.onda = 'orza'; this.ondaT = 1; }
     const io = !this.umanoPro, muto = !io && this.ondaT < 8; // se il prodiere e' il giocatore le chiamate sono sue; dopo un po' il timoniere sente da solo
     if (muto) return;
-    if (this.onda === "orza" && this.ondaT > (this.o3 ?? 3.8) && this.prN > (this.o1 ?? .93) && b.onPlane) this.chiama("poggia", io); else if (this.onda === "poggia" && this.ondaT > (this.o3 ?? 3.8) && (this.prN < (this.o2 ?? .62) || b.res < (this.o4 ?? .4))) this.chiama("orza", io);
+    if (this.onda === "orza" && this.ondaT > (this.o3 ?? (this.ctl.rud ? 3.8 : 4.6)) && this.prN > (this.o1 ?? .93) && b.onPlane) this.chiama("poggia", io); else if (this.onda === "poggia" && this.ondaT > (this.o3 ?? (this.ctl.rud ? 3.8 : 4.6)) && (this.prN < (this.o2 ?? .62) || b.res < (this.o4 ?? .4))) this.chiama("orza", io);
   }
   chiama(v, voce = true) { if (this.onda === v) return; this.onda = v; this.ondaT = 0; if (voce && !this.solo) this.say('prodiere', v === 'poggia' ? 'Carica!' : 'Scarica!', 1); }
 
@@ -148,7 +148,7 @@ export class Computer {
   posto(dt, nd, cNow, kn, cross, heel) {
     this.ndF = this.ndF === undefined || cross ? nd : this.ndF + (nd - this.ndF) * dt / 2.2; if (this.seat === null) this.seat = this.goal.hold || nd < .7 ? 0 : kn < 6.5 ? 1 : 2; this.seatT += dt; if (cross) { this.outS = this.innS = 0; this.fretta = 0; return; }
     const b = this.b, h = POSTI[this.seat], cMax = b.trap > .3 || this.trapWant ? P.yTrap : .88, gen = b.hoist > .3, nom = this.goal.hold ? 0 : kn < 6 ? 0 : kn < (gen ? 10 : 8.5) ? 1 : 2, su = (cNow > cMax - .16 && nd - h > cMax + .10) || (this.seat < nom && this.ndF - h > (this.ks ?? .2)), giu = (cNow < -.20 && nd - h < -.30) || (this.seat === 3 && cNow < .95 && nd < POSTI[2] + .95);
-    this.fretta = Math.max(0, (this.fretta || 0) - dt); const muovi = (n, u, txt) => { this.seat = n; this.seatT = 0; this.outS = this.innS = 0; if (u) this.fretta = 1.2; if (!this.solo && this.upT > 4) this.say('prodiere', txt, 5); };
+    this.fretta = Math.max(0, (this.fretta || 0) - dt); const muovi = (n, u, txt) => { this.seat = n; this.seatT = 0; this.outS = this.innS = 0; if (u) this.fretta = 1.2; if (this.consigli && !this.solo && this.upT > 4) this.say('prodiere', txt, 8); };
     // la barca gli sta cadendo addosso, o sta per partire sottovento: si sposta subito, senza aspettare la chiamata
     if (this.seat > 0 && nd - h < -.62 && (gen ? heel < -11 && cNow < -.3 : heel < -5 || cNow < -.45)) { this.urg = (this.urg || 0) + dt; if (this.urg > .12) { let n = this.seat - 1; while (n > 0 && nd - POSTI[n] < -.35) n--; muovi(n, true, 'Dentro!'); } return; }
     if (this.seat < 3 && nd - h > cMax + .45 && heel > 15) { this.urg = (this.urg || 0) + dt; if (this.urg > .3) muovi(this.seat + 1, true, 'Fuori!'); return; } this.urg = 0;
@@ -214,7 +214,7 @@ export class Computer {
     const kn = this.twsF / KN, x = Math.abs(s.TWA) / D, gen = b.hoist > .5, heel = Math.abs(s.phi) / D, tack = this.turning === 'virata' || (this.man && this.man.type === 'virata');
     const pot = gen ? kn > 7.9 && x > 95 : x > 70 ? kn > 9.5 : kn > 14.3 && x < 66;
     if (tack || b.genBusy) this.plan = false; else if (b.onPlane) { this.plan = true; this.planT = 0; } else if (this.plan) { if (this.planT > 5) { this.plan = false; this.planT = 0; } }
-    else if (pot && heel < 14 && s.u > 3.0 && this.planT > 3.5 / this.k.trim) { this.plan = true; this.planT = 0; this.say(this.ctl.rud ? 'timoniere' : 'prodiere', 'Planata!', 12); }
+    else if (pot && heel < 14 && s.u > 3.0 && this.planT > 3.5 / this.k.trim) { this.plan = true; this.planT = 0; if (this.consigli) this.say(this.ctl.rud ? 'timoniere' : 'prodiere', 'Planata!', 12); }
     c.aft = this.plan ? 1 : gen && s.u > 2.8 ? .25 : 0; if (this.plan && !b.onPlane && b.aft > .55 && heel < 13 && (s.u > 3.5 || this.planT > 1.5)) b.pump();
   }
   // --- vele ---------------------------------------------------------------
@@ -275,16 +275,16 @@ export class Computer {
         if (b.holder === 'crew' && (this.hoistWant || x > 100)) b.passMain(); else if (b.holder === 'helm' && this.goal.mode === 'bolina' && x < 62 && b.hoist < .01 && this.upT > 3 && this.manT > 3 && this.preferCrew !== false) b.passMain(); }
     }
   }
-  // --- avvisi: chi vede una cosa la dice, una sola per volta ---------------------------------
+  // --- chiamate: poche, in anticipo, e solo per cio' che dura piu' di un'onda ---------------------------------
   watch(dt, s) {
-    const b = this.b; this.wt = (this.wt || 0) + dt; if (this.wt < .25) return; this.wt = 0;
+    const b = this.b; this.wt = (this.wt || 0) + dt; if (this.wt < .25) return; const q = this.wt; this.wt = 0;
     const sp = Math.sin(b.psi), cp = Math.cos(b.psi); this.nextEv = this.field.next ? this.field.next(b.x, b.y, b.u * sp + b.v * cp, b.u * cp - b.v * sp, b.t) : null;
-    const e = this.nextEv, who = this.ctl.rud ? 'timoniere' : 'prodiere'; if (e && e.eta < 4) this.say(who, e.kind === 'raffica' ? 'Raffica!' : 'Buco!', 7);
-    const w = b.windSide, heel = -b.phi * w / D;
-    if (this.solo || this.turning || b.t < 3) return; const helmH = !this.ctl.rud, mainH = (b.holder === 'helm') === helmH, up = Math.abs(b.TWA) < 100 * D, gen = b.hoist > .5, presto = this.ovT > .35 && heel > 14; // H: comanda il giocatore
-    if (heel > 24 || presto) this.say(who, gen ? (helmH ? (heel > 24 && mainH ? 'Poggia e lasca!' : 'Poggia!') : 'Lasca il gennaker!') : helmH ? (up ? (mainH ? 'Orza o lasca!' : 'Orza!') : mainH ? 'Lasca!' : 'Poggia!') : mainH ? 'Lasca!' : 'Fuori il peso!', 4);
-    else if (this.lasco && !helmH && false) this.say(who, 'Lasco!', 6);
-    else if (heel < -9) this.say(who, mainH && up ? 'Cazza!' : helmH ? (up ? 'Poggia!' : 'Orza!') : 'Rientra!', 4);
+    const e = this.nextEv, who = this.ctl.rud ? 'timoniere' : 'prodiere', w = b.windSide, heel = -b.phi * w / D; this.hL = this.hL === undefined ? heel : this.hL + (heel - this.hL) * q / 1.7; // sbandamento medio su un'onda: quello che si puo' correggere
+    if (this.solo) return; if (e && e.eta < 4.6 && e.eta > 1.6 && Math.abs(e.st ?? 1) > .13) this.say(who, e.kind === 'raffica' ? 'Raffica!' : 'Buco!', 13);
+    if (this.turning || this.man || b.t < 4 || b.genBusy) { this.troppo = this.poco = 0; return; } const helmH = !this.ctl.rud, mainH = (b.holder === 'helm') === helmH, up = Math.abs(b.TWA) < 100 * D, gen = b.hoist > .5, lim = this.consigli ? 17 : 22; // H: comanda il giocatore
+    this.troppo = this.hL > lim ? (this.troppo || 0) + q : 0; this.poco = this.hL < -lim * .5 ? (this.poco || 0) + q : 0;
+    if (this.troppo > .9) this.say(who, gen ? (helmH ? 'Poggia!' : 'Lasca il gennaker!') : helmH ? (up ? 'Orza!' : mainH ? 'Lasca!' : 'Poggia!') : mainH ? 'Lasca!' : 'Fuori il peso!', this.consigli ? 7 : 11);
+    else if (this.poco > .9) this.say(who, mainH && up ? 'Cazza!' : helmH ? (up ? 'Poggia!' : 'Orza!') : 'Rientra!', this.consigli ? 7 : 11);
   }
 }
 
