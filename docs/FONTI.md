@@ -30,11 +30,35 @@ Che cosa dicono, in breve, le fonti lette per rendere la barca piu' vera. **29er
 - Angoli *stima*: fiocco pieno sotto i 145 gradi, molle fino a 160, sbatte fino a 172, poi passa dall'altra parte. A farfalla resta pieno da circa 170 a 15 gradi oltre la poppa piena.
 - Indicatori: filetti sulle sartie e bandierina in testa d'albero segnano il vento apparente (speedandsmarts); sul Laser una banderuola nera a prua o sull'albero, braccio 27 cm. <https://europe.roostersailing.com/products/127397>
 
-## Randa col gennaker
-- **29er** (Bethwaite, Skiff Tips) col gennaker il boma si tiene all'incirca sopra lo spigolo di poppa: sul nostro scafo sono 18-22 gradi. <https://aus9ers.com.au/wp-content/uploads/2023/04/skiff-tips.pdf>
-- 49er: una volta in rotta di lasco il vang torna quasi come di bolina. <https://www.ussailing.org/wp-content/uploads/2020/08/49er-owner-manual.pdf>
-- Il gennaker piega l'aria che arriva alla randa: misure di pressione su vele in galleria e al vero in Viola e Flay, 2011. Nel gioco 3,5 gradi alla base e 11-13 in cima (*stima*, buona a un terzo circa).
-- Angolo migliore del boma nel gioco, prima e dopo questa correzione: 12 nodi 32 -> 20 gradi, 16 nodi 38 -> 32, 20 nodi 46 -> 32-38.
+## Vele: fisica altezza per altezza (js/physics.js, js/influssi.js, js/flusso.js; prove in test/vele.test.mjs)
+Nessun angolo buono e' scritto nel codice. Ogni striscia di vela riceve il vento della sua quota, l'aria spostata dalle altre vele e il movimento della barca; da li' esce l'angolo, dall'angolo la spinta. Vang, cunningham e tesabase cambiano svergolamento e pancia, e con quelli gli angoli.
+- **Le vele si parlano.** Gli articoli di Arvel Gentry: l'aria gira prima di arrivare alla vela; il fiocco rende di piu' con la randa dietro, la randa di meno; nel canale l'aria rallenta. <https://www.ftp.tognews.com/Publications/Arvel%20Gentry%20Articles/03_How_Sails_Work.pdf> Nel gioco: fiocco +34%, randa -28%, dietro l'albero 1,24 volte il vento con la randa sola e 1,06 col fiocco.
+- 470: il fiocco fa il 40% della forza con il 30% della tela. <https://470.org/default/technical/content/id/470-aerodynamics> Nel gioco 31-45% di bolina.
+- Circolazione e svergolamento del vento: <https://onemetre.net/Design/Circulat/circulat.htm>. Vento piu' forte e piu' largo in alto: <https://sailing-blog.nauticed.org>.
+- Pressione sulle due facce: Viola e Flay, 2011. <https://www.pure.ed.ac.uk/ws/files/12967578/Viola_Flay_2011OE.pdf>
+- **Randa col gennaker.** Piu' vento apparente si fa, piu' la randa va cazzata; si cazza finche' sparisce il rovescio; vang morbido, boma vicino al centro, balumina aperta in alto (Stu Bithell, campione del mondo 49er). <https://www.yachtingworld.com/5-tips/how-to-asymmetric-trim-127124>
+- Boma sopra lo spigolo di poppa, vang e tesabase lascati per aprire in alto. <https://www.sailingworld.com/?p=65442> Si lasca finche' l'inferitura cede, poi si cazza finche' smette. <https://www.sailingworld.com/?p=67251> In alto il vento apparente e' piu' da poppa e il gennaker lo piega meno. <https://www.sailingworld.com/?p=65867>
+- Filetto in alto appena all'inizio dello stallo; stecca alta aperta di 3-10 gradi. <https://www.sailingworld.com/?p=64883> <https://www.sailingworld.com/?p=69222>
+- **29er** (Babbage, Mackay): di lasco randa vicino al centro. <https://mackayboats.com> Guida della classe: il fiocco che stalla e' lento. <https://29er.org.uk>
+- 29er (Bethwaite, Skiff Tips): col gennaker il boma all'incirca sopra lo spigolo di poppa, sul nostro scafo 18-22 gradi. <https://aus9ers.com.au/wp-content/uploads/2023/04/skiff-tips.pdf>
+- *stima* La curva della portanza a piccoli angoli: la randa steccata tiene la forma e perde forza piano quando la si lasca, invece di spegnersi di colpo.
+
+Regolazioni piu' veloci trovate a tentativi sulla barca intera, di bolina (non scritte nel codice):
+
+| Vento | Boma | Vang | Cunningham | Tesabase | VMG |
+|---|---|---|---|---|---|
+| fino a 10 nodi | 4 gradi | lasco | lasco | grassa | 3,0 a 8 nodi |
+| 12 | 4-5 | .55 | 0 | .64 | 4,3 |
+| 14 | 10 | .72 | .80 | .83 | 4,9 |
+| 16 | 15 | .72 | .63 | .99 | 5,2 |
+| 18 | 18 | .75 | 1 | 1 | 5,3 |
+
+Col gennaker: 12 nodi boma 15 gradi e vang .28, 16 nodi boma 22. Attorno a questi valori la velocita' cambia pochissimo per 3-4 gradi: per questo non esiste un angolo giusto e basta.
+
+## L'assistente (js/aiuto.js; prove in test/aiuto.test.mjs)
+- Parla solo di cio' che comanda chi gioca, una frase col suo tasto, finche' non e' fatta. Con una barca portata bene parla meno di una volta al minuto.
+- In raffica senza gennaker si orza fino al traverso e si poggia oltre: provato nella fisica del gioco, 13 -> 20 nodi, a 60 e 80 gradi poggiando si scuffia, a 110 si scuffia orzando.
+- Un giocatore simulato che fa solo quello che gli si dice: da fermo con la prua al vento 2,4 -> 6,3 nodi; randa tutta lasca 2,8 -> 6,2; traverso con la randa tutta dentro 7,2 -> 10,5; gennaker troppo in poppa 8,7 -> 12.
 
 ## Numeri misurati nel gioco (test/onde.test.mjs)
 - Deriva, 12 nodi di bolina: scarroccio 4 gradi tutta giu', 8 a meta', 15 a un quarto, 22 su; VMG 4,49 / 4,25 / 3,53 / 2,65 nodi. Col gennaker a meta' +2-4%. Tutta su rolla circa il 38% in piu'.
