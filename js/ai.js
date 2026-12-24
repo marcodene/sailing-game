@@ -206,7 +206,7 @@ export class Computer {
     if ((this.goal.hold || (this.goal.frena && !gen)) && this.ctl.rud && !cross) Y = w * Math.max(-.25, Math.min(Y * w, Math.max(.3, (b.helmY + b.crewPos) * w - .75))); // si aspetta: i pesi rientrano per primi, la randa si lascia andare dopo
     this.need = Y * w;                                        // >0 = serve peso sopravvento
     const nd = this.need, cNow = b.crewPos * w, hNow = b.helmY * w;
-    const crewAI = this.ctl.crewY, helmAI = this.ctl.helmY, holderHelmHuman = b.holder === 'helm' && !this.ctl.rud && !this.solo; // autoTrapHuman: in modalita' principiante trapCall e' gia' vero
+    const crewAI = this.ctl.crewY, helmAI = this.ctl.helmY, holderHelmHuman = b.holder === 'helm' && !this.ctl.rud && !this.solo && !this.compagno; // autoTrapHuman: in modalita' principiante trapCall e' gia' vero
     if (helmAI) this.posto(dt, nd, cNow, kn, cross, heel); else this.seat = null; const hS = helmAI ? POSTI[this.seat] : hNow, cn = nd - hS; // cn: quello che resta da fare al prodiere
     // chi decide il trapezio
     const settled = !this.turning && !this.man && this.upT > 1.5 && Math.abs(s.TWA) > 30 * D && Math.abs(s.TWA) < 158 * D;
@@ -255,8 +255,8 @@ export class Computer {
     w = Math.max(w, clamp((s.prua + .24) / .16, -1, 1)); // margine di prua, visto un attimo prima
     if (Math.abs(w - this.wL) < .12) this.wT = 0; else if ((this.wT += dt) > (s.prua > -.10 ? .5 : 1) * this.k.peso) { this.wL = w; this.wT = 0; }
     if (!this.suoi?.[0]) c.aftH = this.wL; if (this.suoi?.[1]) return; // in due ciascuno puo' essersi preso il suo
-    // fino a quattro nodi e mezzo il prodiere va davanti all'albero: lo specchio esce dall'acqua. Non ci va se ha la randa in mano, a meno che il computer porti tutta la barca
-    const calma = kn < (this.aPrua ? 5.4 : 4.4) && !gen && !b.genBusy && !this.hoistWant && x < 150 && s.u > .5; this.pruT = calma ? (this.pruT || 0) + dt : 0; if (!calma) this.aPrua = false; else if (this.pruT > 3 && !tackIn(this) && (b.holder === 'helm' || this.solo)) this.aPrua = true; c.aftC = this.aPrua ? -2 : this.wL;
+    // fino a quattro nodi e mezzo il prodiere va davanti all'albero: lo specchio esce dall'acqua. Non ci va se ha la randa in mano, a meno che il computer porti tutta la barca, ne' se e' una persona
+    const calma = kn < (this.aPrua ? 5.4 : 4.4) && !this.umanoPro && this.ctl.hoist !== false && !gen && !b.genBusy && !this.hoistWant && x < 150 && s.u > .5; this.pruT = calma ? (this.pruT || 0) + dt : 0; if (!calma) this.aPrua = false; else if (this.pruT > 3 && !tackIn(this) && (b.holder === 'helm' || this.solo)) this.aPrua = true; c.aftC = this.aPrua ? -2 : this.wL;
   }
   // --- vele ---------------------------------------------------------------
   trims(dt, s, c) {
