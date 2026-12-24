@@ -1,5 +1,5 @@
 /* Gioco in due: verde-acqua = timoniere, giallo = prodiere. Il colore segue il ruolo, il posto segue la persona */
-.due #trim,.due #keys,.due #act,.due #bpeso,.due #bright,.due #bgat,.due #gust,.due #bcam,.due #plan,.due #touch,.due #bfull kbd{display:none!important}
+.due #trim,.due #keys,.due #act,.due #bpeso,.due #bright,.due #bgat,.due #gust,.due #plan,.due #touch,.due #bfull kbd,.due #bcam kbd{display:none!important}
 body:not(.due) #due-fine{display:none}
 #due-hud{--c:var(--crew);position:absolute;inset:0;pointer-events:none}
 #due-hud .lato{--c:var(--crew);position:absolute;bottom:18px;width:236px;display:grid;gap:8px;justify-items:start}#due-hud .lato.tim{--c:var(--helm)}.vola #due-hud .mano,.vola #due-hud .ruolo,.vola #due-hud #tell{opacity:0!important}.due.topo #top{opacity:0!important;pointer-events:none}
