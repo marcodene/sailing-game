@@ -35,4 +35,4 @@ export class Lago {
     } return true;
   }
 }
-export const danniDi = b => JSON.stringify({ segni: b.dn.segni.map(s => [s.x, s.y, s.tipo, +s.Q.toFixed(3), s.seme]), palo: b.dn.palo, timone: b.dn.timone, vele: Object.fromEntries(Object.entries(b.dn.str).map(([k, T]) => [k, T.map(t => +t.toFixed(2))])) });
+export const danniDi = b => JSON.stringify({ segni: b.dn.segni.map(s => [s.x, s.y, s.tipo, +s.Q.toFixed(3), s.seme]), palo: b.dn.palo, timone: b.dn.timone, vele: Object.fromEntries(Object.entries(b.dn.str).map(([k, T]) => [k, T.map(t => +t.toFixed(2))])), tagli: Object.fromEntries(Object.entries(b.dn.tagli).map(([k, g]) => [k, g && [g.i, g.seme]])) });
