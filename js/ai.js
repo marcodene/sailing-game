@@ -29,7 +29,7 @@ export class Computer {
   constructor(boat, field, o = {}) {
     this.b = boat; this.field = field; this.k = SKILL[o.skill || 'buono']; if (o.mate) { const m = this.k; this.k = { ...m, delay: m.delay * MATE.delay, pred: m.pred * MATE.pred, trim: m.trim * MATE.trim, hmax: m.hmax + MATE.h, slow: MATE.slow }; } // accanto al giocatore reagisce da persona: la raffica si deve sentire
     this.solo = !!o.solo; // solo = tutto computer (rivale)
-    this.ctl = { rud: true, helmY: true, main: true, out: true, vang: true, crewY: true, jib: true, gen: true, hoist: true, aft: true, lungo: true }; this.dW = this.dT = 0; this.gT = 0; this.wL = 0; this.wT = 0; this.giuP = 0; this.plan = false; this.planT = 0;
+    this.ctl = { rud: true, helmY: true, main: true, out: true, vang: true, crewY: true, jib: true, gen: true, hoist: true, aft: true }; this.dW = this.dT = 0; this.gT = 0; this.wL = 0; this.wT = 0; this.giuP = 0; this.plan = false; this.planT = 0;
     this.goal = { mode: 'bolina', side: 1, twa: null, hold: false }; // bolina | lasco | libero(twa) | punto
     this.man = null; this.manReq = null; this.buf = []; this.bi = 0; this.n = 0; this.I = 0; this.ease = 0; this.trapWant = false; this.trapCall = null;
     this.calls = []; this.callT = {}; this.seed = o.seed || 7; this.nz = { h: 0, tr: 0, g: 0, st: 0 }; this.lvl = 0; this.adv = {}; this.lastSide = 0;
@@ -234,22 +234,23 @@ export class Computer {
     }
   }
 
-  // --- planata: pesi indietro e una pompata, quando ci sono vento, velocita' e barca piatta ---
+  // --- planata: con vento, velocita' e barca piatta si mandano i pesi indietro e chi ha la scotta da' una tirata. Parte da sola se tutto torna, nessuno la comanda
   planata(dt, s, c) {
-    const b = this.b; this.planT += dt; if (!this.ctl.aft) return; if (this.planOff > 0) { this.planOff -= dt; this.plan = false; return; }
-    const kn = this.twsF / KN, x = Math.abs(s.TWA) / D, gen = b.hoist > .5, heel = Math.abs(s.phi) / D, tack = this.turning === 'virata' || (this.man && this.man.type === 'virata');
+    const b = this.b; this.planT += dt; const kn = this.twsF / KN, x = Math.abs(s.TWA) / D, gen = b.hoist > .5, heel = Math.abs(s.phi) / D, tack = this.turning === 'virata' || (this.man && this.man.type === 'virata');
     const pot = gen ? kn > 7.9 && x > 95 : x > 70 ? kn > 9.5 : kn > 14.3 && x < 66;
-    if (tack || b.genBusy) this.plan = false; else if (b.onPlane) { this.plan = true; this.planT = 0; } else if (this.plan) { if (this.planT > 5) { this.plan = false; this.planT = 0; } }
-    else if (pot && heel < 14 && s.u > 3.0 && this.planT > 3.5 / this.k.trim) { this.plan = true; this.planT = 0; if (this.consigli) this.say(this.ctl.rud ? 'timoniere' : 'prodiere', 'Planata!', 12); }
-    if (this.plan && !b.onPlane && b.aft > .55 && heel < 13 && (s.u > 3.5 || this.planT > 1.5) && !this.noPump) b.pump();
+    if (!this.ctl.aft) this.plan = !tack && !b.genBusy && b.aft > .5 && (b.onPlane || s.u > 3); // i pesi li porta una persona: si prova quando li manda indietro lei
+    else if (tack || b.genBusy) this.plan = false; else if (b.onPlane) { this.plan = true; this.planT = 0; } else if (this.plan) { if (this.planT > 5) { this.plan = false; this.planT = 0; } }
+    else if (pot && heel < 14 && s.u > 3.0 && this.planT > 3.5 / this.k.trim) { this.plan = true; this.planT = 0; }
+    if (this.plan && !b.onPlane && b.aft > .55 && heel < 13 && (s.u > 3.5 || this.planT > 1.5) && !this.noPump && (gen ? this.ctl.gen : this.ctl.main)) b.pump();
   }
-  // --- pesi avanti e indietro: avanti quando l'onda alza la poppa e la barca e' piu' lenta di lei, per farla scivolare; indietro appena corre, e subito se la prua si abbassa
+  // --- pesi avanti e indietro. Con poca aria avanti; in planata indietro, di bolina non del tutto; sull'onda avanti quando alza la poppa e la barca e' piu' lenta di lei, per farla scivolare, poi indietro appena corre. Subito indietro se la prua si abbassa
   lungo(dt, s, c) {
-    const b = this.b, x = Math.abs(s.TWA) / D, gen = b.hoist > .5, kn = this.twsF / KN, su = this.plan || (b.onPlane && this.ctl.aft && !(this.planOff > 0)); let w = su ? 1 : gen && s.u > 2.8 ? .25 : kn < 6 && !gen ? -.35 : 0; const W = b.mare; // su: si plana, o ci si prova. Se la planata la decide il giocatore, da soli i pesi non vanno tanto indietro da farla partire this.prende = false;
-    if (W && x > 104 && !this.man && !this.turning && s.alta * W.k0 > .04) { const q = s.fase; if (q > -1.1 && q < 1.7 && s.rel > -.62 && s.rel < -.05 && s.u < 4.6) { this.prende = true; w = -.8; } else if (s.rel >= -.05 && s.u > 3.3) w = Math.max(w, this.ctl.aft ? .7 : .5); }
+    this.prende = false; if (!this.ctl.aft) { this.wL = c.aft; return; }
+    const b = this.b, x = Math.abs(s.TWA) / D, gen = b.hoist > .5, kn = this.twsF / KN, W = b.mare; let w = this.plan || b.onPlane ? (gen ? 1 : lerp(.7, 1, smooth(4.6, 6.4, s.u))) : gen && s.u > 2.8 ? .25 : lerp(-.9, 0, smooth(5, 7.5, kn));
+    if (W && x > 104 && !this.man && !this.turning && s.alta * W.k0 > .04) { const q = s.fase; if (q > -1.1 && q < 1.7 && s.rel > -.62 && s.rel < -.05 && s.u < 4.6) { this.prende = true; w = -.8; } else if (s.rel >= -.05 && s.u > 3.3) w = Math.max(w, .7); }
     w = Math.max(w, clamp((s.prua + .24) / .16, -1, 1)); // margine di prua, visto un attimo prima
     if (Math.abs(w - this.wL) < .12) this.wT = 0; else if ((this.wT += dt) > (s.prua > -.10 ? .5 : 1) * this.k.peso) { this.wL = w; this.wT = 0; }
-    if (this.ctl.lungo) c.aft = this.wL;
+    c.aft = this.wL;
   }
   // --- vele ---------------------------------------------------------------
   trims(dt, s, c) {
