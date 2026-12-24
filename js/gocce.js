@@ -12,7 +12,7 @@ const VQ = 'varying vec2 vU; void main(){ vU=position.xy*.5+.5; gl_Position=vec4
 
 export class Gocce {
   constructor(noise, caso = Math.random) {
-    this.R = caso; this.n = 0; this.max = 200; for (const k of CAMPI) this[k] = new Float32Array(MAX); this.velo = 0; this.schiuma = 0; this.fT = 0; this.asp = 16 / 9; this.colpi = 0; this.sotto = 0; this.era = 0; this.linea = new THREE.Vector4(); this.alto = new THREE.Vector4(); this.sole = new THREE.Vector3(); this.flusso = new THREE.Vector2(0, -1); this.bolle = 0;
+    this.R = caso; this.n = 0; this.max = 200; for (const k of CAMPI) this[k] = new Float32Array(MAX); this.velo = 0; this.schiuma = 0; this.fT = 0; this.asp = 16 / 9; this.colpi = 0; this.sotto = 0; this.era = 0; this.linea = new THREE.Vector4(0, 0, 0, 0); this.alto = new THREE.Vector4(); this.sole = new THREE.Vector3(); this.flusso = new THREE.Vector2(0, -1); this.bolle = 0;
     const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.a = new Float32Array(MAX * 4); this.b = new Float32Array(MAX * 4); for (const [k, v] of [['iA', this.a], ['iB', this.b]]) { const q = new THREE.InstancedBufferAttribute(v, 4); q.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, q); } g.instanceCount = 0;
     const somma = { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }; this.uA = { value: 16 / 9 };
     // ogni goccia: spessore (1-d2)^2 e la sua pendenza. Dove la somma passa la soglia c'e' acqua: due gocce che si toccano fanno il collo da sole
@@ -28,7 +28,7 @@ export class Gocce {
     // il mondo visto in una goccia e' piccolo e sfocato: basta una copia ridotta dell'immagine
     this.uR = { t: { value: null }, px: { value: new THREE.Vector2() } }; this.mR = new THREE.ShaderMaterial({ uniforms: this.uR, depthTest: false, depthWrite: false, vertexShader: VQ, fragmentShader: `uniform sampler2D t; uniform vec2 px; varying vec2 vU; vec3 S(float x, float y){ return min(texture2D(t,vU+vec2(x,y)*px).rgb,vec3(14.)); } void main(){ vec3 c=S(-.75,-2.25)+S(.75,-2.25)+S(-2.25,-.75)+S(-.75,-.75)+S(.75,-.75)+S(2.25,-.75)+S(-2.25,.75)+S(-.75,.75)+S(.75,.75)+S(2.25,.75)+S(-.75,2.25)+S(.75,2.25); gl_FragColor=vec4(c/12.,1.); }` }); this.s2 = new THREE.Scene(); this.s2.add(mesh(T, this.mR, 0));
   }
-  svuota() { this.n = 0; this.velo = this.schiuma = this.colpi = this.sotto = this.era = 0; }
+  svuota() { this.n = 0; this.velo = this.schiuma = this.colpi = this.sotto = this.era = this.linea.w = 0; }
   get viva() { return this.n > 0 || this.velo > .01 || this.linea.w > 0; }
   // una goccia nuova; quando non c'e' posto se ne va la piu' piccola fra alcune prese a caso
   goccia(x, y, r, vx = 0, vy = 0, tipo = 0) {
