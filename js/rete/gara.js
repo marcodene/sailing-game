@@ -66,6 +66,8 @@ export class FlottaRete extends Flotta {
   togli(n) { const i = this.altri.findIndex(q => q.id === n); if (i < 0) return; const [q] = this.altri.splice(i, 1); if (!q.e.done && !this.S.me.done) this.S.say(T('{0} si ritira', q.nome), 2, 2.4); }
   arrivo(m) { this.arrivi = m.arrivi; const q = this.trova(m.n); this.tempi(); if (q && q !== this.S.io && !this.S.me.done) this.S.say(T('{0}: arrivo', q.nome), 2, 2.5); }
   tempi() { for (const a of this.arrivi) { const q = this.trova(a.n); if (q) { q.e.done = true; q.e.leg = 'fine'; q.e.time = a.tempo; } } }
+  // un computer senza timone o pieno d'acqua: lo dice il servitore a tutti, e allora la barca esce dal lago
+  ritira(q) { if (q.ritirata || q.e.done) return; q.ritirata = true; this.filo.manda({ t: 'ritiro', n: q.id }); }
   arriva(q) { this.filo.manda({ t: 'arrivo', n: q.id, tempo: Math.round(q.e.time * 100) / 100 }); }
   // chi sta dietro a chi: gli arrivati nell'ordine del servitore, gli altri per strada fatta
   classifica() { const o = q => { const i = this.arrivi.findIndex(a => a.n === q.id); return i < 0 ? -1 : 1e6 - i; }; return this.tutti.map(q => [Math.max(o(q), -1), this.strada(q.e), q]).sort((p, q) => q[0] - p[0] || q[1] - p[1]).map(p => p[2]); }
