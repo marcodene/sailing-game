@@ -175,7 +175,7 @@ let daPrua = false; const dentro = () => fp && state !== 'menu' && !C.fix, prodi
 // prima persona: dove sta l'occhio e dove guarda lo decide js/occhi.js. Si chiama dopo model.update, con la testa gia' al suo posto
 function vista(dt) {
   const b = S.b, L = input.look, pro = prodiere(), m = slancio(b, dt); if (!C.fp || !C.init) { C.fp = C.init = true; occhi.reset(); } occhi.trascina(L.x, L.y, cam.fov * D / innerHeight * 1.7); L.x = L.y = input.zoom = 0; model.helm.hideHead(!pro); model.crew.hideHead(pro); model.people.occhio = occhi.io;
-  occhi.passo(b, model, pro, dt, { sx: C.sx, sy: C.sy, calmo }); cam.near = .05; cam.fov = 74 + 9 * m; cam.updateProjectionMatrix(); cam.position.copy(occhi.p); cam.quaternion.copy(occhi.q); cam.updateMatrixWorld(); scorre(b, m); abbaglia(smooth(.70, .97, occhi.dir.dot(SUN)), dt);
+  occhi.passo(b, model, pro, dt, { sx: C.sx, sy: C.sy, calmo }); cam.near = Math.hypot(occhi.e.x - .28, occhi.e.z) < .22 ? .025 : .05; cam.fov = 74 + 9 * m; cam.updateProjectionMatrix(); cam.position.copy(occhi.p); cam.quaternion.copy(occhi.q); cam.updateMatrixWorld(); scorre(b, m); abbaglia(smooth(.70, .97, occhi.dir.dot(SUN)), dt);
 }
 // l'occhio si abitua: contro sole l'immagine si scurisce un poco e il bagliore si allarga; tornando all'ombra ci mette di piu'
 function abbaglia(k, dt) { const a = post.abbaglio += (k - post.abbaglio) * (1 - Math.exp(-dt * (k > post.abbaglio ? 2.6 : 1.2))); R.toneMappingExposure = .82 * (1 - .13 * a); }
