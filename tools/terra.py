@@ -11,7 +11,7 @@ OX, OY, TH = 643650., 5080675., 14.; LAGO = 65.0  # origine UTM, rotazione, live
 CT, ST = np.cos(np.radians(TH)), np.sin(np.radians(TH)); SOLE = (238., 31.)  # azimut di gioco e altezza
 RT = (-790., 900., -2600., 1180.)  # rettangolo navigabile
 SX, SYS, SYN = 55., -1900., 480.  # segmento centrale: i raggi escono dai suoi fianchi e a ventaglio dagli estremi
-NS, CW, CH = 4, 4096, 1024  # settori, colonne e righe dell'atlante per settore
+NS, CW, CH = 8, 4096, 1024  # settori, colonne e righe dell'atlante per settore
 KT = .87 / (2 * 6371000.)  # curvatura terrestre con rifrazione
 F = lambda n: os.path.join(DIR, n)
 def utm(x, y): return OX + x * CT + y * ST, OY - x * ST + y * CT
@@ -109,10 +109,10 @@ def mappa():
     land = Z > .3; eps = np.where(land, .06, .0) * np.gradient(D) * 0; r = rho.copy(); r += .10 * ndi.maximum_filter(rho, (25, 9)); r = ndi.gaussian_filter(r, (14, 1.6), mode=('wrap', 'nearest'))
     dr = rive(q); r[D[None] < dr[:, None] + 2] = 0; r += 1e-9; R = np.cumsum(r * dd, 1); tr = R[:, -1].copy(); print('righe a un pixel da .75 mrad: mediana %.0f, 90%% %.0f, max %.0f' % tuple(np.percentile(tr / .75e-3, [50, 90, 100]))); R /= R[:, -1:]; vv = np.linspace(0, 1, 257); Dv = np.stack([np.interp(vv, R[i], D) for i in range(Q)])
     # colonne dell'atlante: nodi u regolari
-    un = np.linspace(0, 1, NS * 128 + 1); qn = np.interp(un, C, np.linspace(0, PERIM, Q + 1)); G = np.zeros((len(un), 257)); qq = np.concatenate([[q[-1] - PERIM], q, [q[0] + PERIM]]); Dw = np.vstack([Dv[-1:], Dv, Dv[:1]])
+    un = np.linspace(0, 1, 513); qn = np.interp(un, C, np.linspace(0, PERIM, Q + 1)); G = np.zeros((len(un), 257)); qq = np.concatenate([[q[-1] - PERIM], q, [q[0] + PERIM]]); Dw = np.vstack([Dv[-1:], Dv, Dv[:1]])
     for j in range(257): G[:, j] = np.interp(qn, qq, Dw[:, j])
-    np.savez(F('mappa.npz'), un=un, qn=qn, G=G, D=D, q=q, Z=Z, rho=rho, lat=lat, vis=vis, dr=dr); print('q ai bordi dei settori', qn[::128])
-    for k in range(NS): a = raggio(qn[k * 128:k * 128 + 1]); print('settore', k, 'comincia da', np.degrees(np.arctan2(a[2], a[3]))[0].round(1), 'gradi, y', a[1][0].round())
+    np.savez(F('mappa.npz'), un=un, qn=qn, G=G, D=D, q=q, Z=Z, rho=rho, lat=lat, vis=vis, dr=dr); print('q ai bordi dei settori', qn[::512 // NS])
+    for k in range(NS): a = raggio(qn[k * 512 // NS:k * 512 // NS + 1]); print('settore', k, 'comincia da', np.degrees(np.arctan2(a[2], a[3]))[0].round(1), 'gradi, y', a[1][0].round())
 
 # ---------- mosaici di colore ----------
 NE0, NN1, NW, NH = 640000, 5085500, 8000, 10000  # vicino, 1 m: colonna 0 = E 640000, riga 0 = N 5085500
@@ -245,7 +245,7 @@ def chiome():
     v = np.load(F('vicino1.npy')); V4 = cv2.resize(cv2.GaussianBlur(v, (0, 0), 1.2), (NW // 4, NH // 4), interpolation=cv2.INTER_AREA); np.save(F('vicino4.npy'), V4); o = _chiome(V4, np.load(F('largo8.npy')), np.load(F('luceorto10.npy')), dem(), LIN); np.save(F('chiome.npy'), o); print('chiome', (o[..., 0] > 0).sum(), 'altezza media', o[..., 0][o[..., 0] > 0].mean() / 10)
 
 # ---------- maglia ----------
-MU, MV = NS * 256, 128  # quadri
+MU, MV = 1024, 128; SU_ = MU // NS  # quadri; colonne di maglia per settore
 def nodi():
     M = np.load(F('mappa.npz')); u = np.linspace(0, 1, MU + 1); q = np.interp(u, M['un'], M['qn']); dr = rive(np.where(q >= PERIM, q - PERIM, q)); G = M['G']; g = np.stack([np.interp(u, M['un'], G[:, j]) for j in range(257)], 1); g[:, 0] = np.minimum(np.interp(q, M['q'], M['dr'], period=PERIM), g[:, 1] - .5); v = np.clip((np.arange(MV + 1) - 1) / (MV - 1), 0, 1); d = np.stack([np.interp(v, np.linspace(0, 1, 257), g[i]) for i in range(MU + 1)])
     dr = np.minimum(dr, 33000); d0 = d[:, :1]; d = d + (dr[:, None] - d0) * np.exp(-(d - d0) / np.maximum(180., .6 * np.abs(dr[:, None] - d0))); d = np.maximum.accumulate(np.maximum(d, dr[:, None] + np.maximum(0, np.arange(MV + 1) - 1)[None] * .6), 1); d[:, 0] = dr - 3; return q, d
@@ -297,7 +297,7 @@ def suolo(Q, Rk, e, n, fine):  # terreno con costoloni e strati dove c'e' roccia
     h = qutm(Q, e, n); a = bil(Rk, (5091995. - n) / 10, (e - 634005.) / 10)
     if a < .02 or h < .3: return h
     a *= fine * min(1., h / 14.); w = fbm(e / 190., n / 190., 40, 2); r = fbm(e / 34., n / 34., 50, 4); st = h + strato(e, n) + 22 * w + 6 * r
-    p = max(0., min(1., .55 + 3.2 * fbm(e / 120., n / 120., 60, 2))); return h + a * (11. * r + (14. * p + 3) * .55 * grad(st / 15.) + 2.6 * grad(st / 4.3 + .3 + 2 * w))
+    p = max(0., min(1., .55 + 3.2 * fbm(e / 120., n / 120., 60, 2))); u = st / 16. + 2.6 * (vn(st / 41., 3.7, 61) - .5) + .9 * (vn(st / 13., 9.1, 62) - .5); q = max(0., min(1., 2.4 * vn(st / 17. + 5, 2 * r + 4, 63) - .7 + 1.6 * r)); return h + a * (11. * r + (14. * p + 2) * .55 * grad(u) + 2.4 * q * grad(st / 5.1 + 2.2 * vn(st / 9.7, 1.3, 64) + 1.4 * r))
 @nb.njit(fastmath=True)
 def cielo(sx, sy, sz, S):  # luminanza del cielo, come SKY nel gioco (senza sole)
     h = max(sz, 0.); q = max(0., sx * S[0] + sy * S[1] + sz * S[2]); k = np.exp(-h * 3.1); g = q * q * q; f = np.exp(-h * 9.) * (.25 + .55 * g); r = .095 + (.58 - .095) * k; gg = .27 + (.73 - .27) * k; b = .60 + (.84 - .60) * k; g6 = g * g * .22
@@ -325,18 +325,22 @@ def lato(V1, V4, W8, lin, e, n, lev):  # albedo grezzo dall'orto alla risoluzion
     return max(.004, o0 - .014), max(.005, o1 - .013), max(.003, o2 - .014)
 
 @nb.njit(fastmath=True)
-def chioma(Ch, Q, e, n):  # come sopra() ma quota assoluta, col suolo preso al centro dell'albero
-    x = (e - 636000.) / 6.; y = (5092000. - n) / 6.; j0 = int(x); i0 = int(y); m = -1e3; bi = -1; bj = -1; br = 0.
-    if x < 1 or y < 1 or j0 > 2664 or i0 > 3664: return -1e3, -1, -1, 0.
+def chioma(Ch, Q, e, n, z):  # (distanza libera in verticale, i, j, quota al piede): <0 dentro una chioma, che e' un uovo appoggiato al pendio
+    x = (e - 636000.) / 6.; y = (5092000. - n) / 6.; j0 = int(x); i0 = int(y); c = 1e3; bi = bj = -1; bz = 0.; bt = -1e9
+    if x < 1 or y < 1 or j0 > 2664 or i0 > 3664: return 1e3, -1, -1, 0.
     for i in range(i0 - 1, i0 + 2):
         for j in range(j0 - 1, j0 + 2):
             H = Ch[i, j, 0]
             if H == 0: continue
             H = H * .1; r = min(1.02, .30 + .072 * H) * (.86 + .30 * hsh(i, j, 5)); cx = j + .15 + .7 * hsh(i, j, 1); cy = i + .15 + .7 * hsh(i, j, 2); dx = x - cx; dy = y - cy; q = (dx * dx + dy * dy) / (r * r)
             if q >= 1: continue
-            t = np.sqrt(1 - q); h = qutm(Q, 636000. + 6 * cx, 5092000. - 6 * cy) + H * (.34 + .66 * (t if hsh(i, j, 6) < .8 else 1 - .92 * np.sqrt(q)))
-            if h > m: m = h; bi = i; bj = j; br = q
-    return m, bi, bj, br
+            zc = qutm(Q, 636000. + 6 * cx, 5092000. - 6 * cy); t = np.sqrt(1 - q)
+            if hsh(i, j, 6) < .82: top = zc + H * (.32 + .68 * t); bot = zc + H * (.32 - .36 * t)
+            else: top = zc + H * (1 - .92 * np.sqrt(q)); bot = zc + H * .05
+            if z <= top and z >= bot:
+                if top > bt: bt = top; c = -1.; bi = i; bj = j; bz = zc
+            elif c > 0: c = min(c, z - top if z > top else bot - z)
+    return c, bi, bj, bz
 @nb.njit(fastmath=True)
 def sm(x): x = min(1., max(0., x)); return x * x * (3 - 2 * x)
 @nb.njit(parallel=True, fastmath=True)
@@ -347,11 +351,11 @@ def _cuoci(out, i0, Q, Rk, Ch, V1, V4, W8, Lo, O10, O40, Z20, Z80, lin, mx, my, 
         for j in range(H):
             a0 = a1 = a2 = 0.
             for s in range(spp):
-                fu = (i + ((s & 1) + hsh(i, j, 90 + s)) * .5) / W * 256; fv = (j + ((s >> 1) + hsh(i, j, 95 + s)) * (.5 if spp > 2 else 1.)) / H * 128; a = min(255, int(fu)); b = min(127, int(fv)); fu -= a; fv -= b
+                fu = (i + ((s & 1) + hsh(i, j, 90 + s)) * .5) / W * SU_; fv = (j + ((s >> 1) + hsh(i, j, 95 + s)) * (.5 if spp > 2 else 1.)) / H * 128; a = min(SU_ - 1, int(fu)); b = min(127, int(fv)); fu -= a; fv -= b
                 if fu > fv: k0 = 1 - fu; k1 = fu - fv; k2 = fv; q1x = mx[a + 1, b]; q1y = my[a + 1, b]; q1z = mz[a + 1, b]
                 else: k0 = 1 - fv; k1 = fv - fu; k2 = fu; q1x = mx[a, b + 1]; q1y = my[a, b + 1]; q1z = mz[a, b + 1]
                 x = k0 * mx[a, b] + k1 * q1x + k2 * mx[a + 1, b + 1]; y = k0 * my[a, b] + k1 * q1y + k2 * my[a + 1, b + 1]; z = k0 * mz[a, b] + k1 * q1z + k2 * mz[a + 1, b + 1]
-                lat = np.hypot(mx[a + 1, b] - mx[a, b], my[a + 1, b] - my[a, b]) / (W / 256); rad = np.hypot(mx[a, b + 1] - mx[a, b], my[a, b + 1] - my[a, b]) / (H / 128); ux = x - (BX[a] * (1 - fu) + BX[a + 1] * fu); uy = y - (BY[a] * (1 - fu) + BY[a + 1] * fu); D = np.hypot(ux, uy); ux /= D; uy /= D
+                lat = np.hypot(mx[a + 1, b] - mx[a, b], my[a + 1, b] - my[a, b]) / (W / SU_); rad = np.hypot(mx[a, b + 1] - mx[a, b], my[a, b + 1] - my[a, b]) / (H / 128); ux = x - (BX[a] * (1 - fu) + BX[a + 1] * fu); uy = y - (BY[a] * (1 - fu) + BY[a + 1] * fu); D = np.hypot(ux, uy); ux /= D; uy /= D
                 tf = max(-.02, (z - 2.5) / D); cf = 1 / np.sqrt(1 + tf * tf); ex = (ux * .9702957262759965 + uy * .24192189559966773) * cf; ny = (-ux * .24192189559966773 + uy * .9702957262759965) * cf; dz = tf * cf + D * .87 / 6371000.
                 e = 643650. + x * .9702957262759965 + y * .24192189559966773; n = 5080675. - x * .24192189559966773 + y * .9702957262759965; z += .87 / 12742000. * (x * x + y * y); fp = max(lat, .35); fine = 1 - .75 * sm((lat - 3) / 9); alberi = lat < 7
                 # indietro verso il lago finche' lo sguardo e' sopra le chiome, poi avanti fino al primo ostacolo
@@ -363,29 +367,34 @@ def _cuoci(out, i0, Q, Rk, Ch, V1, V4, W8, Lo, O10, O40, Z20, Z80, lin, mx, my, 
                     t -= 3.
                 t = ts; pt = t; hit = 0; g = 0.; top = 0.; ci = cj = -1; cq = 0.
                 while t < 260:
-                    pe = e + ex * t; pn = n + ny * t; pz = z + dz * t; g = suolo(Q, Rk, pe, pn, fine); top, ci, cj, cq = chioma(Ch, Q, pe, pn) if alberi and pz - g < 16 else (-1e3, -1, -1, 0.); c = pz - max(g, top)
+                    pe = e + ex * t; pn = n + ny * t; pz = z + dz * t; g = suolo(Q, Rk, pe, pn, fine); top, ci, cj, cq = chioma(Ch, Q, pe, pn, pz) if alberi and pz - g < 19 else (1e3, -1, -1, 0.); c = min(pz - g, top)
                     if c <= 0: hit = 1; break
                     pt = t; t += max(.30 + .12 * fp, min(3. + .5 * fp, c * .55))
                 if hit:
                     for _ in range(4):
-                        m = .5 * (pt + t); pe = e + ex * m; pn = n + ny * m; pz = z + dz * m; g2 = suolo(Q, Rk, pe, pn, fine); t2, i2, j2, q2 = chioma(Ch, Q, pe, pn) if alberi else (-1e3, -1, -1, 0.)
-                        if pz <= max(g2, t2): t = m; g = g2; top = t2; ci = i2; cj = j2; cq = q2
+                        m = .5 * (pt + t); pe = e + ex * m; pn = n + ny * m; pz = z + dz * m; g2 = suolo(Q, Rk, pe, pn, fine); t2, i2, j2, q2 = chioma(Ch, Q, pe, pn, pz) if alberi else (1e3, -1, -1, 0.)
+                        if pz <= g2 or t2 <= 0: t = m; g = g2; top = t2; ci = i2; cj = j2; cq = q2
                         else: pt = m
-                else: t = 0.; g = suolo(Q, Rk, e, n, fine); top = -1e3
-                pe = e + ex * t; pn = n + ny * t; pz = z + dz * t; k = bil(Lo, (5091995. - pn) / 10, (pe - 634005.) / 10); k = 1. if k < -1e8 else max(.42, min(1.25, k)); trans = 0.; foglia = top > g
+                else: t = 0.; g = suolo(Q, Rk, e, n, fine); top = 1e3
+                pe = e + ex * t; pn = n + ny * t; pz = z + dz * t; k = bil(Lo, (5091995. - pn) / 10, (pe - 634005.) / 10); k = 1. if k < -1e8 else max(.42, min(1.25, k)); trans = 0.; foglia = top <= 0
                 if foglia:
-                    Hc = Ch[ci, cj, 0] * .1; r = min(1.02, .30 + .072 * Hc) * (.86 + .30 * hsh(ci, cj, 5)) * 6; gx = pe - (636000. + 6 * (cj + .15 + .7 * hsh(ci, cj, 1))); gy = pn - (5092000. - 6 * (ci + .15 + .7 * hsh(ci, cj, 2))); f = .66 * Hc / (r * r * np.sqrt(max(.06, 1 - cq))); nx = gx * f; nyy = gy * f; nz = 1.
-                    w = 1 / np.sqrt(nx * nx + nyy * nyy + 1); nx *= w; nyy *= w; nz *= w; q = .95 * (1 - .6 * sm((lat - 1.5) / 4)); vx = pe + .7 * pz; vy = pn - .6 * pz; nx += q * (vn(vx / 1.5, vy / 1.5, 11) - .5) + .7 * q * (vn(vx / .7, vy / .7, 14) - .5); nyy += q * (vn(vx / 1.5, vy / 1.5, 12) - .5) + .7 * q * (vn(vx / .7, vy / .7, 15) - .5); nz += .6 * q * (vn(vx / 1.5, vy / 1.5, 13) - .4)
-                    f = (.74 + .52 * hsh(ci, cj, 7)) * (.80 + .40 * vn(vx / 1.1, vy / 1.1, 16)); c0 = (Ch[ci, cj, 1] / 255.) ** 2 * .25; c1 = (Ch[ci, cj, 2] / 255.) ** 2 * .25; c2 = (Ch[ci, cj, 3] / 255.) ** 2 * .25; hu = (hsh(ci, cj, 8) - .45) * .30; f *= 1.30; al0 = c0 * f * (1 + hu); al1 = c1 * f; al2 = c2 * f * (1 - .5 * abs(hu)) * .9; p = max(0., min(1., (pz - (top - .66 * Hc * np.sqrt(max(0., 1 - cq))) ) / max(1., .66 * Hc))); ao = .30 + .70 * p; trans = cq
+                    Hc = Ch[ci, cj, 0] * .1; r = min(1.02, .30 + .072 * Hc) * (.86 + .30 * hsh(ci, cj, 5)) * 6; gx = pe - (636000. + 6 * (cj + .15 + .7 * hsh(ci, cj, 1))); gy = pn - (5092000. - 6 * (ci + .15 + .7 * hsh(ci, cj, 2))); c = pz - cq - .32 * Hc; vr = (.68 if c > 0 else .38) * Hc; nx = gx / (r * r); nyy = gy / (r * r); nz = c / (vr * vr) if hsh(ci, cj, 6) < .82 else .5 / r; w = 1 / np.sqrt(nx * nx + nyy * nyy + nz * nz + 1e-9); nx *= w; nyy *= w; nz *= w
+                    q = .95 * (1 - .6 * sm((lat - 1.5) / 4)); vx = pe + .7 * pz; vy = pn - .6 * pz; nx += q * (vn(vx / 1.5, vy / 1.5, 11) - .5) + .7 * q * (vn(vx / .7, vy / .7, 14) - .5); nyy += q * (vn(vx / 1.5, vy / 1.5, 12) - .5) + .7 * q * (vn(vx / .7, vy / .7, 15) - .5); nz += .6 * q * (vn(vx / 1.5, vy / 1.5, 13) - .4)
+                    f = (.74 + .52 * hsh(ci, cj, 7)) * (.80 + .40 * vn(vx / 1.1, vy / 1.1, 16)); c0 = (Ch[ci, cj, 1] / 255.) ** 2 * .25; c1 = (Ch[ci, cj, 2] / 255.) ** 2 * .25; c2 = (Ch[ci, cj, 3] / 255.) ** 2 * .25; hu = (hsh(ci, cj, 8) - .45) * .30; f *= 1.10 * (.80 + .40 * vn(pe / 95., pn / 95., 17)) * (.86 + .28 * vn(pe / 31., pn / 31., 18)); al0 = c0 * f * (1 + hu); al1 = c1 * f; al2 = c2 * f * (1 - .5 * abs(hu)) * .9; p = max(0., min(1., (pz - cq) / Hc + .06)); ao = .24 + .76 * p ** .8; trans = min(1., (gx * gx + gy * gy) / (r * r))
                 else:
                     ep = max(.6, min(12., lat * .7)); gx = (suolo(Q, Rk, pe + ep, pn, fine) - suolo(Q, Rk, pe - ep, pn, fine)) / (2 * ep); gy = (suolo(Q, Rk, pe, pn + ep, fine) - suolo(Q, Rk, pe, pn - ep, fine)) / (2 * ep); w = 1 / np.sqrt(1 + gx * gx + gy * gy); nx = -gx * w; nyy = -gy * w; nz = w
                     lv = max(lat, min(rad, 4.)); r0, r1, r2 = lato(V1, V4, W8, lin, pe, pn, lv); al0 = r0 / k; al1 = r1 / k; al2 = r2 / k; rk = max(0., bil(Rk, (5091995. - pn) / 10, (pe - 634005.) / 10)); ao = 1.
-                    if rk > .02:
-                        q0, q1, q2 = lato(V1, V4, W8, lin, pe + 5, pn + 3, 9.); w0, w1, w2 = lato(V1, V4, W8, lin, pe - 4, pn - 5, 9.); c0 = .5 * (q0 + w0) / k; c1 = .5 * (q1 + w1) / k; c2 = .5 * (q2 + w2) / k; Y = .25 * c0 + .65 * c1 + .1 * c2; Yl = min(.44, max(.17, Y * 1.25)); m = .45; c0 = (c0 / Y * (1 - m) + 1.06 * m) * Yl; c1 = (c1 / Y * (1 - m) + 1.0 * m) * Yl; c2 = (c2 / Y * (1 - m) + .88 * m) * Yl
-                        sl = np.sqrt(gx * gx + gy * gy); st = sm((sl - .9) / 1.3); det = (.25 * al0 + .65 * al1 + .1 * al2) / (Y + 1e-3); det = max(.45, min(1.7, det)); det = det * (1 - st) + st; w = fbm(pe / 190., pn / 190., 40, 2); ss = pz + strato(pe, pn) + 22 * w; vv = fbm(pe / 5., pn / 5., 70, 3); big = fbm(pe / 70. + pz / 60., pn / 70., 75, 2)
+                    m1 = (qutm(Q, pe + 7, pn) - qutm(Q, pe - 7, pn)) / 14; m2 = (qutm(Q, pe, pn + 7) - qutm(Q, pe, pn - 7)) / 14; slm = np.sqrt(m1 * m1 + m2 * m2); rip = sm((slm - .50) / .45)
+                    if rk > .02 or rip > .02:
+                        # tinta della roccia: il piu' chiaro fra i punti vicini, cosi' gli alberi della foto non colano sulla parete
+                        Yb = -1.; c0 = c1 = c2 = 0.; W0 = 0.
+                        for h1 in range(7):
+                            h2 = 6.283 * h1 / 6 + .5; h3 = 0. if h1 == 6 else 6.5; q0, q1, q2 = lato(V1, V4, W8, lin, pe + h3 * np.cos(h2), pn + h3 * np.sin(h2), 9.); Y = .25 * q0 + .65 * q1 + .1 * q2; w = (Y + .004) ** 3; c0 += w * q0; c1 += w * q1; c2 += w * q2; W0 += w
+                        c0 /= W0 * k; c1 /= W0 * k; c2 /= W0 * k; verde = sm(((2 * c1 - c0 - c2) / (c0 + c1 + c2) - .16) / .14); Y = .25 * c0 + .65 * c1 + .1 * c2; Yl = min(.44, max(.17, Y * 1.25)) * (1 - verde) + verde * min(.13, max(.055, Y)); m = .45 * (1 - verde); c0 = (c0 / Y * (1 - m) + 1.06 * m) * Yl; c1 = (c1 / Y * (1 - m) + 1.0 * m) * Yl; c2 = (c2 / Y * (1 - m) + .88 * m) * Yl
+                        sl = np.sqrt(gx * gx + gy * gy); st = max(rip, sm((sl - .9) / 1.3)); det = (.25 * al0 + .65 * al1 + .1 * al2) / (Y + 1e-3); det = max(.45, min(1.7, det)); det = det * (1 - st) + st; w = fbm(pe / 190., pn / 190., 40, 2); ss = pz + strato(pe, pn) + 22 * w; vv = fbm(pe / 5., pn / 5., 70, 3); big = fbm(pe / 70. + pz / 60., pn / 70., 75, 2)
                         det *= 1 - .50 * st * sm((vv + .01) / .13) * sm(.5 + big * 3); det *= 1 + .5 * (vn(ss / 1.9, w * 30, 77) - .5) + .55 * fbm(pe / 1.6 + pz / 2.3, pn / 1.6 - pz / 2.9, 78, 3); oc = .55 * sm((big - .06) / .12) * (.3 + .7 * st); c0 *= 1 + .26 * oc; c2 *= 1 - .34 * oc
                         vg = sm((vn(ss / 7.5, big * 9., 81) - .60) / .10) * sm((vn(pe / 9., pn / 9., 82) + .5 * vn(pe / 3., pn / 3., 83) - .62) / .15) * sm(2.4 - sl)
-                        c0 = c0 * det * (1 - vg) + .030 * vg; c1 = c1 * det * (1 - vg) + .046 * vg; c2 = c2 * det * (1 - vg) + .016 * vg; det = 1.; f = sm(rk * 1.6); al0 = al0 * (1 - f) + f * c0 * det; al1 = al1 * (1 - f) + f * c1 * det; al2 = al2 * (1 - f) + f * c2 * det; av = .25 * (suolo(Q, Rk, pe + 5, pn, fine) + suolo(Q, Rk, pe - 5, pn, fine) + suolo(Q, Rk, pe, pn + 5, fine) + suolo(Q, Rk, pe, pn - 5, fine)); ao = max(.30, min(1.15, .80 + .20 * (g - av)))
+                        c0 = c0 * det * (1 - vg) + .030 * vg; c1 = c1 * det * (1 - vg) + .046 * vg; c2 = c2 * det * (1 - vg) + .016 * vg; det = 1.; f = max(sm(rk * 1.6), rip); al0 = al0 * (1 - f) + f * c0 * det; al1 = al1 * (1 - f) + f * c1 * det; al2 = al2 * (1 - f) + f * c2 * det; av = .25 * (suolo(Q, Rk, pe + 5, pn, fine) + suolo(Q, Rk, pe - 5, pn, fine) + suolo(Q, Rk, pe, pn + 5, fine) + suolo(Q, Rk, pe, pn - 5, fine)); ao = max(.30, min(1.15, .80 + .20 * (g - av)))
                     if al1 > al0 * 1.04 and rk < .3 and .25 * al0 + .65 * al1 < .07: ao = .6
                 w = 1 / np.sqrt(nx * nx + nyy * nyy + nz * nz); nx *= w; nyy *= w; nz *= w; d = nx * S[0] + nyy * S[1] + nz * S[2]
                 # ombre: versante lontano, poi vicini
@@ -395,11 +404,11 @@ def _cuoci(out, i0, Q, Rk, Ch, V1, V4, W8, Lo, O10, O40, Z20, Z80, lin, mx, my, 
                 if sh > .01 and d > -.4:
                     for _ in range(9):
                         qe = pe + S[0] * ts; qn = pn + S[1] * ts; qz = pz + S[2] * ts; g2 = suolo(Q, Rk, qe, qn, fine) if ts < 26 else qutm(Q, qe, qn)
-                        if alberi and qz - g2 < 15: g2 = max(g2, chioma(Ch, Q, qe, qn)[0])
-                        sh = min(sh, sm((qz - g2) / (.10 * ts + .5) + .5 if foglia else (qz - g2) / (.08 * ts + .3) + .6))
+                        if alberi and qz - g2 < 17 and chioma(Ch, Q, qe, qn, qz)[0] < 0: sh *= .30 if ts > 3 else .62
+                        sh = min(sh, sm((qz - g2) / (.08 * ts + .3) + .6))
                         if sh < .01: break
                         ts *= 1.52
-                if foglia: L = max(0., (d + .22) / 1.22) ** 1.25 * sh; T = trans * max(0., -d + .25) * sh * .55
+                if foglia: L = max(0., (d + .22) / 1.22) ** 1.25 * sh; T = trans * max(0., -d + .25) * sh * .36
                 else: L = max(0., d) * sh; T = 0.
                 if pe > 634000 and pe < 652000 and pn > 5068000 and pn < 5092000: r0, r1, r2 = diffusa(Z20, pe, pn, 20., 634000., 5092000., nx, nyy, nz, S)
                 else: r0, r1, r2 = diffusa(Z80, pe, pn, 80., 613000., 5126000., nx, nyy, nz, S)
@@ -412,16 +421,16 @@ def roccia10():  # quanta roccia nuda c'e' in ogni maglia da 10 m
 def codifica(c): c = np.clip(c / 1.6, 0, 1); return (np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055) * 255 + .5).astype(np.uint8)
 def dati():
     return dict(Q=dem(), Rk=np.load(F('roccia10.npy')) if os.path.exists(F('roccia10.npy')) else roccia10(), Ch=np.load(F('chiome_b.npy')), V1=np.load(F('vicino1.npy')), V4=np.load(F('vicino4.npy')), W8=np.load(F('largo8.npy')), Lo=np.load(F('luceorto10.npy')), O10=np.load(F('ombra10.npy')), O40=np.load(F('ombra40.npy')), Z20=np.load(F('oriz20.npy')), Z80=np.load(F('oriz80.npy')), lin=LIN)
-def cuoci(settori='0123', spp='4', scala='1'):
+def cuoci(settori='01234567', spp='4', scala='1'):
     from PIL import Image
     M = np.load(F('maglia.npz')); K = dati(); q = M['q']; bx, by, _, _ = raggio(np.where(q >= PERIM, q - PERIM, q)); f = int(scala); W, H = CW // f, CH // f
     for k in map(int, settori):
-        t = time.time(); T = slice(k * 256, k * 256 + 257); o = np.zeros((H, W, 3), np.float32); _cuoci(o, 0, K['Q'], K['Rk'], K['Ch'], K['V1'], K['V4'], K['W8'], K['Lo'], K['O10'], K['O40'], K['Z20'], K['Z80'], K['lin'], M['x'][T], M['y'][T], M['z'][T].astype(np.float64), bx[T], by[T], W, H, int(spp), SU, k); Image.fromarray(codifica(o)).save(F('atl%d%s.png' % (k, '' if f == 1 else '_p'))); print('settore', k, W, H, round(time.time() - t, 1), 's; media', o.mean((0, 1)).round(3), flush=True)
+        t = time.time(); T = slice(k * SU_, k * SU_ + SU_ + 1); o = np.zeros((H, W, 3), np.float32); _cuoci(o, 0, K['Q'], K['Rk'], K['Ch'], K['V1'], K['V4'], K['W8'], K['Lo'], K['O10'], K['O40'], K['Z20'], K['Z80'], K['lin'], M['x'][T], M['y'][T], M['z'][T].astype(np.float64), bx[T], by[T], W, H, int(spp), SU, k); Image.fromarray(codifica(o)).save(F('atl%d%s.png' % (k, '' if f == 1 else '_p'))); print('settore', k, W, H, round(time.time() - t, 1), 's; media', o.mean((0, 1)).round(3), flush=True)
 
 # ---------- file per il gioco ----------
 def curv(x, y): return KT * (x * x + y * y)
 DA, DB, ZA, ZB = 900., np.log(34100 / 900.) / 65535, 200., .06  # codici a 16 bit: distanza logaritmica, quota
-def scrivi(scala='1', qual='62'):
+def scrivi(scala='1', qual='66', qualc='80'):
     import base64, cv2
     from PIL import Image
     M = np.load(F('maglia.npz')); q, d, z = M['q'], M['d'], M['z']; f = int(scala); b64 = lambda a: base64.b64encode(np.diff(a.astype(np.int64), axis=0, prepend=0).astype(np.uint16).tobytes()).decode()  # scarti fra colonne vicine
@@ -435,11 +444,12 @@ def scrivi(scala='1', qual='62'):
     riva = [[[round(float(v)) for v in p[0]] for p in cv2.approxPolyDP(np.array(r, np.float32)[:, None], 7., False)] for r in g if len(r) > 2]
     J = dict(origine=dict(lat=45.8608, lon=10.8498, utm32=[OX, OY], rotazione=TH, livello=LAGO), seg=[SX, SYS, SYN], nu=MU, nv=MV, ns=NS, da=DA, db=DB, za=ZA, zb=ZB, luce=1.6, q=[round(float(v), 2) for v in q], d=b64(cd), z=b64(cz), riva=riva); b16 = lambda a: base64.b64encode(np.round(a).astype(np.int64).astype(np.uint16).tobytes()).decode()
     B = np.load(F('case.npy')); kc = np.array([curv(x, y) for x, y in zip(B[:, 11], B[:, 12])]); J['case'] = b16(np.c_[(B[:, 11] + 3500) * 9, (B[:, 12] + 4500) * 7, (B[:, 5] - kc + 100) * 10, B[:, 6] * 100, B[:, 2] * 100, B[:, 3] * 100, np.mod(B[:, 4] + np.radians(TH), np.pi) * 1e4, B[:, 7], np.sqrt(np.clip(B[:, 8:11], 0, .5) / .5) * 255])
+    A = np.load(F('barche.npy')); J['barche'] = [[round(float(v), 1) for v in r[:3]] + [round(float(r[3]) % 6.283, 2)] for r in A]
     A = np.load(F('alberi.npy')); kc = np.array([curv(x, y) for x, y in zip(A[:, 0], A[:, 1])]); col = np.round(np.sqrt(np.clip(A[:, 5:8], 0, .25) / .25) * 255); J['alberi'] = b16(np.c_[(A[:, 0] + 3500) * 9, (A[:, 1] + 4500) * 7, (A[:, 2] - kc + 100) * 10, A[:, 3] * 100, np.floor(A[:, 4] * 255.9) * 256 + col[:, 0], col[:, 1] * 256 + col[:, 2], A[:, 8] * 256 + np.round(A[:, 9] * 255)])
     from pyproj import Transformer
     lo, la = Transformer.from_crs(32632, 4326, always_xy=True).transform(OX, OY); J['origine']['lat'] = round(la, 5); J['origine']['lon'] = round(lo, 5); json.dump(J, open(os.path.join(OUT, 'terra.json'), 'w'), separators=(',', ':')); tot = os.path.getsize(os.path.join(OUT, 'terra.json'))
     for k in range(NS):
-        im = Image.open(F('atl%d%s.png' % (k, '' if f == 1 else '_p'))); o = os.path.join(OUT, 'terra%d.webp' % k); im.save(o, quality=int(qual), method=6, exact=False); tot += os.path.getsize(o); print(o, im.size, os.path.getsize(o))
+        im = Image.open(F('atl%d%s.png' % (k, '' if f == 1 else '_p'))); a = np.asarray(im).astype(np.float32); Y = a @ np.array([.299, .587, .114], np.float32); o = os.path.join(OUT, 'terra%d.webp' % k); Image.fromarray(np.clip(Y + .5, 0, 255).astype(np.uint8)).convert('RGB').save(o, quality=int(qual), method=6); oc = os.path.join(OUT, 'terra%dc.webp' % k); im.resize((im.width // 4, im.height // 2), Image.BOX).save(oc, quality=int(qualc), method=6); tot += os.path.getsize(o) + os.path.getsize(oc); print(os.path.basename(o), im.size, os.path.getsize(o), os.path.getsize(oc))
     print('punti riva', [len(r) for r in riva], 'totale', tot, J['origine'])
 
 # ---------- case: tetti riconosciuti nell'ortofoto ----------
@@ -468,7 +478,7 @@ def case():
         E, N = KE0 + cx + .5, KN1 - cy - .5; t = np.radians(a); xs, ys = np.meshgrid(np.linspace(-.4, .4, 5) * w, np.linspace(-.4, .4, 5) * h); px = np.clip(cx + xs * np.cos(t) - ys * np.sin(t), 0, KW - 1).astype(int); py = np.clip(cy + xs * np.sin(t) + ys * np.cos(t), 0, KH - 1).astype(int); z = min(qutm(Q, float(KE0 + i), float(KN1 - j)) for i, j in zip(px.ravel()[::3], py.ravel()[::3]))
         if z < .4 or (643600 < E < 645050 and 5081900 < N < 5084300 and z > 85): continue
         gx, gy = gioco(E, N); vecchia = np.hypot(E - 642680, N - 5083020) < 300; pi = (3 + R.integers(0, 3) if vecchia else 3 + (R.random() < .35) if w * h > 330 else 2 + (R.random() < .45)); H = 3.05 * pi + .8 + R.random() * .8; c = np.median(col[py, px].reshape(-1, 3), 0); B.append((E, N, w / 2 + .3, h / 2 + .3, t, z - .6, H, R.integers(0, 12), c[0], c[1], c[2], gx, gy))
-    for E, N, hw, H, k in ((642748., 5082912., 3.6, 34., 4), (642596., 5083075., 2.9, 31., 7), (645622., 5081330., 2.6, 27., 6), (646830., 5081935., 2.6, 26., 7), (642420., 5083330., 2.7, 25., 6)): gx, gy = gioco(E, N); B.append((E, N, hw, hw, .25, qutm(Q, E, N) - .5, H, k, .20, .10, .07, gx, gy))
+    for E, N, hw, H, k in ((642748., 5082912., 3.6, 34., 4), (645622., 5081330., 2.6, 27., 6), (646830., 5081935., 2.6, 26., 7)): gx, gy = gioco(E, N); B.append((E, N, hw, hw, .25, qutm(Q, E, N) - .5, H, k, .20, .10, .07, gx, gy))
     B = np.array(B); np.save(F('case.npy'), B); I = np.zeros((KH, KW), np.uint16)
     for i, b in enumerate(B): pts = cv2.boxPoints(((float(b[0] - KE0 - .5), float(KN1 - b[1] - .5)), (float(2 * b[2]), float(2 * b[3])), float(np.degrees(b[4])))); cv2.fillPoly(I, [np.round(pts * 16).astype(np.int32)], i + 1, shift=4)
     np.save(F('case_id.npy'), I); print('case', len(B), 'lati medi', (2 * B[:, 2:4]).mean(0)); s = 3; vis = im.copy(); vis[cv2.morphologyEx(I, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)) > 0] = (0, 255, 255)
@@ -543,7 +553,7 @@ def _nubi(o, B, S, EL):
     for i in nb.prange(H):
         el = np.radians(EL * ((H - i - .5) / H) ** 1.5); se = np.sin(el); ce = np.cos(el)
         for j in range(W):
-            az = 2 * np.pi * (j + .5) / W; dx = np.sin(az) * ce; dy = np.cos(az) * ce; tr = 1.; L = 0.; A = 0.; dm = 0.; mu = dx * S[0] + dy * S[1] + se * S[2]; ph = .55 + 1.9 * max(0., mu) ** 10 + .5 * max(0., mu) ** 3
+            az = 2 * np.pi * (j + .5) / W; dx = np.sin(az) * ce; dy = np.cos(az) * ce; tr = 1.; L = 0.; A = 0.; dm = 0.; mu = dx * S[0] + dy * S[1] + se * S[2]; ph = .92 + 1.7 * max(0., mu) ** 10 + .5 * max(0., mu) ** 3
             t = 1750 / max(se, .02); t = t if se > .02 else 40000.; t -= 60 * hsh(i, j, 5)
             while t < 46000 and tr > .02:
                 z = se * t + t * t * .87 / 12742000.
@@ -552,7 +562,7 @@ def _nubi(o, B, S, EL):
                 if d > .01:
                     q = 0.; sl = 45.
                     for k in range(5): q += nube(dx * t + S[0] * sl, dy * t + S[1] * sl, z + S[2] * sl, B, 0) * sl * .8; sl *= 1.75
-                    li = (.80 * np.exp(-q * .0085) + .20 * np.exp(-q * .0018)) * ph * (1 - .45 * np.exp(-d * 5)); am = .30 + .34 * sm((z - 1750) / 900.); a = 1 - np.exp(-d * st * .011); L += tr * a * li; A += tr * a * am; dm += tr * a * t; tr *= 1 - a
+                    li = (.72 * np.exp(-q * .0060) + .28 * np.exp(-q * .0014)) * ph * (1 - .45 * np.exp(-d * 5)); am = .22 + .78 * sm((z - 1740) / 620.); a = 1 - np.exp(-d * st * .011); L += tr * a * li; A += tr * a * am; dm += tr * a * t; tr *= 1 - a
                     t += st
                 else: t += st * 1.6
             al = 1 - tr; o[i, j, 0] = al; o[i, j, 1] = L / max(al, 1e-3); o[i, j, 2] = A / max(al, 1e-3); o[i, j, 3] = dm / max(al, 1e-3)
@@ -561,7 +571,19 @@ def nubi():  # terra_cielo.webp: opacita', sole, distanza
     import cv2
     Q = dem(); y, x = np.mgrid[30000:-30001:-250, -30000:30001:250]; B = np.array([[quota(Q, float(a), float(b)) for a, b in zip(r, t)] for r, t in zip(x, y)]); B = np.clip(cv2.GaussianBlur(np.maximum(B, 0).astype(np.float32), (0, 0), 5) / 1500., 0, 1.15).astype(np.float64); az, el = np.radians(SOLE); S = np.array([np.sin(az) * np.cos(el), np.cos(az) * np.cos(el), np.sin(el)])
     o = np.zeros((1024, 4096, 4), np.float32); _nubi(o, B, S, 62.); o = cv2.resize(o, (2048, 512), interpolation=cv2.INTER_AREA); np.save(F('nubi.npy'), o); al = o[..., 0]; w = cv2.GaussianBlur(al, (0, 0), 6) + 1e-4; f = lambda a: np.where(al > .02, a, cv2.GaussianBlur(a * al, (0, 0), 6) / w)  # colori allargati oltre i bordi
-    T = np.dstack([al, np.clip(f(o[..., 1]) / 1.6, 0, 1), np.clip(f(o[..., 3]) / 46000, 0, 1)]); im = Image.fromarray((T * 255 + .5).astype(np.uint8)); im.save(os.path.join(OUT, 'terra_cielo.webp'), quality=80, method=6); print('nubi: copertura %.2f' % (al > .3).mean(), 'per fascia', (al > .3)[::-1][::64].mean(1).round(2), os.path.getsize(os.path.join(OUT, 'terra_cielo.webp')))
+    T = np.dstack([al, np.clip(f(o[..., 1]) / 1.6, 0, 1), np.clip(f(o[..., 2]), 0, 1)]); im = Image.fromarray((T * 255 + .5).astype(np.uint8)); im.save(os.path.join(OUT, 'terra_cielo.webp'), quality=80, method=6); print('nubi: copertura %.2f' % (al > .3).mean(), 'per fascia', (al > .3)[::-1][::64].mean(1).round(2), os.path.getsize(os.path.join(OUT, 'terra_cielo.webp')))
+
+def barche():  # barche ormeggiate: macchie chiare e piccole sull'acqua vicino a riva
+    import cv2
+    v = np.load(F('vicino1.npy'), mmap_mode='r'); land = np.load(F('terra1.npy')); q = np.load(F('vicino_q.npy')); r0, r1, c0, c1 = 2000, 4400, 2300, 6300; im = np.array(v[r0:r1, c0:c1]); L = land[r0:r1, c0:c1]; do = cv2.distanceTransform((~L).astype(np.uint8), cv2.DIST_L2, 5); lk = np.load(F('riva2.npy')); C = LIN[im]; Y = C @ np.array([.25, .65, .1], np.float32); sat = im.max(2).astype(int) - im.min(2)
+    m = (~L) & (do < 170) & (Y > .22) & (sat < 60) & (q[r0:r1, c0:c1] == 3); m2 = L & (cv2.distanceTransform(L.astype(np.uint8), cv2.DIST_L2, 5) < 16) & (Y > .42) & (sat < 34); m = cv2.morphologyEx((m | m2).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((2, 2), np.uint8)); n, lb, st, ce = cv2.connectedComponentsWithStats(m, connectivity=4); out = []
+    for k in range(1, n):
+        x, y, w, h, a = st[k]
+        if a < 7 or a > 120 or max(w, h) > 22: continue
+        yy, xx = np.nonzero(lb[y:y + h, x:x + w] == k); (cx, cy), (bw, bh), an = cv2.minAreaRect(np.stack([xx + x, yy + y], 1).astype(np.float32)); M, mi = max(bw, bh) + 1, min(bw, bh) + 1
+        if M < 4 or M > 17 or mi > 6.5: continue
+        gx, gy = gioco(NE0 + c0 + cx + .5, NN1 - r0 - cy - .5); an = np.radians(an if bw >= bh else an + 90); out.append((gx, gy, min(M, 13), -an - np.radians(-TH)))
+    out = np.array(out); np.save(F('barche.npy'), out); print('barche', len(out)); H, _, _ = np.histogram2d(out[:, 0], out[:, 1], bins=[np.arange(-1500, 2600, 400), np.arange(900, 2900, 400)]); print(H.astype(int).T[::-1])
 
 if __name__ == '__main__':
     t0 = time.time(); globals()[sys.argv[1]](*sys.argv[2:]); print('%.1f s' % (time.time() - t0))

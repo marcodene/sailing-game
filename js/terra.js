@@ -3,10 +3,10 @@
 import * as THREE from '../vendor/three.module.min.js';
 const R0 = 1000, PI = Math.PI;
 let D = null, attesa = null;
-const image = async u => createImageBitmap(await (await fetch(u)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+const image = async (u, k) => { const r = await fetch(u); if (!r.ok) throw new Error('manca ' + u); const b = await r.blob(), o = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }; return createImageBitmap(b, k ? { ...o, resizeWidth: k, resizeHeight: k >> 2, resizeQuality: 'medium' } : o); };
 const b16 = (t, col) => { const s = atob(t), n = s.length >> 1, o = new Uint16Array(n); for (let i = 0; i < n; i++) o[i] = s.charCodeAt(i * 2) | s.charCodeAt(i * 2 + 1) << 8; for (let i = col; i < n; i++) o[i] += o[i - col]; return o; };
-export function loadTerra(dir = 'data/') { // scarica una volta sola
-  return attesa ??= (async () => { const [j, ...im] = await Promise.all([fetch(dir + 'terra.json').then(r => r.json()), ...['0', '1', '2', '3', '_alberi', '_cielo'].map(k => image(dir + 'terra' + k + '.webp'))]); const w = j.nv + 1; D = { ...j, d: Float32Array.from(b16(j.d, w), v => j.da * Math.exp(j.db * v)), z: Float32Array.from(b16(j.z, w), v => v * j.zb - j.za), case: b16(j.case, 1e9), alberi: b16(j.alberi, 1e9), im }; return D; })().catch(e => { attesa = null; throw e; });
+export function loadTerra(dir = 'data/', leggera = false) { // scarica una volta sola; leggera: texture a meta' misura
+  return attesa ??= (async () => { const [j, ...im] = await Promise.all([fetch(dir + 'terra.json').then(r => r.json()), ...['_alberi', '_cielo', ...[...Array(8).keys()].flatMap(k => [k, k + 'c'])].map(k => image(dir + 'terra' + k + '.webp', leggera && typeof k === 'number' ? 2048 : 0))]); const w = j.nv + 1; D = { ...j, d: Float32Array.from(b16(j.d, w), v => j.da * Math.exp(j.db * v)), z: Float32Array.from(b16(j.z, w), v => v * j.zb - j.za), case: b16(j.case, 1e9), alberi: b16(j.alberi, 1e9), im }; return D; })().catch(e => { attesa = null; throw e; });
 }
 // raggio alla posizione q lungo il giro: base e direzione (x est, y nord)
 function ray(q) { const [sx, s, n] = D.seg, L = n - s, a = PI * R0, P = 2 * (L + a); q = ((q % P) + P) % P; if (q < L) return [sx, s + q, -1, 0]; q -= L; if (q < a) { const t = q / R0 - PI / 2; return [sx, n, Math.sin(t), Math.cos(t)]; } q -= a; if (q < L) return [sx, n - q, 1, 0]; const t = PI / 2 + (q - L) / R0; return [sx, s, Math.sin(t), Math.cos(t)]; }
@@ -17,19 +17,19 @@ export function height(x, y) { // quota in metri sul lago; negativa in acqua
 }
 export const shoreline = () => (D ? D.riva : []); // linee di riva semplificate, coordinate di gioco
 export class Terra {
-  // shared: uSun, uNoise, uLow; glsl: { SKY, HAZEF }; dir: cartella dei dati
-  constructor(scene, shared, glsl) { this.scene = scene; this.shared = shared; this.glsl = glsl; this.g = new THREE.Group(); this.tris = 0; }
-  async build(tick = async () => { }) {
-    await loadTerra(); await tick(); const nu = D.nu / D.ns, nv = D.nv, w = nv + 1, idx = new Uint32Array(nu * nv * 6); let k = 0; for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * w + j, b = a + w; idx[k++] = a; idx[k++] = a + 1; idx[k++] = b + 1; idx[k++] = a; idx[k++] = b + 1; idx[k++] = b; }
+  // shared: uSun, uNoise, uLow; glsl: { SKY, HAZEF }; leggera: telefoni e avvii prudenti
+  constructor(scene, shared, glsl, leggera = false) { this.leggera = leggera; this.scene = scene; this.shared = shared; this.glsl = glsl; this.g = new THREE.Group(); this.tris = 0; }
+  async build(tick = async () => { }) { // tick(0..1): lascia respirare la pagina
+    await loadTerra('data/', this.leggera); await tick(.5); const nu = D.nu / D.ns, nv = D.nv, w = nv + 1, idx = new Uint32Array(nu * nv * 6); let k = 0; for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * w + j, b = a + w; idx[k++] = a; idx[k++] = a + 1; idx[k++] = b + 1; idx[k++] = a; idx[k++] = b + 1; idx[k++] = b; }
     const index = new THREE.BufferAttribute(idx, 1); this.mats = [];
     for (let s = 0; s < D.ns; s++) {
       const pos = new Float32Array((nu + 1) * w * 3), uv = new Float32Array((nu + 1) * w * 2); let p = 0, u = 0; for (let i = 0; i <= nu; i++) { const c = s * nu + i, [bx, by, dx, dy] = ray(D.q[c]); for (let j = 0; j <= nv; j++) { const o = c * w + j, r = D.d[o]; pos[p++] = bx + dx * r; pos[p++] = D.z[o]; pos[p++] = -(by + dy * r); uv[u++] = i / nu; uv[u++] = j / nv; } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(index); g.computeBoundingSphere();
-      const t = new THREE.Texture(D.im[s]); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true;
-      const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...this.shared, tA: { value: t }, uK: { value: D.luce } }, vertexShader: 'varying vec3 vP; varying vec2 vT; void main(){ vP=position; vT=uv; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
-        fragmentShader: this.glsl.SKY + this.glsl.HAZEF + '\n' + /* glsl */`varying vec3 vP; varying vec2 vT; uniform sampler2D tA; uniform float uK;
+      const t = this.tex(D.im[2 + s * 2]), tc = this.tex(D.im[3 + s * 2]); t.format = THREE.RedFormat; t.anisotropy = 8; // luminanza fitta (1 byte), colore a parte
+      const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...this.shared, tA: { value: t }, tB: { value: tc }, uK: { value: D.luce } }, vertexShader: 'varying vec3 vP; varying vec2 vT; void main(){ vP=position; vT=uv; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
+        fragmentShader: this.glsl.SKY + this.glsl.HAZEF + '\n' + /* glsl */`varying vec3 vP; varying vec2 vT; uniform sampler2D tA,tB; uniform float uK;
           float N(vec2 p){ return texture2D(uNoise,p).r; }
-          void main(){ vec3 V=vP-cameraPosition; float dist=length(V); vec3 c=texture2D(tA,vT,-.4).rgb*uK;
+          void main(){ vec3 V=vP-cameraPosition; float dist=length(V); vec3 c=texture2D(tB,vT).rgb; c=max(c+texture2D(tA,vT,-.4).r-dot(c,vec3(.299,.587,.114)),0.); c=mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c))*uK;
             // da vicino la texture non basta: grana ancorata al terreno, sempre larga qualche pixel (mai piu' fine, quindi non sfarfalla)
             if(uLow<.5){ float px=max(length(dFdx(vP)),1e-4), tp=length(dFdx(vT)*vec2(4096.,1024.)), k=smoothstep(.95,.22,tp); if(k>0.){ float l=log2(.030/px), s=exp2(floor(l)), f=fract(l); vec2 q=vec2(vP.x+vP.z*.71,vP.y*1.1+(vP.x-vP.z)*.33), w=vec2(vP.z-vP.x*.6,vP.y*1.2+(vP.x+vP.z)*.3)+37.;
               float d=mix(N(q*s)+N(w*s),N(q*s*2.)+N(w*s*2.),f)-1.; float d2=mix(N(q*s*.25)+N(w*s*.25),N(q*s*.5)+N(w*s*.5),f)-1.; c*=1.+k*(d*1.25+d2*.85); } }
@@ -37,17 +37,17 @@ export class Terra {
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           }` });
-      const M = new THREE.Mesh(g, m); this.mats.push(m); this.g.add(M); this.tris += nu * nv * 2; await tick();
+      const M = new THREE.Mesh(g, m); this.mats.push(m); this.g.add(M); this.tris += nu * nv * 2; await tick(.5 + .5 * (s + 1) / D.ns);
     }
-    this.alberi(); this.case(); this.scene.add(this.g); return this;
+    this.alberi(); this.case(); this.barche(); this.scene.add(this.g); return this;
   }
   tex(im, srgb) { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; }
   // cielo con le nuvole rese fuori linea; sky: la sfera di World
   cielo(sky) {
-    const t = this.tex(D.im[5]); t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ...this.shared, tC: { value: t } }, vertexShader: sky.material.vertexShader, fragmentShader: this.glsl.SKY + this.glsl.HAZEF + '\n' + /* glsl */`varying vec3 vD; uniform sampler2D tC;
+    const t = this.tex(D.im[1]); t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ...this.shared, tC: { value: t } }, vertexShader: sky.material.vertexShader, fragmentShader: this.glsl.SKY + this.glsl.HAZEF + '\n' + /* glsl */`varying vec3 vD; uniform sampler2D tC;
       void main(){ vec3 d=normalize(vD); vec3 c=skyBase(d); float s=max(dot(d,uSun),0.); vec2 p=d.xz/(max(d.y,0.)+.16);
         float ci=smoothstep(.50,.92,cloudN(p*vec2(.050,.12)+.2))*.34*smoothstep(.12,.50,d.y); c=mix(c,vec3(1.0,.985,.96)*(1.+.5*pow(s,8.)),ci);
-        float el=asin(clamp(d.y,0.,1.))/1.0821; if(el<1.&&d.y>0.){ vec2 u=vec2(atan(d.x,-d.z)/6.2831853,1.-pow(el,.66667)); vec4 q=textureLod(tC,u,0.); float e=(texture2D(uNoise,p*.9).r-.5)*.55+(texture2D(uNoise,p*2.7+.4).r-.5)*.35; float a=clamp(q.r+e*4.*q.r*(1.-q.r)*.62,0.,1.); vec3 n=vec3(.50,.585,.70)+vec3(1.18,1.05,.88)*q.g*1.6*.86*(1.+e*.35); n=haze(n,d,q.b*46000.*.75); c=mix(c,n,smoothstep(.02,.95,a)); }
+        float el=asin(clamp(d.y,0.,1.))/1.0821; if(el<1.&&d.y>0.){ vec2 u=vec2(atan(d.x,-d.z)/6.2831853,1.-pow(el,.66667)); vec4 q=textureLod(tC,u,0.); float e=(texture2D(uNoise,p*.9).r-.5)*.55+(texture2D(uNoise,p*2.7+.4).r-.5)*.35; float a=clamp(q.r+e*4.*q.r*(1.-q.r)*.62,0.,1.); vec3 n=mix(vec3(.36,.44,.56),vec3(.60,.70,.84),q.b)+vec3(1.18,1.06,.90)*q.g*1.6*.92*(1.+e*.35); n=haze(n,d,min(2250./max(d.y,.03),46000.)*.8); c=mix(c,n,smoothstep(.02,.95,a)); }
         c+=vec3(1.,.93,.8)*smoothstep(.99965,.9999,dot(d,uSun))*18.; gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -58,11 +58,11 @@ export class Terra {
     const A = D.alberi, n = A.length / 7, a = new Float32Array(n * 4), b = new Float32Array(n * 4), c = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const o = i * 7, x = A[o] / 9 - 3500, y = A[o + 1] / 7 - 4500, h = A[o + 3] / 100, r = A[o + 4] >> 8, pi = A[o + 6] >> 8, r2 = (r * 37 % 256) / 256; a.set([x, A[o + 2] / 10 - 100, -y, h], i * 4); const q = v => (v / 255) ** 2 * .25; b.set([q(A[o + 4] & 255), q(A[o + 5] >> 8), q(A[o + 5] & 255), r / 255], i * 4);
       const est = x > 400; c[i * 2] = pi && h < 6.2 ? (r2 < .8 ? 5 : 2) : r2 < (est ? .16 : .06) ? 4 : r2 < .30 ? 0 : r2 < .46 ? 1 : r2 < .70 ? 2 : r2 < .80 ? 3 : r2 < .84 ? 6 : 7; c[i * 2 + 1] = (A[o + 6] & 255) / 255; }
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(b, 4)); g.setAttribute('iC', new THREE.InstancedBufferAttribute(c, 2)); g.instanceCount = n;
-    const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, alphaToCoverage: true, uniforms: { ...this.shared, tT: { value: this.tex(D.im[4]) } }, vertexShader: /* glsl */`attribute vec4 iA,iB; attribute vec2 iC; varying vec3 vP,vC,vR; varying vec4 vT; varying float vL,vY;
+    const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, alphaToCoverage: true, uniforms: { ...this.shared, tT: { value: this.tex(D.im[0]) } }, vertexShader: /* glsl */`attribute vec4 iA,iB; attribute vec2 iC; varying vec3 vP,vC,vR; varying vec4 vT; varying float vL,vY;
         void main(){ vec3 d=cameraPosition-iA.xyz; d.y=0.; d=normalize(d); vec3 r=vec3(d.z,0.,-d.x); float t=iC.x, f=fract(iB.w*7.3)<.5?-1.:1.; float w=(t==4.?1.15:t==1.?.95:.82)*(.88+.24*iB.w); vR=r*f; vec3 p=iA.xyz+r*position.x*f*iA.w*w+vec3(0.,position.y*iA.w-.4,0.)+d*(.5+.3*iA.w); vP=p; vY=position.y; vL=iC.y;
           vec2 u=vec2(position.x*.5+.5,1.-position.y)*.246+.002; vec2 c=vec2(mod(t,4.),floor(t/4.))*.25; vT=vec4(c+u,c+u+vec2(0.,.5)); float k=.74+.52*fract(iB.w*13.7); vec3 al=iB.rgb*1.25*k; float gr=dot(al,vec3(.25,.65,.1)); if(t==4.) al=vec3(.030,.048,.020)*(.8+.5*k)*.75; if(t==5.) al=mix(al,vec3(.115,.125,.080)*k,.6); if(t==3.||t==6.) al=mix(al,vec3(.034,.054,.024)*k,.6); vC=al*vec3(1.+.25*(fract(iB.w*5.1)-.5),1.,1.); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
       fragmentShader: this.glsl.SKY + this.glsl.HAZEF + '\n' + /* glsl */`varying vec3 vP,vC,vR; varying vec4 vT; varying float vL,vY; uniform sampler2D tT;
-        void main(){ float a=texture2D(tT,vT.zw).r; float w=max(fwidth(a),.02); a=clamp((a-.42)/w+.5,0.,1.); if(a<.06) discard; vec3 t=texture2D(tT,vT.xy).rgb; vec3 V=vP-cameraPosition; float dist=length(V); V/=dist; vec2 q=t.xy*2.-1.; vec3 F=normalize(vec3(-V.x,.08,-V.z)); vec3 n=normalize(vR*q.x+vec3(0.,1.,0.)*q.y+F*sqrt(max(0.,1.-dot(q,q)))); float d=dot(n,uSun);
+        void main(){ float a=texture2D(tT,vT.zw).r; float w=max(fwidth(a),.02); a=clamp((a-.42)/w+.5,0.,1.); if(a<(uLow>.5?.5:.06)) discard; vec3 t=texture2D(tT,vT.xy).rgb; vec3 V=vP-cameraPosition; float dist=length(V); V/=dist; vec2 q=t.xy*2.-1.; vec3 F=normalize(vec3(-V.x,.08,-V.z)); vec3 n=normalize(vR*q.x+vec3(0.,1.,0.)*q.y+F*sqrt(max(0.,1.-dot(q,q)))); float d=dot(n,uSun);
           float L=pow(max((d+.25)/1.25,0.),1.2)*vL; float bk=pow(max(dot(V,uSun),0.),2.)*vL*(.35+.65*(1.-t.b)); vec3 am=mix(vec3(.09,.12,.11),vec3(.25,.37,.55),n.y*.5+.5)*t.b*(.45+.55*vY);
           vec3 c=vC*(vec3(3.15,2.62,1.95)*(L*(.35+.65*t.b)*1.05+bk*.45*vec3(1.3,1.5,.6))+am*1.1); if(vY<.09&&t.b>0.) c*=.7; gl_FragColor=vec4(haze(c,V,dist),a);
           #include <tonemapping_fragment>
@@ -88,5 +88,12 @@ export class Terra {
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }` }); const M = new THREE.Mesh(g, m); M.frustumCulled = false; this.mats.push(m); this.g.add(M); this.tris += n * 14; this.nCase = n;
+  }
+  // barche ormeggiate nei porti, dove stanno nell'ortofoto: scafi bianchi e alberi sottili
+  barche() {
+    const B = D.barche || [], O = [[-.5, .40], [.12, .5], [.5, 0], [.12, -.5], [-.5, -.40]], pos = [], mast = []; for (const [x, y, l, a] of B) { const c = Math.cos(a), s = Math.sin(a), w = l * .33, P = ([u, v], h, k = 1) => [x + (u * c * l - v * s * w) * k + 0, h, -(y + u * s * l + v * c * w)], T = (...v) => { for (const q of v) pos.push(...q); };
+      for (let i = 0; i < 5; i++) { const p = O[i], q = O[(i + 1) % 5]; T(P(p, -.1), P(q, -.1), P(q, .95), P(p, -.1), P(q, .95), P(p, .95)); } for (let i = 1; i < 4; i++) T(P(O[0], .9), P(O[i], .9), P(O[i + 1], .9)); if (l > 5.4) mast.push(...P([.08, 0], .9), ...P([.08, 0], l * 1.22 + 1)); }
+    const vs = 'varying vec3 vP; varying float vH; void main(){ vP=position; vH=position.y; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', G = p => new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)), M = (f, o) => { const m = new THREE.ShaderMaterial({ ...o, uniforms: this.shared, vertexShader: vs, fragmentShader: this.glsl.SKY + this.glsl.HAZEF + '\nvarying vec3 vP; varying float vH; void main(){ vec3 V=vP-cameraPosition; float d=length(V); V/=d; ' + f + '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }' }); this.mats.push(m); return m; };
+    const h = new THREE.Mesh(G(pos), M('vec3 n=normalize(cross(dFdx(vP),dFdy(vP))); if(dot(n,V)>0.) n=-n; vec3 c=vec3(.66,.67,.66)*(vH<.22?.35:1.); c*=vec3(3.15,2.62,1.95)*max(dot(n,uSun),0.)+mix(vec3(.12,.15,.16),vec3(.28,.39,.54),n.y*.5+.5); gl_FragColor=vec4(haze(c,V,d),1.);', { side: THREE.DoubleSide })), a = new THREE.LineSegments(G(mast), M('gl_FragColor=vec4(haze(vec3(1.05,1.0,.92),V,d),clamp(.13/(d*.0008),.10,.9));', { transparent: true, depthWrite: false })); h.frustumCulled = a.frustumCulled = false; this.g.add(h, a); this.tris += pos.length / 9; this.nBarche = B.length;
   }
 }
