@@ -261,15 +261,15 @@ export class Session {
 
 // --- esercizi -----------------------------------------------------------------
 export const EXERCISES = {
-  piatta: { nome: 'Barca piatta', txt: 'Bolina con raffiche: supera 5 raffiche di fila senza sbandare oltre 20°.', wind: { ...PRESETS.rafficato, mean: 11, lull: .15, lullFreq: .2, gust: .45, gustFreq: .9 }, role: 'timoniere', holder: 'helm', goal: 5, unit: 'raffiche' },
-  orecchia: { nome: 'Gennaker sull’orecchia', txt: 'Da prodiere: tieni una piccola orecchia sul gennaker per 30 secondi in tutto.', wind: { ...PRESETS.medio, mean: 11 }, role: 'prodiere', holder: 'helm', start: 'lasco', gen: true, goal: 30, unit: 's' },
-  filetti: { nome: 'Bolina sui filetti', txt: 'Il fiocco resta cazzato al massimo: cerca la bolina col timone finché i due filetti del fiocco corrono paralleli. 40 secondi in tutto.', wind: { ...PRESETS.medio, mean: 11, shift: 8, gust: .18, lull: .15 }, role: 'timoniere', holder: 'crew', goal: 40, unit: 's' },
-  onda: { nome: 'Carica e scarica', txt: 'Al lasco col gennaker: orza finché il prodiere dice «Carica!», poggia finché dice «Scarica!». Quattro giri restando in planata.', wind: { ...PRESETS.medio, mean: 10.5, gust: .15, gustFreq: .4, lull: .12, lullFreq: .3 }, role: 'timoniere', holder: 'helm', start: 'lasco', gen: true, tec: 'onda', goal: 4, unit: 'giri' },
-  senza: { nome: 'Senza timone', txt: 'La pala del timone non c’è: la rotta la fanno le vele e i pesi. Cazza la randa e la barca orza; lascala, tieni dentro il fiocco e poggia. Sbandata sottovento orza, sopravvento poggia. Porta e tieni la prua su quattro rotte.', wind: { ...PRESETS.leggero, mean: 8.5, gust: .10, gustFreq: .2, lull: .10, lullFreq: .15, shift: 2.5 }, role: 'timoniere', holder: 'helm', goal: 4, unit: 'rotte' },
-  gatto: { nome: 'Passo del gatto', txt: 'La scotta si incastra e la barca si corica: appena compare il pulsante, premi Spazio. Il prodiere scavalca sulla deriva. Tre scuffie senza nuotare.', wind: { ...PRESETS.medio, mean: 12, gustFreq: .1, lullFreq: .1 }, role: 'prodiere', holder: 'crew', goal: 3, unit: 'scuffie asciutte' },
-  virate: { nome: 'Virate pulite', txt: 'Quattro virate senza scendere sotto 1,5 nodi e senza scuffiare.', wind: { ...PRESETS.medio, mean: 12, gustFreq: .2, lullFreq: .1 }, role: 'timoniere', holder: 'crew', goal: 4, unit: 'virate' },
-  potenza: { nome: 'Trapezio e randa', txt: 'Prodiere fuori, randa cazzata, barca fra −3° e 13°: tieni la potenza per 20 secondi.', wind: { ...PRESETS.medio, mean: 13, lull: .2, gust: .2 }, role: 'timoniere', holder: 'helm', goal: 20, unit: 's' },
-  planata: { nome: 'Planata di bolina', txt: 'Tanto vento: poggia di qualche grado, tieni la barca piatta e premi P. Resta in planata 25 secondi in tutto.', wind: { ...PRESETS.fresco, mean: 17, gust: .2, gustFreq: .5, lull: .15, lullFreq: .25 }, role: 'timoniere', holder: 'crew', goal: 25, unit: 's' },
+  piatta: { nome: 'Barca piatta', txt: 'Bolina, 5 raffiche di fila senza passare i 20°.', wind: { ...PRESETS.rafficato, mean: 11, lull: .15, lullFreq: .2, gust: .45, gustFreq: .9 }, role: 'timoniere', holder: 'helm', goal: 5, unit: 'raffiche' },
+  orecchia: { nome: 'Gennaker sull’orecchia', txt: 'Da prodiere: piccola orecchia per 30 secondi in tutto.', wind: { ...PRESETS.medio, mean: 11 }, role: 'prodiere', holder: 'helm', start: 'lasco', gen: true, goal: 30, unit: 's' },
+  filetti: { nome: 'Bolina sui filetti', txt: 'I due filetti del fiocco paralleli per 40 secondi in tutto.', wind: { ...PRESETS.medio, mean: 11, shift: 8, gust: .18, lull: .15 }, role: 'timoniere', holder: 'crew', goal: 40, unit: 's' },
+  onda: { nome: 'Carica e scarica', txt: 'Al lasco col gennaker: quattro giri senza uscire dalla planata.', wind: { ...PRESETS.medio, mean: 10.5, gust: .15, gustFreq: .4, lull: .12, lullFreq: .3 }, role: 'timoniere', holder: 'helm', start: 'lasco', gen: true, tec: 'onda', goal: 4, unit: 'giri' },
+  senza: { nome: 'Senza timone', txt: 'La pala non c’è: quattro rotte da tenere con vele e pesi.', wind: { ...PRESETS.leggero, mean: 8.5, gust: .10, gustFreq: .2, lull: .10, lullFreq: .15, shift: 2.5 }, role: 'timoniere', holder: 'helm', goal: 4, unit: 'rotte' },
+  gatto: { nome: 'Passo del gatto', txt: 'Tre scuffie senza nuotare: Spazio appena compare il pulsante.', wind: { ...PRESETS.medio, mean: 12, gustFreq: .1, lullFreq: .1 }, role: 'prodiere', holder: 'crew', goal: 3, unit: 'scuffie asciutte' },
+  virate: { nome: 'Virate pulite', txt: 'Quattro virate sopra 1,5 nodi, senza scuffiare.', wind: { ...PRESETS.medio, mean: 12, gustFreq: .2, lullFreq: .1 }, role: 'timoniere', holder: 'crew', goal: 4, unit: 'virate' },
+  potenza: { nome: 'Trapezio e randa', txt: 'Prodiere fuori, randa cazzata, barca fra −3° e 13°: 20 secondi.', wind: { ...PRESETS.medio, mean: 13, lull: .2, gust: .2 }, role: 'timoniere', holder: 'helm', goal: 20, unit: 's' },
+  planata: { nome: 'Planata di bolina', txt: '17 nodi di vento: 25 secondi in planata di bolina.', wind: { ...PRESETS.fresco, mean: 17, gust: .2, gustFreq: .5, lull: .15, lullFreq: .25 }, role: 'timoniere', holder: 'crew', goal: 25, unit: 's' },
 };
 // tiene la rotta con le sole vele e i pesi: randa per orzare, fiocco al contrario, barca sbandata un filo dalla parte giusta
 export function pilotaVele(b, twa, o = {}) {
@@ -277,7 +277,7 @@ export function pilotaVele(b, twa, o = {}) {
     b.cmd.main = clamp(m0 + v * .45 - Math.max(0, b.heelLee / D - 14) * .02, 0, 1); b.cmd.jib = clamp(.8 - v * .5, .1, 1); b.cmd.rud = 0; return clamp(3 + v * 7, -4, 10); }; } // restituisce lo sbandamento che vorrebbe, gradi sottovento
 const ROTTE = [70, 50, 95, 60]; // gradi dal vento, una dopo l'altra
 class Exercise {
-  get text() { return this.id === 'senza' ? T('Porta il vento a {0}° e tienilo lì 6 secondi: ora è a {1}°. W S randa, Q E fiocco, A D sbandamento.', ROTTE[Math.min(this.n, 3)], Math.round(Math.abs(this.s.b.TWA) / D)) : T(this.d.txt); }
+  get text() { return this.id === 'senza' ? T('Vento a {0}° per 6 secondi: ora {1}°', ROTTE[Math.min(this.n, 3)], Math.round(Math.abs(this.s.b.TWA) / D)) : T(this.d.txt); }
   get quota() { return (this.n + (this.id === 'senza' ? (this.tieni || 0) / 6 : 0)) / this.d.goal; }
   constructor(s, id) { this.s = s; this.id = id; this.d = EXERCISES[id]; this.n = 0; this.in = false; this.bad = false; this.lastSide = s.b.windSide; this.ok = false; this.minV = 9; if (id === 'piatta' || id === 'potenza') { s.manual.main = true; s.b.cmd.main = s.b.sMain; } if (id === 'orecchia') { s.manual.gen = true; } if (id === 'onda') s.ai.tec = 'onda'; this.wt = 6; if (id === 'senza') this.via(); }
   via() { // si parte gia' in equilibrio, poi tocca al giocatore
