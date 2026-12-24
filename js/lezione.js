@@ -10,7 +10,7 @@ const pesi = { txt: 'Pesi a poppa: si parte in planata', gesti: ['poppa'], tocco
 const fuori = { txt: 'Tieni premuto: fuori, fino al trapezio', gesti: ['fuori'], fatto: c => c.b.trap > .6 }, dentro = { txt: 'E adesso dentro', gesti: ['dentro'], fatto: c => c.b.trapPhase === 'in' && c.b.trap < .05 && Math.abs(c.b.crewY) < .8, dopo: c => c.rendi('crewY') };
 const scottaG = { txt: 'Adesso tiri e molli il gennaker', gesti: ['cazza', 'lasca'], fatto: c => due(c, c.i.sheet > 0 || c.i.sheetD > 0, c.i.sheet < 0 || c.i.sheetD < 0), dopo: c => c.rendi('gen') };
 export const LEZIONI = {
-  timoniere: [timone, randa, { txt: 'Manda il prodiere al trapezio', gesti: ['trapezio'], fatto: c => c.b.trap > .6 || tenuto(c, 't', c.s.ai.trapCall === true) > 5 }, poggia, issa, pesi],
+  timoniere: [timone, randa, { txt: 'Manda il prodiere al trapezio', gesti: ['trapezio'], fatto: c => tenuto(c, 't', c.b.trapPhase === 'out' && c.b.trap > .12) > .9 || tenuto(c, 'u', c.s.ai.trapCall === true) > 4 }, poggia, issa, pesi],
   prodiere: [randa, fuori, dentro, { txt: 'Chiedi al timoniere di girare, da una parte e dall’altra', gesti: ['sin', 'des'], fatto: c => tenuto(c, 'a', !!c.i.course) > .25 }, { ...issa, aspetta: c => c.a < 95 && c.b.hoist < .02 && 'Il timoniere poggia…', prima: c => c.s.setAsk(130 * D) }, scottaG, pesi],
   timoniere2: [timone, { txt: 'Sposta il tuo peso, dentro e fuori', gesti: ['dentro', 'fuori'], fatto: c => due(c, c.i.peso < 0, c.i.peso > 0), dopo: c => c.rendi('crewY') }, { txt: 'Il prodiere ti dà la randa: prendila', gesti: ['randa'], fatto: c => c.b.holder === 'helm' && c.b.passT <= 0 }, poggia, { ...randa, dopo: undefined }],
   prodiere2: [{ ...randa, dopo: undefined }, fuori, dentro, { txt: 'Dai la randa al timoniere', gesti: ['randa'], fatto: c => c.b.holder === 'helm' && c.b.passT <= 0 }, { ...issa, aspetta: c => c.a < 85 && c.b.hoist < .02 && 'Aspetta che il timoniere poggi' }, { ...scottaG, dopo: undefined }],
@@ -20,8 +20,8 @@ export class Lezione {
   // che cosa mostrare: frase, gesti, a che punto si e'; ok: appena fatto
   get cur() { const p = this.L[this.k]; return this.fine || !p ? null : { txt: this.att || p.txt, gesti: this.att ? [] : p.gesti, k: this.k, n: this.L.length, ok: this.ok > 0 }; }
   step(dt, i) {
-    if (this.fine) return; if (this.ok > 0) { if ((this.ok -= dt) <= 0) { this.k++; this.st = {}; this.att = false; this.fine = this.k >= this.L.length; } return; }
-    const p = this.L[this.k], c = this.c, b = c.b = this.s.b; c.i = i || {}; c.st = this.st; c.dt = dt; c.a = Math.abs(b.TWA) / D; if (b.mode !== 'sail') { this.att = false; return; } if (!this.st.via) { this.st.via = 1; p.prima?.(c); } this.att = p.aspetta?.(c) || false; if (!this.att && p.fatto(c)) { p.dopo?.(c); this.ok = .8; }
+    if (this.fine) return; if (this.ok > 0) { const giu = !!i && !!(i.sheet || i.body || i.peso); if ((this.ok -= dt) <= 0) { if (giu && (this.tiene = (this.tiene || 0) + dt) < 2) { this.ok = dt / 2; return; } this.tiene = 0; this.L[this.k].dopo?.(this.c); this.k++; this.st = {}; this.att = false; this.fine = this.k >= this.L.length; } return; } // il comando torna al computer quando chi impara ha lasciato il tasto: ridarglielo prima non serve, lo riprenderebbe
+    const p = this.L[this.k], c = this.c, b = c.b = this.s.b; c.i = i || {}; c.st = this.st; c.dt = dt; c.a = Math.abs(b.TWA) / D; if (b.mode !== 'sail') { this.att = false; return; } if (!this.st.via) { this.st.via = 1; p.prima?.(c); } this.att = p.aspetta?.(c) || false; if (!this.att && p.fatto(c)) this.ok = .8;
   }
 }
 // la prova d'acqua: lago libero, 11 nodi regolari, onda piccola, niente danni
