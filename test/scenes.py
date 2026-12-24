@@ -53,6 +53,10 @@ def vele(o,va,ox=-.35,oz=.62,oy=0,kn=11,tw=45,extra=''): return "P({kn:%g}); v.s
 S['v_tl_vl']=vele(0,0); S['v_tl_vc']=vele(0,1); S['v_tc_vl']=vele(1,0); S['v_tc_vc']=vele(1,1)
 S['r_out']="P({kn:11}); v.step(10,kb(45)); v.step(1.6,s=>({...kb(45)(s),out:-1})); v.orb.x=-.3; info()"
 S['r_vang']="P({kn:11}); v.step(10,kb(45)); v.step(1.6,s=>({...kb(45)(s),vang:1})); v.orb.x=-.3; info()"
+def acqua(base,ox,oz,oy): return base.rsplit("; info()",1)[0]+"; v.orb.x=%g; v.orb.z=%g; v.orb.y=%g; info()"%(ox,oz,oy)
+B12="P({kn:12}); v.step(13,kb(45)); info()"; B7="P({kn:7,holder:'helm'}); v.step(13,kb(45)); info()"
+S['a_b1']=acqua(B12,-.9,.42,-.05); S['a_b2']=acqua(B12,1.2,.42,-.04); S['a_b3']=acqua(B12,2.6,.45,-.02); S['a_b4']=acqua(B12,.1,.40,.05); S['a_l1']=acqua(B7,-1.0,.42,-.05)
+S['a_p1']=acqua(S["planata"],-.9,.42,-.04); S['a_p2']=acqua(S["planata"],1.3,.45,-.02); S['a_p3']=acqua(S["planata"],0,.42,.08); S['a_p4']=acqua(S["planata"],2.6,.5,-.02)
 S['v_alto']=vele(.2,.3,-.2,.7,1.05); S['v_lato']=vele(.4,.5,-1.45,.75,-.05); S['v_sotto']=vele(.4,.5,1.6,.75,-.05); S['v_prua']=vele(.4,.5,2.6,.8,.0)
 S['v_stretto']=vele(.4,.5,-.35,.62,0,11,45,"v.step(1.2,{rud:.35}); v.step(.5,kb(33));")
 S['v_lascata']="P({kn:11,holder:'helm'}); v.step(10,kb(50)); v.S.touch('main'); v.S.b.cmd.main=.1; v.step(1.5,kb(55)); v.orb.x=-.5; v.orb.z=.7; info()"

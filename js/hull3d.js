@@ -22,12 +22,18 @@ export function deckY(x, z) { const q = B.q, u = clamp((x - q.x[0]) / (q.x[1] - 
 export const ZB = .815, trackX = z => .396 + .040 * (Math.min(Math.abs(z), .5) / .5) ** 2, trackY = z => .275 + .205 * (Math.abs(z) / ZB) ** 1.45, mastX = y => .300 - .046 * (y - .28) - .0030 * (y - .28) ** 2;
 export const BOOM = 1.28, HOUNDS = 4.75, RUDX = -2.40, SHOULDER = s => V(-.045, .512, s * .765);
 
+// Sotto il pelo dell'acqua i colori si spengono verso il verde del lago: vale per scafo, deriva, persone e vele
+export const ACQUA = [.0065, .062, .070], ACQ = { value: new THREE.Vector4(-99, 0, 0, 0) }; // x quota dell'acqua alla barca, y pendenza verso prua (con z, w = direzione della prua)
+export function bagna(s) {
+  s.uniforms.uAcq = ACQ; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWy;').replace('#include <project_vertex>', '#include <project_vertex>\n vWy=(modelMatrix*vec4(transformed,1.)).xyz;');
+  s.fragmentShader = `varying vec3 vWy; uniform vec4 uAcq; vec3 sotto(vec3 c){ float d=uAcq.x-.05-vWy.y; if(d<=0.) return c; vec3 k=exp(-d*vec3(3.1,1.05,1.25)); return c*k*mix(vec3(1.),vec3(.52,.80,.80),smoothstep(0.,.12,d))+vec3(${ACQUA.map(v => v.toFixed(4)).join(',')})*(1.-k); }\n` + s.fragmentShader.replace('#include <tonemapping_fragment>', ' gl_FragColor.rgb=sotto(gl_FragColor.rgb);\n#include <tonemapping_fragment>');
+}
 const AOF = `#include <aomap_fragment>
  { float ao=AOV; reflectedLight.indirectDiffuse*=ao; reflectedLight.indirectSpecular*=clamp(ao*1.25,0.,1.)*mix(.35,1.,ao); reflectedLight.directDiffuse*=mix(.72,1.,ao); }`;
 // --- vetroresina: coperta con la sua texture, fiancate con acqua che sale e riflessi del lago
 export function gelcoat(hu, deck, decal) {
   const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .24, clearcoat: .75, clearcoatRoughness: .10, envMapIntensity: 1.05 }); const T = B.tex, U = { ...hu, uDeck: { value: TEX.deck }, uDeckM: { value: TEX.deckM }, uIsD: { value: deck ? 1 : 0 }, uDec: { value: decal }, uR: { value: new THREE.Vector4(T[0], T[2], 1 / (T[1] - T[0]), 1 / (T[3] - T[2])) } }; m.customProgramCacheKey = () => 'gel';
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aAO; varying float vAO; varying vec3 vM,vMW,vNW,vNM;').replace('#include <project_vertex>', '#include <project_vertex>\n vAO=aAO; vM=position; vNM=objectNormal; vMW=(modelMatrix*vec4(transformed,1.)).xyz; vNW=normalize(mat3(modelMatrix)*objectNormal);');
+  m.onBeforeCompile = s => { bagna(s); Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aAO; varying float vAO; varying vec3 vM,vMW,vNW,vNM;').replace('#include <project_vertex>', '#include <project_vertex>\n vAO=aAO; vM=position; vNM=objectNormal; vMW=(modelMatrix*vec4(transformed,1.)).xyz; vNW=normalize(mat3(modelMatrix)*objectNormal);');
     s.fragmentShader = `varying float vAO; varying vec3 vM,vMW,vNW,vNM; uniform float uTm,uSpd,uIsD; uniform sampler2D uNz,uDeck,uDeckM,uDec; uniform vec3 uSunW; uniform vec4 uR;
       vec3 bmp(vec3 n, vec3 vp, float h){ vec3 sx=dFdx(vp), sy=dFdy(vp), r1=cross(sy,n), r2=cross(n,sx); float d=dot(sx,r1); return normalize(abs(d)*n-sign(d)*(dFdx(h)*r1+dFdy(h)*r2)); }\n` + s.fragmentShader.replace('#include <color_fragment>', `
       vec2 dU=(vM.xz-uR.xy)*uR.zw; vec3 dT=texture2D(uDeck,dU).rgb, dM=texture2D(uDeckM,dU).rgb; float az=abs(vM.z);
@@ -35,15 +41,16 @@ export function gelcoat(hu, deck, decal) {
       { float sg=vM.z>0.?1.:-1.; vec2 q=vec2((vM.x-1.22)/.74,(vM.y-.13)/.235); if(sg<0.) q.x=1.-q.x; if(uIsD<.5&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.&&az>.02){ vec4 d=texture2D(uDec,vec2(q.x,q.y)); side=mix(side,d.rgb,d.a); } }
       side=mix(side,vec3(.055,.16,.30),(1.-smoothstep(.0045,.0045+max(fwidth(vM.y),.0008),abs(vM.y-(.345+.012*sin(vM.x*1.1)))))*step(-1.7,vM.x)*step(vM.x,2.12)*.9);
       diffuseColor.rgb=mix(side,dT,uIsD); float AOV=uIsD>.5?dM.b*mix(1.,vAO,.35):vAO;
-      float wet=smoothstep(.22,.03,vMW.y+(texture2D(uNz,vec2(vM.x*.9+uTm*.12,.3)).r-.5)*.30)*(1.-uIsD); diffuseColor.rgb*=1.-.10*wet;`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      float qa=vMW.y-uAcq.x, wet=smoothstep(.24+.10*smoothstep(-.5,1.8,vM.x),.02,qa+(texture2D(uNz,vec2(vM.x*.9+uTm*.12,.3)).r-.5)*.30)*(1.-uIsD); diffuseColor.rgb*=1.-.13*wet-.30*exp(-abs(qa-.02)/.028)*(1.-uIsD); // fascia bagnata e filo scuro dove l'acqua tocca lo scafo
+     `).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       roughnessFactor=mix(mix(.26,.16,fin),dM.g,uIsD); roughnessFactor=mix(roughnessFactor,.06,wet);`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { float h=uIsD*dM.r*.0022+(1.-uIsD)*(texture2D(uNz,vM.xy*vec2(.9,1.6)).r*.0011+wet*texture2D(uNz,vec2(vM.x*2.2+uTm*.5,vM.y*7.)).r*.0030); normal=bmp(normal,-vViewPosition,h); }`).replace('#include <clearcoat_normal_fragment_maps>', '').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.clearcoat*=1.-uIsD*smoothstep(.45,.8,dM.g);').replace('#include <aomap_fragment>', AOF).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      { float sd=smoothstep(.55,.0,vNW.y)*smoothstep(1.1,.05,vMW.y); vec2 q=vec2(vMW.x-vMW.z,vMW.y*1.7+vMW.x*.3)*1.9; float c1=texture2D(uNz,q*.62+vec2(uTm*.10,-uTm*.16)).r,c2=texture2D(uNz,q*.81+vec2(-uTm*.13,-uTm*.11)+.4).r; float ca=pow(1.-min(abs(c1-c2)*9.,1.),2.)*smoothstep(.75,.10,vMW.y); totalEmissiveRadiance+=diffuseColor.rgb*(vec3(.010,.030,.034)+vec3(.30,.36,.30)*ca*.26)*sd*(1.-uIsD); }`); }; return m;
+      { float sd=smoothstep(.55,.0,vNW.y)*smoothstep(1.1,.05,vMW.y-uAcq.x); vec2 q=vec2(vMW.x-vMW.z,vMW.y*1.7+vMW.x*.3)*1.9; float c1=texture2D(uNz,q*.62+vec2(uTm*.10,-uTm*.16)).r,c2=texture2D(uNz,q*.81+vec2(-uTm*.13,-uTm*.11)+.4).r; float ca=pow(1.-min(abs(c1-c2)*9.,1.),2.)*smoothstep(.75,.10,vMW.y); totalEmissiveRadiance+=diffuseColor.rgb*(vec3(.010,.030,.034)+vec3(.30,.36,.30)*ca*.26)*sd*(1.-uIsD); }`); }; return m;
 }
 // --- tutto il resto: un solo shader, cambia il disegno (1 carbonio, 2 cima, 3 nastro, 4 schiuma, 5 tela a righe)
 export function stuff(o, nz) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, color: o.c ?? 0xffffff, roughness: o.r ?? .5, metalness: o.m ?? 0, envMapIntensity: o.e ?? 1, side: o.two ? THREE.DoubleSide : THREE.FrontSide }); const P = { value: o.pat || 0 }; m.customProgramCacheKey = () => 'pezzi';
-  m.onBeforeCompile = s => { s.uniforms.uPat = P; s.uniforms.uNz = { value: nz }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aAO; varying float vAO; varying vec2 vU2; varying vec3 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vAO=aAO; vU2=uv; vM=position;');
+  m.onBeforeCompile = s => { bagna(s); s.uniforms.uPat = P; s.uniforms.uNz = { value: nz }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aAO; varying float vAO; varying vec2 vU2; varying vec3 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vAO=aAO; vU2=uv; vM=position;');
     s.fragmentShader = `varying float vAO; varying vec2 vU2; varying vec3 vM; uniform float uPat; uniform sampler2D uNz; float pH,pR;
       vec3 bmp(vec3 n, vec3 vp, float h){ vec3 sx=dFdx(vp), sy=dFdy(vp), r1=cross(sy,n), r2=cross(n,sx); float d=dot(sx,r1); return normalize(abs(d)*n-sign(d)*(dFdx(h)*r1+dFdy(h)*r2)); }\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       float AOV=vAO; pH=0.; pR=0.;

@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { clamp, lerp, smooth, KN } from './wind.js';
 import { Cascade, Field, Foam, foamTexture } from './water.js';
+import { ACQUA } from './hull3d.js';
 
 export const SUN = new THREE.Vector3().setFromSphericalCoords(1, (90 - 31) * Math.PI / 180, 0);
 { // azimut 238 gradi (sud-ovest), alto 31
@@ -157,15 +158,16 @@ export class World {
     { this.mirRT = new THREE.WebGLRenderTarget(this.q.mirror, this.q.mirror >> 1, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, samples: 0 }); this.mirCam = new THREE.PerspectiveCamera(); this.shRT = new THREE.WebGLRenderTarget(512, 512); this.shCam = new THREE.OrthographicCamera(-9, 9, 9, -9, 1, 80); }
     const U = this.wu = { ...this.shared, uT: { value: 0 }, uW: { value: Array.from({ length: 5 }, () => new THREE.Vector4()) }, uP: { value: new Float32Array(5) }, uRip: { value: this.ripple }, uEnv: { value: this.envRT.texture }, uWind: { value: this.windRT.texture }, uWC: { value: new THREE.Vector2() }, uWS: { value: this.windSize }, uDrift: { value: new THREE.Vector2(0, 1) }, uU: { value: 6 }, uH: { value: .4 },
       tA: { value: this.cA.rt.textures[0] }, tAs: { value: this.cA.rt.textures[1] }, tBs: { value: this.cB.rt.textures[1] }, tF: { value: null }, tL: { value: null }, uLC: { value: new THREE.Vector2() }, uLS: { value: this.field.size }, uLA: { value: this.cA.L }, uLB: { value: this.cB.L }, tBub: { value: this.bub }, uSec: { value: null }, uB1: { value: new THREE.Matrix4() }, uB2: { value: new THREE.Matrix4() }, uBon: { value: new THREE.Vector2() }, uHull: { value: new THREE.Vector4() }, uHull2: { value: new THREE.Vector4() },
-      uMir: { value: this.mirRT ? this.mirRT.texture : null }, uMM: { value: new THREE.Matrix4() }, uSh: { value: this.shRT ? this.shRT.texture : null }, uSM: { value: new THREE.Matrix4() }, uLod: { value: Math.log2(this.q.env) } };
+      uMir: { value: this.mirRT ? this.mirRT.texture : null }, uMM: { value: new THREE.Matrix4() }, uSh: { value: this.shRT ? this.shRT.texture : null }, uSM: { value: new THREE.Matrix4() }, uLod: { value: Math.log2(this.q.env) }, uVedo: { value: new THREE.Vector3(.25, 2.6, .80) } };
     const FN = /* glsl */`uniform vec4 uHull,uHull2; uniform vec2 uLC; uniform float uLS; uniform sampler2D tL;
       float inHull(vec2 p, vec4 h){ vec2 d=p-h.xy; float s=sin(h.z),c=cos(h.z); vec2 l=vec2(d.x*s+d.y*c,d.x*c-d.y*s); float t=clamp((l.x+.2)/2.5,0.,1.); float w=.60*(1.-pow(t,2.2))+.02; return h.w*smoothstep(-2.45,-2.1,l.x)*smoothstep(2.35,2.1,l.x)*smoothstep(w+.18,w-.05,abs(l.y)); }
+      float hullE(vec2 p, vec4 h){ vec2 d=p-h.xy; float s=sin(h.z),c=cos(h.z); vec2 l=vec2(d.x*s+d.y*c,d.x*c-d.y*s); float t=clamp((l.x+.2)/2.45,0.,1.); vec2 q=vec2(max(max(l.x-2.2,-2.12-l.x),0.),max(abs(l.y)-.52*(1.-pow(t,2.3)),0.)); return length(q); } // metri dal bordo dello scafo sul pelo dell'acqua
       vec4 local(vec2 p){ vec2 u=(p-uLC)/uLS+.5; vec2 e=smoothstep(vec2(0.),vec2(.05),u)*smoothstep(vec2(0.),vec2(.05),1.-u); return texture2D(tL,u)*e.x*e.y; }`;
     this.waterMat = new THREE.ShaderMaterial({ uniforms: U, defines: { MIRROR: 1 }, vertexShader: /* glsl */`uniform float uT,uLA; uniform vec4 uW[5]; uniform float uP[5]; uniform sampler2D tA; uniform vec2 uDrift; varying vec3 vP; varying vec2 vQ; varying float vF; ${FN}
       void main(){ vec4 w=modelMatrix*vec4(position,1.); float r=length(position.xz); vF=1.-smoothstep(120.,420.,r); vec2 p=vec2(w.x,-w.z); vQ=p; float h=0.; for(int i=0;i<5;i++) h+=uW[i].w*sin(uW[i].x*p.x+uW[i].y*p.y-uW[i].z*uT+uP[i]);
-        vec2 bx=vec2(uDrift.y,-uDrift.x); vec2 q=vec2(dot(p,bx),dot(p,uDrift)); float n=1.-smoothstep(35.,95.,r), hm=max(inHull(p,uHull),inHull(p,uHull2)); vec4 a=texture2DLodEXT(tA,q/uLA,0.); float k=n*(1.-.85*hm);
-        vec2 d=(bx*a.x+uDrift*a.y)*1.15*k; vec4 L=local(p); w.xz+=vec2(d.x,-d.y); w.y+=h*vF+a.z*k+L.x*n*(1.-hm*.6); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`.replace(/texture2DLodEXT/g, 'textureLod'),
-      fragmentShader: SKY + HAZEF + /* glsl */`uniform float uT,uWS,uU,uH,uLod,uLA,uLB; uniform vec4 uW[5]; uniform float uP[5]; uniform sampler2D uRip,uWind,tAs,tBs,tF,tBub; uniform samplerCube uEnv; uniform vec2 uWC,uDrift; varying vec3 vP; varying vec2 vQ; varying float vF; ${FN}
+        vec2 bx=vec2(uDrift.y,-uDrift.x); vec2 q=vec2(dot(p,bx),dot(p,uDrift)); float n=1.-smoothstep(35.,95.,r), hm=max(inHull(p,uHull),inHull(p,uHull2)); vec4 a=texture2DLodEXT(tA,q/uLA,0.); float k=n*(1.-.55*hm);
+        vec2 d=(bx*a.x+uDrift*a.y)*1.15*k; vec4 L=local(p); w.xz+=vec2(d.x,-d.y); w.y+=h*vF+a.z*n+L.x*n*(1.-hm*.35); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`.replace(/texture2DLodEXT/g, 'textureLod'),
+      fragmentShader: SKY + HAZEF + /* glsl */`uniform float uT,uWS,uU,uH,uLod,uLA,uLB; uniform vec4 uW[5]; uniform float uP[5]; uniform sampler2D uRip,uWind,tAs,tBs,tF,tBub; uniform samplerCube uEnv; uniform vec2 uWC,uDrift; uniform vec3 uVedo; varying vec3 vP; varying vec2 vQ; varying float vF; ${FN}
         #ifdef MIRROR
         uniform sampler2D uMir,uSh; uniform mat4 uMM,uSM;
         #endif
@@ -201,24 +203,31 @@ export class World {
           vec3 H=normalize(V+uSun); float nh=max(dot(N,H),0.); float al=clamp(.045+sg*.75,.045,.34); float sp=D_GGX(nh,al*al+.002)*F*.20/max(nv,.12); col+=sunC*min(sp*3.2,28.)*shadow*max(sunN,.15);
           // la raffica si legge da lontano: acqua increspata e scura; il buco e' liscio e chiaro
           col*=mix(vec3(1.),vec3(.46,.55,.66),smoothstep(.03,.26,gv)); col=mix(col,col*1.10+vec3(.030,.040,.044),smoothstep(.05,.30,-gv));
+          // accanto allo scafo: ombra di contatto, e l'acqua limpida lascia vedere quello che sta sotto (barca e gambe sono gia' disegnate)
+          float eH=min(uHull.w>-.5?hullE(p,uHull):99.,99.), om=exp(-eH/.17)*uHull.w; col*=1.-.40*om; float tr=uVedo.z*smoothstep(uVedo.y,uVedo.x,eH)*(1.-F)*pow(nv,.35)*(1.-.6*clamp(LF.w,0.,1.));
           // schiuma: creste rotte + scia + impatti
           float cv=texture2D(tF,q/uLA).r*(1.-smoothstep(60.,700.,dist)*.55); float ph=clamp(crest*.9+.1,0.,1.)*smoothstep(4.4,8.5,U); float wc=cv*ph*clamp(1.+gv*1.8,.2,2.); float bu=texture2D(tBub,p*.42+sl*.05).r*.6+texture2D(tBub,p*1.37+.3).r*.4, bn=texture2D(uNoise,p*.33).r; bu=mix(bu,.55,smoothstep(20.,120.,dist));
           float nr=1.-smoothstep(22.,110.,dist); float b3=texture2D(tBub,p*3.1+.6+sl*.04).r, b4=texture2D(uNoise,p*1.13).r; wc=min(wc,1.05)*(.35+1.25*smoothstep(.25,.75,b4*.6+bn*.5)); float cov=max(wc*.95,LF.z); float net=bu*.50+bn*.26+mix(.5,b3,nr)*.18+b4*.16; float fo=smoothstep(1.06-cov*.86,1.30-cov*.62,net)*smoothstep(.02,.14,cov); fo=max(fo*.92,smoothstep(1.0,1.5,cov+(b4-.5)*.8)*.95);
-          float rel=(texture2D(tBub,p*1.37+.3+uSun.xz*vec2(.045,-.045)).r-texture2D(tBub,p*1.37+.3-uSun.xz*vec2(.045,-.045)).r)*.55+(texture2D(uNoise,p*1.13+uSun.xz*vec2(.03,-.03)).r-b4)*1.7; vec3 fc=vec3(.50,.60,.66)*(.52+.30*N.y)+sunC*(.50+.50*sunN)*shadow*(.62-rel*1.1*nr); fc*=.70+.36*mix(.6,b3,nr)+.14*bn; fc=mix(vec3(.10,.30,.30)+fc*.45,fc,smoothstep(.10,.70,fo)); col=mix(col,fc,clamp(fo,0.,1.)*.95);
-          col=haze(col,-V,dist*1.15); gl_FragColor=vec4(col,1.);
+          float rel=(texture2D(tBub,p*1.37+.3+uSun.xz*vec2(.045,-.045)).r-texture2D(tBub,p*1.37+.3-uSun.xz*vec2(.045,-.045)).r)*.55+(texture2D(uNoise,p*1.13+uSun.xz*vec2(.03,-.03)).r-b4)*1.7; vec3 fc=vec3(.50,.60,.66)*(.52+.30*N.y)+sunC*(.50+.50*sunN)*shadow*(.62-rel*1.1*nr); fc*=.70+.36*mix(.6,b3,nr)+.14*bn; fc=mix(vec3(.10,.30,.30)+fc*.45,fc,smoothstep(.10,.70,fo)); tr*=1.-clamp(fo*1.15,0.,1.); col-=body*(1.-F)*tr*.92; col=mix(col,fc,clamp(fo,0.,1.)*.95);
+          col=haze(max(col,vec3(0.)),-V,dist*1.15); gl_FragColor=vec4(col,tr);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }` });
+    Object.assign(this.waterMat, { transparent: true, depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); // si disegna dopo la barca: colore suo piu' quello che traspare
+    { const f = this.fondo = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), new THREE.MeshBasicMaterial({ color: new THREE.Color(...ACQUA) })); f.rotation.x = -Math.PI / 2; f.position.y = -2.6; f.renderOrder = -9; f.frustumCulled = false; this.scene.add(f); }
     this.waterM = new THREE.Mesh(g, this.waterMat); this.waterM.frustumCulled = false; this.waterM.renderOrder = -5; this.scene.add(this.waterM);
   }
   setWind(field, waves) {
     this.wf = field; this.waves = waves; const U = this.wu; waves.c.forEach((c, i) => { U.uW.value[i].set(c.kx, c.ky, c.w, c.a); U.uP.value[i] = c.p; }); U.uH.value = Math.max(.05, waves.H * .6);
     U.uDrift.value.set(field.ax ?? 0, field.ay ?? 1); const Uw = U.uU.value = (field.U ?? field.cfg.mean * KN); this.cA.wind(.0135 * Uw); this.cB.wind(.03 + .0105 * Uw); this.foamTh = .0135 * Uw * lerp(3.4, 1.45, smooth(4.9, 8.8, Uw)); this.field.reset(); this.windU.uAx.value.set(field.ax ?? 0, field.ay ?? 1, field.bx ?? 1, field.by ?? 0);
   }
+  // quota dell'acqua che si vede: onde della fisica piu' onde corte (che nella fisica non ci sono). corte = solo la seconda parte
+  corte(x, y, t) { const U = this.wu.uDrift.value, o = this._o || (this._o = [0, 0, 0]), A = this.cA; let a = x * U.y - y * U.x, c = x * U.x + y * U.y; A.punto(a, c, t, o); return A.punto(a - 1.15 * o[0], c - 1.15 * o[1], t, o)[2]; }
+  pelo(x, y, t) { return this.waves.at(x, y, t, this._w || (this._w = { h: 0, sx: 0, sy: 0 })).h + this.corte(x, y, t); }
   // boats: scafi vicini; dt per far avanzare campo e schiuma
   update(t, x, y, cam, casters, boats, dt, only) {
     const U = this.wu; U.uT.value = t; if (dt > 0 || !U.tF.value) { if (!only || !U.tF.value) { this.cA.update(this.r, t); this.cB.update(this.r, t); this.foam.update(this.r, Math.max(dt, .004), this.foamTh); } if (boats) { this.acc = Math.min(.05, (this.acc || 0) + dt); const n = Math.floor(this.acc * 60 + .02); this.acc -= n / 60; this.field.update(this.r, boats, t, n); } U.tF.value = this.foam.tex; U.tL.value = this.field.tex; U.uLC.value.set(this.field.c[0] * this.field.dx, this.field.c[1] * this.field.dx); }
-    if (boats) { const h = (v, b) => (b ? v.set(b.x, b.y, b.psi, b.mask ?? 1) : v.set(0, 0, 0, 0)); h(U.uHull.value, boats[0]); h(U.uHull2.value, boats[1]); U.uBon.value.set(boats[0]?.inv ? 1 : 0, boats[1]?.inv ? 1 : 0); if (boats[0]?.inv) U.uB1.value.copy(boats[0].inv); if (boats[1]?.inv) U.uB2.value.copy(boats[1].inv); } this.waterM.position.set(Math.round(x * 2) / 2, 0, Math.round(-y * 2) / 2);
+    if (boats) { const h = (v, b) => (b ? v.set(b.x, b.y, b.psi, b.mask ?? 1) : v.set(0, 0, 0, 0)); h(U.uHull.value, boats[0]); h(U.uHull2.value, boats[1]); U.uBon.value.set(boats[0]?.inv ? 1 : 0, boats[1]?.inv ? 1 : 0); { const cap = boats[0] && !boats[0].mask, v = U.uVedo.value; v.y += ((cap ? 8.5 : 2.6) - v.y) * .05; } if (boats[0]?.inv) U.uB1.value.copy(boats[0].inv); if (boats[1]?.inv) U.uB2.value.copy(boats[1].inv); } this.waterM.position.set(Math.round(x * 2) / 2, 0, Math.round(-y * 2) / 2); this.fondo.position.set(x, -2.6, -y);
     if (only) return; if (this.wf.list) { const n = this.wf.list(x, y, t, this.windSize * .62, 32, this.patches), P = this.patches, W = this.windU; for (let i = 0; i < n; i++) { W.uA.value[i].set(P[i * 6], P[i * 6 + 1], P[i * 6 + 2], P[i * 6 + 3]); W.uB.value[i].set(P[i * 6 + 4], P[i * 6 + 5]); } W.uN.value = n; W.uC.value.set(x, y); U.uWC.value.set(x, y); const o = this.r.getRenderTarget(); this.r.setRenderTarget(this.windRT); this.r.render(this.windScene, this.windCam); this.r.setRenderTarget(o); }
     this.sun.target.position.set(x, 2.2, -y); this.sun.position.copy(this.sun.target.position).addScaledVector(SUN, 30);
     if (this.mirOn) { this.passes(x, y, cam, casters); this.mirDirty = true; } else if (this.mirDirty !== false) { const r = this.r, o = r.getRenderTarget(), cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(); r.setClearColor(0, 0); for (const t of [this.mirRT, this.shRT]) { r.setRenderTarget(t); r.clear(); } r.setRenderTarget(o); r.setClearColor(cc, ca); this.mirDirty = false; } // riflessi spenti: immagini vuote
