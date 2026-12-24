@@ -175,8 +175,10 @@ let daPrua = false; const dentro = () => fp && state !== 'menu' && !C.fix, prodi
 // prima persona: dove sta l'occhio e dove guarda lo decide js/occhi.js. Si chiama dopo model.update, con la testa gia' al suo posto
 function vista(dt) {
   const b = S.b, L = input.look, pro = prodiere(), m = slancio(b, dt); if (!C.fp || !C.init) { C.fp = C.init = true; occhi.reset(); } occhi.trascina(L.x, L.y, cam.fov * D / innerHeight * 1.7); L.x = L.y = input.zoom = 0; model.helm.hideHead(!pro); model.crew.hideHead(pro); model.people.occhio = occhi.io;
-  occhi.passo(b, model, pro, dt, { sx: C.sx, sy: C.sy, calmo }); cam.near = .05; cam.fov = 74 + 9 * m; cam.updateProjectionMatrix(); cam.position.copy(occhi.p); cam.quaternion.copy(occhi.q); cam.updateMatrixWorld(); scorre(b, m);
+  occhi.passo(b, model, pro, dt, { sx: C.sx, sy: C.sy, calmo }); cam.near = .05; cam.fov = 74 + 9 * m; cam.updateProjectionMatrix(); cam.position.copy(occhi.p); cam.quaternion.copy(occhi.q); cam.updateMatrixWorld(); scorre(b, m); abbaglia(smooth(.70, .97, occhi.dir.dot(SUN)), dt);
 }
+// l'occhio si abitua: contro sole l'immagine si scurisce un poco e il bagliore si allarga; tornando all'ombra ci mette di piu'
+function abbaglia(k, dt) { const a = post.abbaglio += (k - post.abbaglio) * (1 - Math.exp(-dt * (k > post.abbaglio ? 2.6 : 1.2))); R.toneMappingExposure = .82 * (1 - .13 * a); }
 // l'acqua che arriva in faccia: ogni schizzo che passa a un palmo dagli occhi lascia le sue gocce sulla lente (js/gocce.js), l'aria e il peso le portano via
 const tT = { p: new THREE.Vector3(), v: new THREE.Vector3(), ok: false }, aR = new THREE.Vector3();
 function lente(dt) {
@@ -186,7 +188,7 @@ function lente(dt) {
   gocce.passo(dt, { gx: -e[1] * (1 + g), gy: -e[5] * (1 + g), wx: lungo(aR, 0), wy: lungo(aR, 4), wz: lungo(aR, 8) }); gocce.acqua(cam, (x, z) => world.pelo(x, -z, S.b.t), dt);
 }
 function camera(dt) {
-  if (C.fp) { C.fp = C.init = false; cam.near = .08; model.helm.hideHead(false); model.crew.hideHead(false); model.people.occhio = null; }
+  if (C.fp) { C.fp = C.init = false; cam.near = .08; abbaglia(post.abbaglio = 0, 0); model.helm.hideHead(false); model.crew.hideHead(false); model.people.occhio = null; }
   const b = S.b, L = input.look; orb.x += L.x * .006; orb.y = clamp(orb.y + L.y * .004, -.35, 1.1); L.x = L.y = 0; orb.z = clamp(orb.z * (1 + input.zoom), .55, 3); input.zoom = 0; const cap = b.mode !== 'sail'; const w = b.windSide, gen = b.hoist > .5; if (C.w === undefined || !C.init) C.w = w; C.w += (w - C.w) * Math.min(1, dt * 1.1);
   if (state === 'menu') { C.t = (C.t || 0) + dt; const a = b.psi + 2.35 + .5 * Math.sin(C.t * .07), r = 11.5; vT.set(b.x, 2.7, -b.y); const side = innerWidth > 900 ? 3.4 : 0; cam.fov = 46; cam.updateProjectionMatrix(); cam.position.set(b.x + Math.sin(a) * r, 2.0, -(b.y + Math.cos(a) * r)); sopra(dt); const rx = Math.cos(a), rz = Math.sin(a); vT.x += rx * side; vT.z += rz * side; cam.up.set(0, 1, 0); cam.lookAt(vT); return; }
   if (C.fix) { const q = C.fix, M = (q[7] ? flotta[0].m : model).root; M.updateMatrixWorld(); cam.fov = q[6] || 40; cam.updateProjectionMatrix(); cam.position.set(q[0], q[1], q[2]).applyMatrix4(M.matrixWorld); cam.up.set(0, 1, 0); cam.lookAt(vT.set(q[3], q[4], q[5]).applyMatrix4(M.matrixWorld)); return; } // occhio fisso rispetto alla barca: solo per le prove
