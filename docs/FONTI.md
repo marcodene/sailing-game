@@ -29,3 +29,21 @@ Che cosa dicono, in breve, le fonti lette per rendere la barca piu' vera. **29er
 - Il fiocco coperto dalla randa si sgonfia e si puo' portare a mano dall'altra parte. <https://www.speedandsmarts.com/toolbox/articles2/smallboat-sailing/sailing-downwind>, <https://windcheckmagazine.com/article/downwind_technique_in_high_school_sailing>, <https://www.sailingworld.com/?p=75843>. Per il 29er nessuna fonte ne parla: succede per forza (e' l'ombra della randa), la farfalla e' possibile ma insolita.
 - Angoli *stima*: fiocco pieno sotto i 145 gradi, molle fino a 160, sbatte fino a 172, poi passa dall'altra parte. A farfalla resta pieno da circa 170 a 15 gradi oltre la poppa piena.
 - Indicatori: filetti sulle sartie e bandierina in testa d'albero segnano il vento apparente (speedandsmarts); sul Laser una banderuola nera a prua o sull'albero, braccio 27 cm. <https://europe.roostersailing.com/products/127397>
+
+## Randa col gennaker
+- **29er** (Bethwaite, Skiff Tips) col gennaker il boma si tiene all'incirca sopra lo spigolo di poppa: sul nostro scafo sono 18-22 gradi. <https://aus9ers.com.au/wp-content/uploads/2023/04/skiff-tips.pdf>
+- 49er: una volta in rotta di lasco il vang torna quasi come di bolina. <https://www.ussailing.org/wp-content/uploads/2020/08/49er-owner-manual.pdf>
+- Il gennaker piega l'aria che arriva alla randa: misure di pressione su vele in galleria e al vero in Viola e Flay, 2011. Nel gioco 3,5 gradi alla base e 11-13 in cima (*stima*, buona a un terzo circa).
+- Angolo migliore del boma nel gioco, prima e dopo questa correzione: 12 nodi 32 -> 20 gradi, 16 nodi 38 -> 32, 20 nodi 46 -> 32-38.
+
+## Numeri misurati nel gioco (test/onde.test.mjs)
+- Deriva, 12 nodi di bolina: scarroccio 4 gradi tutta giu', 8 a meta', 15 a un quarto, 22 su; VMG 4,49 / 4,25 / 3,53 / 2,65 nodi. Col gennaker a meta' +2-4%. Tutta su rolla circa il 38% in piu'.
+- Vang, 18 nodi di bolina: senza, VMG 2,0 contro 5,2. Al traverso con 12 nodi il boma sale di 13,6 gradi col vang lasco.
+- Cunningham: +2-3% da 16 nodi in su, -1-4% sotto 12.
+- 18 nodi: poggiando con randa e vang cazzati si scuffia in circa 2 s; lascando prima si e' al traverso in 1,8 s.
+- Prodiere davanti all'albero: VMG +5-9% fra 3 e 4 nodi con due virate, niente da guadagnare sopra 5.
+- Farfalla: 6 nodi 2,81 -> 3,14; 8 nodi 3,37 -> 3,62; 12 nodi 4,58 -> 4,83.
+
+## Vento e onde estremi
+- Le onde scelte in metri sono lunghe venti volte la loro altezza significativa (ripidita' 0,05, come un mare che cresce); le corte che le increspano restano quelle del vento. Sul lago vero l'onda naturale resta sotto 1,5-2 m anche col vento piu' forte (curve di Bretschneider, vedi ONDE.md).
+- Sopra i 25 nodi di bolina la randa si scarica quasi tutta; sopra i 35 non si sta in piedi a lungo.

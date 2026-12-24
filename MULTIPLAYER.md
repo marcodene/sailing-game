@@ -6,7 +6,7 @@ Two friends can also sail **the same boat**, one at the helm and one as crew, ea
 
 ## How it works in one page
 
-- Every page sails its own boat with the full physics, exactly as offline. Ten times a second it sends its state (84 bytes).
+- Every page sails its own boat with the full physics, exactly as offline. Ten times a second it sends its state (87 bytes).
 - The other boats are re-computed here with the same physics (`js/physics.js`), from the last state received up to this instant. So you see a boat where it is now, not where it was when it sent the message.
 - Wind and waves are never sent: same settings, same seed and same race time give the same wind on every page.
 - Time is one shared count of physics steps, 120 a second. Step 0 is the gun.
@@ -77,7 +77,7 @@ Tested with `node test/rete/libera.mjs` (41 checks, among them a quarter of an h
 
 | File | Role |
 |---|---|
-| `js/rete/messaggi.js` | What travels: the 84-byte state, the 16-byte "hand" of a crew on another computer, cleaning of incoming damage lists |
+| `js/rete/messaggi.js` | What travels: the 87-byte state, the 16-byte "hand" of a crew on another computer, cleaning of incoming damage lists |
 | `js/rete/insieme.js` | Two people in one boat from two computers |
 | `js/rete/stanza.js` | Rules of rooms, codes and public list. No network, clock or disk inside |
 | `js/rete/arbitro.js` | The referee |

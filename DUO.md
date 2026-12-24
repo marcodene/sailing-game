@@ -14,9 +14,9 @@ Letters as printed on an Italian keyboard. The code uses key positions, so other
 | Top corners | **Q** or **E** gennaker up/down, step over in a capsize | **O È** weight |
 | Bottom row | **Z X** weight aft, forward | **, .** weight aft, forward |
 | Outer Shift | offer or take the main; righting needs both | same |
-| Only if wanted | | **9 0** outhaul, **' Ì** vang |
+| Only if wanted | **1 2** cunningham, **3 4** daggerboard | **9 0** outhaul, **' Ì** vang |
 
-- **Tab** on the card swaps the roles; people keep their seats and each half keeps its shape. **Esc** pauses. Every key between the halves does nothing.
+- **Tab** on the card swaps the roles; people keep their seats and each half keeps its shape. **Esc** pauses. Keys between the halves do nothing, except **N** (what shows the wind) and **Y** (wing on wing, when it is offered).
 - Weight moves by stops: tap = one stop, hold = keep moving. In a tack or gybe one tap takes you across.
 - Gamepads are picked up on their own (first pad to the right-hand person, second to the left). "Mouse al timone" gives the helm the mouse: move = rudder, wheel = sheet, click = main.
 
