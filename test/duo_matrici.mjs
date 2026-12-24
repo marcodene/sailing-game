@@ -1,5 +1,5 @@
 // Tastiere che non sentono tutto. Le tastiere economiche e quelle dei portatili sono griglie di righe e colonne senza diodi: se tre tasti stanno su tre angoli di un rettangolo,
-// il quarto sembrerebbe premuto anche lui, e la scheda preferisce non annunciare l'ultimo arrivato. Le maiuscole hanno di solito fili loro.
+// il quarto sembrerebbe premuto anche lui, e la scheda preferisce non annunciare l'ultimo arrivato. Le maiuscole di solito si sentono anche insieme agli altri tasti (en.wikipedia.org/wiki/Key_rollover), e qui passano sempre.
 // node test/duo_matrici.mjs stampa quanto spesso si perde un tasto, per la divisione scelta e per le altre che avevamo pensato.
 const MOD = /^(Shift|Control|Alt|Meta)/;
 // modello 1: righe e colonne della griglia come le file e le colonne che si vedono sulla tastiera

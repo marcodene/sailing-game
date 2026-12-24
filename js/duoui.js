@@ -88,7 +88,7 @@ export class DueUI {
     if (!this.pag.hidden) { this.pronti[l] = true; this.pag.querySelector('.pri kbd.' + l)?.classList.add('ok'); this.suono('pronto', l); if (this.pronti.sx && this.pronti.dx) setTimeout(() => { if (!this.pag.hidden) this.rivincita(true); }, 260); return; }
     if (this.carta_.hidden || this.pronti[l]) return; this.pronti[l] = true; this.carta_.querySelector('footer kbd.' + l).classList.add('ok'); this.suono('pronto', l); $('due-via').querySelector('span').textContent = T(this.pronti.sx && this.pronti.dx ? 'Via!' : this.ruolo(l) === 'timoniere' ? 'Manca il prodiere' : 'Manca il timoniere'); if (this.pronti.sx && this.pronti.dx) setTimeout(() => { if (!this.carta_.hidden) this.via(); }, 420);
   }
-  via() { this.chiudi(); this.vai = true; this.a.begin(this.stesso); const k = navigator.keyboard; if (document.fullscreenElement && k?.lock) k.lock(['Escape', ...Object.keys(META.sx), ...Object.keys(META.dx)]).catch(() => { }); } // a schermo intero anche Cmd+lettera resta al gioco
+  via() { this.chiudi(); this.vai = true; this.a.begin(this.stesso); } // niente navigator.keyboard.lock: a schermo intero si uscirebbe solo tenendo Esc due secondi, e le scorciatoie per sbaglio le ferma gia' giu() e beforeunload
 
   // --- in gioco ---
   frame(stato, dt) {
