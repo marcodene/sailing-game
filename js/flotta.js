@@ -1,0 +1,72 @@
+// Le altre barche in acqua: da nessuna a undici, ognuna portata da un computer oppure da qualcuno in rete.
+// Qui stanno la lista, i contatti fra due barche qualsiasi e chi ha torto. Nessun codice grafico.
+import { Boat, DEG as D } from './physics.js';
+import { Computer } from './ai.js';
+import { coppia, urto, ostacoli, precedenza, incrocio } from './urti.js';
+import { T } from './lingua.js';
+
+// da dove partono i computer, uno dopo l'altro: metri sotto la linea (negativi) e metri a destra guardando il vento. Chi gioca parte da [-42, 14]
+export const GRIGLIA = [[-46, -10], [-50, 2], [-44, 26], [-48, -22], [-61, 6]];
+// nomi dei computer e delle persone nelle stanze pubbliche: venti e paesi del Garda
+export const NOMI = ['Ora', 'Peler', 'Ander', 'Ponale', 'Vinessa', 'Sarca', 'Tremosine', 'Limone', 'Campione', 'Torbole', 'Malcesine', 'Brenzone', 'Tignale', 'Ledro', 'Tenno', 'Altissimo', 'Stivo', 'Brione'];
+
+// colori delle altre barche: numero sulla vela, gennaker, mute; segno e' il colore sulla mappa e nella classifica
+export const LIVREE = [
+  { num: '3106', gen: ['#ffd02e', '#f3a712'], helm: '#c9ced2', crew: '#4a5fc4', helmA: '#6d757c', crewA: '#2c3f9a', segno: '#ffd21f' },
+  { num: '1884', gen: ['#e8472b', '#b52a1a'], helm: '#f0f2f2', crew: '#b7372b', helmA: '#8d9699', crewA: '#7c1f17', segno: '#ff6a4d' },
+  { num: '2571', gen: ['#2fb673', '#157a4b'], helm: '#3b4246', crew: '#2f9e68', helmA: '#1d2326', crewA: '#1b6b45', segno: '#4fd694' },
+  { num: '3320', gen: ['#9a5be0', '#6a34ab'], helm: '#d9d2ea', crew: '#7d4cc2', helmA: '#968cb0', crewA: '#532d8a', segno: '#c08cff' },
+  { num: '1207', gen: ['#ff8fb8', '#d9558a'], helm: '#26323a', crew: '#e06a9a', helmA: '#141c21', crewA: '#a43c68', segno: '#ff9dc2' },
+];
+// Un'altra barca: b la fisica, e il concorrente (gambe, penalita'), ai il computer che la porta o null se arriva dalla rete
+export class Altra {
+  constructor(o) { this.id = o.id; this.nome = o.nome || ''; this.b = o.b; this.e = o.e; this.ai = o.ai || null; this.livrea = o.livrea ?? 0; }
+  muovi(dt, S) {
+    const b = this.b; if (this.ai) { this.ai.step(dt); b.step(dt, S.field, S.waves); if (b.mode === 'capsized' && !b.righting && b.capT > 2.5) b.startRighting(); this.ai.calls.length = 0; }
+  }
+}
+
+export class Flotta {
+  constructor(S) { this.S = S; this.altri = []; this.coppie = new Map(); this.ost = {}; }
+  // k: 0..4. Il primo e' il rivale di sempre, gli altri hanno solo posto, seme e nome diversi
+  computer(k, a) {
+    const S = this.S, o = S.o, [x, y] = S.race.pt(...GRIGLIA[k % GRIGLIA.length]), r = new Boat({ x, y, psi: (180 - 58) * D, u: .8 }); r.TWA = 58 * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.dn.on = o.danni !== false; r.dn.forza = .94 + .12 * (((o.seed * 104729 + k * 31) % 89) / 89);
+    const ai = new Computer(r, S.field, { skill: o.rival, seed: o.seed * 29 + 11 + k * 1009, solo: true }); ai.lateStart = { principiante: -3, buono: -1, esperto: .5 }[o.rival] + [0, .9, -.6, 1.6, 2.4][k % 5];
+    const q = new Altra({ id: k + 1, nome: NOMI[(o.seed + k * 5) % NOMI.length], b: r, e: S.race.entrant(r), ai, livrea: k }); this.altri.push(q); return q;
+  }
+  get tutti() { return [this.S.io, ...this.altri]; }
+  // le barche di cui x deve tenere conto
+  vicini(x) { return this.tutti.filter(q => q !== x).map(q => q.b); }
+  di(e) { return this.tutti.find(q => q.e === e); }
+  muovi(dt) { for (const q of this.altri) q.muovi(dt, this.S); }
+  // che cosa e' successo alle altre: si sente, e se il rivale e' uno solo si dice
+  eventi() {
+    const S = this.S; for (const q of this.altri) { for (const e of q.b.ev) { const [k, v] = e, solo = this.altri.length === 1; if (solo && k === 'strappata' && v === 'main') S.say(T('Rivale con la randa strappata'), 3, 2.8); else if (solo && k === 'scafo' && v === 'falla') S.say(T('Rivale con una falla'), 3, 2.8); else if (k === 'acqua' && v === 3) S.say(solo ? T('Il rivale si ritira') : T('{0} si ritira', q.nome), 3, 3); if (/^(strappo|strappata|palo|scafo)$/.test(k)) S.ev.push(['lontano', k, v]); } q.b.ev.length = 0; }
+  }
+  // Un passo di contatti: ogni barca con boe e comitato, ogni barca con ogni altra. In regata chi non doveva essere li' paga con un 360
+  contatti(dt) {
+    const S = this.S, L = this.tutti; if (S.o.mode === 'regata') for (const q of L) if (q.b.mode === 'sail') for (const id of ostacoli(q.b, S.race, dt, L.length > 2 ? (q.ost ||= {}) : this.ost)) S.toccaBoa(q.e, id, q === S.io);
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) this.fra(L[i], L[j], dt);
+  }
+  coppia(A, B) { const k = A.id + '-' + B.id; let C = this.coppie.get(k); if (!C) this.coppie.set(k, C = { cp: coppia(), prS: [], prT: 0, inc: 0, ult: -9 }); return C; }
+  fra(A, B, dt) {
+    const S = this.S, a = A.b, r = B.b, Q = this.coppia(A, B), C = Q.cp; if ((Q.prT -= dt) <= 0) { Q.prT = .25; const d2 = (a.x - r.x) ** 2 + (a.y - r.y) ** 2; if (d2 < 60 * 60) { Q.prS.push(precedenza(a, r, { penA: A.e.pen > 0, penB: B.e.pen > 0 })); if (Q.prS.length > 8) Q.prS.shift(); if (A === S.io) this.avviso(B, Q); } else Q.prS.length = 0; }
+    urto(a, r, dt, C); if (C.t === 0) { if (S.t - Q.ult > 5) { Q.ult = S.t; if (A === S.io) S.noCrash = S.t; this.colpa(Q.prS[Math.max(0, Q.prS.length - 7)] || precedenza(a, r), A, B); } C.E = 0; } C.t += dt;
+  }
+  // chi paga. p.chi > 0: doveva stare alla larga A
+  colpa(p, A, B) {
+    const S = this.S, mia = p.chi > 0, io = A === S.io; if (io) S.stats.urti = (S.stats.urti || 0) + 1; if (S.o.mode !== 'regata' || A.e.leg === 'fine' || (!io && B.e.leg === 'fine')) { if (io) S.say(T('Contatto!'), 5, 2); return; }
+    S.penalita((mia ? A : B).e, 'urto'); if (io) S.say(this.perche(p) + '. ' + T(mia ? 'Fai un 360' : 'Il 360 lo fa lui'), 5, 3.6);
+  }
+  perche(p) { return T({ mure: ['Contatto: eri mure a sinistra', 'Contatto: era mure a sinistra'], sopravvento: ['Contatto: eri sopravvento', 'Contatto: era sopravvento'], dietro: ['Contatto: arrivavi da dietro', 'Contatto: arrivava da dietro'], virata: ['Contatto: stavi virando', 'Contatto: stava virando'], penalita: ['Contatto: stavi facendo la penalità', 'Contatto: stava facendo la penalità'] }[p.id][p.chi > 0 ? 0 : 1]); }
+  // quando due rotte si incrociano, chi deve dare acqua
+  avviso(B, Q) {
+    const S = this.S, a = S.b, r = B.b; if (!S.help.hints || S.o.mode !== 'regata' || a.mode !== 'sail' || r.mode !== 'sail' || a.noRud) return; const I = incrocio(a, r), p = Q.prS[Q.prS.length - 1]; Q.inc = I.t > 2.5 && I.t < 9 && I.d < 5 && I.dist > 8 ? Q.inc + 1 : 0;
+    if (Q.inc > 2 && S.msgIdle('prec', 14)) S.say(T(p.chi > 0 ? { mure: 'Dai acqua: è mure a dritta', sopravvento: 'Dai acqua: sei sopravvento', dietro: 'Dai acqua: arrivi da dietro', virata: 'Dai acqua: stai virando', penalita: 'Dai acqua: hai la penalità' }[p.id] : 'Precedenza nostra: tieni la rotta'), 4, 2.6);
+  }
+  // metri di regata gia' fatti lungo il percorso: serve a dire chi e' davanti
+  strada(e) { const R = this.S.race, [a] = R.ar(e.b.x, e.b.y), L = R.len, low = R.low, q = { via: 0, bolina: 1, poppa: 2, arrivo: 3, fine: 4 }[e.leg]; return (e.lap - 1) * 2 * (L + low) + (q === 1 ? a : q === 2 ? L + (L - a) : q === 3 ? 2 * L + low + (a + low) : q === 4 ? 1e5 - e.time : a); }
+  classifica() { return this.tutti.map(q => [this.strada(q.e), q]).sort((p, q) => q[0] - p[0]).map(p => p[1]); }
+  get posto() { return this.classifica().indexOf(this.S.io) + 1; }
+  get arrivati() { return this.altri.filter(q => q.e.done); }
+}
