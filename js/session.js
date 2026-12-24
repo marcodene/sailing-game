@@ -1,5 +1,5 @@
 // Una partita: barca, computer, vento, altre barche, regole. Nessun codice grafico: si prova anche senza browser.
-import { Boat, DT, P, advice, DEG as D, versoPrua } from './physics.js';
+import { Boat, DT, P, advice, DEG as D, versoPrua, lasciato, LUNGO } from './physics.js';
 import { WindField, Waves, PRESETS, KN, clamp, lerp, smooth, wrap } from './wind.js';
 import { Computer, Race, upTWA, dnTWA, tecnicaMigliore } from './ai.js';
 import { T, num } from './lingua.js';
@@ -140,7 +140,7 @@ export class Session {
       const j = i.jib || (i.rudAbs != null && Math.abs(i.rudAbs) > .06 ? i.rudAbs * 1.4 : 0); c.rud = 0; if (i.rud && this.msgIdle('notim', 6)) this.say(T('Niente timone: vele e peso'), 3, 2.4);
       if (j) c.jib = clamp(c.jib + j * .25 * f * dt, 0, 1); if (i.sheet || i.sheetD) c.main = clamp(c.main + (i.sheet || 0) * .17 * f * dt + (i.sheetD || 0) * .5, 0, 1); // piano: ogni regolazione ha la sua rotta, la barca ci mette qualche secondo a trovarla
       if (i.body) this.sbT = clamp((this.sbT ?? 3) - i.body * b.windSide * 14 * f * dt, -9, 14); else if (i.bodyAbs != null) this.sbT = 3 - i.bodyAbs * b.windSide * 11; this.ai.sbT = this.sbT ?? 3; return; } // A e D scelgono quanto tenerla sbandata: i due corpi si muovono insieme per tenerla li'
-    { const H = !insieme || helm, C = !insieme || !helm; if (i.fore) { this.touch('aft'); if (H) c.aftH = clamp(b.aftH - i.fore * .3, -1, 1); if (C) c.aftC = versoPrua(b, c, i.fore, !this._ha); } else if (this.manual.aft && this._ha) { if (H) c.aftH = b.aftH; if (C && Math.min(b.aftC, c.aftC) >= -1) c.aftC = b.aftC; } this._ha = !!i.fore; } // in due ognuno sposta il suo
+    { const H = !insieme || helm, C = !insieme || !helm; if (i.fore) { this.touch('aft'); if (H) c.aftH = clamp(b.aftH - i.fore * .3, LUNGO.H[0], LUNGO.H[1]); if (C) c.aftC = versoPrua(b, c, i.fore, !this._ha, dt, this._pr ||= {}); } else if (this.manual.aft && this._ha) { if (H) c.aftH = b.aftH; if (C) c.aftC = lasciato(b, c); } this._ha = !!i.fore; } // in due ognuno sposta il suo
     if (this.poi && (b.aftC > -1.03 || b.holder === 'crew' || b.mode !== 'sail')) { this.poi = false; if (b.mode === 'sail' && b.holder === 'helm') this.pass(); }
     if (!(insieme && helm)) for (const k of COMUNI) if (i[k]) { this.regola = { k, t: this.t }; this.touch(k); c[k] = clamp(c[k] + i[k] * (k === 'der' ? .7 : .45) * dt, 0, 1); }
     if (i.sheet > 0 && !(this._sh > 0) && !this.duo && (b.hoist > .5 ? !helm : this.meHolds) && b.aft > .5 && !b.onPlane && b.u > 3.2 && b.pump()) this.comp?.azione('pompa'); this._sh = i.sheet || 0; // una tirata secca coi pesi gia' indietro
@@ -161,7 +161,9 @@ export class Session {
       c.boomPull = 0; if (b.holder === 'helm' || b.holder === 'crew') { const w = b.windSide, late = !c.farf && Math.abs(b.TWA) > 158 * D && Math.sign(b.boom) === w; if (late && Math.abs(b.r) > .03) c.boomPull = -w; } // strambando si porta il boma di la' a mano
       if (i.sheet && b.holder === 'helm') { this.touch('main'); c.main = clamp(c.main + i.sheet * .50 * f * dt, 0, 1); } if (i.sheetD && b.holder === 'helm') { this.touch('main'); c.main = clamp(c.main + i.sheetD, 0, 1); }
     } else {
-      if (i.body || i.bodyAbs != null) { this.touch('crewY'); const out = b.trapPhase !== 'in'; const s = Math.sign(b.crewY) || 1; if (out) { if (i.body) c.trapExt = clamp(b.trap + i.body * s * .30, .12, 1); else c.trapExt = clamp(Math.abs(i.bodyAbs), .12, 1); } else c.crewY = i.body ? clamp(b.crewY + i.body * .34, -.88, .88) : i.bodyAbs * .88; } else if (this.manual.crewY && this._cb) { if (b.trapPhase === 'in') c.crewY = b.crewY; else c.trapExt = Math.max(.12, b.trap); } this._cb = !!i.body;
+      if (i.body || i.bodyAbs != null) { this.touch('crewY'); const out = b.trapPhase !== 'in', s = Math.sign(b.crewY) || 1, fuori = i.body * s > 0; // A e D sono un movimento solo: da un bordo all'altro, e arrivati in fondo dalla parte del vento, tenendo premuto, si esce al trapezio; al contrario si rientra
+        if (out) { if (!i.body) c.trapExt = clamp(Math.abs(i.bodyAbs), .12, 1); else if (!fuori && b.trap < .16) c.trap = false; else { if (fuori) c.trap = true; c.trapExt = clamp(b.trap + i.body * s * .30, .12, 1); } } else c.crewY = i.body ? clamp(b.crewY + i.body * .34, -.88, .88) : i.bodyAbs * .88;
+        if (!out && fuori && s === b.windSide && Math.abs(b.crewY) > .78 && b.passT <= 0) { this.esceT = (this.esceT || 0) + dt; if (b.genBusy) { if (this.esceT > .8 && this.msgIdle('drizza', 4)) this.say(T('Prima la drizza'), 2, 1.8); } else if (this.esceT > .22) { if (c.aftC < -1) c.aftC = -1; if (b.aftC > -1.04) { c.trap = true; c.trapExt = .3; } } } else this.esceT = 0; } else if (this.manual.crewY && this._cb) { if (b.trapPhase === 'in') c.crewY = b.crewY; else c.trapExt = Math.max(.12, b.trap); this.esceT = 0; } this._cb = !!i.body;
       if (i.jib) { this.touch('jib'); c.jib = clamp(c.jib + i.jib * .45 * f * dt, 0, 1); }
       const g = b.hoist > .5, k = g ? 'gen' : b.holder === 'crew' ? 'main' : null; if (k && (i.sheet || i.sheetD)) { this.touch(k); c[k] = clamp(c[k] + (i.sheet || 0) * .50 * f * dt + (i.sheetD || 0), 0, 1); }
       if (insieme) { if (i.course && !this._ca) { const v = i.course > 0; this.comp.voce(v ? 'poggia' : 'orza'); this.say(T(v ? 'Poggia' : 'Orza'), 3, 1, 'prodiere'); } this._ca = !!i.course; } // al timone c'e' una persona: gli si dice

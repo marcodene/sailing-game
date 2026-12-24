@@ -2,7 +2,7 @@
 // mani che impugnano stick, scotte, maniglia e drizza. La fisica dice dove stanno i pesi; qui si decide come ci arrivano.
 import { clamp, lerp, smooth, wrap } from './wind.js';
 import { V, deckY, mastX, HOUNDS, SHOULDER, RUDX } from './hull3d.js';
-import { xTim, xPro, bordoY } from './physics.js';
+import { xTim, xPro, inPunta, bordoY } from './physics.js';
 const D = Math.PI / 180, W = .885, Y = V(0, 1, 0), S2 = ['L', 'R'], ease = t => t * t * t * (t * (6 * t - 15) + 10), sgn = v => (v < 0 ? -1 : 1);
 const wob = (t, s) => Math.sin(t * 1.13 + s) * .5 + Math.sin(t * .71 + s * 2.3) * .3 + Math.sin(t * 2.17 + s * 5.1) * .2;
 // postura: A inclinazione verso fuori (90 = dritto), P rotazione verso l'interno della barca (0 = verso prua), L busto piegato in avanti
@@ -76,7 +76,7 @@ export class People {
     const dp = (b.p - (this.last.p || 0)) / Math.max(dt, .004); this.last.p = b.p; const push = V(-clamp((b.acc || 0) * .05, -.25, .25) - clamp((b.pitchV || 0) * .25, -.3, .3), 0, clamp(-b.p * .55, -.4, .4)).multiplyScalar(9), turn = Math.abs(b.TWA) < 38 * D || Math.abs(b.r) > .30, ahead = V(1, .02, -w * .10), luff = V(3.1, 3.3, -w * .9);
     const gl = q => { q.glance -= dt; if (q.glance < -2.2) q.glance = 5 + 6 * Math.abs(Math.sin(t * 12.9 + q.seed)); return q.glance < 0; }, lookOf = (q, me) => { const hd = q.s.eye; if (!me && q.ab > .35) return V(-.55, -.25, sgn(q.vy || 1) * .8); if (turn && Math.abs(b.r) > .22) return V(1, .02, sgn(b.r) * .85); if (b.passT > 0) return V().subVectors((me ? C : H).belly || C.hip, hd).setY(-.35); if (gen && b.hoist > .9 && (!me || gl(q))) return V().subVectors(luff, hd).normalize(); if (busy && !me) return V(1, .55 * Math.sin(t * .8) + .25, 0); if (gl(q)) return me ? V().subVectors(a.sail, hd).normalize() : V(1, .05, w * .5); return ahead.clone().add(V(0, .03 * wob(t * .5, q.seed), .12 * wob(t * .4, q.seed + 2))); };
     // --- bacino, busto e gambe
-    const hx = xTim(this.aH), prA = clamp(-this.aC - 1, 0, 1), cx = b.trap > 0 || !prA ? xPro(this.aC, b.trap) : lerp(-.14, lerp(.455, lerp(.80, .22, b.sv), smooth(.12, .34, Math.abs(b.crewY))), prA), crewX = lerp(cx, -.52, this.pull); // davanti all'albero gira attorno alla bugna del fiocco
+    const hx = xTim(this.aH), prA = clamp(-this.aC - 1, 0, 1), cx = b.trap > 0 || !prA ? xPro(this.aC, b.trap) : lerp(-.14, lerp(.455, lerp(.80, .22, b.sv), smooth(.12, .34, Math.abs(b.crewY))), prA) + inPunta(this.aC, 0, b.sv) * smooth(.12, .34, Math.abs(b.crewY)), crewX = lerp(cx, -.52, this.pull); // davanti all'albero gira attorno alla bugna del fiocco
     H.body({ y: b.helmY, x: hx, trap: 0, stand: this.stand * (turn && !gen ? 0 : 1) * (1 - dkH), pull: 0, duck: dkH, look: lookOf(H, true), wu, push, t }, dt);
     C.body({ y: this.pull > .5 ? clamp(b.crewY, -.30, .30) : b.crewY, x: crewX, trap: b.trap, out: b.cmd.trap, stand: gen && !busy && Math.abs(b.crewY) < .55 && !turn ? .6 * (1 - dkC) : 0, pull: this.pull * (1 - .8 * dkC), duck: dkC, look: lookOf(C, false), wu, push, bump: Math.max(0, -(b.p || 0) * sgn(b.crewY) * .12), farf: b.farf, t: t + 3 }, dt);
     this.hands(b, dt, t, wu, a, { gen, busy, turn, w }); H.done(dt); C.done(dt); this.after(b, a);

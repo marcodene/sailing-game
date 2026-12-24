@@ -73,9 +73,14 @@ export const GAL = { ca: .50, cw: .5, cl: .45, cs: .4, cd: .5, su: .045, ponte: 
 const NF = FETTE.n, XF = FETTE.k.map((_, i) => FETTE.x0 + i * FETTE.d), AF = FETTE.l.map(l => 2 * l * FETTE.d), BF = FETTE.l.map((l, i) => 2.6 * (FETTE.w[i] - l) * FETTE.d), DP = FETTE.g.map((g, i) => g - FETTE.k[i]), MF = FETTE.l.map(l => RW * Math.PI / 2 * l * l * FETTE.d), L3 = FETTE.l.map(l => l ** 3), SL = FETTE.l.reduce((a, l) => a + l, 0), SL3 = L3.reduce((a, l) => a + l, 0);
 // dove stanno i due corpi lungo la barca, metri: 0 al loro posto, 1 tutti a poppa, -1 avanti, il prodiere all'albero
 // Sotto -1 il prodiere passa fra albero e sartia. Dalla parte libera va seduto davanti all'albero; dalla parte del fiocco (sv) si ferma accanto all'albero, dietro la bugna. Al trapezio cammina sul bordo, fuori dalla sartia
-export const xTim = f => (f >= 0 ? lerp(-.98, -1.62, f) : lerp(-.98, -.62, Math.min(1, -f))), xPro = (f, trap = 0, sv = 0) => { const c = lerp(-.42, -.36, trap); return f >= 0 ? lerp(c, -1.02, f) : f >= -1 ? lerp(c, -.14, -f) : lerp(-.14, lerp(lerp(.80, .22, sv), .62, trap), Math.min(1, -f - 1)); };
-// Avanti e indietro coi tasti. Il prodiere si ferma alla sartia: per andare a prua, davanti all'albero, si preme ancora; indietro torna alla sartia con un tocco. In mezzo non ci si ferma
-export const versoPrua = (b, c, f, nuovo) => (b.aftC < -1.01 || c.aftC < -1.01 ? (nuovo ? (f > 0 ? -2 : -1) : c.aftC) : nuovo && f > 0 && b.aftC < -.97 ? -2 : clamp(b.aftC - f * .3, -1, 1));
+// Oltre 1 si va fino in fondo: il timoniere seduto sullo specchio, il prodiere subito davanti. Sotto -2 il prodiere e' in punta, dove la coperta si stringe; il timoniere puo' andare avanti fin dietro la sartia
+export const LUNGO = { H: [-1.6, 1.5], C: [-2.6, 1.5] }, xTim = f => (f > 1 ? -1.62 - (f - 1) * .66 : f >= 0 ? lerp(-.98, -1.62, f) : f >= -1 ? lerp(-.98, -.62, -f) : -.62 + Math.min(.6, -f - 1) * .55), xPro = (f, trap = 0, sv = 0) => { const c = lerp(-.42, -.36, trap); return f > 1 ? -1.02 - (f - 1) : f >= 0 ? lerp(c, -1.02, f) : f >= -1 ? lerp(c, -.14, -f) : lerp(-.14, lerp(lerp(.80, .22, sv), .62, trap), Math.min(1, -f - 1)) + inPunta(f, trap, sv); }, inPunta = (f, trap, sv) => clamp(-f - 2, 0, .6) * (1 - sv) * lerp(.75, .45, trap);
+// Avanti e indietro coi tasti. Tenendo premuto il prodiere si ferma un attimo alla sartia, poi passa davanti all'albero, e ancora avanti fino in punta; indietro lo stesso. Fra la sartia e l'albero non ci si ferma. o: memoria di chi preme
+export const versoPrua = (b, c, f, nuovo, dt = 0, o = {}) => { const a = b.aftC, q = c.aftC; if (nuovo) o.t = 0; const passa = () => nuovo || (o.t = (o.t || 0) + dt) > .40;
+  if (a < -1.01 || q < -1.01) return f > 0 ? (a > -1.97 ? Math.min(q, -2) : clamp(a - .3, LUNGO.C[0], -2)) : a < -2.03 ? Math.min(-2, a + .3) : a <= -1.97 && !passa() ? -2 : -1;
+  return f > 0 && a < -.97 ? (passa() ? -2 : -1) : clamp(a - f * .3, -1, LUNGO.C[1]); };
+// tasto lasciato: ci si ferma dove si e', tranne che a meta' fra sartia e albero
+export const lasciato = (b, c) => (Math.min(b.aftC, c.aftC) >= -1 || b.aftC <= -2 ? b.aftC : c.aftC);
 // mezza larghezza della coperta: a prua si stringe
 export const bordoY = x => { const q = clamp((x - FETTE.x0) / FETTE.d, 0, NF - 1.001), i = Math.floor(q); return lerp(FETTE.w[i], FETTE.w[i + 1], q - i); };
 // i comandi. aft muove tutti e due insieme avanti (-1) e indietro (1); aftH e aftC uno alla volta
@@ -274,11 +279,11 @@ export class Boat {
 
     // === SCAFO ===
     dn.allaga(dt, this.phi, this.u, this.ev); const mt = P.mBoat + P.mMan * (this.abH + this.abC) + dn.acqua, Dg = mt * G, u = this.u, au = Math.abs(u);
-    const O = this.galleggia(dt, mt, Mb, Zb), ss = O.ss, pl = this.planing(dt, deg, au, X + O.X, Dg), ph = deg / 20, cr = lerp(crDisl(au, this.aft), crPlan(au, this.aft), pl), ua = u - O.uo, va = this.v - O.vo;
+    const O = this.galleggia(dt, mt, Mb, Zb), ss = O.ss, pl = this.planing(dt, deg, au, X + O.X, Dg), ph = deg / 20, aft = clamp(this.aft, -1.8, 1), cr = lerp(crDisl(au, aft), crPlan(au, aft), pl), ua = u - O.uo, va = this.v - O.vo;
     const sinkH = this.mode === 'sail' ? 0 : .5 * RW * .35 * au * au * smooth(40, 85, deg);
     // attrito sulla parte bagnata, contro l'acqua che si muove nell'onda; resistenza d'onda in proporzione a quanto l'acqua regge. In aria nessuna delle due.
     // La resistenza dovuta all'assetto (O.D) galleggia() la ricava dalle fette; in acqua piatta era gia' dentro le curve misurate, circa 64 u2 / (u2 + 25) newton: si toglie per non contarla due volte
-    const drag = (.5 * RW * .0043 * lerp(3.7, 2.15, pl) * Math.min(1.15, this.bag / lerp(GAL.b0 - .09 * Math.max(0, this.aft), GAL.b1, pl)) * ua * Math.abs(ua) + (Dg * cr * this.app - 64 * au * au / (au * au + 25) * (1 - .3 * Math.max(0, this.aft) * smooth(8, 3, au)) * Math.min(1, this.app)) * Math.sign(u)) * (1 + .55 * ph * ph * smooth(4, 14, deg)) + (sinkH + (1 - this.aboard) * 90 * au * au) * Math.sign(u) + O.D;
+    const drag = (.5 * RW * .0043 * lerp(3.7, 2.15, pl) * Math.min(1.15, this.bag / lerp(GAL.b0 - .09 * Math.max(0, aft), GAL.b1, pl)) * ua * Math.abs(ua) + (Dg * cr * this.app - 64 * au * au / (au * au + 25) * (1 - .3 * Math.max(0, aft) * smooth(8, 3, au)) * Math.min(1, this.app)) * Math.sign(u)) * (1 + .55 * ph * ph * smooth(4, 14, deg)) + (sinkH + (1 - this.aboard) * 90 * au * au) * Math.sign(u) + O.D;
     X += O.X - drag; Yh += O.Y; N += O.N; f.drag = Math.abs(drag); f.onda = O.X;
     Yh -= .5 * RW * (.42 + .9 * smooth(50, 85, deg)) * va * Math.abs(va) + 30 * va;
     N -= (P.yd0 + P.yd1 * Math.abs(this.r) + P.yd2 * au) * (1 - .34 * pl) * (this.r - O.ro);
@@ -356,8 +361,9 @@ export class Boat {
   // abbastanza veloci, barca piatta, pesi indietro, vele che spingono piu' di quanto serve per restarci.
   planing(dt, deg, au, push, W) {
     const on = this.onPlane, c = this.pl; if (this.mode !== 'sail') { this.plane = Math.max(0, this.plane - dt * 2); this.onPlane = false; this.planeT = 0; this.res = 0; return this.plane; }
-    { const v = 1.67 * dt, q = this.cmd; this.aftH += clamp(clamp(q.aftH, -1, 1) - this.aftH, -v, v); const pr = q.aftC < -1 || this.aftC < -1, fermo = this.aftC <= -1 && this.trap < .05 && Math.abs(this.crewY) > .64, giu = fermo || (q.trap && this.trapPhase === 'in') || (!q.trap && this.trap > 0) || this.genBusy || this.passT > 0 || this.gat ? -1 : -2, vC = pr ? v * .42 : v; this.aftC += clamp(clamp(q.aftC, giu, 1) - this.aftC, -vC, vC); } this.push += (push - this.push) * Math.min(1, dt / .9); // per andare a prua bisogna stare dentro la sartia, a mani libere
-    const v = Math.max(au, 3.6), need = .5 * RW * .0043 * 2.15 * v * v + W * crPlan(v, Math.max(this.aft, .6)); c.need = need;
+    { const v = 1.67 * dt, q = this.cmd; this.aftH += clamp(clamp(q.aftH, LUNGO.H[0], LUNGO.H[1]) - this.aftH, -v, v); const pr = q.aftC < -1 || this.aftC < -1, fermo = this.aftC <= -1 && this.trap < .05 && Math.abs(this.crewY) > .64, giu = fermo || (q.trap && this.trapPhase === 'in') || (!q.trap && this.trap > 0) || this.genBusy || this.passT > 0 || this.gat ? -1 : LUNGO.C[0], vC = pr ? v * .42 : v; this.aftC += clamp(clamp(q.aftC, giu, LUNGO.C[1]) - this.aftC, -vC, vC);
+      if (this.trap < .3 && this.helmY * this.crewY > 0 && this.aftH < LUNGO.H[1] && xPro(this.aftC, this.trap, this.sv) - xTim(this.aftH) < .42) this.aftH = Math.min(LUNGO.H[1], this.aftH + v * 1.2); } this.push += (push - this.push) * Math.min(1, dt / .9); // per andare a prua bisogna stare dentro la sartia, a mani libere // seduti dalla stessa parte non si sta uno sopra l'altro: chi e' dietro si fa piu' in la'
+    const v = Math.max(au, 3.6), need = .5 * RW * .0043 * 2.15 * v * v + W * crPlan(v, clamp(this.aft, .6, 1)); c.need = need;
     c.vel = au > (on ? P.planeOff : P.planeOn) * (1 + this.dn.acqua / 220); c.piatta = deg < (on ? P.planeHeel + 8 : P.planeHeel); c.pesi = this.aft > (on ? .42 : .55); c.vele = this.push > (on ? need * .55 : Math.max(need, lerp(214, RES.on, smooth(.5, 1, this.hoist))) * lerp(1.11, 1.02, this.hoist)); // N; col gennaker, alto e avanti, per alzare la prua ci vuole piu' spinta: si parte orzando o in raffica
     if (!on) { if (c.vel && c.piatta && c.pesi && c.vele) { this.planeT += dt; if (this.planeT > .25) { this.onPlane = true; this.planeT = 0; this.res = .55; this.ev.push(['plane']); } } else this.planeT = 0; }
     else { // senza spinta la barca plana ancora qualche secondo sull'abbrivio, poi la prua ricade: e' il tempo che si ha per poggiare prima di dover orzare
