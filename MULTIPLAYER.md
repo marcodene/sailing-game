@@ -1,11 +1,12 @@
 # Online play
 
 The "Online" entry of the menu: races between people on different computers, up to 6 boats, private rooms with a code or public ones.
-"Measured" means measured on the development machine: two or three real Chrome pages, no graphics card, servers running locally. **Nothing has run on the real Cloudflare or over the real internet yet.**
+Two friends can also sail **the same boat**, one at the helm and one as crew, each from his own computer.
+"Measured" means measured on the development machine: two or three real Chrome pages, no graphics card, servers running locally. The first version also ran on the real site on 24 December 2026: two pages, about 40 ms round trip, 10 states a second, no errors.
 
 ## How it works in one page
 
-- Every page sails its own boat with the full physics, exactly as offline. Ten times a second it sends its state (83 bytes).
+- Every page sails its own boat with the full physics, exactly as offline. Ten times a second it sends its state (84 bytes).
 - The other boats are re-computed here with the same physics (`js/physics.js`), from the last state received up to this instant. So you see a boat where it is now, not where it was when it sent the message.
 - Wind and waves are never sent: same settings, same seed and same race time give the same wind on every page.
 - Time is one shared count of physics steps, 120 a second. Step 0 is the gun.
@@ -32,11 +33,40 @@ The "Online" entry of the menu: races between people on different computers, up 
 | Quota used up or service unreachable | "Online non disponibile adesso". The rest of the game is untouched |
 | No `<meta name="rete">` in the page | The entry does not appear and nothing is loaded. This is the copy inside Claude |
 
+## Two people in one boat, on two computers
+
+In the room: **Different boats / Same boat**, then **Helm / Crew**. With three or more people, "Same boat" asks with whom. Choosing the role of the other swaps the two. Two people in one boat take one place; pairs stay together for the next race.
+
+- One page **carries** the boat: the real physics runs there and that is the boat everybody sees. It is the helm's page, because the tiller cannot wait for a round trip.
+- The crew's page **mirrors** it. On every state it restarts from there and re-runs the physics up to now with the commands the crew has given meanwhile. So weight, trapeze and sheets answer at once, also on a slow line.
+- The crew's commands travel in a 16-byte message, up to 24 a second while something moves and 4 a second otherwise. The service passes them only to the page that carries the boat. One-shot actions (give the mainsheet, pump, passo del gatto, right the boat) are numbered and repeated for one second: they count once, even if the line drops in between.
+- What nobody has touched is still trimmed by the computer, as in single player.
+- The mainsheet: who has it gives it at once with G; who does not have it asks, and the other sees the call. T and Space of the helm are calls to the crew (trapeze, kite). The crew's arrows and X are calls to the helm.
+
+| Case | What happens |
+|---|---|
+| Crew opens the menu, hides the page, drops or leaves | The computer does the crew's work within a second; the crew gets it back on return |
+| Helm opens the menu or hides the page | The boat passes at once to the crew's page, with the computer at the helm |
+| Helm's line drops, or stays open but silent | The same after 2 to 3 seconds |
+| Helm comes back, also after reloading | Gets the boat back from where it is |
+| Both away | The computer sails it |
+
+**Measured**, whole simulated races with two imitated people who only press the keys of their role (`node test/rete/insieme.mjs`), ping of each page to the service:
+
+| Ping | Position, the two pages, 95% within | Heel, 95% within | Own command on the crew's page | The same command on the helm's page |
+|---|---|---|---|---|
+| 40 ms | 2 mm | 0.2° | next frame | 50 to 65 ms |
+| 120 ms | 7 mm | 0.9° | next frame | 130 to 150 ms |
+| 250 ms | 31 mm | 3.9° | next frame | 260 to 280 ms |
+
+The boat on the crew's page does not shake more than on the helm's page. Three real pages on one machine: 3 mm and 0.2°.
+
 ## Files
 
 | File | Role |
 |---|---|
-| `js/rete/messaggi.js` | What travels: the 83-byte state, cleaning of incoming damage lists. Message type 2 is reserved for two people of one boat on two computers |
+| `js/rete/messaggi.js` | What travels: the 84-byte state, the 16-byte "hand" of a crew on another computer, cleaning of incoming damage lists |
+| `js/rete/insieme.js` | Two people in one boat from two computers |
 | `js/rete/stanza.js` | Rules of rooms, codes and public list. No network, clock or disk inside |
 | `js/rete/arbitro.js` | The referee |
 | `js/rete/filo.js` | Connection, shared clock, reconnection |
@@ -51,9 +81,9 @@ The "Online" entry of the menu: races between people on different computers, up 
 ## Run, test, publish
 
 - Play at home: `npm install`, then `npm run locale` and open http://127.0.0.1:8080. With `HOST=0.0.0.0` other computers in the house can join.
-- Rules, wire, whole races and collisions: `npm run prove-rete`. Against another server: `node test/rete/server.mjs http://127.0.0.1:8080`.
+- Rules, wire, whole races, collisions and two people in one boat: `npm run prove-rete`. Against another server: `node test/rete/server.mjs http://127.0.0.1:8080`.
 - Whole races without a browser: `node test/rete/gara.mjs 6 100`, forced collisions: `node test/rete/urti.mjs 16`.
-- Real pages: `PORTA=8151 npm run locale`, then `python3 test/rete/pagine.py`. Through a slow line that loses packets: `test/rete/lontano.sh 100 2`.
+- Real pages: `PORTA=8151 npm run locale`, then `python3 test/rete/pagine.py`. Two people in one boat, with pictures: `PORTA=8131 npm run locale`, then `python3 test/rete/pagine_insieme.py`. Through a slow line that loses packets: `test/rete/lontano.sh 100 2`.
 - Cloudflare's own runtime on this machine: `npm run prova-cloudflare`.
 - Publish: Cloudflare, Workers & Pages, import the repository `sailing-game`, build command `npm run build`, deploy command `npx wrangler deploy`. The Worker must be called `sailing-game`, as in `wrangler.jsonc`. Leave builds for other branches off: Durable Objects need the full deploy.
 
@@ -95,13 +125,13 @@ A picture with five other boats at 14, 28, 45, 70 and 120 m, all passes together
 
 ## Weak points
 
-- Never tried: the real internet, Wi-Fi, encryption, phones in a race, Safari, Firefox, a graphics card. On a line slower in one direction the clock error grows by half the difference.
+- Never tried: two people far apart, bad Wi-Fi, phones in a race, Safari, Firefox. On a line slower in one direction the clock error grows by half the difference.
 - Hidden pages were tested by telling the page that it is hidden: the test browser never says so by itself.
 - Each page is trusted with its own boat. The referee checks contacts and distances, but a determined cheat could still move his boat. Right for friends, not for prizes.
 - If a page freezes, the others see its boat stop and then jump to where it is.
 - People who enter during a race wait in the room; they cannot watch it.
 - On the Node server rooms live in memory: a restart closes them.
-- Two people on the same boat: they can share one keyboard (role **In due** in the room). From two computers only the room in the messages is ready. A prototype measured 133 ms from the crew's command to its effect at 100 ms ping.
+- Two people in one boat: above 250 ms ping the crew sees the heel corrected by a few degrees when the helm steers hard. If the helm's line drops, the boat sails without news for 2 to 3 seconds before the crew's page takes it.
 
 # Research of 24 December 2026
 

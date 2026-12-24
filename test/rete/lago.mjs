@@ -1,7 +1,8 @@
 // Un lago di prova senza rete vera: piu' pagine, una stanza e un filo finto con ritardo, tremolio e pacchetti persi, tutto nello stesso processo e con un orologio finto. Cosi' una regata intera si prova in pochi secondi, sempre uguale.
 import { Stanza } from '../../js/rete/stanza.js';
-import { PROTOCOLLO } from '../../js/rete/messaggi.js';
+import { PROTOCOLLO, TIPO_MANO } from '../../js/rete/messaggi.js';
 import { garaRete } from '../../js/rete/gara.js';
+import { Finta } from './persone.mjs';
 export class Lago {
   // o: { ritardo: ms andata e ritorno (numero o uno per pagina), tremolio: ms, persi: 0..1, conf, seme }
   constructor(o = {}) {
@@ -18,19 +19,21 @@ export class Lago {
     this.pagine.push(P); const n = this.S.entra({ v: PROTOCOLLO, nome }, n => { P.entra = n; }); if (typeof n !== 'number') throw new Error(n.no); return P;
   }
   arriva(P, d) {
-    if (d instanceof Uint8Array) { if (P.G) { if (P.primi) { const m = P.primi; P.primi = null; P.G.flotta.miaDa(d); P.G.flotta.riprendi(m); } P.G.flotta.stati(d); } return; } P.posta.push(d); const F = P.filo;
-    if (d.t === 'dentro') { F.io = d.tu; P.gettone = d.gettone; F.S = d; if (d.stato === 'regata' && d.gente.find(g => g.n === d.tu).corre) { if (P.G) P.G.flotta.riprendi(d); else { this.comincia(P, d); P.primi = d; } } return; }
+    if (d instanceof Uint8Array) { if (d[0] === TIPO_MANO) { P.G?.flotta.mano(d); return; } if (P.G) { if (P.primi) { const m = P.primi; P.primi = null; P.G.flotta.miaDa(d); P.G.flotta.riprendi(m); } P.G.flotta.stati(d); } return; } P.posta.push(d); const F = P.filo;
+    if (d.t === 'dentro') { F.io = d.tu; P.gettone = d.gettone; F.S = d; if (d.stato === 'regata' && d.gente.find(g => g.n === d.tu).corre) { if (P.G) { P.G.flotta.riprendi(d); P.G.flotta.stanza(d); } else { this.comincia(P, d); P.primi = d; } } return; }
     if (d.t === 'stanza') { const era = F.S?.stato; F.S = d; if (d.stato === 'regata' && era !== 'regata') this.comincia(P, d); else if (P.G) P.G.flotta.stanza(d); return; }
-    if (d.t === 'fine') { P.fine = d; P.vecchia = P.G; P.G = null; return; } if (P.G && ['urto', 'arrivo'].includes(d.t)) P.G.flotta[d.t === 'urto' ? 'verdetto' : 'arrivo'](d); if (P.G && d.t === 'ritiro') P.G.flotta.togli(d.n);
+    if (d.t === 'fine') { P.fine = d; P.vecchia = P.G; P.G = null; return; } if (P.G && ['urto', 'arrivo'].includes(d.t)) P.G.flotta[d.t === 'urto' ? 'verdetto' : 'arrivo'](d); if (P.G && d.t === 'ritiro') P.G.flotta.togli(d.n); if (d.t === 'dice') P.G?.comp?.sente(d.c);
   }
-  comincia(P, m) { P.G = garaRete(P.filo, m, P.o); P.G.detto = []; const say = P.G.say.bind(P.G); P.G.say = (t, ...a) => { P.G.detto.push([P.G.flotta?.passo, t]); say(t, ...a); }; if (!P.guida) { P.G.flotta.assente = true; P.G.pilota(true); } }
+  comincia(P, m) { P.G = garaRete(P.filo, m, P.o); P.G.detto = []; const say = P.G.say.bind(P.G); P.G.say = (t, ...a) => { P.G.detto.push([P.G.flotta?.passo, t]); say(t, ...a); }; if (P.guida === 'persona') P.finta = new Finta(P.G, 11 + P.i * 31, P.o.finta); else if (!P.guida) { P.G.flotta.assente = true; P.G.pilota(true); } }
+  // apre il menu, o cambia pagina: il gioco non riceve piu' tasti
+  via(P, si) { P.pausa = si; P.G.flotta.assenza(si); }
   // la pagina si chiude e si riapre: collegamento nuovo, stesso gettone, niente memoria
   ricarica(P, ms = 400) { P.giu = true; P.G = null; this.coda = this.coda.filter(m => m.P !== P); this.S.caduta(P.filo.io); P.torna = this.T + ms; }
   cade(P, ms) { P.giu = true; this.coda = this.coda.filter(m => m.P !== P); this.S.caduta(P.filo.io); P.torna = this.T + ms; P.filo.su = false; P.tiene = true; }
   avanti(ms, f) {
     const fine = this.T + ms; while (this.T < fine) {
       this.T += 1; this.coda.sort((a, b) => a.t - b.t || a.k - b.k); while (this.coda.length && this.coda[0].t <= this.T) { const m = this.coda.shift(); if (m.verso === 'scende') this.arriva(m.P, m.d); else if (m.P.filo.io !== null) { if (m.d instanceof Uint8Array) this.S.binario(m.P.filo.io, m.d); else this.S.testo(m.P.filo.io, m.d); } }
-      for (const P of this.pagine) { if (P.torna && this.T >= P.torna) { P.torna = 0; P.giu = false; P.scende = P.sale = 0; P.filo.su = true; this.S.entra({ v: PROTOCOLLO, gettone: P.gettone }, n => { P.entra = n; }); } if (P.G && !P.ferma && this.T >= P.T) { P.T = this.T + P.fps * (.9 + .2 * this.caso()); P.guida?.(P.G, P.G.flotta.passo); P.G.flotta.corri(P.input || {}, null); for (const q of P.G.altri) q.fantasma?.sciogli(P.fps / 1000); } }
+      for (const P of this.pagine) { if (P.torna && this.T >= P.torna) { P.torna = 0; P.giu = false; P.scende = P.sale = 0; P.filo.su = true; this.S.entra({ v: PROTOCOLLO, gettone: P.gettone }, n => { P.entra = n; }); } if (P.G && !P.ferma && this.T >= P.T) { P.T = this.T + P.fps * (.9 + .2 * this.caso()); if (P.finta) P.input = P.pausa ? {} : P.finta.comanda(P.fps / 1000); else if (P.guida !== 'persona') P.guida?.(P.G, P.G.flotta.passo); P.G.flotta.corri(P.input || {}, null); P.G.ev.length = 0; for (const q of P.G.altri) q.fantasma?.sciogli(P.fps / 1000); const v = P.G.flotta.trucca(P.fps / 1000); P.dopo?.(P.G, P); v?.(); } }
       if (this.T % 1000 === 0) this.S.tic(); if (f && this.T % 100 === 0 && f(this) === false) return false;
     } return true;
   }
