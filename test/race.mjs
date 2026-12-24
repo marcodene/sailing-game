@@ -8,7 +8,7 @@ export function race({ kn = 12, seed = 1, skill = 'buono', prefer = true, never 
     ai.step(DT); b.step(DT, w, wv); clock += DT; n++;
     if (b.mode === 'capsized' && !b.righting && b.capT > 2) b.startRighting();
     for (const v of b.ev) { if (v[0] === 'capsize') { (res.caps ||= []).push(`${clock.toFixed(0)}s ${e.leg}: ${v[1].txt}`); if (log) console.log('  ', clock.toFixed(0), v[1].txt); } if (v[0] === 'passed') res.passes++; } b.ev.length = 0;
-    for (const k of ai.calls) { if (k.txt === 'Viro!') res.tacks++; if (k.txt === 'Strambo!') res.gybes++; } ai.calls.length = 0;
+    for (const k of ai.calls) { if (k.id === 'Viro!') res.tacks++; if (k.id === 'Strambo!') res.gybes++; } ai.calls.length = 0;
     if (b.mode === 'sail') { res.minH = Math.min(res.minH, lee(b)); res.maxH = Math.max(res.maxH, lee(b)); }
     if (log && n % 1200 === 0) { const [a, r] = R.ar(b.x, b.y); console.log(clock.toFixed(0), e.leg, 'a', a.toFixed(0), 'r', r.toFixed(0), 'twa', (b.TWA / D).toFixed(0), 'kn', b.speedKn.toFixed(1), 'tws', (b.w.tws / KN).toFixed(0), 'heel', lee(b).toFixed(0), 'gen', b.hoist.toFixed(1), b.holder, ai.goal.mode, ai.goal.side, ai.man ? ai.man.type : '', b.mode); }
   }

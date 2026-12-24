@@ -131,7 +131,7 @@ export class Session {
     ai.step(dt); b.step(dt, this.field, this.waves);
     if (this.rb) { this.rai.step(dt); this.rb.step(dt, this.field, this.waves); if (this.rb.mode === 'capsized' && !this.rb.righting && this.rb.capT > 2.5) this.rb.startRighting(); this.rb.ev.length = 0; this.rai.calls.length = 0; this.contact(); }
     for (const e of b.ev) this.onBoat(e); b.ev.length = 0;
-    for (const k of ai.calls) { const safety = /Raffica|Buco|Lasca|Cazza|Poggia|Orza|Rientra|Fuori|Ammaina/.test(k.txt); if (!this.help.hints && this.role === k.who) continue; this.say(k.txt, safety ? 4 : 3, 1.7, k.who); if (k.txt === 'Trapezio!') this.ev.push(['aicall', true]); } ai.calls.length = 0;
+    for (const k of ai.calls) { const safety = /Raffica|Buco|Lasca|Cazza|Poggia|Orza|Rientra|Fuori|Ammaina/.test(k.id); if (!this.help.hints && this.role === k.who) continue; this.say(k.txt, safety ? 4 : 3, 1.7, k.who); if (k.id === 'Trapezio!') this.ev.push(['aicall', true]); } ai.calls.length = 0;
     this.shore(); this.planeTick(dt); const busy = b.mode !== 'sail' || b.passT > 0 || !!ai.man || (Math.abs(b.r) > .25) || Math.abs(b.TWA) < 33 * D || Math.abs(b.TWA) > 165 * D; if (!this.tut || this.tut.remind) this.rem.update(dt, b, this.role, busy, this.msg);
     this.stats.top = Math.max(this.stats.top, b.speedKn); if (this.ex) this.ex.step(dt); if (this.tut) this.tut.step(dt); this.hint(dt); this.pump(dt);
   }
