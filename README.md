@@ -1,6 +1,6 @@
 # Sailing Game
 
-A sailing game that runs in the browser. You sail a 29er skiff on the northern end of Lake Garda, as helm or as crew. The computer does the other job, or a friend does it on the same keyboard.
+A sailing game that runs in the browser. You sail a 29er skiff on the northern end of Lake Garda, as helm or as crew. The computer does the other job, or a friend does it on the same keyboard. Online, up to six boats race each other.
 
 The physics is a real model: sail forces with their true centres, heel, leeway, planing, capsize and righting, wind shadow, gusts, waves. Hulls dent and break, sails rip.
 
@@ -13,6 +13,15 @@ python3 -m http.server 8000
 ```
 
 Then open http://localhost:8000. It needs WebGL 2 (any recent browser).
+
+With online play, on your own network:
+
+```
+npm install
+npm run locale
+```
+
+Then open http://127.0.0.1:8080. To put it on the internet, import this repository in Cloudflare (Workers & Pages, build command `npm run build`, deploy command `npx wrangler deploy`). It fits the free plan. [MULTIPLAYER.md](MULTIPLAYER.md) explains how it works and what it costs.
 
 ## Main keys
 
@@ -27,7 +36,7 @@ Then open http://localhost:8000. It needs WebGL 2 (any recent browser).
 | P | plane | plane |
 | Tab | change role | change role |
 
-Press H in the game for a reminder, Esc for the full list.
+Press H in the game for a reminder, Esc for the full list. Two people on one keyboard have their own keys, shown on a card before the start: see [DUO.md](DUO.md).
 
 ## What is where
 
@@ -35,7 +44,9 @@ Press H in the game for a reminder, Esc for the full list.
 |---|---|
 | `js/physics.js`, `wind.js`, `danni.js`, `urti.js` | Boat, wind and waves, damage, collisions. No graphics, 120 steps a second, repeatable |
 | `js/ai.js`, `session.js`, `flotta.js` | The computer sailor, rules of the race, lessons and exercises, other boats |
-| `js/world.js`, `water.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `sailor3d.js`, `motion.js`, `mare.js`, `fx.js`, `post.js` | Everything you see |
+| `js/duo.js`, `duoui.js` | Two people on one keyboard |
+| `js/rete/`, `server/` | Online races: messages, rooms, referee, screens; the service for Cloudflare and for Node |
+| `js/world.js`, `water.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `sailor3d.js`, `motion.js`, `lontane.js`, `mare.js`, `fx.js`, `post.js` | Everything you see |
 | `js/ui.js`, `input.js`, `audio.js`, `lingua.js`, `lingue/` | Interface, controls, sound, languages |
 | `data/` | Boat, crew and terrain, made by the scripts in `tools/` |
 | `vendor/` | three.js |
@@ -49,7 +60,10 @@ Names and comments in the code are in Italian.
 node test/physics.test.mjs    # speeds, angles, planing, capsize, balance of the boat
 node test/session.test.mjs    # rules, lessons, messages
 node test/gioco.test.mjs      # whole games played by a simulated person
+node test/duo.test.mjs        # two people on one keyboard
+node test/lingue.test.mjs     # every text in every language
 node test/race.mjs            # races at 8, 12 and 16 knots
+npm run prove-rete            # rooms, referee, whole online races
 ```
 
 `test/scenes.py` with `test/play.py` takes pictures of the real page. It needs Python, Playwright and Chrome.
