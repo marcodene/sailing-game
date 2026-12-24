@@ -74,7 +74,7 @@ export class Boat {
     this.w = { tws: 0, twd: 0, g: 0 }; this.wave = { h: 0, sx: 0, sy: 0 };
     this.aw = { x: 0, y: 0 }; this.AWA = 0; this.AWS = 0; this.TWA = 0; this.q = { heel: 0, right: 0, crew: 0, hull: 0 };
     this.f = { main: [0, 0], jib: [0, 0], gen: [0, 0], board: 0, rud: 0, drag: 0, mainZ: 2.7, genZ: 3 };
-    this.ear = 0; this.al = { main: 0, jib: 0, gen: 0, genTop: 0 }; this.shade = 0; this.load = { main: 0, gen: 0 }; this.tt = { main: Array.from({ length: 4 }, () => ({ lu: 0, st: 0, V: 0 })), jib: Array.from({ length: 2 }, () => ({ lu: 0, st: 0, V: 0 })) };
+    this.ear = 0; this.al = { main: 0, jib: 0, gen: 0, genTop: 0 }; this.shade = 0; this.copre = 0; this.load = { main: 0, gen: 0 }; this.tt = { main: Array.from({ length: 4 }, () => ({ lu: 0, st: 0, V: 0 })), jib: Array.from({ length: 2 }, () => ({ lu: 0, st: 0, V: 0 })) };
     this.aft = 0; this.plane = 0; this.onPlane = false; this.pumpT = 0; this.pumpRest = 0; this.push = 0; this.pl = { vel: false, piatta: false, pesi: false, vele: false, need: 0 }; this.planeT = 0; this.res = 0; // planata; res: riserva, 1 = barca lanciata, 0 = sta per ricadere
     this.mainLim = 0; this.genLim = 0; this.twist = 0; this.rm = 1000; this.lastTackSide = 0;
   }
@@ -227,7 +227,7 @@ export class Boat {
     // valori per lo strumento: positivi = sottovento sbanda / sopravvento raddrizza
     const lee = -this.windSide; this.q.sb = this.q.heel * lee; this.q.ra = -(Kc + Kh) * lee;
     this.rm = P.mMan * G * (P.yCinghie + P.yTrap) + 350;
-    K += Kheel + Kc + Kh + Kd;
+    K += Kheel + Kc + Kh + Kd + (this.extK || 0); // extK: solo per l'esercizio della scuffia
 
     // === INTEGRAZIONE === masse aggiunte: 5% avanti, ~55% di lato
     const mx = mt * 1.05, my = mt * 1.55, Iz = 300 + 20 * (hy * hy + cy * cy);
@@ -267,7 +267,9 @@ export class Boat {
     const bx = P.mastX - 2.2 * Math.cos(this.boom), by = 2.2 * Math.sin(Math.abs(this.boom)); // balumina della randa
     const k0 = clamp(((lx - P.mastX) * (bx - P.mastX) + ly * by) / 4.84, 0, 1), gap = Math.hypot(lx - P.mastX - k0 * (bx - P.mastX), ly - k0 * by);
     const sh = Math.max(.30 * (1 - smooth(-2.6, .8, x0 - P.mastX)), .34 * (1 - smooth(1.0, 2.3, gap))) * (.4 + .6 * this.fill.main);
-    this.shade += (sh - this.shade) * Math.min(1, dt * 4);
+    // randa tutta lasca: la vela sventola o sta di traverso davanti al vento, non accelera piu' l'aria sulla balumina del gennaker e lo copre
+    const copre = .20 * Math.max(smooth(57, 76, Math.abs(this.boom) / D), .8 * (1 - this.fill.main)); this.copre = copre;
+    this.shade += (Math.max(sh, copre) - this.shade) * Math.min(1, dt * 3);
     const dir = this.genSide; let fl = 0, qtot = 0, top = 0, avg = 0;
     const tw = (3.5 + 9 * (1 - this.sGen)) * D;
     for (let i = 0; i < 3; i++) {
@@ -446,7 +448,7 @@ export function advice(b, o = {}) {
   o.gen = clamp(1 - (awa + 1.2 - twg - top - 14) / 66, 0, 1);
   o.out = clamp(tws < 5 ? .55 : lerp(.15, .97, (tws - 6) / 9.5), 0, 1);
   o.vang = clamp(tws < 7 ? .08 : tws < 19 ? lerp(.12, .92, (tws - 7) / 9.5) : .7, 0, 1);
-  if (b.hoist > .5) { o.out *= .6; o.vang = Math.min(o.vang, .5); } else if (awa > 100) { o.out *= .6; o.vang = Math.max(o.vang, .72); } // in poppa il vang ferma la balumina e il rollio
+  if (b.hoist > .5) { o.main = Math.max(o.main, .24); o.out *= .6; o.vang = Math.min(o.vang, .5); } else if (awa > 100) { o.out *= .6; o.vang = Math.max(o.vang, .72); } // in poppa il vang ferma la balumina e il rollio
   return o;
 }
 export { D as DEG };

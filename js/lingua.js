@@ -1,7 +1,19 @@
 // Lingue: la chiave e' il testo italiano, il dizionario della lingua scelta lo sostituisce. {0}, {1}… sono i valori.
 export const LINGUE = { it: 'Italiano', en: 'English', es: 'Español', fr: 'Français', de: 'Deutsch', zh: '中文', ja: '日本語', ko: '한국어' };
-let L = 'it', DIZ = null; const manca = new Set();
+let L = 'it', DIZ = null, tocco = false; const manca = new Set();
+// col tocco non ci sono tasti: i testi parlano dei cursori e dei pulsanti. La sostituzione si fa sull'italiano, cosi' ogni variante e' una chiave a se'
+const TT = [[/\s*\([A-Z]\)/g, ''], [/Tieni premuta la freccia a destra/, 'Tieni il timone a destra'], [/Tieni la freccia a sinistra/, 'Tieni il timone a sinistra'], [/Freccia a destra/, 'Timone a destra'], [/freccia a sinistra/, 'timone a sinistra'], [/Quando lasci i tasti/, 'Quando lasci il cursore'],
+  [/A e D spostano il corpo/, 'Il cursore «Peso» sposta il corpo'], [/vai fuori con D/, 'vai fuori'], [/^S lasca la randa/, 'Il cursore «Scotta» in basso lasca la randa'], [/^W cazza/, 'In alto cazza'], [/con G o col pulsante grande/, 'col pulsante grande'], [/ con (G|T|W|S|D)\b/g, ''], [/Con B torna/, 'Col pulsante «Peso» torna'], [/Premi Spazio/, 'Premi «Issa»'],
+  [/Ora W a piccoli colpi/, 'Ora cazza a piccoli colpi'], [/^Premi P\b/, 'Premi «Planata!»'], [/premi P\b/g, 'premi «Planata!»'], [/Premi R per/, 'Premi il pulsante per'], [/ \((W|S) (cazza|lasca)\)/g, '']];
+export const touchy = t => TT.reduce((a, [r, b]) => a.replace(r, b), t);
+export const setTocco = v => { tocco = v; };
 export const lang = () => L;
-export const T = (s, ...a) => { let t = s; if (DIZ) { const d = DIZ[s]; if (d === undefined) manca.add(s); else t = d; } return a.length ? t.replace(/\{(\d)\}/g, (m, i) => (a[i] === undefined ? m : a[i])) : t; };
+const uno = s => { const d = DIZ[s]; if (d === undefined) { manca.add(s); return s; } return d; };
+export const T = (s, ...a) => { let t = tocco ? touchy(s) : s; if (DIZ) t = uno(t); return a.length ? t.replace(/\{(\d)\}/g, (m, i) => (a[i] === undefined ? m : a[i])) : t; };
 export const setLang = (l, diz) => { L = LINGUE[l] ? l : 'en'; DIZ = L === 'it' ? null : diz || {}; };
 export const mancanti = () => [...manca];
+// numeri: virgola o punto secondo la lingua
+export const num = (v, d = 1) => { const t = v.toFixed(d); return L === 'it' || L === 'es' || L === 'fr' || L === 'de' ? t.replace('.', ',') : t; };
+// lingua del browser, se e' fra quelle che sappiamo
+export const linguaBrowser = () => { try { for (const q of navigator.languages || [navigator.language]) { const l = String(q).slice(0, 2).toLowerCase(); if (LINGUE[l]) return l; } } catch { } return 'en'; };
+export async function caricaLingua(l) { if (l === 'it') { setLang('it'); return true; } try { const m = await import(`../lingue/${l}.js`); setLang(l, m.default); return true; } catch (e) { console.error(e); return false; } }

@@ -17,7 +17,7 @@ export const upTWA = kn => (kn < 7 ? 45 : kn < 13 ? 44 : lerp(44, 49, clamp((kn 
 // miglior angolo a rotta dritta sotto gennaker: con poco vento basso e diretto, quando si puo' planare un po' piu' alto, con tanto vento di nuovo giu'
 export const dnTWA = kn => (kn < 10 ? lerp(143, 127, smooth(7.6, 9.2, kn)) : lerp(127, 141, clamp((kn - 10) / 8, 0, 1))) * D;
 // carica e scarica: quanto si orza per caricare e quanto si poggia per scaricare
-export const ONDA = { su: kn => lerp(119, 127, clamp((kn - 9) / 6, 0, 1)) * D, giu: kn => lerp(145, 141, clamp((kn - 9) / 6, 0, 1)) * D, da: 8.4, a: 11.9 };
+export const ONDA = { su: kn => lerp(120, 126, clamp(kn - 9.5, 0, 1)) * D, giu: kn => 140 * D, da: 8.8, a: 10.8 };
 export const tecnicaMigliore = (kn, ora) => (kn > ONDA.da - (ora === 'onda' ? .5 : 0) && kn < ONDA.a + (ora === 'onda' ? .6 : 0) ? 'onda' : 'dritta');
 
 export class Computer {
@@ -60,9 +60,9 @@ export class Computer {
     this.tecNow = this.tec === 'auto' ? tecnicaMigliore(kn, this.tecNow) : this.tec; const L0 = 1.95 * kn * kn; // N: carico pieno per questo vento
     this.pr += (b.load.gen - this.pr) * Math.min(1, dt / .3); this.prN = this.pr / Math.max(30, L0); this.ondaT += dt; if (this.tecNow !== 'onda') { this.onda = null; this.molle = this.prN < .42 && b.onPlane ? (this.molle || 0) + dt : 0; if (this.molle > 1.6 && !this.ctl.rud) { this.molle = 0; this.say('prodiere', 'Non tira: orza un filo', 9); } return; }
     if (!this.onda) { this.onda = 'orza'; this.ondaT = 1; }
-    const io = this.ctl.gen || this.ctl.crewY || this.solo, muto = !io && this.ondaT < 8; // se il prodiere e' il giocatore le chiamate sono sue; dopo un po' il timoniere sente da solo
+    const io = !this.umanoPro, muto = !io && this.ondaT < 8; // se il prodiere e' il giocatore le chiamate sono sue; dopo un po' il timoniere sente da solo
     if (muto) return;
-    if (this.onda === 'orza' && this.ondaT > 2.8 && this.prN > .93 && b.onPlane) this.chiama('poggia', io); else if (this.onda === 'poggia' && this.ondaT > 2.8 && (this.prN < .62 || b.res < .3)) this.chiama('orza', io);
+    if (this.onda === "orza" && this.ondaT > (this.o3 ?? 3.8) && this.prN > (this.o1 ?? .93) && b.onPlane) this.chiama("poggia", io); else if (this.onda === "poggia" && this.ondaT > (this.o3 ?? 3.8) && (this.prN < (this.o2 ?? .62) || b.res < (this.o4 ?? .4))) this.chiama("orza", io);
   }
   chiama(v, voce = true) { if (this.onda === v) return; this.onda = v; this.ondaT = 0; if (voce && !this.solo) this.say('prodiere', v === 'poggia' ? 'Carica!' : 'Scarica!', 1); }
 
@@ -187,7 +187,7 @@ export class Computer {
     const quiet = !(cross || this.man) && Math.abs(b.p) < .13, hold = (o, v, band) => (quiet && Math.abs(v - o) < band && Math.sign(v) === Math.sign(o) ? o : v); // in assetto non si insegue ogni oscillazione
     let cw = cross ? clamp(nd - clamp(nd > 1.85 ? nd - 1.8 : .55, .25, P.yCinghie), -.8, P.yTrap) : clamp(nd - hNow, -.8, P.yTrap);
     this.cwF = this.cwF === undefined || cross || Math.sign(cw) !== Math.sign(this.cwF) ? cw : this.cwF + (cw - this.cwF) * Math.min(1, dt / .20); cw = this.cwF; if (this.trapWant && Math.abs(cw) < .86) cw = Math.max(cw, .86);
-    if (helmAI) { c.vH = cross || this.fretta > 0 ? 0 : this.solo ? 1.0 : .75; if (cross) c.helmY = clamp(nd - (crewAI ? lerp(cNow, clamp(cw, -.8, .88), .5) : cNow), -P.yCinghie, P.yCinghie) * w; else c.helmY = hS * w; }
+    if (!helmAI) c.vH = 0; if (helmAI) { c.vH = cross || this.fretta > 0 ? 0 : this.solo ? 1.0 : .75; if (cross) c.helmY = clamp(nd - (crewAI ? lerp(cNow, clamp(cw, -.8, .88), .5) : cNow), -P.yCinghie, P.yCinghie) * w; else c.helmY = hS * w; }
     if (crewAI) {
       const canTrap = this.trapWant && Math.sign(b.crewY || w) === w; c.trap = canTrap && (cw > .8 || b.trap > 0);
       if (b.trapPhase === 'in') c.crewY = hold(c.crewY, clamp(cw, -.88, .88) * w, .12);
@@ -217,7 +217,7 @@ export class Computer {
     const crewMax = this.trapWant || b.trap > .1 ? P.yTrap : .88, res = clamp((crewMax - b.crewPos * w) / .9, 0, 1), lever = (b.helmY + b.crewPos) * w;
     const pwr = !gen && (b.onPlane || this.plan), hm = pwr ? Math.min(k.hmax + 3, 11) + 2 * res : k.hmax + (gen ? 2 : 0) + 3 * res;
     // solo nelle raffiche vere si aspetta l'altro: a vento costante la scotta lavora sempre
-    const tocca = heel > hm - 1 && !this.turning && !this.man; const raf = this.twsF > this.twsS * 1.07; this.ovT = tocca && raf ? this.ovT + dt : Math.max(0, this.ovT - dt * .6); const orza = up && (this.ctl.rud ? (this.orzo || 0) > 1.5 : b.r * w > .035), aspetta = !up ? .25 : (this.solo ? .25 : this.ctl.rud ? .5 : 1.15) + (orza ? this.solo ? .4 : .9 : 0);
+    const tocca = heel > hm - 1 && !this.turning && !this.man; const raf = this.twsF > this.twsS * 1.07; this.ovT = tocca && raf ? this.ovT + dt : Math.max(0, this.ovT - dt * .6); const orza = up && (this.ctl.rud ? (this.orzo || 0) > 1.5 : b.r * w > .035), aspetta = !up ? .25 : (this.solo ? .25 : this.ctl.rud ? .5 : this.pazienza ?? 1.15) + (orza ? this.solo ? .4 : .9 : 0);
     this.ovG += ((raf && this.ovT < aspetta && heel < 20 ? 6 : 0) - this.ovG) * Math.min(1, dt / .25); const over = heel - hm - this.ovG; this.lasco = this.ovT > aspetta && over > 0;
     const kq = clamp(42 / Math.max(10, .6125 * s.AWS * s.AWS), .42, 1.25) * k.gain; // piu' vento, meno scotta serve
     this.ease = clamp(this.ease + (over > 0 ? over * .05 * kq : -(heel < hm - 2 ? .14 : .04)) * dt, 0, .8);
@@ -232,8 +232,12 @@ export class Computer {
     if (Math.abs(s.TWA) > 112 * D && !gen && !this.turning && !this.man) main = clamp(a.main, .12, .5) + (heel < -6 ? .05 : 0); // niente gioco di scotta in poppa: alimenta il rollio
     if (this.goal.hold && this.ctl.rud) { main = 0; }
     else if (heel < -4 && Math.abs(s.TWA) < 112 * D) main = Math.max(main, a.main - manca * .7 + .04);       // cade sopravvento: cazza
+    // timone in mano al giocatore: il compagno regola per il vento medio, alla raffica guarda se orzi; solo se non basta lasca lui (pazienza, secondi)
+    const umano = !this.ctl.rud && !this.solo && up && !this.turning && !this.goal.hold && this.rete === null && this.ctl.main;
+    if (umano) { this.mBase = this.mBase === undefined ? a.main : this.mBase + (a.main - this.mBase) * dt / 2.6; this.ovL = this.ovL === undefined ? this.over || 0 : this.ovL + ((this.over || 0) - this.ovL) * dt / 3.2;
+      const ferma = raf && this.ovT < aspetta && heel < 27; this.tende = clamp((this.tende ?? 1) + (ferma ? -dt / .15 : dt / .5), 0, 1); const fissa = clamp(this.mBase - manca - this.ease - .085 * this.ovL * smooth(1.6, 2.7, lever), 0, .97); main = lerp(Math.max(fissa, main), main, this.tende); } else { this.ovL = undefined; }
     if (this.rete !== null && !this.turning && !this.goal.hold) { // randa del giocatore in automatico: tiene la regolazione buona per il vento medio, la raffica la gioca lui; molla da sola solo quando sta per finire male
-      this.mBase = this.mBase === undefined ? a.main : this.mBase + (a.main - this.mBase) * dt / 2.2; main = clamp(this.mBase - (pwr ? .045 : .07) * (this.over || 0) * smooth(1.6, 2.7, lever), 0, .97) - (heel > this.rete ? (heel - this.rete) * .03 : 0); } else this.mBase = undefined;
+      this.mBase = this.mBase === undefined ? a.main : this.mBase + (a.main - this.mBase) * dt / 2.2; main = clamp(this.mBase - (pwr ? .045 : .07) * (this.over || 0) * smooth(1.6, 2.7, lever), 0, .97) - (heel > this.rete ? (heel - this.rete) * .03 : 0); } else if (!umano) this.mBase = undefined;
     if (this.ctl.main && b.passT <= 0) c.main = slow(c.main, clamp(main, 0, .97), (main < c.main ? 2.2 : (this.kin ?? .6)) * k.trim ** .5);
     if (this.ctl.jib) c.jib = slow(c.jib, clamp((this.goal.hold && this.ctl.rud ? .1 : jib) + (up ? 0 : this.nz.tr * .02) - (heel > hm + 9 ? .2 : 0), 0, 1), .8 * k.trim);
     if (this.ctl.out) c.out = slow(c.out, a.out, .12); if (this.ctl.vang) c.vang = slow(c.vang, a.vang, .12);
