@@ -70,7 +70,7 @@ export class Stanza {
   }
   parti() {
     this.svuota(); this.stato = 'regata'; this.regate++; this.seme = 1 + Math.floor(this.caso() * 99998); this.via = Math.round(this.ora() + 1500 + this.conf.conto * 1000); this.arb = new Arbitro({ vento: this.conf.vento, seme: this.seme }); this.guida = this.capo;
-    for (const q of this.g.values()) { q.corre = q.su; q.pronto = false; if (q.corre) this.barche.push({ n: q.n, nome: q.nome }); } const usati = new Set(this.barche.map(b => b.nome)), liberi = NOMI.filter(n => !usati.has(n)); for (let k = 0; k < Math.min(this.conf.computer, MAX - this.barche.length); k++) this.barche.push({ n: COMPUTER + k, nome: liberi.splice(Math.floor(this.caso() * liberi.length), 1)[0], ai: true });
+    for (const q of this.g.values()) { q.corre = q.su; q.pronto = false; if (q.corre) this.barche.push({ n: q.n, nome: q.nome }); } const usati = new Set(this.barche.map(b => b.nome)), liberi = NOMI.filter(n => !usati.has(n)); const quanti = Math.min(this.conf.computer, MAX - this.barche.length); for (let k = 0; k < quanti; k++) this.barche.push({ n: COMPUTER + k, nome: liberi.splice(Math.floor(this.caso() * liberi.length), 1)[0], ai: true });
     const posti = this.barche.map((b, i) => i); for (let i = posti.length - 1; i > 0; i--) { const j = Math.floor(this.caso() * (i + 1)); [posti[i], posti[j]] = [posti[j], posti[i]]; } this.barche.forEach((b, i) => { b.posto = posti[i]; }); // il posto sulla linea si tira a sorte
     this.cambio();
   }
