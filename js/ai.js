@@ -58,7 +58,7 @@ export class Computer {
     if (b.mode !== 'sail') { this.man = null; this.manReq = null; this.I = 0; this.ease = .4; this.trapWant = false; this.trapCall = null; this.hoistWant = false; this.upT = 0; this.manT = 0; this.seat = null; this.onda = null; this.cwF = undefined; c.vH = 0; return; }
     if (b.dn.albero) { this.man = null; this.manReq = null; this.turning = null; this.onda = null; this.I = 0; this.hoistWant = false; c.rud = 0; c.vH = 0; return; } // senza albero non c'e' piu' niente da regolare
     this.upT += dt; this.manT += dt;
-    this.twsF = this.twsF === undefined || b.t - b.t0 < 1 ? s.tws : this.twsF + (s.tws - this.twsF) * dt / 1.2; this.twsS = this.twsS === undefined || b.t - b.t0 < 1 ? s.tws : this.twsS + (s.tws - this.twsS) * dt / 14;
+    this.twsF = this.twsF === undefined || b.t - b.t0 < 1 ? s.tws : this.twsF + (s.tws - this.twsF) * dt / 1.2; this.twsS = this.twsS === undefined || b.t - b.t0 < 1 ? s.tws : this.twsS + (s.tws - this.twsS) * dt / 14; this.twdS = this.twdS === undefined ? s.twd : wrap(this.twdS + wrap(s.twd - this.twdS) * dt / 5);
     this.oscilla = Math.max((this.oscilla || 0) * (1 - dt / 1.6), Math.abs(s.p)); // quanto sta dondolando, radianti al secondo
     this.kF = this.kF === undefined ? s.K : this.kF + (s.K - this.kF) * Math.min(1, dt / (.12 + (Math.abs(s.TWA) > 100 * D ? (this.kt ?? .9) * smooth(.25, .75, this.oscilla) : 0)));
     this.mosso = b.mare ? smooth(.05, .30, b.mare.H) : 0; // quanto e' mosso il lago: con l'onda si tengono le vele un filo piu' dentro e non si va al trapezio per ogni sbandata
@@ -123,7 +123,7 @@ export class Computer {
     let want = wrap(s.twd - side * twa);
     // cambio di lato richiesto dalla tattica: e' una manovra
     if (side !== (Math.sign(s.TWA) || 1) && this.manT > 1.5) {
-      const up = Math.abs(s.TWA) < 95 * D && twa < 100 * D; this.man = { type: up ? 'virata' : 'strambata', ph: 0, t: 0, from: Math.sign(s.TWA) || 1 };
+      const up = Math.abs(s.TWA) < 100 * D && Math.abs(s.TWA) + twa < 185 * D; this.man = { type: up ? 'virata' : 'strambata', ph: 0, t: 0, from: Math.sign(s.TWA) || 1 };
       this.say('timoniere', up ? 'Viro!' : 'Strambo!', 1); return;
     }
     const e = wrap(want - s.psi) + this.nz.st * .008, kv = clamp(3.6 / Math.max(1, Math.abs(s.u)), .45, 2.0);
@@ -410,10 +410,25 @@ export class Race {
     const b = e.b, su = Math.abs(b.TWA) < 95 * D, kn = (ai.twsF || b.w.tws) / KN, t = su ? upTWA(kn) : 140 * D, V = Math.max(2, Math.hypot(b.u, b.v)), h1 = b.w.twd - lato * t, s0 = Math.sin(b.psi), c0 = Math.cos(b.psi), s1 = Math.sin(h1), c1 = Math.cos(h1), sO = Math.sin(o.psi), cO = Math.cos(o.psi), lO = o.v * Math.cos(o.phi), ox = o.u * sO + lO * cO, oy = o.u * cO - lO * sO; if (Math.hypot(o.x - b.x, o.y - b.y) > 60) return true;
     let x = b.x, y = b.y, X = o.x, Y = o.y; for (let k = 0; k < 20; k++) { const f = clamp(k / 7, 0, 1), v = V * (k < 9 ? .62 : .85) * .5; x += (s0 * (1 - f) + s1 * f) * v; y += (c0 * (1 - f) + c1 * f) * v; X += ox * .5; Y += oy * .5; if (k > 3 && Math.hypot(X - x, Y - y) < 8.5) return false; } return true;
   }
+  // Gli ultimi cento metri prima della boa di bolina, che si lascia a sinistra: ci si passa sopra da destra a sinistra, mure a dritta.
+  // Conta la strada vera, scarroccio compreso: dove si attraversa l'asse della boa andando avanti cosi', e dove dopo una virata. Se si passa sopra con qualche metro si va; se si finirebbe addosso si poggia un filo e si passa sotto.
+  // Chi arriva da sinistra passa sopra, va avanti di una barca e mezza e vira li'
+  bolina(e, ai, a, r, up, side, kn) {
+    const b = e.b, g = ai.goal, sh = wrap((ai.twdS ?? b.w.twd) - this.dir), V = Math.max(2, b.u), tw = Math.abs(b.TWA), lee = Math.atan2(Math.abs(b.v), Math.max(1, b.u)), tr = e.tr = clamp(e.tr === undefined ? up + 5 * D : e.tr + (tw < up + 9 * D && b.u > 1.8 ? tw + lee - e.tr : 0) * .04, up + 2 * D, up + 12 * D), M = this.len, gira = ai.manT > 4 && b.u > 1.6 && r * side < 130;
+    const passa = (x, y, s) => { const t = sh - s * tr, q = -y / (Math.sin(t) || 1e-6); return q > 0 ? x + Math.cos(t) * q - M : 99 * Math.sign(x - M); }; // quanto sopra la boa si attraversa il suo asse, sulle mure s
+    const t0 = sh - side * tr, t1 = sh + side * tr, x1 = a + Math.cos(t0) * V * 1.1 + Math.cos(t1) * V * .8, y1 = r + Math.sin(t0) * V * 1.1 + Math.sin(t1) * V * .8; // dove si sara' a virata finita
+    ai.noGen = true; g.side = side; g.mode = 'bolina'; g.twa = null; const verso = r * side > 0, h = passa(a, r, side), largo = side > 0 ? 3.4 : 4.4; // verso: ci si sta avvicinando all'asse
+    if (verso && h > largo) { const A = M + (side > 0 ? 4 : 5.5) - a, T = side * wrap(sh - Math.atan2(-r, A)); if (A > 0 && h > largo + 4 && T > up + 5 * D) { g.twa = T; if (T > up + 11 * D) g.mode = 'libero'; } return; }
+    if (verso && h > -5 && Math.abs(r) < 45) { g.mode = 'libero'; g.twa = up + clamp((h + 5) * 1.6, 2, 13) * D; } // la prenderebbe in pieno: passa sotto
+    const h1 = passa(x1, y1, -side), d = Math.abs(y1); if (gira && (side > 0 ? y1 < 0 : y1 > 0) && h1 > (side > 0 ? 5 : 4) + .05 * d) { g.side = -side; g.mode = 'bolina'; g.twa = null; return; }
+    if (side < 0 && a > M + 2 && r > 3.5 && r < 60) { g.side = 1; return; } // passata sopra venendo da sinistra: si vira
+    if (gira && r * -side > 115) g.side = -side;
+  }
   meta(e, ai, clock, altri) {
     const b = e.b, g = ai.goal, [a, r] = this.ar(b.x, b.y), kn = (ai.twsF || b.w.tws) / KN, up = upTWA(kn), side = Math.sign(b.TWA) || 1; g.hold = false; g.twa = null;
     if (b.mode !== 'sail' || ai.man) return;
-    if (e.pen > 0 && clock > 0 && e.leg !== 'fine') { this.paga(e, ai, altri); return; } e.fase = 0;
+    // il 360 si fa lontano dalle boe: prima si finisce di girarla
+    if (e.pen > 0 && clock > 0 && e.leg !== 'fine') { const [ma, mr] = e.leg === 'poppa' ? [-this.low, 12] : [this.len, 0], vicino = !e.fase && Math.hypot(a - ma, r - mr) < 20 && (e.vb = (e.vb || 0) + .1) < 25; if (!vicino) { this.paga(e, ai, altri); return; } } else { e.fase = 0; e.vb = 0; }
     let A; // punto da raggiungere, in (a, r)
     if (e.leg === 'fine') { g.mode = 'bolina'; ai.noGen = true; return; }
     if (e.leg === 'via') {
@@ -424,8 +439,11 @@ export class Race {
       if (e.torna) { const da = -10 - a, dr = clamp(r, -this.w + 14, this.w - 14) - r, t = wrap(Math.atan2(-dr, da)); g.mode = 'libero'; g.side = Math.abs(t) > 150 * D ? side : Math.sign(t) || 1; g.twa = clamp(Math.abs(t), up, 150 * D); return; } // passato fuori dalla linea: si torna sotto, dentro i due segni
       if (r < -this.w + 7 && side > 0) g.side = -1; else if (r > this.w - 7 && side < 0) g.side = 1; return;
     }
-    if (e.leg === 'bolina') A = e.wp === 0 ? [this.len + 6, 8] : [this.len + 9, -14]; else if (e.leg === 'poppa') A = e.wp === 0 ? [-this.low - 3, 2] : [-this.low - 11, 22]; else A = [6, 0];
-    if (e.leg === 'bolina' && e.wp === 0 && a > this.len + 3 && r < 16 && r > (a > this.len + 6 ? 0 : 3)) e.wp = 1; if (e.leg === 'bolina' && e.wp === 1 && a < this.len - 8) e.wp = 0;
+    if (e.leg === 'bolina') A = e.wp === 0 ? [this.len + 6, 8] : [this.len + 9, -14]; else if (e.leg === 'poppa') { A = e.wp === 0 ? [-this.low - 1, 2.5] : [-this.low - 11, 22]; if (e.wp === 0 && r > 13 && a > -this.low + 1 && A[0] + (a - A[0]) * 9.5 / (r - 2.5) < -this.low + 5.5) A = [-this.low + 6.5, 9]; } // chi arriva da destra attraversa sopra la boa, non addosso
+     else A = [6, 0];
+    if (e.leg === 'bolina' && e.wp === 0 && a > this.len + 3 && r < 16 && r > (a > this.len + 6 ? 0 : 3)) e.wp = 1; if (e.leg === 'bolina' && e.wp === 1 && (a < this.len + .5 || r < -1)) e.wp = 0; // non l'ha girata: si riprova
+    if (e.leg === 'bolina' && e.wp === 1 && side < 0 && Math.abs(b.TWA) > 74 * D) { ai.noGen = true; g.side = -1; g.mode = 'libero'; g.twa = up + 6 * D; return; } // sopra la boa mure a sinistra: prima si orza, poi si vira. Strambando si tornerebbe sotto
+    if (e.leg === 'bolina' && e.wp === 0 && a > this.len - 110 && a < this.len + 40 && Math.abs(r) < 120) { this.bolina(e, ai, a, r, up, side, kn); return; }
     if (e.leg === 'poppa' && e.wp === 0 && a < -this.low + 2 && r < 9) e.wp = 1;
     const da = A[0] - a, dr = A[1] - r, dist = Math.hypot(da, dr);
     // angolo della meta rispetto al vento medio; positivo = vento da dritta (la meta e' a sinistra)
@@ -441,9 +459,9 @@ export class Race {
       }
     } else {
       const dn = b.hoist > .5 ? (ai.tecNow === 'onda' ? 131 * D : dnTWA((ai.twsS || b.w.tws) / KN)) : 138 * D; g.mode = 'lasco';
-      const lay = dn - 5 * D;
+      const lay = dn - 5 * D, V = Math.max(1.5, b.u), T2 = e.leg === 'poppa' ? wrap(Math.atan2(-dr, da + V * (6.5 - 2.5 * smooth(2.5, 6, V))) + shift * .8) : T, s2 = Math.sign(T2) || 1; // T2: la meta vista da dove si sara' a strambata finita, piu' sotto
       if (sT === side && aT < lay) { g.mode = 'libero'; g.twa = Math.max(aT, 80 * D); g.side = side; }
-      else { g.side = side; if (sT !== side && aT < lay + 2 * D && ai.manT > 5) g.side = -side; else if (Math.abs(r) > 140 && Math.sign(r) === -side && ai.manT > 8) g.side = -side; }
+      else { g.side = side; if (s2 !== side && Math.abs(T2) < lay + 2 * D && ai.manT > 5) g.side = -side; else if (Math.abs(r) > 140 && Math.sign(r) === -side && ai.manT > 8) g.side = -side; }
     }
 
   }
