@@ -29,7 +29,7 @@ export class FlottaRete extends Flotta {
   // stessa barca di partenza su tutte le pagine
   prepara(b, n, passo) { b.t = b.t0 = passo * DT; b.dn.on = this.conf.danni; b.dn.nome = n; b.dn.forza = .94 + .12 * (((this.seme * 7919 + n * 131) % 97) / 97); }
   aggiungi(d) {
-    const S = this.S, a = this.a, [x, y] = d.dove || S.race.pt(...(this.libera ? LARGO : POSTI)[d.posto]), r = new Boat({ x, y, psi: (180 - 58) * D, u: .8 }); r.TWA = 58 * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.cmd.cun = r.cun = a.cun; r.inAttesa(S.b.w.tws); this.prepara(r, d.n, this.passo);
+    const S = this.S, a = this.a, [x, y] = d.dove || S.race.pt(...(this.libera ? LARGO : POSTI)[d.posto]), r = new Boat({ x, y, psi: (180 - 58) * D, u: .8 }); r.TWA = 58 * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.scie = this.scie; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.cmd.cun = r.cun = a.cun; r.inAttesa(S.b.w.tws); this.prepara(r, d.n, this.passo);
     const q = new Altra({ id: d.n, nome: d.nome, b: r, e: S.race.entrant(r), k: d.posto }); q.computer = d.n >= COMPUTER; this.altri.push(q); if (q.computer && this.guido) this.prendi(q); else q.fantasma = new Fantasma(r, S.field, S.waves, this.passo); return q;
   }
   // questa pagina prende il timone di una barca al computer: all'inizio, o quando chi comandava se n'e' andato
@@ -40,6 +40,9 @@ export class FlottaRete extends Flotta {
   trova(n) { return n === this.S.io.id ? this.S.io : this.altri.find(q => q.id === n); }
   // chi non da' notizie non e' un ostacolo: la sua barca sta ferma in un posto dove forse non c'e' piu'
   vicini(x) { return this.tutti.filter(q => q !== x && (this.mia(q) || q.fantasma.fresco(this.passo))).map(q => q.b); }
+
+  // e non sporca nemmeno l'aria
+  sporca(q) { return !!q.ai || q.fantasma.fresco(this.passo); }
 
   // --- in due sulla stessa barca: chi la porta e chi la specchia (insieme.js) ---
   specchia() { const S = this.S; this.liscia = S.io.fantasma = new Specchio(S.b, S.field, S.waves, this.passo, this.comp); }

@@ -171,7 +171,7 @@ export class Session {
   }
 
   step(dt, input) {
-    const b = this.b, ai = this.ai; this.t += dt; this.inp = input || {}; if (!this.auto) { this.sync(); if (this.duo) this.duo.comandi(dt, this.inp); else this.controls(dt, this.inp); this.comp?.comandi(); } ai.autoTrapHuman = this.help.autoTrap;
+    const b = this.b, ai = this.ai; this.t += dt; this.flotta.aria(dt); this.inp = input || {}; if (!this.auto) { this.sync(); if (this.duo) this.duo.comandi(dt, this.inp); else this.controls(dt, this.inp); this.comp?.comandi(); } ai.autoTrapHuman = this.help.autoTrap;
     if (this.help.autoTrap && this.role === 'timoniere' && b.holder === 'helm' && ai.trapCall !== false) ai.trapCall = true;
     const R = this.o.mode === 'regata'; if (R) this.raceTick(dt); else if (this.role === 'prodiere' && this.ask === null && !ai.man && ai.goal.mode === 'bolina') { /* prosegue di bolina */ }
     if (this.role === 'prodiere' && !R && !ai.man && ai.goal.mode !== 'bolina' && this.ask !== null && this.b.hoist > .4 && ai.goal.mode === 'libero' && this.ask >= 116 * D) this.setAsk(this.ask);
