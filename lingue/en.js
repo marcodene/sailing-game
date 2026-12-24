@@ -697,4 +697,6 @@ export default {
 "{0} è uscito": "{0} left",
 "Frequenza delle onde": "Wave frequency",
 "una ogni {0} s": "one every {0} s",
+"Albero rotto": "Mast broken",
+"Il rivale ha rotto l’albero": "Rival broke their mast",
 };

@@ -697,4 +697,6 @@ export default {
 "{0} è uscito": "{0} が退出",
 "Frequenza delle onde": "波の頻度",
 "una ogni {0} s": "{0} 秒に1つ",
+"Albero rotto": "マストが折れた",
+"Il rivale ha rotto l’albero": "ライバルのマストが折れた",
 };

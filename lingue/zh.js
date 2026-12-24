@@ -697,4 +697,6 @@ export default {
 "{0} è uscito": "{0} 离开了",
 "Frequenza delle onde": "浪的频率",
 "una ogni {0} s": "每 {0} 秒一个",
+"Albero rotto": "桅杆折断",
+"Il rivale ha rotto l’albero": "对手的桅杆断了",
 };

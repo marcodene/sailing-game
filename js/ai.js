@@ -53,6 +53,7 @@ export class Computer {
     for (const q in nz) nz[q] += (-nz[q] * .5 * dt) + this.rnd() * Math.sqrt(dt) * k.noise;
     if (b.gatOpen && this.solo) { this.gatT += dt; if (this.gatT > (k.gat ?? .5)) { this.gatT = 0; if (this.rnd() > (k.gatP ?? 0)) b.startGatto(); } } else this.gatT = 0;
     if (b.mode !== 'sail') { this.man = null; this.manReq = null; this.I = 0; this.ease = .4; this.trapWant = false; this.trapCall = null; this.hoistWant = false; this.upT = 0; this.manT = 0; this.seat = null; this.onda = null; this.cwF = undefined; c.vH = 0; return; }
+    if (b.dn.albero) { this.man = null; this.manReq = null; this.turning = null; this.onda = null; this.I = 0; this.hoistWant = false; c.rud = 0; c.vH = 0; return; } // senza albero non c'e' piu' niente da regolare
     this.upT += dt; this.manT += dt;
     this.twsF = this.twsF === undefined || b.t - b.t0 < 1 ? s.tws : this.twsF + (s.tws - this.twsF) * dt / 1.2; this.twsS = this.twsS === undefined || b.t - b.t0 < 1 ? s.tws : this.twsS + (s.tws - this.twsS) * dt / 14;
     this.oscilla = Math.max((this.oscilla || 0) * (1 - dt / 1.6), Math.abs(s.p)); // quanto sta dondolando, radianti al secondo

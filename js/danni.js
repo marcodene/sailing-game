@@ -1,10 +1,11 @@
-// Danni veri: vele che si strappano, scafo che si ammacca, si crepa e fa acqua, palo del gennaker e timone che si rompono.
+// Danni veri: vele che si strappano, scafo che si ammacca, si crepa e fa acqua, palo del gennaker, timone e albero che si rompono.
 // Nessun codice grafico: qui c'e' solo lo stato e quello che cambia nella fisica. Chi disegna guarda `segni`, `tagli` e `ver`.
 import { clamp, lerp, smooth } from './wind.js';
 const G = 9.81;
 // carico (V^2 per forza normale, m^2/s^2) oltre il quale la vela comincia a cedere. Misurato nelle regate del computer:
 // una randa regolata bene lavora fra 30 e 80, con punte di 100-125 a 19 nodi; cazzata a fondo in una raffica da 24 nodi supera 200.
-export const RESISTE = { main: 118, jib: 330, gen: 130 };
+export const RESISTE = { main: 118, jib: 330, gen: 130, albero: 2700 };
+// albero: quanta forza regge (N), vele e strattoni insieme. Nelle regate del computer fino a 22 nodi non passa mai 1950; una prua piantata col gennaker su, o una raffica di burrasca, arriva a 3000-10000
 const NOMI = { main: 'randa', jib: 'fiocco', gen: 'gennaker' };
 // uno strappo toglie tutto alla sua striscia, quasi tutto a cio' che sta sopra e buona parte di cio' che sta sotto: senza tensione in balumina la vela sventola
 const resa = T => T.map((_, i) => T.reduce((a, t, k) => a * (1 - t * (k === i ? 1 : i > k ? .92 : .60)), 1));
@@ -13,11 +14,11 @@ const resa = T => T.map((_, i) => T.reduce((a, t, k) => a * (1 - t * (k === i ? 
 export class Danni {
   constructor(o = {}) { this.on = o.on !== false; this.forza = o.forza || 1; this.ver = 0; this.fuori = this.attesa = null; this.ospite = false; this.nome = null; this.ripara(); }
   ripara() {
-    this.acqua = 0; this.segni = []; this.palo = false; this.timone = false; this.ver++; this.avv = 0;
+    this.acqua = 0; this.segni = []; this.palo = false; this.timone = false; this.albero = false; this.latoA = 0; this.latoV = this.latoV || 1; this.ver++; this.avv = 0;
     this.str = { main: [0, 0, 0, 0], jib: [0, 0], gen: [0, 0, 0] }; this.eff = { main: [1, 1, 1, 1], jib: [1, 1], gen: [1, 1, 1] };
-    this.fat = { main: 0, jib: 0, gen: 0 }; this.tagli = { main: null, jib: null, gen: null }; this.teso = { main: false, jib: false, gen: false }; this.car = { main: 0, jib: 0, gen: 0 };
+    this.fat = { main: 0, jib: 0, gen: 0, albero: 0 }; this.tagli = { main: null, jib: null, gen: null }; this.teso = { main: false, jib: false, gen: false }; this.car = { main: 0, jib: 0, gen: 0, albero: 0 };
   }
-  get rotto() { return this.acqua > 4 || this.palo || this.timone || this.segni.length > 0 || Object.values(this.str).some(T => T.some(t => t > 0)); }
+  get rotto() { return this.acqua > 4 || this.palo || this.timone || this.albero || this.segni.length > 0 || Object.values(this.str).some(T => T.some(t => t > 0)); }
   intera(k) { const e = this.eff[k]; return e.reduce((a, b) => a + b, 0) / e.length; } // 1 = vela sana
   // una vela al lavoro per un passo di fisica. C: carico di ogni striscia; tesa: 0..1 quanto e' cazzata; piena: 0 sbatte, 1 porta
   vela(dt, k, C, V, tesa, piena, ev) {
@@ -29,21 +30,26 @@ export class Danni {
     // il film di poliestere resiste bene finche' e' sano, ma uno strappo iniziato corre in fretta se la vela tira; lascando si ferma
     for (let i = 0; i < T.length; i++) if (T[i] > 0 && T[i] < 1) { const q = C[i] * (.6 + .4 * tesa); if (q > 26) this.rompi('strappa', [k, i, Math.min(1.6, (q - 26) / R) * .50 * dt, null], ev); }
   }
+  // Tutto quello che tirano le vele passa dall'albero: F e' la loro forza piu' gli strattoni (N). Una punta breve la regge, qualche decimo di secondo oltre il limite no.
+  // piega: 0..1, quanto l'hanno gia' piegato vang e cunningham: un albero gia' curvo cede prima
+  regge(dt, F, piega, ev) { const c = this.car.albero = F / (RESISTE.albero * this.forza * (1 - .16 * piega)); if (!this.on || this.ospite || this.albero) return; const f = this.fat.albero = clamp(this.fat.albero + (c > 1 ? Math.min(14, (c * c - 1) * 5) : -1.2) * dt, 0, 1.2); if (f >= 1) this.rompi('spezza', ['albero'], ev); }
+  // la barca si corica di colpo e l'albero sbatte sull'acqua. v: quanto in fretta girava, radianti al secondo
+  schianto(v, piega, ev) { if (this.on && !this.ospite && !this.albero && v > 2.3 * this.forza * (1 - .16 * piega)) this.rompi('spezza', ['albero'], ev); }
   // quanto e' gia' strappata quella striscia, contando anche quello che l'arbitro non ha ancora deciso (attesa: gia' spedito)
   strappo(k, i) { let q = this.str[k][i]; for (const L of [this.fuori, this.attesa]) if (L) for (const e of L) if (e[0] === 'strappa' && e[1] === k && e[2] === i) q += e[3]; return q; }
   strappa(k, i, q, causa, ev) { if (!this.on) return; if (!this.fuori) return this.rompi('strappa', [k, i, q, causa], ev); const e = this.fuori.find(e => e[0] === 'strappa' && e[1] === k && e[2] === i); if (e) e[3] = Math.min(1, e[3] + q); else this.fuori.push(['strappa', k, i, Math.min(1, q), causa]); }
   colpo(x, y, nx, ny, E, punta, ev) { if (!this.on) return null; if (!this.fuori) return this.rompi('colpo', [x, y, nx, ny, E, punta], ev); const e = this.fuori.find(e => e[0] === 'colpo' && e[6] === !!punta && Math.hypot(e[1] - x, e[2] - y) < .30); if (e) e[5] += E; else this.fuori.push(['colpo', x, y, nx, ny, E, !!punta]); return null; }
-  // k: 'palo' o 'timone'
+  // k: 'palo', 'timone' o 'albero'
   spezza(k, ev) { if (!this.on || this[k]) return; if (!this.fuori) return this.rompi('spezza', [k], ev); if (!this.fuori.some(e => e[0] === 'spezza' && e[1] === k)) this.fuori.push(['spezza', k]); }
   // esegue davvero: qui e solo qui i danni cambiano
   rompi(che, a, ev) { return this['_' + che](...a, ev); }
   applica(L, ev) { for (const [che, ...a] of L) if (/^(strappa|colpo|spezza)$/.test(che)) this.rompi(che, a, ev); }
   // una barca vista da qui prende vele, acqua, palo e timone dallo stato che manda chi la porta. Uno strappo non torna mai indietro
-  prendi(s, ev) { if (!this.on) return; for (const k in this.str) for (let i = 0; i < this.str[k].length; i++) { const d = s.str[k][i] - this.str[k][i]; if (d > .003) this._strappa(k, i, d, 'carico', ev); } this.acqua = s.acqua; if (s.palo) this._spezza('palo', ev); if (s.timone) this._spezza('timone', ev); }
-  _spezza(k, ev) { if (this[k]) return; this[k] = true; if (k === 'palo') this.ver++; ev.push([k]); }
+  prendi(s, ev) { if (!this.on) return; for (const k in this.str) for (let i = 0; i < this.str[k].length; i++) { const d = s.str[k][i] - this.str[k][i]; if (d > .003) this._strappa(k, i, d, 'carico', ev); } this.acqua = s.acqua; if (s.palo) this._spezza('palo', ev); if (s.timone) this._spezza('timone', ev); if (s.albero && !this.albero) { this.latoV = s.latoA; this._spezza('albero', ev); } }
+  _spezza(k, ev) { if (this[k]) return; this[k] = true; if (k !== 'timone') this.ver++; if (k === 'albero') { this.latoA = this.latoV; for (const v in this.eff) this.eff[v] = this.eff[v].map(() => 0); } ev.push([k]); } // senza albero non c'e' piu' niente che tira: cade sottovento con le vele
   _strappa(k, i, q, causa, ev) {
     const T = this.str[k], prima = T[i]; T[i] = clamp(prima + q, 0, 1); if (prima === 0) { ev.push(['strappo', k, i, causa || 'carico']); this.ver++; }
-    if (prima < 1 && T[i] >= 1) ev.push(['strappata', k]); this.eff[k] = resa(T); const g = this.tagli[k]; if (!g || T[i] > g.u) this.tagli[k] = { i, u: T[i], seme: g && g.i === i ? g.seme : (i * 7.3 + T.length * 3.1 + ((this.nome ?? this.ver) % 17)) % 10 };
+    if (prima < 1 && T[i] >= 1) ev.push(['strappata', k]); this.eff[k] = this.albero ? T.map(() => 0) : resa(T); const g = this.tagli[k]; if (!g || T[i] > g.u) this.tagli[k] = { i, u: T[i], seme: g && g.i === i ? g.seme : (i * 7.3 + T.length * 3.1 + ((this.nome ?? this.ver) % 17)) % 10 };
   }
   // colpo allo scafo. x avanti, y a dritta (assi barca), E energia dissipata in joule, punta: palo o prua che entra in un punto solo
   _colpo(x, y, nx, ny, E, punta, ev) {
@@ -58,5 +64,5 @@ export class Danni {
     this.flusso = q; if (q > 0) { this.acqua = Math.min(260, this.acqua + q * dt); const g = this.acqua > 190 ? 3 : this.acqua > 90 ? 2 : this.acqua > 25 ? 1 : 0; if (g > this.avv) { this.avv = g; ev.push(['acqua', g]); } }
   }
   // riassunto per lo strumento
-  elenco() { const o = []; for (const k of ['main', 'jib', 'gen']) { const e = this.intera(k); if (e < .995) o.push({ id: k, nome: NOMI[k], q: 1 - e, grave: e < .5 }); } const p = this.segni.reduce((a, s) => (!a || s.Q > a.Q ? s : a), null); if (p && p.tipo !== 'striscio') o.push({ id: 'scafo', tipo: p.tipo, lato: p.y > 0 ? 'dritta' : 'sinistra', sotto: p.sotto || 0, grave: p.tipo === 'falla' }); if (this.acqua > 4) o.push({ id: 'acqua', q: this.acqua, grave: this.acqua > 90 }); if (this.palo) o.push({ id: 'palo', grave: true }); if (this.timone) o.push({ id: 'timone', grave: true }); return o; }
+  elenco() { const o = []; if (this.albero) o.push({ id: 'albero', grave: true }); else for (const k of ['main', 'jib', 'gen']) { const e = this.intera(k); if (e < .995) o.push({ id: k, nome: NOMI[k], q: 1 - e, grave: e < .5 }); } const p = this.segni.reduce((a, s) => (!a || s.Q > a.Q ? s : a), null); if (p && p.tipo !== 'striscio') o.push({ id: 'scafo', tipo: p.tipo, lato: p.y > 0 ? 'dritta' : 'sinistra', sotto: p.sotto || 0, grave: p.tipo === 'falla' }); if (this.acqua > 4) o.push({ id: 'acqua', q: this.acqua, grave: this.acqua > 90 }); if (this.palo) o.push({ id: 'palo', grave: true }); if (this.timone) o.push({ id: 'timone', grave: true }); return o; }
 }

@@ -46,7 +46,8 @@ export class UI {
     const e = s.ai.nextEv; const gv = !!e && b.mode === 'sail' && s.help.gauges; this.show($('gust'), gv); if (gv) { $('gust').className = e.kind; this.set($('gtxt'), e.eta < 1 ? T(e.kind === 'raffica' ? 'Raffica!' : 'Buco!') : T(e.kind === 'raffica' ? 'Raffica fra {0} s' : 'Buco fra {0} s', Math.round(e.eta))); $('garr').style.transform = `rotate(${(e.brg - b.psi) / D}deg)`; }
     // regata
     const R = s.o.mode === 'regata'; this.show($('race'), R); if (R) { const p = s.me.pen > 0 && (s.clock > 0 || s.me.penId === 'comitato'); this.show($('pen'), p); if (p) this.set($('pen'), '360°: ' + clamp(s.giroFatto, 0, 360) + '°'); this.set($('clk'), mmss(s.clock)); this.set($('leg'), s.race.legName(s.me) + (s.race.laps > 1 && s.me.leg !== 'via' ? ' · ' + T('giro {0}/{1}', s.me.lap, s.race.laps) : '')); this.set($('gap'), s.altri.length ? this.gap(s) : ''); }
-    this.danni(s); this.show($('brip'), s.riparabile && !s.demo && (b.dn.acqua > 25 || b.dn.palo || b.dn.timone || b.dn.intera('main') < .8 || b.dn.intera('jib') < .8 || b.dn.intera('gen') < .6));
+    this.show($('keys'), !b.dn.albero);
+    this.danni(s); this.show($('brip'), s.riparabile && !s.demo && (b.dn.acqua > 25 || b.dn.palo || b.dn.timone || b.dn.albero || b.dn.intera('main') < .8 || b.dn.intera('jib') < .8 || b.dn.intera('gen') < .6));
   }
   // quando si plana lo schermo si svuota: resta la velocita'
   vola(s, b) {
@@ -55,7 +56,7 @@ export class UI {
     V.dopo = !V.on && b.t - V.fine < 4.5; const z = !s.det && V.on && b.t - V.t0 > .8 && b.speedKn > 6.5; if (this.vz !== z) { this.vz = z; document.body.classList.toggle('vola', z); } return V;
   }
   danni(s) { // solo quello che e' rotto, una riga ciascuno
-    const L = s.b.dn.elenco(), t = L.map(d => (d.grave ? '!' : '') + (d.id === 'scafo' ? T({ ammaccatura: d.lato === 'dritta' ? 'Scafo ammaccato' : 'Scafo ammaccato', crepa: d.lato === 'dritta' ? 'Crepa a dritta' : 'Crepa a sinistra', falla: d.lato === 'dritta' ? 'Falla a dritta' : 'Falla a sinistra' }[d.tipo]) : d.id === 'acqua' ? T('Acqua: {0} litri', Math.round(d.q / 5) * 5) : d.id === 'palo' ? T('Palo spezzato') : d.id === 'timone' ? T('Timone rotto') : T({ main: 'Randa strappata: {0}%', jib: 'Fiocco strappato: {0}%', gen: 'Gennaker strappato: {0}%' }[d.id], Math.round(d.q * 100)))), k = t.join('|'); if (this.dk === k) return; this.dk = k; this.show($('danni'), t.length > 0); $('danni').innerHTML = t.map(x => `<li${x[0] === '!' ? ' class="g"' : ''}>${x.replace('!', '')}</li>`).join('');
+    const L = s.b.dn.elenco(), t = L.map(d => (d.grave ? '!' : '') + (d.id === 'scafo' ? T({ ammaccatura: d.lato === 'dritta' ? 'Scafo ammaccato' : 'Scafo ammaccato', crepa: d.lato === 'dritta' ? 'Crepa a dritta' : 'Crepa a sinistra', falla: d.lato === 'dritta' ? 'Falla a dritta' : 'Falla a sinistra' }[d.tipo]) : d.id === 'acqua' ? T('Acqua: {0} litri', Math.round(d.q / 5) * 5) : d.id === 'palo' ? T('Palo spezzato') : d.id === 'timone' ? T('Timone rotto') : d.id === 'albero' ? T('Albero rotto') : T({ main: 'Randa strappata: {0}%', jib: 'Fiocco strappato: {0}%', gen: 'Gennaker strappato: {0}%' }[d.id], Math.round(d.q * 100)))), k = t.join('|'); if (this.dk === k) return; this.dk = k; this.show($('danni'), t.length > 0); $('danni').innerHTML = t.map(x => `<li${x[0] === '!' ? ' class="g"' : ''}>${x.replace('!', '')}</li>`).join('');
   }
   // orza a destra, poggia a sinistra: chi vince decide dove va la prua
   equilibrio(s) {

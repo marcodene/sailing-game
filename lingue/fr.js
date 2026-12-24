@@ -697,4 +697,6 @@ export default {
 "{0} è uscito": "{0} est parti",
 "Frequenza delle onde": "Fréquence des vagues",
 "una ogni {0} s": "une toutes les {0} s",
+"Albero rotto": "Mât cassé",
+"Il rivale ha rotto l’albero": "Le rival a cassé son mât",
 };

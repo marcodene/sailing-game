@@ -697,4 +697,6 @@ export default {
 "{0} è uscito": "{0} ha salido",
 "Frequenza delle onde": "Frecuencia de las olas",
 "una ogni {0} s": "una cada {0} s",
+"Albero rotto": "Mástil roto",
+"Il rivale ha rotto l’albero": "El rival ha roto el mástil",
 };

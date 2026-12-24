@@ -100,7 +100,9 @@ export class FlottaRete extends Flotta {
   tempi() { for (const a of this.arrivi) { const q = this.trova(a.n); if (q) { q.e.done = true; q.e.leg = 'fine'; q.e.time = a.tempo; } } }
   // al traguardo c'e' passata la mia, ma la portava l'altro
   arrivata() { const S = this.S, i = this.arrivi.findIndex(a => a.n === S.io.id); if (i < 0 || this.porto || S.over || S.ended) return; S.ev.push(['horn']); S.over = { time: this.arrivi[i].tempo, posto: i + 1, win: !i, rival: i ? this.arrivi[0].tempo : null, caps: S.stats.caps }; }
-  // un computer senza timone o pieno d'acqua: lo dice il servitore a tutti, e allora la barca esce dal lago
+  // qualcuno si e' ritirato. Se e' la mia barca, con l'albero rotto, la portava l'altro: il foglio finale lo vedo anch'io
+  ritiro(n) { this.ritiri.push(n); this.togli(n); const S = this.S; if (n === S.io.id && S.b.dn.albero && !S.over && !S.ended) S.over = { albero: true, time: null, caps: S.stats.caps }; }
+  // un computer senza timone, senza albero o pieno d'acqua, o la mia barca senza albero: lo dice il servitore a tutti, e allora la barca esce dal lago
   ritira(q) { if (q.ritirata || q.e.done) return; q.ritirata = true; this.filo.manda({ t: 'ritiro', n: q.id }); }
   arriva(q) { this.filo.manda({ t: 'arrivo', n: q.id, tempo: Math.round(q.e.time * 100) / 100 }); }
   // chi sta dietro a chi: gli arrivati nell'ordine del servitore, gli altri per strada fatta

@@ -47,3 +47,14 @@ Che cosa dicono, in breve, le fonti lette per rendere la barca piu' vera. **29er
 ## Vento e onde estremi
 - Le onde scelte in metri sono lunghe venti volte la loro altezza significativa (ripidita' 0,05, come un mare che cresce); le corte che le increspano restano quelle del vento. Sul lago vero l'onda naturale resta sotto 1,5-2 m anche col vento piu' forte (curve di Bretschneider, vedi ONDE.md).
 - Sopra i 25 nodi di bolina la randa si scarica quasi tutta; sopra i 35 non si sta in piedi a lungo.
+
+## Albero che si rompe
+- La causa piu' raccontata: ingavonata al lasco finita in scuffia di prua, peggio col cunningham tirato; poi scuffie e urti. <https://www.thebeachcats.com/forums/print/topic/15410>
+- 49er: cima dell'albero persa scuffiando durante l'issata; 420: albero piegato in due quando la sartia sopravvento ha ceduto al lasco. <https://www.yachtsandyachting.com/Forum/printer_friendly_posts.asp?TID=12226>
+- 29er: tubo inferiore di alluminio, una crepa lungo il tubo dopo 18 mesi. <https://www.yachtsandyachting.com/FORUM/printer_friendly_posts.asp?TID=1160>. Dove si rompe di solito sul 29er: non trovato. Nel gioco appena sopra il rinforzo del vang (*stima*).
+- Una strambata col boma che sbatte sulla sartia, o una raffica di temporale con troppa vela. <https://forums.sailboatowners.com/threads/what-are-the-factors-that-lead-to-a-dismasting.83902>
+- Nel gioco l'albero regge 2700 N fra vele e strattoni (*stima*), il 16% in meno con vang e cunningham al massimo. Misure: di bolina fino a 22 nodi non si passano 1500 N, col gennaker a 20 nodi 1950. A 26 nodi col gennaker 4 prove su 8 in 70 secondi, 5 su 8 coi pesi avanti; mai navigando bene fino a 23.
+
+## Onde: altezza e frequenza
+- Una ogni tanti secondi: lunghezza = 1,56 x periodo al quadrato, velocita' = 1,56 x periodo (acqua profonda). 5 s: 39 m a 15 nodi; 9 s: 126 m a 27 nodi. Piu' ripide di 1/14 si rompono, e il gioco allunga il periodo da solo.
+- 16 nodi col gennaker, tempo passato sull'onda: 0,5 m ogni 2,8 s 9%; 1 m ogni 3,6 s 48%; 2 m ogni 5 s 58%; 4 m ogni 6 s 44%; da 7 s in su le onde passano sotto la barca.

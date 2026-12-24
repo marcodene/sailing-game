@@ -13,7 +13,7 @@ export function readTells(b) {
   if (st > .55) { if (a < 62 && sIn > .90 && a > 47) return R('orza', 'Orza o lasca', 'Ballano sottovento: aria staccata, sei troppo poggiato'); return R('lasca', 'Lasca', 'Ballano sottovento: randa troppo cazzata'); }
   if (top.lu > .55 && lo < .25) return R('alto-lu', 'Più vang', 'Balla solo quello in alto: la penna è troppo aperta'); if (top.st > .6 && st < .45) return R('alto-st', 'Lasca un dito', 'Stalla solo in alto: penna troppo chiusa'); return R('bene', 'A posto', 'Corrono tutti dritti: vela regolata bene');
 }
-export const inBolina = b => b.mode === 'sail' && b.hoist < .05 && Math.abs(b.TWA) < 63 * D;
+export const inBolina = b => b.mode === 'sail' && !b.dn.albero && b.hoist < .05 && Math.abs(b.TWA) < 63 * D;
 export function readJib(b) {
   const J = b.tt.jib, a = Math.abs(b.TWA) / D, heel = b.heelLee / D, lu = (J[0].lu + J[1].lu) / 2, st = (J[0].st + J[1].st) / 2, R = (id, parola, perche) => ({ id: 'j' + id, parola, perche, lu, st, jib: true });
   if (a < 27) return R('prua', 'Poggia', 'Prua al vento: il fiocco sbatte'); if (b.sJib < .88 && a < 54) return R('cazza', 'Cazza il fiocco', 'Di bolina va cazzato al massimo, poi non si tocca più');

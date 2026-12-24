@@ -141,6 +141,11 @@ export class Boat {
   }
   get genBusy() { return this.cmd.gen_up !== (this.hoist > .5) || (this.hoist > .02 && this.hoist < .98); }
 
+  // quanto e' piegato l'albero da vang e cunningham, 0..1
+  get piega() { return clamp(.45 * this.vang + .55 * this.cun, 0, 1); }
+  // albero in acqua: niente vele, niente trapezio. I due stanno bassi e tengono la barca in piedi col peso, il vento la porta dove vuole
+  disalberata(dt, c) { const L = this.dn.latoA, y = clamp(-(this.phi - L * .07) * 3.0 - this.p * 1.1, -.72, .72); this.giuA = Math.min(1, (this.giuA || 0) + dt / 1.2); c.gen_up = c.trap = c.farf = false; c.boomPull = 0; this.hoist = 0; if (this.passT > 0) { this.passT = 0; this.passTo = null; } c.helmY = y - L * .06; c.crewY = y - L * .12; c.aftH = .1; c.aftC = -.1; }
+
   // appoggia la barca sull'acqua che c'e' in questo punto: alla partenza, o quando la si sposta
   posa(waves) { if (!waves) return; const A = this.A, s = Math.sin(this.psi), c = Math.cos(this.psi); let h = 0, m = 0; waves.fila(this.x + s * FETTE.x0, this.y + c * FETTE.x0, this.t, s, c, FETTE.d, NF, A); for (let i = 0; i < NF; i++) { h += A[i * 8] / NF; m += A[i * 8 + 1] / NF; } this.heave = .025 + h; this.pitch = .021 + Math.atan(m) * .9; this.heaveV = this.pitchV = 0; }
 
@@ -153,12 +158,13 @@ export class Boat {
     if (waves) waves.fila(this.x + sp * FETTE.x0, this.y + cp * FETTE.x0, this.t, sp, cp, FETTE.d, NF, A); else A.fill(0); { const w = this.wave; w.h = A[24]; w.sx = A[25] * sp + A[26] * cp; w.sy = A[25] * cp - A[26] * sp; }
     this.TWA = wrap(w.twd - this.psi);
     if (c.farf) this.farfalla(c, dt); else this.farY = null; this.hands(dt, c); this.bodies(dt, c); this.farf += clamp((c.farf && this.aftC < -1.75 && this.crewY * this.boom < 0 && Math.abs(this.crewY) > .42 && this.handsFree ? 1 : 0) - this.farf, -dt / .5, dt / .8);
+    if (this.dn.albero) this.disalberata(dt, c); else this.giuA = 0;
     // vento nel riferimento barca (vettore verso cui soffia)
     const wx = -w.tws * Math.cos(this.TWA), wy = -w.tws * Math.sin(this.TWA);
     const cph = Math.cos(this.phi), sph = Math.sin(this.phi);
     // Mb: le vele spingono in alto e tengono giu' la prua. Zb: strallo e inferitura del gennaker pendono all'indietro, percio' una parte della spinta va in su, davanti
     let X = 0, Yh = 0, N = 0, K = 0, Kheel = 0, Ns = 0, Mb = 0, Zb = 0; const f = this.f, I0 = this.im, dn = this.dn, EF = dn.eff, CA = this._C;
-    const up = this.mode === 'sail' ? 1 : smooth(80, 45, Math.abs(this.phi) / D) * .35 * lerp(1, .3, smooth(11, 18, w.tws)); // vele in acqua o gocciolanti; in burrasca si raddrizza con le scotte in bando
+    const up = dn.albero ? 0 : this.mode === 'sail' ? 1 : smooth(80, 45, Math.abs(this.phi) / D) * .35 * lerp(1, .3, smooth(11, 18, w.tws)); // vele in acqua o gocciolanti; in burrasca si raddrizza con le scotte in bando
     // vento apparente a 3 m per strumenti e computer
     { const s = 1, ax = wx * s - this.u, ay = (wy * s - this.v) * cph; this.aw.x = ax; this.aw.y = ay; this.AWS = Math.hypot(ax, ay); this.AWA = Math.atan2(-ay, -ax); }
 
@@ -241,6 +247,8 @@ export class Boat {
     if (this.hoist > .01) this.gennaker(dt, wx, wy, cph, sph, up, free, (Fx, Fy, z, cx, cy) => {
       X += Fx; Yh += Fy * cph; Kheel += Fy * z; { const q = GAL.sg * Math.max(0, Fx); Mb += Fx * z - q * cx; Zb += q; } N += cx * Fy * cph - (cy * cph + z * sph) * Fx; Ns -= z * sph * Fx; nGe += cx * Fy * cph - cy * cph * Fx; f.gen[0] += Fx; f.gen[1] += Fy;
     }); else { this.fill.gen = this._gcl = 0; this.curl.fill(1); }
+    // l'albero regge tutto: vele, boma che si ferma di colpo in strambata, e quando la prua si pianta anche il peso dell'attrezzatura e di chi e' appeso al trapezio, che vogliono andare avanti
+    if (this.mode === 'sail') { if (!dn.albero) dn.latoV = -this.windSide; dn.regge(dt, Math.hypot(f.main[0] + f.jib[0] + f.gen[0], f.main[1] + f.jib[1] + f.gen[1]) + Math.abs(this.botta.y) / .07 + (45 + 70 * this.trap) * Math.max(0, -this.acc), this.piega, this.ev); }
     // === aria su scafo, albero ed equipaggio ===
     { const ax = this.aw.x, ay = this.aw.y / Math.max(.2, cph), V = this.AWS, k = .5 * RA * V, Ax = .62 + .22 * this.trap, Ay = 1.5;
       X += k * Ax * ax; Yh += k * Ay * ay; K += k * Ay * ay * .5 * cph; N += k * Ay * ay * .05; }
@@ -260,6 +268,9 @@ export class Boat {
       const a = inflow + this.rud * (this.u < -.1 ? -1 : 1); foil(a, 4.1, 4.4);
       const ca = Math.cos(inflow), sa = Math.sin(inflow), Y = -q * (F.cl * ca + F.cd * sa), Xf = q * (F.cl * sa - F.cd * ca) * Math.sign(this.u || 1);
       X += Xf; Yh += Y * cph; K -= Y * b.d; N += b.x * Y * cph; f.rud = Y; this.rudStall = Math.abs(a) > .33; }
+
+    // albero e vele in acqua, attaccati alle sartie: tengono la barca come un'ancora galleggiante, dalla parte dove sono caduti
+    if (this.giuA > 0) { const L = dn.latoA, V = Math.hypot(this.u, this.v), k = .5 * RW * .18 * this.giuA * V, Fx = -k * this.u, Fy = -k * 1.4 * this.v; X += Fx; Yh += Fy; N -= L * 1.1 * Fx + .3 * Fy; K += L * 170 * this.giuA; }
 
     // === SCAFO ===
     dn.allaga(dt, this.phi, this.u, this.ev); const mt = P.mBoat + P.mMan * (this.abH + this.abC) + dn.acqua, Dg = mt * G, u = this.u, au = Math.abs(u);
@@ -445,7 +456,7 @@ export class Boat {
     if (this.mode === 'sail') { this.gatto(dt, deg);
       if (deg > 63 || this.pitch < -.95 || (this.gat && this.gat.t >= this.gat.d)) { // oltre 55 gradi di prua sotto si va per occhio
         this.mode = 'capsized'; this.capT = 0; this.wet = 0; this.righting = null; this.wantR = false; this.capsizes++;
-        this.capSide = Math.sign(this.phi) || 1; if (this.pitch < -.95) { this.ingT = 0; this.p += this.capSide * 1.6; } this.cause = diagnose(this); this.ev.push(['capsize', this.cause]); this.overboard();
+        this.capSide = Math.sign(this.phi) || 1; if (this.pitch < -.95) { this.ingT = 0; this.p += this.capSide * 1.6; } this.cause = diagnose(this); this.ev.push(['capsize', this.cause]); this.dn.schianto(Math.max(Math.abs(this.p), Math.abs(this.pitchV) * 1.2), this.piega, this.ev); this.overboard();
         this.cmd.trap = false; this.cmd.gen_up = false; this.cmd.aft = 0; this.aft = this.sv = 0; if (this.passT > 0) { this.passT = 0; this.passTo = null; }
       }
       return;

@@ -22,7 +22,7 @@ export class Lago {
     if (d instanceof Uint8Array) { if (d[0] === TIPO_MANO) { P.G?.flotta.mano(d); return; } if (P.G) { if (P.primi) { const m = P.primi; P.primi = null; P.G.flotta.miaDa(d); P.G.flotta.riprendi(m); } P.G.flotta.stati(d); } return; } P.posta.push(d); const F = P.filo;
     if (d.t === 'dentro') { F.io = d.tu; P.gettone = d.gettone; F.S = d; if (d.stato === 'regata' && d.gente.find(g => g.n === d.tu).corre) { if (P.G) { P.G.flotta.riprendi(d); P.G.flotta.stanza(d); } else { this.comincia(P, d); P.primi = d; } } return; }
     if (d.t === 'stanza') { const era = F.S?.stato; F.S = d; if (d.stato === 'regata' && era !== 'regata') this.comincia(P, d); else if (P.G) P.G.flotta.stanza(d); return; }
-    if (d.t === 'fine') { P.fine = d; P.vecchia = P.G; P.G = null; P.finta = null; return; } if (P.G && ['urto', 'arrivo'].includes(d.t)) P.G.flotta[d.t === 'urto' ? 'verdetto' : 'arrivo'](d); if (P.G && d.t === 'ritiro') P.G.flotta.togli(d.n); if (d.t === 'dice') P.G?.comp?.sente(d.c); if (d.t === 'riparata') P.G?.flotta.riparata(d.n);
+    if (d.t === 'fine') { P.fine = d; P.vecchia = P.G; P.G = null; P.finta = null; return; } if (P.G && ['urto', 'arrivo'].includes(d.t)) P.G.flotta[d.t === 'urto' ? 'verdetto' : 'arrivo'](d); if (P.G && d.t === 'ritiro') P.G.flotta.ritiro(d.n); if (d.t === 'dice') P.G?.comp?.sente(d.c); if (d.t === 'riparata') P.G?.flotta.riparata(d.n);
   }
   comincia(P, m) { P.G = garaRete(P.filo, m, P.o); P.G.detto = []; const say = P.G.say.bind(P.G); P.G.say = (t, ...a) => { P.G.detto.push([P.G.flotta?.passo, t]); say(t, ...a); }; if (P.guida === 'persona') P.finta = new Finta(P.G, 11 + P.i * 31, P.o.finta); else if (!P.guida) { P.G.flotta.assente = true; P.G.pilota(true); } }
   // apre il menu, o cambia pagina: il gioco non riceve piu' tasti
@@ -42,4 +42,4 @@ export class Lago {
 }
 // due barche con gli stessi danni: colpi uguali, vele uguali a meno dell'arrotondamento con cui viaggiano (1/255)
 export const stessi = (a, b, tol = .012) => { const f = q => JSON.stringify([danniDi(q).replace(/"vele".*?\},/, '')]), A = a.dn.str, B = b.dn.str; return f(a) === f(b) && Object.keys(A).every(k => A[k].every((t, j) => Math.abs(t - B[k][j]) < tol)); };
-export const danniDi = b => JSON.stringify({ segni: b.dn.segni.map(s => [s.x, s.y, s.tipo, +s.Q.toFixed(3), s.seme]), palo: b.dn.palo, timone: b.dn.timone, vele: Object.fromEntries(Object.entries(b.dn.str).map(([k, T]) => [k, T.map(t => +t.toFixed(2))])), tagli: Object.fromEntries(Object.entries(b.dn.tagli).map(([k, g]) => [k, g && [g.i, g.seme]])) });
+export const danniDi = b => JSON.stringify({ segni: b.dn.segni.map(s => [s.x, s.y, s.tipo, +s.Q.toFixed(3), s.seme]), palo: b.dn.palo, timone: b.dn.timone, albero: b.dn.albero, vele: Object.fromEntries(Object.entries(b.dn.str).map(([k, T]) => [k, T.map(t => +t.toFixed(2))])), tagli: Object.fromEntries(Object.entries(b.dn.tagli).map(([k, g]) => [k, g && [g.i, g.seme]])) });

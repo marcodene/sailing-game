@@ -697,4 +697,6 @@ export default {
 "{0} è uscito": "{0} ist gegangen",
 "Frequenza delle onde": "Wellenfrequenz",
 "una ogni {0} s": "eine alle {0} s",
+"Albero rotto": "Mast gebrochen",
+"Il rivale ha rotto l’albero": "Gegner hat Mastbruch",
 };
