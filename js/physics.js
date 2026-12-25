@@ -149,6 +149,8 @@ export class Boat {
   get windSide() { return this.TWA >= 0 ? 1 : -1; } // +1 vento da dritta
   // Sulle onde grandi la barca pende con l'acqua, come un tappo: chi e' a bordo sente il peso perpendicolare all'acqua e non si accorge di niente. Lo sbandamento che conta e' quello rispetto all'acqua: sb, e la sua velocita' vsb. Su onde corte, e in acqua piatta, e' quello rispetto all'orizzonte
   get sb() { return this.phi + this.pende; } get vsb() { return this.p + this.vpende; }
+  // vento rispetto all'acqua. Fra onde piu' grandi della barca l'acqua corre, avanti in cresta e indietro nel cavo, e la barca con lei: e' questo il vento che le vele sentono e che si regola con la scotta
+  get vw() { const c = this.wl > 0 && this.mare ? (this.w0.corre || 0) * this.wl : 0; return c ? Math.max(.5, this.w.tws + c * (Math.sin(this.w.twd) * this.mare.dx + Math.cos(this.w.twd) * this.mare.dy)) : this.w.tws; }
   get heelLee() { return -this.sb * this.windSide; }  // >0 sottovento
   // velocita' vera lungo il vento: nella rotta conta anche lo scarroccio
   get vmg() { return (this.u * Math.cos(this.TWA) + this.v * Math.cos(this.sb) * Math.sin(this.TWA)) / KN; }
@@ -557,8 +559,7 @@ export class Boat {
 
   record(dt) { // ultimi 5 s, per spiegare la scuffia
     this.histT -= dt; if (this.histT > 0 || this.mode !== 'sail') return; this.histT = .1;
-    const c = this.wl > 0 ? (this.w0.corre || 0) * this.wl : 0, W = this.mare, va = c ? Math.hypot(Math.sin(this.w.twd) * this.w.tws + c * W.dx, Math.cos(this.w.twd) * this.w.tws + c * W.dy) : this.w.tws; // va: vento rispetto all'acqua, che fra onde grandi corre avanti e indietro
-    this.hist.push({ t: this.t, va, phi: this.sb, fr: this.fr * this.frV, TWA: this.TWA, AWA: this.AWA, tws: this.w.tws, trap: this.trap, crew: this.crewPos, helm: this.helmY, main: this.sMain, gen: this.hoist, r: this.r, u: this.u, al: this.al.main, fill: this.fill.gen });
+    this.hist.push({ t: this.t, va: this.vw, phi: this.sb, fr: this.fr * this.frV, TWA: this.TWA, AWA: this.AWA, tws: this.w.tws, trap: this.trap, crew: this.crewPos, helm: this.helmY, main: this.sMain, gen: this.hoist, r: this.r, u: this.u, al: this.al.main, fill: this.fill.gen });
     if (this.hist.length > 130) this.hist.shift();
   }
 }
@@ -603,7 +604,7 @@ export function diagnose(b) {
 
 // Regolazioni consigliate: servono al computer e alle fasce verdi dell'interfaccia
 export function advice(b, o = {}) {
-  const awa = Math.abs(b.AWA) / D, tws = b.w.tws / KN;
+  const awa = Math.abs(b.AWA) / D, tws = b.vw / KN;
   // nessun angolo deciso prima: si guarda da dove arriva davvero il vento a ogni altezza della vela, con quello che le altre vele gli fanno, e gli si mette davanti la vela a 15-16 gradi, dove tira di piu' senza stallare
   o.main = limScotta(b.giusto.main - 15); o.vuota = limScotta(b.giusto.main - 1); // vuota: qui la randa e' in filo al vento e non tira piu'. Lascarla oltre non toglie forza, fa solo perdere tempo dopo
   o.jib = clamp(1 - (b.giusto.jib - 16 - FIOCCO) / 28, 0, awa < 38 ? 1 - .40 * smooth(12.5, 15.5, tws) - .10 * smooth(18, 22, tws) : 1); // di bolina, quando c'e' forza da buttare, il fiocco si apre un filo
