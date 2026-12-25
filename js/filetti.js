@@ -43,11 +43,13 @@ export const fuori = (m, i) => { const e = m.ora[i] - m.ang[i]; return Math.abs(
 // quanto la parte alta e' piu' aperta (gradi, positivi) o piu' chiusa del dovuto, rispetto a quella bassa: e' lo svergolamento, quello che si governa con vang e cunningham
 export const svergola = m => { const e = i => (m.ora[i] - m.ang[i]) / D; return (e(3) + e(2) - e(1) - e(0)) / 2; };
 // di piu', di meno o a posto, per la regolazione appena toccata: dice quello che si vede nel disegno
-export function leggiRegola(k, b, m) {
-  if (b.mode !== 'sail') return { id: '', parola: '', perche: '' }; const t = svergola(m), F = [0, 1, 2, 3].map(i => fuori(m, i)), verde = F.every(x => !x), R = (id, parola, perche) => ({ id, parola, perche }), piu = p => R('piu', 'Ancora', p), meno = p => R('meno', 'Troppo', p);
-  if (k === 'vang' && !verde) { if (t > 2.2 && b.vang < .95) return piu('In alto la vela è troppo aperta'); if (t < -2.2 && b.vang > .05) return meno('In alto la vela è troppo chiusa'); }
-  if (k === 'cun') { if (!verde && t > 2.2 && b.cun > .05) return meno('In alto la vela è troppo aperta'); if (b.cun < .9 && (!verde && t < -2.2 || t < 1.5 && m.cun - b.cun > .3)) return piu('In alto la vela è troppo grassa'); }
-  if (k === 'out') { const d = m.outV - b.out; if (d > .20) return piu('In basso la vela è troppo grassa'); if (d < -.20) return meno('In basso la vela è troppo piatta'); }
+export const COSTA = [.018, .011]; // quanta spinta deve costare una regolazione sbagliata perche' lo si dica, e quando si smette
+export function leggiRegola(k, b, m, prima = '') {
+  if (b.mode !== 'sail') return { id: '', parola: '', perche: '' }; const t = svergola(m), F = [0, 1, 2, 3].map(i => fuori(m, i)), p = m.perde[k], R = (id, parola, perche) => ({ id, parola, perche }), piu = c => R('piu', 'Ancora', c), meno = c => R('meno', 'Troppo', c);
+  if (Math.abs(p) > (prima === (p > 0 ? 'piu' : 'meno') ? COSTA[1] : COSTA[0])) {
+    if (k === 'vang') return p > 0 ? piu(t > 2.2 ? 'In alto la vela è troppo aperta' : 'Appena laschi la randa, in alto si apre tutta') : meno('In alto la vela è troppo chiusa');
+    if (k === 'cun') return p > 0 ? piu('In alto la vela è troppo grassa') : meno('In alto la vela è troppo aperta');
+    return p > 0 ? piu('In basso la vela è troppo grassa') : meno('In basso la vela è troppo piatta'); }
   return R('bene', 'A posto', F[0] && F[0] === F[1] ? (F[0] > 0 ? 'Adesso cazza la randa' : 'Adesso lasca la randa') : ''); // questa va bene: se tutta la vela e' fuori dal verde, il resto lo fa la scotta
 }
 export function drawForma(g, W, H, b, m, t, k) {

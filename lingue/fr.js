@@ -734,4 +734,5 @@ export default {
 "spegni i consigli": "coupe les conseils",
 "accendi i consigli": "active les conseils",
 "Penalità: fai un giro completo": "Pénalité : fais un tour complet",
+"Appena laschi la randa, in alto si apre tutta": "Dès que tu choques la grand-voile, le haut s’ouvre complètement",
 };

@@ -734,4 +734,5 @@ export default {
 "spegni i consigli": "关闭建议",
 "accendi i consigli": "打开建议",
 "Penalità: fai un giro completo": "受罚：转一整圈",
+"Appena laschi la randa, in alto si apre tutta": "主帆一松，上部就会完全打开",
 };

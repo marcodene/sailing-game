@@ -734,4 +734,5 @@ export default {
 "spegni i consigli": "힌트 끄기",
 "accendi i consigli": "힌트 켜기",
 "Penalità: fai un giro completo": "벌칙: 한 바퀴 돌기",
+"Appena laschi la randa, in alto si apre tutta": "메인을 풀자마자 위쪽이 활짝 열려요",
 };

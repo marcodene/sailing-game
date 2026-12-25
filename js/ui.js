@@ -92,8 +92,8 @@ export class UI {
   }
   // si tocca vang, tesabase o cunningham: la randa a quattro altezze, col vento che arriva a ognuna
   forma(s) {
-    const b = s.b, k = s.regola.k, m = s.meglio.o, q = leggiRegola(k, b, m), F = $('forma'); drawForma(this.fc, 500, 470, b, m, b.t, k); this.set($('fot'), T({ out: 'Tesabase', vang: 'Vang', cun: 'Cunningham' }[k])); if (this.foq !== q.id + k) { this.foT = this.foq === undefined || this.fok !== k || s.t - (this.foT ?? -9) > .5 ? s.t : this.foT; this.foq = q.id + k; this.fok = k; this.set($('fow'), T(q.parola)); this.set($('fop'), T(q.perche)); F.className = q.id === 'bene' ? 'ok' : 'bad'; }
-    F.children[2].lastElementChild.firstElementChild.style.width = clamp((m.resa - .4) / .6, 0, 1) * 100 + '%';
+    const b = s.b, k = s.regola.k, m = s.meglio.o, q = leggiRegola(k, b, m, this.fok === k ? this.foi : ''), F = $('forma'); this.foi = q.id; drawForma(this.fc, 500, 470, b, m, b.t, k); this.set($('fot'), T({ out: 'Tesabase', vang: 'Vang', cun: 'Cunningham' }[k])); if (this.foq !== q.id + k) { this.foT = this.foq === undefined || this.fok !== k || s.t - (this.foT ?? -9) > .5 ? s.t : this.foT; this.foq = q.id + k; this.fok = k; this.set($('fow'), T(q.parola)); this.set($('fop'), T(q.perche)); F.className = q.id === 'bene' ? 'ok' : 'bad'; }
+    { const i = F.children[2].lastElementChild.firstElementChild; i.style.width = clamp((m.resa - .4) / .6, .02, 1) * 100 + '%'; i.className = m.resa > .94 ? '' : m.resa > .82 ? 'poca' : 'male'; }
   }
   // con un rivale solo: quanto e' lontano. Con tanti: a che posto sono
   gap(s) { const F = s.flotta; if (s.me.leg === 'via') return T(s.clock < 0 ? 'attraversa la linea allo zero' : 'attraversa la linea'); if (!s.altri.length) return ''; if (s.altri.length > 1) return T('{0}º di {1}', F.posto, s.altri.length + 1); const e = s.altri[0].e, d = Math.round(F.strada(s.me) - F.strada(e)); return s.me.done || e.done || s.altri[0].ritirata ? '' : Math.abs(d) < 4 ? T('rivale alla pari') : d > 0 ? T('rivale dietro di {0} m', d) : T('rivale avanti di {0} m', -d); }

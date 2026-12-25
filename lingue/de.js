@@ -734,4 +734,5 @@ export default {
 "spegni i consigli": "Tipps aus",
 "accendi i consigli": "Tipps an",
 "Penalità: fai un giro completo": "Strafe: einmal komplett im Kreis",
+"Appena laschi la randa, in alto si apre tutta": "Sobald du das Großsegel fierst, geht es oben ganz auf",
 };

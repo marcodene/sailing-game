@@ -734,4 +734,5 @@ export default {
 "spegni i consigli": "quita los consejos",
 "accendi i consigli": "activa los consejos",
 "Penalità: fai un giro completo": "Penalización: da una vuelta completa",
+"Appena laschi la randa, in alto si apre tutta": "En cuanto amollas la mayor, arriba se abre del todo",
 };

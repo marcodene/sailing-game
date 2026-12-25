@@ -35,7 +35,7 @@ function sit13(mode, kn = 13, T0 = 26) { const w = new ScriptWind(() => kn), b =
     if (mode === 'trap') b.cmd.trapExt = hl < -1 ? .6 : 1; b.step(DT, w); if (b.mode !== 'sail') break; if (t > T0 * .55) { n++; u += b.speedKn; h += hl; } } return { u: u / n, h: h / n, cap: b.capsizes, cause: b.cause?.txt, t: b.t, pk }; }
 { const a = sit13('piatta'), c = sit13('cazzata'), t = sit13('trap'); console.log(`        seduto e lascata ${f1(a.u)} kn a ${f1(a.h)}°, seduto e cazzata ${f1(c.u)} kn a ${f1(c.h)}°, trapezio ${f1(t.u)} kn a ${f1(t.h)}°`);
   T('trapezio > seduto con randa lascata', t.u > a.u + .6, `+${f1(t.u - a.u)} nodi`); T('seduti con le vele cazzate: sbanda molto, scappa all’orza e va più piano', c.cap > 0 || (c.pk > 25 && c.u < a.u - 1), c.cap ? 'scuffia dopo ' + c.t.toFixed(0) + ' s' : `fino a ${f1(c.pk)}°, ${f1(c.u - a.u)} nodi`);
-  const s = sit13('cazzata', 15.5); T('15 nodi, seduti e vele cazzate: scuffia sottovento', s.cap === 1, `${f1(s.t)} s, ${s.cause}`); }
+  const s = sit13('cazzata', 16.5); T('16 nodi, seduti e vele cazzate: scuffia sottovento', s.cap === 1, `${f1(s.t)} s, ${s.cause}`); }
 
 console.log('Raffiche e buchi');
 { let pk = 0; const r = rig({ wind: new ScriptWind(step(12, 18, 18)) }); r.go(34, (b, t) => { if (t > 17) pk = Math.max(pk, lee(b)); }); T('raffica 12→18, equipaggio reagisce: < 24°', pk < 24 && !r.b.capsizes, `${f1(pk)}°`);

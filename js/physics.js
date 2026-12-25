@@ -50,13 +50,17 @@ export function sail(a, camber, AR, kInd, ged, mem = a) { // mem: angolo a cui i
   const s = smooth(aMax + 2, aMax + (ged ? 24 : 16), a), r = Math.min(a, 180) * D;
   const st = 1.12 * Math.sin(2 * r), dst = (ged ? 1.35 : 1.28) * Math.sin(r) ** 2;
   S.cl = att * (1 - s) + st * s;
-  S.cd = .014 + .018 * camber + .07 * (1 - tiene) + att * att * (1 - s) / (Math.PI * AR) * kInd + dst * s;
+  // ogni pancia ha la sua portanza giusta: quella con cui l'aria entra in filo all'inferitura. Una vela grassa che deve spingere poco, perche' c'e' troppo vento, lavora con un angolo troppo piccolo: dietro all'albero l'aria si stacca e frena (Marchaj, lamine curve; Milgram 1971). E' per questo che col vento forte si smagrisce
+  const piena = ged ? 0 : Math.max(0, .55 + .95 * camber - att);
+  S.cd = .014 + .018 * camber + .07 * (1 - tiene) + att * att * (1 - s) / (Math.PI * AR) * kInd + dst * s + .055 * piena * piena * (1 - s) * tiene;
   S.fill = fill; S.st = smooth(aMax + .8, aMax + 6.5, a); return S;
 }
 // La forma della randa, dalle regolazioni. Chi tira giu' il boma e' il vang, oppure la scotta quando il boma e' quasi al centro.
 // Il cunningham piega la cima dell'albero: la balumina in alto si apre e scarica, la meta' alta si smagrisce, il grasso va avanti. Il vang piega l'albero in basso e smagrisce la meta' bassa. Le stesse formule servono a regola.js, per dire dove sarebbe la forma migliore
 export const giuBoma = (scotta, vang) => Math.max(vang, smooth(.72, .98, scotta) * .85), svergV = (giu, qA) => (2.5 + 27 * (1 - giu) * (.35 + .65 * smooth(5, 55, qA))) * D, svergC = (cun, qA) => 6.5 * D * cun * smooth(6, 50, qA);
-export const grasso = (i, out, vang, cun) => clamp(i < 2 ? .95 - .85 * out - .42 * vang - .10 * cun : .72 - .25 * out - .24 * vang - .40 * cun, 0, 1), limBoma = scotta => (3 + 77 * Math.pow(1 - scotta, 1.35)) * D, limScotta = d => clamp(1 - Math.pow(clamp((d - 3) / 77, 0, 1), 1 / 1.35), 0, 1);
+// qA: pressione del vento, in pascal. Col vento il tessuto cede e la vela si gonfia da sola: quello che non si tira diventa pancia
+export const grasso = (i, out, vang, cun, qA = 0) => { const p = smooth(18, 95, qA); return clamp(i < 2 ? .95 - .85 * out - .42 * vang - .10 * cun + .25 * p * (1 - out) * (1 - .5 * vang) : .72 - .25 * out - .24 * vang - .40 * cun + .20 * p * (1 - cun) * (1 - .4 * vang), 0, 1.25); };
+export const limBoma = scotta => (3 + 77 * Math.pow(1 - scotta, 1.35)) * D, limScotta = d => clamp(1 - Math.pow(clamp((d - 3) / 77, 0, 1), 1 / 1.35), 0, 1);
 // --- pinne ---------------------------------------------------------------
 const F = { cl: 0, cd: 0 };
 function foil(a, slope, AR, tardi = 0) { // a in rad con segno. tardi: pinna corta, stalla piu' tardi
@@ -208,7 +212,7 @@ export class Boat {
       const lx = wx * g + gx * (s.z - 3) - this.u + this.pitchV * s.z, ly = (wy * g + gy * (s.z - 3) - this.v - this.r * cx) * cph - this.p * s.z, ax = lx + IM[i * 4 + 2], ay = ly + IM[i * 4 + 3], qui = Math.atan2(ly + IM[i * 4 + 1], -(lx + IM[i * 4]));
       const V2 = ax * ax + ay * ay, V = Math.sqrt(V2) + 1e-6; gi += wrap(Math.atan2(ly, -lx) - qui) * bs / D * s.a / 8.9; gu += (giro(qui * bs) - bs * (ang - this.boom)) / D * s.a / 8.9;
       let a = wrap(qui - ang) / D; let sg = Math.sign(a) || 1; a = Math.abs(a);
-      const cam = grasso(i, this.out, this.vang, cu);
+      const cam = grasso(i, this.out, this.vang, cu, qA);
       if (a > 140) { sg = -sg; a = Math.min(60, (a - 140) * 1.8); } // preso dalla balumina: la vela spinge verso l'altro lato
       sail(a, cam, 6.0, 1 + 9 * (twT * .5) ** 2 * 2, false);
       const T = this.tt.main[i], kt = Math.min(1, dt * 6); T.lu += ((sg !== bs ? 1 : 1 - S.fill) - T.lu) * kt; T.st += ((sg !== bs ? 0 : S.st) - T.st) * kt; T.V = V;
@@ -585,10 +589,10 @@ export function advice(b, o = {}) {
   // gennaker: lascato finche' la striscia messa peggio sta appena sopra la soglia dell'orecchia, col vento che arriva davvero li'. Quando un pezzo si e' sgonfiato si cazza finche' si riapre
   let ap = 1; const gg = b.giusto.gen, su = Math.abs(b.AWA) / D; for (let i = 0; i < 3; i++) { const f = P.gen[i].f, v = b.hoist > .5 ? gg[i] : su - 8 + 6 * i; ap = Math.min(ap, (v - TG.buono - TG.riapre * smooth(.35, .7, b.hoist > .98 ? b.curl[i] : 0) - 14 - TG.a * f) / (66 + TG.b * f)); }
   o.gen = clamp(1 - ap, 0, 1);
-  // tesabase, vang, cunningham e deriva, da docs/FONTI.md e dalle prove (test/onde.test.mjs, test/regola.mjs). Con pochissima aria la vela grassa stacca: si tiene piatta; fra 6 e 10 nodi grassa; poi via via piatta
+  // tesabase, vang, cunningham e deriva, da docs/FONTI.md e dalle prove (test/onde.test.mjs, test/regola.mjs). Con pochissima aria la vela grassa stacca: si tiene piatta; fra 6 e 10 nodi grassa e col vang appena in tiro; da li' in su, quando i due non bastano piu' a tenerla, piatta e chiusa
   const g = b.hoist > .5, largo = smooth(40, 60, awa), forte = smooth(13, 18, tws);
-  o.out = clamp(tws < 6 ? lerp(.60, .15, smooth(3.5, 6, tws)) : lerp(.15, .97, (tws - 7) / 8.5), 0, 1) * lerp(1, .35 + .55 * forte, largo);
-  o.vang = g ? lerp(.15, .28, smooth(8, 14, tws)) + .28 * smooth(16.5, 20, tws) : lerp(tws < 6 ? .04 : tws < 15 ? lerp(.05, .80, (tws - 6) / 9) : lerp(.80, .66, smooth(20, 23, tws)), awa > 105 ? .75 : .48, largo); // in poppa il vang ferma la balumina e il rollio
+  o.out = clamp(tws < 6 ? lerp(.60, .15, smooth(3.5, 6, tws)) : lerp(.06, .97, smooth(9, 15.5, tws)), 0, 1) * lerp(1, .35 + .55 * forte, largo);
+  o.vang = g ? lerp(.15, .28, smooth(8, 14, tws)) + .28 * smooth(16.5, 20, tws) : lerp(tws < 6 ? .04 : tws < 10 ? lerp(.05, .14, (tws - 6) / 4) : tws < 15 ? lerp(.14, .80, smooth(9.2, 14.6, tws)) : lerp(.80, .66, smooth(20, 23, tws)), awa > 105 ? .75 : .48, largo); // in poppa il vang ferma la balumina e il rollio
   o.vang = clamp(o.vang, 0, 1); o.cun = smooth(g ? 16 : 12.2, g ? 22 : 16.2, tws) * (g ? .5 : awa > 105 ? 0 : 1);
   o.der = g ? .62 : awa > 105 ? .45 : awa > 62 ? .60 : lerp(1, .82, smooth(14.5, 19, tws));
   if (g) o.main = Math.max(o.main, .24);

@@ -734,4 +734,5 @@ export default {
 "spegni i consigli": "turn hints off",
 "accendi i consigli": "turn hints on",
 "Penalità: fai un giro completo": "Penalty: turn one full circle",
+"Appena laschi la randa, in alto si apre tutta": "The moment you ease the main, the top opens right up",
 };

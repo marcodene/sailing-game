@@ -734,4 +734,5 @@ export default {
 "spegni i consigli": "ヒントを消す",
 "accendi i consigli": "ヒントを出す",
 "Penalità: fai un giro completo": "ペナルティ：1回転する",
+"Appena laschi la randa, in alto si apre tutta": "メインをゆるめたとたん、上のほうが開ききる",
 };
