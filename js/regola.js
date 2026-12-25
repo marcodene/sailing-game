@@ -33,7 +33,7 @@ export class Meglio {
     A.si = s; A.v = u;
     for (const F of A.L) { const tw = F.tw = A.tws * F.f; F.V = Math.hypot(tw * c + u, tw * s - A.l); F.qA = .5 * RA * F.V * F.V; F.m0 = .46 * F.V * Math.max(0, tw * s); for (let i = 0; i < 4; i++) { F.lx[i] = -tw * HM[i] * c - u; F.ly[i] = tw * HM[i] * s - A.l; } for (let i = 0; i < 2; i++) { F.jlx[i] = -tw * HJ[i] * c - u; F.jly[i] = tw * HJ[i] * s - A.l; } F.gx = this.gen.x * F.V * F.V; F.gy = this.gen.y * F.V * F.V; F.gm = this.gen.m * F.V * F.V; }
     // che cosa costa la spinta di lato: resistenza indotta della deriva (cresce col quadrato) e strada persa sottovento, che pesa di bolina e dal traverso in giu' non conta
-    A.qw = .5 * RW * u * u; A.k2 = Math.max(0, 2 * s * c); A.rolla = .14 * smooth(4, 9, A.tws / KN) * (1 - A.k2);
+    A.qw = .5 * RW * u * u; A.k2 = Math.max(0, 2 * s * c); A.rolla = (.14 * smooth(4, 9, A.tws / KN) + .14 * smooth(10, 16, A.tws / KN)) * smooth(60, 80, Math.atan2(s, c) / D);
   }
   // il fiocco a questa scotta, e l'aria che manda sulla randa. a: usa l'aria piegata di adesso (I, sulla randa) invece di quella calcolata
   metti(F, xj, b, I) {

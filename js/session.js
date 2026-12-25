@@ -290,5 +290,5 @@ export class Session {
   }
   get reminder() { return !this.lez && this.rem.show > 0 && !this.msg && !this.aiuto()?.cur ? this.rem.text : null; }
   // le fasce verdi: fra quanto e quanto va bene ogni comando, adesso. Le decide js/regola.js, lo stesso giudizio della finestra, dell'assistente e del compagno; il gennaker segue l'aria del momento
-  good() { const m = this.meglio.o, a = advice(this.b, this._a || (this._a = {})), g = this._g || (this._g = { lo: {}, hi: {}, gen: a.gen }); for (const k in m.lo) { g[k] = m[k]; g.lo[k] = m.lo[k]; g.hi[k] = m.hi[k]; } g.gen += (a.gen - g.gen) * .06; g.lo.gen = clamp(g.gen - .055, 0, 1); g.hi.gen = clamp(g.gen + .055, 0, 1); return g; }
+  good() { const m = this.meglio.o, a = advice(this.b, this._a || (this._a = {})), g = this._g || (this._g = { lo: {}, hi: {}, gen: a.gen }); for (const k in m.lo) { g[k] = m[k]; g.lo[k] = m.lo[k]; g.hi[k] = m.hi[k]; } g.gen += (a.gen - g.gen) * .06; g.lo.gen = clamp(g.gen - .025, 0, 1); g.hi.gen = clamp(g.gen + .08, 0, 1); return g; } // piu' lasco di cosi' il bordo si piega e si perde subito il dieci per cento, piu' cazzato si perde poco
 }
