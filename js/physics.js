@@ -178,6 +178,9 @@ export class Boat {
   // appoggia la barca sull'acqua che c'e' in questo punto: alla partenza, o quando la si sposta
   posa(waves) { if (!waves) return; const A = this.A, s = Math.sin(this.psi), c = Math.cos(this.psi); let h = 0, m = 0; const E = this.mo; let l = 0; waves.fila(this.x + s * FETTE.x0, this.y + c * FETTE.x0, this.t, s, c, FETTE.d, NF, A, E); for (let i = 0; i < NF; i++) { h += A[i * 8] / NF; m += A[i * 8 + 1] / NF; l += E[i * 4] / NF; } const p0 = this.pende; this.wl = waves.lungo || 0; this.pende = this.wl * Math.atan(l); this.phi += p0 - this.pende; this.vpende = 0; this.heave = .025 + h; this.pitch = .021 + Math.atan(m) * .9; this.heaveV = this.pitchV = 0; }
 
+  // di quanto pende l'acqua sotto la barca in questo momento, e quanto in fretta: serve quando lo stato arriva da un altro computer
+  pendi(waves) { const s = Math.sin(this.psi), c = Math.cos(this.psi), q = this._q || (this._q = {}), wl = this.wl = waves.lungo || 0, pe = d => { waves.lunga(this.x - (this.u * s + this.v * c) * d, this.y - (this.u * c - this.v * s) * d, this.t - d, q); return wl * Math.atan(q.pend * (waves.dx * c - waves.dy * s)); }; this.pende = pe(0); this.vpende = clamp((this.pende - pe(.05)) / .05, -3, 3); }
+
   // ferma ad aspettare il via: vele lasche che sbattono, boma gia' sottovento, i due seduti sopravvento quanto chiede il vento (m/s)
   inAttesa(tws) { const w = this.windSide, y = clamp((tws / KN - 6) / 16, 0, 1), c = this.cmd; this.boom = -w * 54 * D; this.jibA = -w * 34 * D; c.helmY = this.helmY = w * lerp(.35, 1.0, y); c.crewY = this.crewY = w * lerp(.05, .85, y); }
 

@@ -19,7 +19,7 @@ export class Fantasma {
   // a: passo di questa pagina. Uno stato del futuro (questa pagina e' in ritardo) aspetta il suo turno
   ricevi(s, a) { if (this.ult && s.passo <= this.ult.passo) return; if (s.passo > a) { if (this.coda.length > 100) this.coda.shift(); this.coda.push(s); return; } this.applica(s, a); }
   applica(s, a) {
-    const b = this.b, e = this.scarto, prima = (this.ult ? a - this.ult.passo < 600 : this.salda) ? { x: b.x, y: b.y, psi: b.psi, phi: b.phi } : null; this.ult = s; this.via = s.via; this.spinte = this.spinte.filter(q => q.p > s.passo); metti(b, s, this.ev); this.passo = s.passo; this.messo?.(s, a); this.fino(a);
+    const b = this.b, e = this.scarto, prima = (this.ult ? a - this.ult.passo < 600 : this.salda) ? { x: b.x, y: b.y, psi: b.psi, phi: b.phi } : null; this.ult = s; this.via = s.via; this.spinte = this.spinte.filter(q => q.p > s.passo); metti(b, s, this.ev); if (this.onde?.lungo > 0) b.pendi(this.onde); this.passo = s.passo; this.messo?.(s, a); this.fino(a);
     if (!prima) { e.x = e.y = e.psi = e.phi = 0; return; } e.x += prima.x - b.x; e.y += prima.y - b.y; e.psi = giro(e.psi + prima.psi - b.psi); e.phi = giro(e.phi + prima.phi - b.phi); if (Math.hypot(e.x, e.y) > 8) e.x = e.y = e.psi = e.phi = 0; // rientro dopo un'assenza: si riappare, non si scivola attraverso il lago
   }
   // porta la barca al passo a. Gli stati arrivati in anticipo si applicano ognuno al suo passo, dopo aver portato li' la barca: solo cosi' la differenza e' un errore e non strada fatta
