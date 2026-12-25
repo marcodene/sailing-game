@@ -12,10 +12,10 @@ export function steady({ kn, twa, trap = true, main = null, gen = false, plan = 
     // pesi: controllo dell'assetto
     let want = (h - (gen ? 3 : 4)) * .09 + hd * .03; b.W = clamp((b.W ?? .5) + want * DT * 1.2, -1, 2); 
     const tot = clamp(b.W + want, -.8, 2);
-    if (trap) { b.cmd.trap = tot > .75; b.cmd.trapExt = clamp((tot - .75) / .6, .1, 1); b.cmd.crewY = clamp(tot, -.6, 1) > .5 ? .85 : tot; b.cmd.helmY = tot > 1.2 ? clamp((tot - 1.2) * 1.4, 0, 1.05) : clamp(tot * .6 - .1, -.8, .6); }
+    if (trap) { b.cmd.trap = tot > (b.trap > .5 ? .3 : .75); b.cmd.trapExt = clamp((tot - .75) / .6, .1, 1); b.cmd.crewY = clamp(tot, -.6, 1) > .5 ? .85 : tot; b.cmd.helmY = tot > 1.2 ? clamp((tot - 1.2) * 1.4, 0, 1.05) : clamp(tot * .6 - .1, -.8, .6); }
     else { b.cmd.crewY = clamp(tot, -.8, .85); b.cmd.helmY = clamp(tot, -.8, 1.05); }
     if (main != null) b.cmd.main = main; else { // regola la randa per lo sbandamento
-      const sat = !trap || tot > 1.6; b.E = clamp((b.E ?? 0) + (sat ? (h - (flat ?? 9)) : -2) * DT * .02, 0, 1); b.cmd.main = clamp(a.main - b.E - (sat ? clamp((h - (flat ?? 9)) * .015, -.05, .3) : 0) - 0, 0, 1); }
+      const sat = !trap || tot > 1.6; b.E = clamp((b.E ?? 0) + (sat ? (h - (flat ?? 9)) : -2) * DT * .02, 0, 1); b.cmd.main = clamp((gen ? a.main : m.fermo) - b.E - (sat ? clamp((h - (flat ?? 9)) * .015, -.05, .3) : 0) - 0, 0, 1); }
     maxH = Math.max(maxH, h); if (b.mode !== 'sail') b.stop = 1;
     if (t > T * .6) { acc.n++; acc.u += b.speedKn; acc.h += h; acc.r += b.rud / D; acc.l += b.lee / D; acc.aw += Math.abs(b.AWA) / D; acc.hy += b.helmY + b.crewPos; acc.m += b.sMain; acc.tr += b.trap; acc.s += b.sGen; acc.pl = (acc.pl || 0) + b.plane; acc.psh = (acc.psh || 0) + b.push; acc.nd = (acc.nd || 0) + b.pl.need; }
   });
