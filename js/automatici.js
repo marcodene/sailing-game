@@ -34,7 +34,7 @@ export class Automatici {
     const F = this.F, S = this.S, b = S.b, ai = S.ai; if (S.duo || S.insieme || S.auto || S.lez || S.specchio) return;
     if (b.mode === 'capsized') { this.tR = F.right && !b.righting && !b.wantR ? this.tR + dt : 0; if (this.tR > 2) S.righting(); return; } this.tR = 0; if (b.mode !== 'sail') return;
     this.tG = F.gatto && S.gattoOra ? this.tG + dt : 0; if (this.tG > .22) { this.tG = 0; S.gattoKey(); } this.tF = F.farf && S.farfOra ? this.tF + dt : 0; if (this.tF > .5) { this.tF = 0; S.farfKey(); }
-    const x = Math.abs(b.TWA) / D, calma = b.passT <= 0 && !b.genBusy && !ai.man && !ai.turning && Math.abs(b.r) < .35, su = b.cmd.gen_up || b.hoist > .02, R = S.o.mode === 'regata', e = S.me, L = S.race.leeMark, giu = Math.hypot(b.x - L[0], b.y - L[1]), boa = R && (e.leg !== 'poppa' || giu < 24 + b.u * 3.6);
+    const x = Math.abs(b.TWA) / D, calma = b.passT <= 0 && !b.genBusy && !ai.man && !ai.turning && Math.abs(b.r) < .65, su = b.cmd.gen_up || b.hoist > .02, R = S.o.mode === 'regata', e = S.me, L = S.race.leeMark, giu = Math.hypot(b.x - L[0], b.y - L[1]), boa = R && (e.leg !== 'poppa' || giu < 24 + b.u * 3.6);
     if (F.hoist) { const vuole = su ? !(x < 82 || boa) : x > 112 && x < 158 && b.u > 1.5 && Math.abs(b.heelLee / D) < 14 && !(R && (e.leg !== 'poppa' || giu < 62 + b.u * 3)); this.tH = vuole === su ? 0 : Math.max(0, this.tH + (calma ? dt : -dt * .6)); if (this.tH > (su ? .3 : 1.4)) { this.tH = 0; S.hoistKey(S.role); } }
     if (F.pass) { const c = su ? null : x > 96 ? 'helm' : x > 33 && x < 64 && b.w.tws / KN > 6.5 && b.aftC > -1.05 ? 'crew' : null; this.tP = !c || c === b.holder ? 0 : Math.max(0, this.tP + (calma ? dt : -dt * .6)); if (this.tP > 1.6) { this.tP = 0; S.pass(); } }
   }
