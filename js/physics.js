@@ -151,6 +151,8 @@ export class Boat {
   get sb() { return this.phi + this.pende; } get vsb() { return this.p + this.vpende; }
   // vento rispetto all'acqua. Fra onde piu' grandi della barca l'acqua corre, avanti in cresta e indietro nel cavo, e la barca con lei: e' questo il vento che le vele sentono e che si regola con la scotta
   get vw() { const c = this.wl > 0 && this.mare ? (this.w0.corre || 0) * this.wl : 0; return c ? Math.max(.5, this.w.tws + c * (Math.sin(this.w.twd) * this.mare.dx + Math.cos(this.w.twd) * this.mare.dy)) : this.w.tws; }
+  // e quanto corre la barca sull'acqua, non sul fondo
+  get uw() { const c = this.wl > 0 && this.mare ? (this.w0.corre || 0) * this.wl : 0; return c ? this.u - c * (Math.sin(this.psi) * this.mare.dx + Math.cos(this.psi) * this.mare.dy) : this.u; }
   get heelLee() { return -this.sb * this.windSide; }  // >0 sottovento
   // velocita' vera lungo il vento: nella rotta conta anche lo scarroccio
   get vmg() { return (this.u * Math.cos(this.TWA) + this.v * Math.cos(this.sb) * Math.sin(this.TWA)) / KN; }
