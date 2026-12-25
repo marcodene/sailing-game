@@ -77,7 +77,7 @@ export class DueUI {
   aggancia() { this.a.input.altro = () => (this.a.S()?.duo ? this.leggi() : null); }
   umani() { this.tast.ruolo = { ...this.a.cfg.duo.ruolo }; return opzioniDuo('regata', {}, this.chi()); } // in rete il resto lo decide la stanza
   chi() { return this.tast.ruolo.sx === 'timoniere' ? { timoniere: 'sx', prodiere: 'dx' } : { timoniere: 'dx', prodiere: 'sx' }; }
-  opzioni(seed) { const c = this.a.cfg; return opzioniDuo(c.mode, { holder: c.holder, help: c.help, mate: c.mate, rival: c.rival, rivali: c.rivali || 1, laps: c.laps, len: c.len, wind: c.wind, danni: c.danni !== false, consigli: c.aiuto !== false, seed }, this.chi()); }
+  opzioni(seed) { const c = this.a.cfg; return opzioniDuo(c.mode, { holder: c.holder, help: c.help, mate: c.mate, rival: c.rival, rivali: c.rivali || 1, laps: c.laps, len: c.len, wind: c.wind, danni: c.danni !== false, consigli: c.aiuto !== false, auto: c.auto, seed }, this.chi()); }
 
   // --- carta prima di partire: chi sta dove, quali tasti. Si parte quando tutti e due premono la maiuscola ---
   // dopo: che cosa fare quando sono pronti, se non e' una partenza (in rete la carta si guarda dalla stanza)
@@ -119,7 +119,9 @@ export class DueUI {
     const s = this.a.snd, t = (f, d, g, w, z) => s.tone(f, d, g, w, z), poi = (ms, f) => setTimeout(f, ms); if (k === 'insieme') { t(523, .12, .16); poi(80, () => t(659, .12, .16)); poi(160, () => t(784, .28, .18)); } else if (k === 'offre') t(a === 'timoniere' ? 392 : 494, .09, .14, 'triangle'); else if (k === 'testata') { t(170, .12, .4, 'square', 80); s.burst(700, .5, .12); } else if (k === 'pronto') t(a === 'dx' || a === 'timoniere' ? 440 : 587, .12, .16, 'triangle'); else if (k === 'scambia') { t(660, .09, .14, 'triangle'); poi(110, () => t(440, .14, .14, 'triangle')); } else if (k === 'tuffo') s.burst(1400, .7, .5);
   }
   pausa() { // al posto dell'elenco dei tasti per uno, le due meta'
-    const q = $('phelp'); q.className = 'due-aiuto'; q.innerHTML = LATI.map(l => { const r = this.ruolo(l); return `<div class="${r === 'timoniere' ? 'tim' : ''}"><h3>${T(NOME[r])}</h3>${VOCI[r].map(([c, t]) => `<p><span>${CARTA[l][c].map(k => `<kbd data-tasto="${k}"></kbd>`).join('')}</span>${T(t)}</p>`).join('')}${(r === 'timoniere' ? ['tesabase', 'vang'] : ['cunningham', 'deriva su e giù']).map((t, n) => `<p><span>${(l === 'sx' ? [['Digit1', 'Digit2'], ['Digit3', 'Digit4']] : [['Digit9', 'Digit0'], ['Minus', 'Equal']])[n].map(k => `<kbd data-tasto="${k}"></kbd>`).join('')}</span>${T(t)}</p>`).join('')}</div>`; }).join('');
+    const q = $('phelp'), dati = this.a.S().dati, AU = { 'cazza, lasca': 'scotta', peso: 'peso', 'peso, trapezio': 'peso', 'a poppa, a prua': 'aft', tesabase: 'out', vang: 'vang', cunningham: 'cun', 'deriva su e giù': 'der' };
+    const riga = (r, K, t) => { const a = AU[t], d = `<span>${K.map(k => `<kbd data-tasto="${k}"></kbd>`).join('')}</span>${T(t)}`; return a ? `<button type="button" class="v" data-a="${a}" data-r="${r}" aria-pressed="${dati.fisso(a, r)}">${d}<em>${T('automatico')}</em></button>` : `<div class="v">${d}</div>`; };
+    q.className = 'due-aiuto'; q.innerHTML = `<p class="nota">${T('Clicca un comando e lo fa il computer. Riclicca per riprenderlo.')}</p>` + LATI.map(l => { const r = this.ruolo(l); return `<div class="${r === 'timoniere' ? 'tim' : ''}"><h3>${T(NOME[r])}</h3>${VOCI[r].map(([c, t]) => riga(r, CARTA[l][c], t)).join('')}${(r === 'timoniere' ? ['tesabase', 'vang'] : ['cunningham', 'deriva su e giù']).map((t, n) => riga(r, (l === 'sx' ? [['Digit1', 'Digit2'], ['Digit3', 'Digit4']] : [['Digit9', 'Digit0'], ['Minus', 'Equal']])[n], t)).join('')}</div>`; }).join('');
     this.scriviTasti(); const B = $('pause').querySelector('.btns'); if (!$('due-fine')) { const p = el('button'); p.id = 'due-fine'; p.type = 'button'; B.append(p); p.onclick = () => { $('pause').hidden = true; this.a.fine({ caps: 0 }); }; } $('due-fine').textContent = T('Pagella');
   }
 

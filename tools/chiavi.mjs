@@ -6,7 +6,7 @@ const PROPRI = new Set(['Ora', 'Peler', 'Ander', 'Ponale', 'Vinessa', 'Sarca', '
 // parole singole minuscole che sono testo e non codice
 const PICCOLE = new Set(['scollegato', 'comanda', 'pronto', 'ritirato', 'timone', 'peso', 'randa', 'planata', 'trapezio', 'tesabase', 'vang', 'fiocco', 'gennaker', 'sbandamento', 'raddrizza', 'vista', 'suono', 'timoniere', 'prodiere', 'scarica', 'carica', 'lasca', 'cazza', 'cazzata', 'poggia', 'orza', 'auto', 'tu', 'compagno', 'automatico', 'automatica', 'bassa', 'media', 'alta', 'completata', 'scuffia', 'piatta', 'sottovento', 'sopravvento', 'nodi', 'voce', 'mouse', 'rotella', 'clic', 'record', 'consigli', 'tasti', 'strumento', 'nastri', 'aria', 'tutto', 'spento']);
 // tasti fisici, comandi della tastiera divisa e pezzi di pagina del gioco in due
-const TASTI = /^(Key[A-Z]|Digit\d|Arrow\w+|Shift\w+|Bracket\w+|Numpad\w+|Semicolon|Quote|Backslash|Comma|Period|Slash|Minus|Equal|RT LT|LB RB|sin des|su giu|asin ades|pop pru|list duo|lato ?|parola ?|tardi ?|g\.on|footer kbd\.|g\[data-c\]|\[data-tasto\])$/;
+const TASTI = /^(Key[A-Z]|Digit\d|Arrow\w+|Shift\w+|Bracket\w+|Numpad\w+|Semicolon|Quote|Backslash|Comma|Period|Slash|Minus|Equal|RT LT|LB RB|sin des|su giu|asin ades|pop pru|list duo|lato ?|parola ?|tardi ?|g\.on|footer kbd\.|g\[data-c\]|\[data-\w+\])$/;
 const codice = t => /[<>=;#{}\\]|^\.|rgba|var\(|\(pointer|\(prefers|https?:|\.(js|json|webp|glb|css)$|^text\/|^[a-z]+[A-Z]|_|^[a-z][\w-]*$|^[a-z]+( [a-z]+)? ?$/.test(t.replace(/\{\d\}/g, ''));
 const testo = t => t.length > 1 && !PROPRI.has(t) && !TASTI.test(t) && !/Titillium Web|font-style|\$\{|^--|^\.|^on /.test(t) && (PICCOLE.has(t) || (/\p{L}{2}/u.test(t.replace(/\{\d\}/g, '')) && (!codice(t) || / /.test(t) && !/[<>=;#\\]|rgba|var\(|\(pointer|\(prefers|https?:/.test(t))));
 export async function chiavi() {
@@ -17,7 +17,7 @@ export async function chiavi() {
     // T('…'): il primo argomento e' sempre un testo, anche se e' una parola sola
     for (const m of s.matchAll(/\bT\(/g)) { const a = m.index + 1, z = chiude(s, a), p = s.slice(a + 1, z); for (const l of p.matchAll(lit)) { const t = puli(l[1] ?? l[2]), prima = p.slice(0, l.index).trimEnd(), dopo = p.slice(l.index + l[0].length).trimStart(); if (/(===|!==|\[)$/.test(prima) || /^(===|!==)/.test(dopo) || (/^:/.test(dopo) && !/\?[^:]*$/.test(prima)) || PROPRI.has(t) || TASTI.test(t) || !/\p{L}{2}/u.test(t.replace(/\{\d\}/g, ''))) continue; if (PICCOLE.has(t) || !/^[a-z]+$/.test(t)) add(t, f); } }
     // tutto il resto: frasi negli elenchi, cause di scuffia, chiamate
-    if (/\/(ai|aiuto|lezione|physics|filetti|main|ui|session|wind|flotta|danni|urti|duo\w*|schermi|rete)\.js$/.test(f)) for (const l of s.matchAll(lit)) { const t = puli(l[1] ?? l[2]); if (testo(t)) add(t, f); }
+    if (/\/(ai|aiuto|lezione|physics|filetti|main|ui|session|wind|flotta|danni|urti|duo\w*|schermi|rete|automatici)\.js$/.test(f)) for (const l of s.matchAll(lit)) { const t = puli(l[1] ?? l[2]); if (testo(t)) add(t, f); }
   }
   const h = fs.readFileSync(R + '/index.html', 'utf8'); for (const m of h.matchAll(/data-t[^>]*>([^<]+)</g)) add(m[1], 'index.html'); for (const m of h.matchAll(/(?:aria-label|title)="([^"]+)"/g)) add(m[1], 'index.html');
   for (const [t, d] of [...K]) { const v = touchy(t); if (v !== t && !K.has(v)) K.set(v, new Set([...d, 'tocco'])); } return K;

@@ -66,19 +66,19 @@ export class Duo {
   siedi() { const b = this.s.b; for (const r of RUOLI) { const q = this.peso[r]; q.i = vicino(r, r === 'timoniere' ? b.helmY : b.crewPos); q.d = 0; } } // si riparte da dove sono i corpi
   persona(r) { return this.st[this.chi[r]]; }
   // al computer resta solo cio' che nessuno dei due comanda: fiocco, tesabase, vang e i pesi avanti e indietro finche' non li tocca qualcuno
-  sync() { const c = this.s.ai.ctl, m = this.s.manual; for (const k in c) c[k] = false; c.jib = !m.jib; c.out = !m.out; c.vang = !m.vang; c.cun = !m.cun; c.der = !m.der; c.aft = true; this.s.ai.suoi = [this.peso?.timoniere.suo, this.peso?.prodiere.suo]; this.s.ai.rete = null; this.s.ai.umanoPro = true; }
+  sync() { const c = this.s.ai.ctl, m = this.s.manual; for (const k in c) c[k] = false; c.jib = !m.jib; c.out = !m.out; c.vang = !m.vang; c.cun = !m.cun; c.der = !m.der; c.aft = true; { const A = this.s.dati, F = r => A.fisso('scotta', r); c.main = F(this.s.b.holder === 'helm' ? 'timoniere' : 'prodiere'); c.gen = F('prodiere'); if (F('prodiere')) c.jib = true; c.helmY = A.fisso('peso', 'timoniere'); c.crewY = A.fisso('peso', 'prodiere'); for (const r of RUOLI) if (A.fisso('aft', r) && this.peso) this.peso[r].suo = false; } this.s.ai.suoi = [this.peso?.timoniere.suo, this.peso?.prodiere.suo]; this.s.ai.rete = null; this.s.ai.umanoPro = true; }
 
   // --- comandi tenuti premuti ---
   comandi(dt, I) {
     const s = this.s, b = s.b, k = b.cmd; if (b.mode !== 'sail') { s.rk = 0; s.steerHold = null; for (const r of RUOLI) this.peso[r].d = 0; this.vivo = 0; return; }
-    k.main -= this.vivo || 0; // la regolazione scelta dalla persona, senza il gioco della mano
+    const A = s.dati; k.main -= this.vivo || 0; // la regolazione scelta dalla persona, senza il gioco della mano
     for (const r of RUOLI) {
       const i = I[r]; if (!i) { s.controls(dt, {}, r); continue; } const mia = (b.holder === 'helm') === (r === 'timoniere'), gen = r === 'prodiere' && b.hoist > .5, q = this.sg[r] || (this.sg[r] = { s: 0, r: 0 }), v = b.passT > 0 && !gen ? 0 : i.sheet || 0; if (i.sheet || i.sheetD) { if (mia || r === 'prodiere') this.tocco[r] = this.t; else this.vuota = this.t; }
       if (i.sheet > 0 && !(q.s > 0)) this.pompa(r, mia, gen); q.s = i.sheet || 0; if (r === 'timoniere') { const d = Math.sign(i.rud || (Math.abs(i.rudAbs || 0) > .3 ? i.rudAbs : 0)); if (d && d !== q.r) this.persona(r).timonate++; q.r = d; }
       const c = this.in || (this.in = {}); c.rud = b.noRud ? 0 : i.rud; c.rudAbs = b.noRud ? undefined : i.rudAbs; c.out = i.out; c.vang = i.vang; c.cun = i.cun; c.der = i.der; c.sheet = v < 0 ? v * 1.5 : v; c.sheetD = b.passT > 0 && !gen ? 0 : i.sheetD || 0; i.sheetD = 0; c.jib = 0; if (r === 'prodiere' && !gen && !mia) { c.jib = c.sheet; c.sheet = 0; } s.controls(dt, c, r); // lascare e' piu' svelto che cazzare; a mani libere il prodiere regola il fiocco
       if (r === 'prodiere' && (mia || gen) && s.manual.jib) { delete s.manual.jib; s.sync(); } // appena ha un'altra scotta in mano il fiocco torna da solo
     }
-    this.pesi(dt, I); this.manoViva(dt);
+    this.pesi(dt, I); if (A.fisso('scotta', b.holder === 'helm' ? 'timoniere' : 'prodiere')) this.vivo = this.vv = 0; else this.manoViva(dt);
   }
   // chi tiene la randa la sente tirare: la mano cede e riprende da sola di pochi centimetri, il resto lo decide lui
   manoViva(dt) {
@@ -92,8 +92,9 @@ export class Duo {
   pesi(dt, I) {
     const b = this.s.b, c = b.cmd, w = b.windSide, a = Math.abs(b.TWA) / D; this.attraversa = (this.M && this.M.t < 2) || ((a < 34 || a > 150) && Math.abs(b.r) > .12); const giro = this.M && this.M.t < 2.5 || Math.abs(b.r) > .3;
     for (const r of RUOLI) {
-      { const q = this.peso[r], l = I[r]?.lungo || 0, k = r === 'timoniere' ? 'aftH' : 'aftC'; if (l) { q.suo = true; c[k] = k === 'aftC' ? versoPrua(b, c, l, !q.l, dt, q) : clamp(b[k] - l * .3, LUNGO.H[0], LUNGO.H[1]); } else if (q.l) c[k] = k === 'aftC' ? lasciato(b, c) : b[k]; q.l = l; } // verso prua o verso poppa: ci si ferma dove si lascia il tasto
-      const q = this.peso[r], n = POSTI[r].length - 1, helm = r === 'timoniere', y = helm ? b.helmY : b.crewPos; q.fermo = Math.max(0, q.fermo - dt); const d = q.fermo > 0 ? 0 : Math.sign(I[r]?.peso || 0);
+      const au = this.s.dati, fL = au.fisso('aft', r), fP = au.fisso('peso', r); if (fL && I[r]?.lungo) au.avvisa('aft', r); if (fP && I[r]?.peso) au.avvisa('peso', r);
+      if (!fL) { const q = this.peso[r], l = I[r]?.lungo || 0, k = r === 'timoniere' ? 'aftH' : 'aftC'; if (l) { q.suo = true; c[k] = k === 'aftC' ? versoPrua(b, c, l, !q.l, dt, q) : clamp(b[k] - l * .3, LUNGO.H[0], LUNGO.H[1]); } else if (q.l) c[k] = k === 'aftC' ? lasciato(b, c) : b[k]; q.l = l; } // verso prua o verso poppa: ci si ferma dove si lascia il tasto
+      if (fP) continue; const q = this.peso[r], n = POSTI[r].length - 1, helm = r === 'timoniere', y = helm ? b.helmY : b.crewPos; q.fermo = Math.max(0, q.fermo - dt); const d = q.fermo > 0 ? 0 : Math.sign(I[r]?.peso || 0);
       if (d && d !== q.d) { q.da = q.i; this.persona(r).mosse++; } if (d) q.i = d * n; else if (q.d && q.da * q.d < 0 && this.attraversa) q.i = -q.da; else if (q.d) { let i = q.da + q.d; while (i * q.d < n && posto(r, i) * q.d < y * q.d - .06) i += q.d; q.i = clamp(i, -n, n); } q.d = d; if (d) q.sua = q.prova = true; const solo = !!this.s.lez && !q.sua; if (solo) { const h = b.heelLee / D; q.alto = !helm && q.prova && (h > 9 || q.alto && h > 1); q.i = (q.alto ? n : 2) * w; } // nella lezione, finche' uno non prova a spostarsi, il suo corpo tiene in piedi la barca da solo; e dopo aver provato torna a farlo
       // gambe e busto lavorano da soli attorno al posto scelto: poco, quanto basta a non inseguire ogni onda
       // e quando la barca gli cade addosso nessuno resta appeso fuori, quando scappa sottovento nessuno resta seduto in mezzo: il corpo ci va d'istinto, tanto piu' quanto piu' cade, e poi torna dov'era

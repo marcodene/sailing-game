@@ -3,6 +3,7 @@ import { Boat, DT, P, advice, DEG as D, versoPrua, lasciato, LUNGO } from './phy
 import { WindField, Waves, PRESETS, KN, clamp, lerp, smooth, wrap } from './wind.js';
 import { Computer, Race, upTWA, dnTWA, tecnicaMigliore, costoGiro, schiera } from './ai.js';
 import { Meglio } from './regola.js';
+import { Automatici } from './automatici.js';
 import { Aiuto } from './aiuto.js';
 import { scelte } from './aria.js';
 import { T, num } from './lingua.js';
@@ -46,7 +47,7 @@ export class Session {
     if (o.gen) { b.hoist = 1; b.cmd.gen_up = true; b.holder = 'helm'; b.curl = [0, 0, 0]; b.sGen = b.cmd.gen = .45; }
     this.ai = new Computer(b, this.field, { skill: o.mate, seed: o.seed * 13 + 3, mate: true }); this.ai.goal = { mode: down ? 'lasco' : 'bolina', side: 1, twa: null, hold: false }; if (o.gen) this.ai.hoistWant = true; this.ai.pazienza = this.help.pazienza; this.ai.consigli = this.consigli; this.ai.tec = o.tec || 'auto';
     this.manual = {}; if (!this.help.auto) for (const k of ['main', 'jib', 'gen', 'out', 'vang', 'cun', 'der', 'helmY', 'crewY']) this.manual[k] = true; if (o.help !== 'principiante' && !Session.tocco) this.manual.aft = true; // avanti e indietro i pesi sono di chi gioca, da subito. Al livello principiante, e dove non ci sono tasti, li muove il computer finche' non li tocca
-    this.rem = new Reminder(o.remind ?? this.help.remind); this.ear30 = 0; this.steerHold = null; this.rk = 0; this.ask = null; this.tactic = 0; this.over = null; this.clock = o.mode === 'regata' ? -(o.count ?? 30) : 0; this.me = this.race.entrant(b); this.noCrash = -9; this.io = { id: 0, nome: '', b, e: this.me }; b.dn.on = o.danni !== false; b.dn.forza = .94 + .12 * ((o.seed * 7919 % 97) / 97);
+    this.dati = new Automatici(this, o.auto); this.rem = new Reminder(o.remind ?? this.help.remind); this.ear30 = 0; this.steerHold = null; this.rk = 0; this.ask = null; this.tactic = 0; this.over = null; this.clock = o.mode === 'regata' ? -(o.count ?? 30) : 0; this.me = this.race.entrant(b); this.noCrash = -9; this.io = { id: 0, nome: '', b, e: this.me }; b.dn.on = o.danni !== false; b.dn.forza = .94 + .12 * ((o.seed * 7919 % 97) / 97);
     this.flotta = o.flotta ? o.flotta(this, a) : new Flotta(this); if (o.mode === 'regata' && o.rival && !o.flotta) for (let k = 0; k < (o.rivali ?? 1); k++) this.flotta.computer(k, a);
     if (o.mode !== 'regata') this.assesta(down && !o.gen); for (const q of this.flotta.tutti) q.b.posa(this.waves);
     this.meglio = new Meglio(); this.sync();
@@ -87,16 +88,18 @@ export class Session {
   aiuto(r = this.role) { return this.consigli ? this.aiuti.find(a => a.ruolo === r) || null : null; }
   // quali comandi spettano al computer in questo istante
   sync() {
-    if (this.duo) { this.duo.sync(); return; } if (this.comp?.sync()) return;
+    this.dati.togli(); if (this.duo) { this.duo.sync(); return; } if (this.comp?.sync()) return;
     const c = this.ai.ctl, mine = OWN[this.role]; for (const r of ['timoniere', 'prodiere']) for (const k of OWN[r]) c[k] = r !== this.role || !(k === 'rud' || k === 'hoist' || this.manual[k]); for (const k of COMUNI) c[k] = !this.manual[k]; if (this.b.noRud) { c.rud = c.main = c.jib = c.hoist = false; c.out = c.vang = c.helmY = c.crewY = c.aft = true; this.ai.noTrap = true; this.ai.rete = null; this.ai.umanoPro = false; return; } c.rud = this.role !== 'timoniere'; this.ai.umanoPro = this.role === 'prodiere'; c.hoist = this.role !== 'prodiere'; c.aft = !this.manual.aft; c.main = !this.meHolds || !this.manual.main; this.ai.rete = this.meHolds && c.main ? this.help.rete : null;
   }
   get pesoLato() { return (this.b.noRud && !this.insieme) || !!this.manual[this.role === 'timoniere' ? 'helmY' : 'crewY']; }
   get pesoTu() { return this.pesoLato || !!this.manual.aft; } // di lato (A D) e avanti o indietro (frecce su e giu') sono due cose separate: e' tuo quello che tocchi, B ridona tutto
-  pesoKey() { if (this.b.noRud && !this.insieme) return; // B: il peso passa da me al computer e viceversa. Non cambia mai da solo
+  pesoKey() { if (this.b.noRud && !this.insieme) return; if (this.dati.fisso('peso')) return this.dati.avvisa('peso'); // B: il peso passa da me al computer e viceversa. Non cambia mai da solo
     const k = this.role === 'timoniere' ? 'helmY' : 'crewY'; if (this.pesoTu) { delete this.manual.helmY; delete this.manual.crewY; delete this.manual.aft; this.sync(); this.say(T('Peso automatico'), 3, 2.4); } else { this.touch(k); this.manual.aft = true; this.b.cmd.aftH = this.b.aftH; this.b.cmd.aftC = this.b.aftC; this.sync(); }
   }
   isAuto(k) { if (this.b.noRud && !this.insieme) return k === 'main' || k === 'jib' ? false : k === 'gen' ? null : true; if (k === 'main') return this.meHolds ? !this.manual.main : null; return OWN[this.role].includes(k) || COMUNI.includes(k) ? !this.manual[k] : null; } // null = e' dell'altro
-  touch(k) { if (this.manual[k]) return; const c = this.b.cmd, b = this.b; this.manual[k] = true; ({ main: () => c.main = b.sMain, jib: () => c.jib = b.sJib, gen: () => c.gen = b.sGen, out: () => c.out = b.out, vang: () => c.vang = b.vang, cun: () => c.cun = b.cun, der: () => c.der = b.der, helmY: () => c.helmY = b.helmY, crewY: () => { c.crewY = b.crewY; c.trap = b.trapPhase === 'out' || b.trapPhase === 'hook'; }, aft: () => { c.aftH = b.aftH; c.aftC = b.aftC; } })[k]?.(); if (k === 'aft' && !this.pesoLato && this.t > .5) this.say(T('Peso a te (B: automatico)'), 3, 3); if (k === 'helmY' || k === 'crewY') { this.manual.helmY = this.manual.crewY = true; if (this.t > .5) this.say(T('Peso a te (B: automatico)'), 3, 3); } this.sync(); }
+  touch(k, zitto) { if (this.manual[k]) return; const c = this.b.cmd, b = this.b; this.manual[k] = true; ({ main: () => c.main = b.sMain, jib: () => c.jib = b.sJib, gen: () => c.gen = b.sGen, out: () => c.out = b.out, vang: () => c.vang = b.vang, cun: () => c.cun = b.cun, der: () => c.der = b.der, helmY: () => c.helmY = b.helmY, crewY: () => { c.crewY = b.crewY; c.trap = b.trapPhase === 'out' || b.trapPhase === 'hook'; }, aft: () => { c.aftH = b.aftH; c.aftC = b.aftC; } })[k]?.(); if (k === 'aft' && !this.pesoLato && this.t > .5 && !zitto) this.say(T('Peso a te (B: automatico)'), 3, 3); if (k === 'helmY' || k === 'crewY') { this.manual.helmY = this.manual.crewY = true; if (this.t > .5 && !zitto) this.say(T('Peso a te (B: automatico)'), 3, 3); } this.sync(); }
+  // un tasto di chi gioca: se quel gesto l'ha dato al computer si dice, e basta
+  tasto(k, f) { return this.dati.fisso(k) ? this.dati.avvisa(k) : f(); }
   allAuto() { if (this.b.noRud && !this.insieme) return; this.manual = {}; this.sync(); this.say(T('Tutto in automatico'), 3, 2); }
   // le regolazioni tornano automatiche, il peso resta a chi ce l'aveva
   soloPeso() { if (!this.help.auto) return; const lato = this.pesoLato, lungo = this.manual.aft; this.manual = {}; if (lato) this.manual.helmY = this.manual.crewY = true; if (lungo) this.manual.aft = true; }
@@ -144,7 +147,7 @@ export class Session {
 
   // in: { rud:-1..1, sheet:-1..1, body:-1..1, jib, out, vang, course, fine, sheetAbs, bodyAbs, rudAbs }
   controls(dt, i, role = this.role) {
-    const b = this.b, c = b.cmd, f = i.fine ? .3 : 1, helm = role === 'timoniere'; if (b.mode !== 'sail') { this.steerHold = null; this.rk = 0; return; } if (this.specchio && helm) return; const insieme = this.insieme; if (insieme && helm && b.noRud) i = { ...i, rud: 0, rudAbs: null };
+    const b = this.b, c = b.cmd, f = i.fine ? .3 : 1, helm = role === 'timoniere'; if (b.mode !== 'sail') { this.steerHold = null; this.rk = 0; return; } if (this.specchio && helm) return; const insieme = this.insieme; i = this.dati.filtra(i, role); if (insieme && helm && b.noRud) i = { ...i, rud: 0, rudAbs: null };
     if (b.noRud && !this.duo && !insieme) { // timone rotto: la pala non c'e'. Freccia o cursore del timone muovono il fiocco, i due corpi si spostano insieme
       const j = i.jib || (i.rudAbs != null && Math.abs(i.rudAbs) > .06 ? i.rudAbs * 1.4 : 0); c.rud = 0; if (i.rud && this.msgIdle('notim', 6)) this.say(T('Niente timone: vele e peso'), 3, 2.4);
       if (j) c.jib = clamp(c.jib + j * .25 * f * dt, 0, 1); if (i.sheet || i.sheetD) c.main = clamp(c.main + (i.sheet || 0) * .17 * f * dt + (i.sheetD || 0) * .5, 0, 1); // piano: ogni regolazione ha la sua rotta, la barca ci mette qualche secondo a trovarla
@@ -186,8 +189,8 @@ export class Session {
   }
 
   step(dt, input) {
-    const b = this.b, ai = this.ai; this.t += dt; this.flotta.aria(dt); this.inp = input || {}; if (!this.auto) { this.sync(); if (this.duo) this.duo.comandi(dt, this.inp); else this.controls(dt, this.inp); this.comp?.comandi(); } if (this.lez) for (const l of this.lez) l.step(dt, this.due ? this.inp[l.ruolo] : this.inp); ai.autoTrapHuman = this.help.autoTrap;
-    if (this.help.autoTrap && this.role === 'timoniere' && b.holder === 'helm' && ai.trapCall !== false) ai.trapCall = true;
+    const b = this.b, ai = this.ai; this.t += dt; this.flotta.aria(dt); this.inp = input || {}; if (!this.auto) { this.sync(); if (this.duo) this.duo.comandi(dt, this.inp); else this.controls(dt, this.inp); this.comp?.comandi(); } if (this.lez) for (const l of this.lez) l.step(dt, this.due ? this.inp[l.ruolo] : this.inp); ai.autoTrapHuman = this.help.autoTrap || this.dati.fisso('trap');
+    if (ai.autoTrapHuman && this.role === 'timoniere' && b.holder === 'helm' && ai.trapCall !== false) ai.trapCall = true;
     const R = this.o.mode === 'regata'; if (R) this.raceTick(dt); else if (this.role === 'prodiere' && this.ask === null && !ai.man && ai.goal.mode === 'bolina') { /* prosegue di bolina */ }
     if (this.role === 'prodiere' && !R && !ai.man && ai.goal.mode !== 'bolina' && this.ask !== null && this.b.hoist > .4 && ai.goal.mode === 'libero' && this.ask >= 116 * D) this.setAsk(this.ask);
     if (this.auto) { this.auto.step(dt); this.auto.calls.length = 0; if (b.mode === 'capsized' && !b.righting && b.capT > 2.5) b.startRighting(); } else ai.step(dt); if (this.specchio) this.specchio.avanti(this.flotta.passo); else b.step(dt, this.field, this.waves); this.meglio.step(b, dt); if (this.consigli) for (const a of this.aiuti) { if (!this.due && a.ruolo !== this.role) { a.ruolo = this.role; a.reset(); } a.step(this, dt); }
@@ -196,7 +199,7 @@ export class Session {
     for (const e of b.ev) this.onBoat(e); b.ev.length = 0;
     for (const k of ai.calls) { const safety = /Raffica|Buco|Lasca|Cazza|Poggia|Orza|Rientra|Fuori|Dentro|Ammaina|arica!/.test(k.id); if (!this.help.hints && this.role === k.who || this.help.gauges && /^(Raffica|Buco)!/.test(k.id)) continue; // con gli strumenti la raffica la conta gia' l'etichetta in alto: gridarla mentre dice «fra 4 s» si contraddice
       this.say(k.txt, safety ? 4 : 3, 1.7, k.who); if (k.id === 'Trapezio!') this.ev.push(['aicall', true]); } ai.calls.length = 0;
-    this.farT = b.farfPuo && b.copJ > .5 && !b.cmd.farf ? (this.farT || 0) + dt : b.farfPuo && !b.cmd.farf ? Math.max(0, (this.farT || 0) - dt * .7) : 0; this.farT = Math.min(3, this.farT); this.shore(); this.ariaTick(); this.gustTick(dt); this.lascoTick(dt); const busy = b.mode !== 'sail' || b.passT > 0 || !!ai.man || (Math.abs(b.r) > .25) || Math.abs(b.TWA) < 33 * D || Math.abs(b.TWA) > 165 * D; this.rem.update(dt, b, this.role, busy, this.msg, !this.due);
+    this.farT = b.farfPuo && b.copJ > .5 && !b.cmd.farf ? (this.farT || 0) + dt : b.farfPuo && !b.cmd.farf ? Math.max(0, (this.farT || 0) - dt * .7) : 0; this.farT = Math.min(3, this.farT); this.shore(); this.ariaTick(); this.gustTick(dt); this.lascoTick(dt); const busy = b.mode !== 'sail' || b.passT > 0 || !!ai.man || (Math.abs(b.r) > .25) || Math.abs(b.TWA) < 33 * D || Math.abs(b.TWA) > 165 * D; if (this.dati.fisso('pass')) this.rem.hide(); else this.rem.update(dt, b, this.role, busy, this.msg, !this.due); this.dati.passo(dt);
     this.stats.top = Math.max(this.stats.top, b.speedKn); this.hint(dt); this.pump(dt);
   }
   // il lago ha delle rive: prima si avvisa, poi si riparte dal largo
