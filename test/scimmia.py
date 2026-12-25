@@ -1,6 +1,6 @@
 # Una scimmia alla tastiera: impostazioni a caso, tasti a caso, tutte le schermate. Non deve mai uscire un errore,
 # ne' un testo rotto (undefined, NaN, segnaposto rimasti vuoti), ne' un numero impossibile.
-# scimmia.py [partite] [seme] [secondi per partita]
+# scimmia.py [partite] [seme] [secondi per partita]   FISSE='{"eq":"due"}' tiene ferme alcune impostazioni
 import asyncio, sys, json, os
 from playwright.async_api import async_playwright
 JS = r"""async ([n, seme, sec, fisse]) => {
@@ -15,7 +15,7 @@ JS = r"""async ([n, seme, sec, fisse]) => {
  for (let g = 0; g < n; g++) {
   const c = { eq: R() < .3 ? 'due' : 'solo', mode: uno(['libera', 'libera', 'regata']), role: uno(['timoniere', 'prodiere']), holder: uno(['helm', 'crew']), help: uno(['principiante', 'normale', 'normale', 'esperto']), mate: uno(['principiante', 'buono', 'esperto']), rival: uno(['principiante', 'buono', 'esperto']), ui: uno(['ess', 'det']), aiuto: R() < .7, danni: R() < .8, vis: uno([15, 8, 1, 2, 4, 0]), laps: uno([1, 2]), rivali: uno([1, 1, 3]), len: uno([180, 260]) };
   const m = uno(['brezza', 'medio', 'fresco', 'rafficato', 'burrasca', 'nazare', 'mio', 'mio', 'mio']); c.preset = m; c.wind = m === 'mio' ? { nome: '', mean: Math.round(fra(3, 50)), gust: fra(0, .6), gustFreq: fra(0, 1), lull: fra(0, .5), lullFreq: fra(0, 1), shift: Math.round(fra(0, 15)), waves: fra(0, 1), ...(R() < .6 ? { onda: uno([0, .3, 1, 2, 4, 8, 15, 25, 30]) } : {}), ...(R() < .5 ? { ogni: uno([1, 2, 3, 5, 8, 11, 16, 20]) } : {}) } : null;
-  if (!c.wind) delete c.wind; delete v.cfg.auto; if (R() < .4) c.auto = Object.fromEntries(['rud', 'main', 'jib', 'gen', 'out', 'vang', 'cun', 'der', 'peso', 'hoist', 'pass', 'trap'].filter(() => R() < .3).map(k => [k, true])); Object.assign(v.cfg, fisse || {}, fisse ? {} : c); if (c.wind) v.cfg.mio = c.wind; else { try { document.querySelector(`#oWind [data-v=${m}]`)?.click(); } catch { } }
+  if (!c.wind) delete c.wind; delete v.cfg.auto; if (R() < .4) c.auto = Object.fromEntries(['rud', 'main', 'jib', 'gen', 'out', 'vang', 'cun', 'der', 'peso', 'hoist', 'pass', 'trap'].filter(() => R() < .3).map(k => [k, true])); Object.assign(v.cfg, c, fisse || {}); if (c.wind) v.cfg.mio = c.wind; else { try { document.querySelector(`#oWind [data-v=${m}]`)?.click(); } catch { } }
   const cfg = JSON.stringify(v.cfg.eq + ' ' + v.cfg.mode + ' ' + v.cfg.role + ' ' + v.cfg.ui + ' ' + v.cfg.help + ' ' + m + ' ' + Math.round(v.cfg.wind.mean) + 'kn tec ' + (v.S?.ai?.tec) + ' onda ' + (v.cfg.wind.onda ?? '-') + '/' + (v.cfg.wind.ogni ?? '-')), ult = [], giu = new Map();
   try { document.getElementById('due-carta') && (document.getElementById('due-carta').hidden = true); v.begin(true); v.hold(true); if (v.cfg.eq === 'due') { v.due.via(); v.hold(true); } } catch (e) { err('partenza', e, cfg, ult); continue; }
   conta[v.cfg.eq + ' ' + v.cfg.ui] = (conta[v.cfg.eq + ' ' + v.cfg.ui] || 0) + 1; let gen = 0;
@@ -43,7 +43,7 @@ async def main():
         c = await b.new_context(locale=os.environ.get('LINGUA', 'it-IT'), viewport={'width': 480, 'height': 270}); await c.add_init_script('window.__hold=1'); g = await c.new_page(); er = []
         g.on('pageerror', lambda e: er.append('PAGINA ' + str(e)[:500])); g.on('console', lambda m: er.append(m.type + ' ' + m.text[:300]) if m.type in ('error', 'warning') and 'GPU stall' not in m.text and 'ERR_' not in m.text and 'preload' not in m.text else None)
         await g.goto('http://localhost:' + os.environ.get('PORTA', '8125') + '/index.html'); await g.wait_for_function("window.__v&&document.getElementById('load').hidden", timeout=120000)
-        g.set_default_timeout(0); r = await g.evaluate(JS, [n, seme, sec, json.loads(os.environ.get('FISSE', 'null'))])
+        g.set_default_timeout(0); r = await g.evaluate(JS, [n, seme, sec, json.loads(os.environ.get('FISSE') or 'null')])
         print(f"{n} partite, {r['minuti']} minuti di gioco, {r['scuffie']} scuffie, {r['conta']}")
         for e in r['errori']: print('NO ', e['volte'], 'volte:', e['k'], '|', e['cfg'], '| ultimi tasti', e['ult'], '|', e['pila'])
         for e in dict.fromkeys(er): print('CONSOLE', e)
