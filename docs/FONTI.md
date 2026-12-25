@@ -77,7 +77,7 @@ Col gennaker: 12 nodi boma 15 gradi e vang .28, 16 nodi boma 22. Attorno a quest
 - Farfalla: 6 nodi 2,81 -> 3,14; 8 nodi 3,37 -> 3,62; 12 nodi 4,58 -> 4,83.
 
 ## Vento e onde estremi
-- Le onde scelte in metri sono lunghe venti volte la loro altezza significativa (ripidita' 0,05, come un mare che cresce); le corte che le increspano restano quelle del vento. Sul lago vero l'onda naturale resta sotto 1,5-2 m anche col vento piu' forte (curve di Bretschneider, vedi ONDE.md).
+- L'onda naturale del lago resta sotto 1,5-2 m anche col vento piu' forte (curve di Bretschneider, vedi ONDE.md). Quella scelta da chi gioca puo' arrivare a 30 m; le corte che la increspano restano quelle del vento.
 - Sopra i 25 nodi di bolina la randa si scarica quasi tutta; sopra i 35 non si sta in piedi a lungo.
 
 ## Albero che si rompe
@@ -88,8 +88,17 @@ Col gennaker: 12 nodi boma 15 gradi e vang .28, 16 nodi boma 22. Attorno a quest
 - Nel gioco l'albero regge 2700 N fra vele e strattoni (*stima*), il 16% in meno con vang e cunningham al massimo. Misure: di bolina fino a 22 nodi non si passano 1500 N, col gennaker a 20 nodi 1950. A 26 nodi col gennaker 4 prove su 8 in 70 secondi, 5 su 8 coi pesi avanti; mai navigando bene fino a 23.
 
 ## Onde: altezza e frequenza
-- Una ogni tanti secondi: lunghezza = 1,56 x periodo al quadrato, velocita' = 1,56 x periodo (acqua profonda). 5 s: 39 m a 15 nodi; 9 s: 126 m a 27 nodi. Piu' ripide di 1/14 si rompono, e il gioco allunga il periodo da solo.
-- 16 nodi col gennaker, tempo passato sull'onda: 0,5 m ogni 2,8 s 9%; 1 m ogni 3,6 s 48%; 2 m ogni 5 s 58%; 4 m ogni 6 s 44%; da 7 s in su le onde passano sotto la barca.
+- L'altezza scelta e' quella dell'onda che passa di solito, dal cavo alla cresta: misurata nel gioco in punti fermi per dieci minuti, 2 m danno 2,1, 12 danno 12,1, 22 danno 22,0 (test/giganti.test.mjs). Lungo la cresta ci sono picchi un terzo piu' alti e spalle un terzo piu' basse; minuti di calma in mezzo non ce ne sono.
+- Una ogni tanti secondi: lunghezza = 1,56 x periodo al quadrato, velocita' = 1,56 x periodo (acqua profonda). 5 s: 39 m a 15 nodi; 9 s: 126 m a 27 nodi. Altezza e frequenza si scelgono ognuna per conto suo; un'onda piu' corta di undici volte la sua altezza si romperebbe, e allora il gioco usa il periodo piu' corto possibile e lo scrive sotto i cursori.
+- 16 nodi col gennaker, tempo passato sull'onda: 0,5 m ogni 2,8 s 17%; 1 m ogni 3,6 s 8% (la barca e' piu' veloce dell'onda); 2 m ogni 5 s 69%; 4 m ogni 6 s 42%; da 8 s in su le onde passano sotto la barca.
+
+## Onde giganti
+- Nazare': la piu' alta mai cavalcata e' di 26,21 m, 29 ottobre 2020 <https://www.guinnessworldrecords.com/world-records/78115-largest-wave-surfed-unlimited>. In inverno le onde davanti a Praia do Norte sono in media di 15 m, nei giorni eccezionali 24 <https://science.nasa.gov/earth/earth-observatory/monster-waves-of-nazare-149486>. Le fa il canyon: l'onda lunga si piega e si riflette sul suo bordo e si concentra in picchi oltre i 20 m <https://egusphere.copernicus.org/preprints/2026/egusphere-2026-2778/egusphere-2026-2778.pdf>. Il vento pronto Nazare' ha 11 nodi e 22 m ogni 16 s.
+- Sopra i sei metri il fondale sale fino a una volta e mezza l'altezza dell'onda (*scelta del gioco*): l'onda rallenta, si accorcia e si alza (relazione di dispersione su fondale finito). 22 m ogni 16 s: 266 m di lunghezza, 33 nodi.
+- Forma: cresta a punta, cavo piatto e faccia davanti ripida, Abreu e altri, Coastal Engineering 57 (2010). Si rompe dove passa l'altezza massima di Miche (1944), 0,142 L tanh(kd): circa il 13% della cresta, nei picchi.
+- Un frangente alto il 30% della lunghezza della barca puo' rovesciarla, il 60% la rovescia sempre: prove in vasca della Wolfson Unit <https://www.yachtingworld.com/news/yacht-capsized-breaking-wave-294>. Nel gioco chi resta sotto la cresta che si rompe scuffia sempre, da qualunque parte la prenda.
+- L'acqua dell'onda si muove: in cresta corre avanti, nel cavo indietro. Con 22 m sono da -8 a +12 nodi. Percio' con l'onda che va col vento, in cresta il vento quasi sparisce e nel cavo rinforza, a ogni onda. E' la causa di quasi tutte le scuffie lontano dai frangenti.
+- Misure (test/giganti.test.mjs): Nazare' col computer al timone una scuffia ogni cinque minuti; con 16 nodi una ogni mezzo minuto. 8 m ogni 11 s con 14 nodi: nessuna. Un 29er vero li' non ci va: quanto sia credibile il resto non si puo' verificare.
 
 ## Aria sporca delle altre barche
 Il modello e i confronti stanno in docs/ARIA.md. *misurato* = galleria del vento o calcolo al computer; *regola* = regola pratica scritta da chi corre.
