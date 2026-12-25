@@ -342,7 +342,9 @@ export class Computer {
     const b = this.b; this.wt = (this.wt || 0) + dt; if (this.wt < .25) return; const q = this.wt; this.wt = 0;
     const sp = Math.sin(b.psi), cp = Math.cos(b.psi); this.nextEv = this.field.next ? this.field.next(b.x, b.y, b.u * sp + b.v * cp, b.u * cp - b.v * sp, b.t) : null;
     const e = this.nextEv, who = this.ctl.rud ? 'timoniere' : 'prodiere', w = b.windSide, heel = -b.sb * w / D; this.hL = this.hL === undefined ? heel : this.hL + (heel - this.hL) * q / 1.7; // sbandamento medio su un'onda: quello che si puo' correggere
-    if (this.solo) return; if (e && e.eta < 4.6 && e.eta > 1.6 && Math.abs(e.st ?? 1) > .13) this.say(who, e.kind === 'raffica' ? 'Raffica!' : 'Buco!', 13);
+    if (this.solo) return;
+    if (b.mare && b.mare.lungo > GRANDI && !this.goal.hold) { const O = this.ocv ||= new Oceano(); O.strada(b, b.mare, b.psi, b.w.tws / KN, b.hoist > .5, b.w.twd); this.bianca = O.fuori < 6.5 ? (this.bianca || 0) + q : 0; if (this.bianca > .4) this.say(who, 'Frangente!', 12); } // un'onda si sta rompendo e ci viene addosso: da dietro non la si vede
+    if (e && e.eta < 4.6 && e.eta > 1.6 && Math.abs(e.st ?? 1) > .13) this.say(who, e.kind === 'raffica' ? 'Raffica!' : 'Buco!', 13);
     if (this.consigli || this.turning || this.man || b.t - b.t0 < 4 || b.genBusy) { this.troppo = this.poco = 0; return; } const helmH = !this.ctl.rud, mainH = (b.holder === 'helm') === helmH, up = Math.abs(b.TWA) < 100 * D, gen = b.hoist > .5, lim = 22; // H: comanda il giocatore. Con l'assistente acceso (js/aiuto.js) queste cose le dice lui, col tasto
     this.troppo = this.hL > lim ? (this.troppo || 0) + q : 0; this.poco = this.hL < -lim * .5 ? (this.poco || 0) + q : 0;
     if (this.troppo > .9) this.say(who, gen ? (helmH ? 'Poggia!' : 'Lasca il gennaker!') : helmH ? (up ? 'Orza!' : mainH ? 'Lasca!' : 'Poggia!') : mainH ? 'Lasca!' : 'Fuori il peso!', 11);

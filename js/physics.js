@@ -554,7 +554,8 @@ export class Boat {
 
   record(dt) { // ultimi 5 s, per spiegare la scuffia
     this.histT -= dt; if (this.histT > 0 || this.mode !== 'sail') return; this.histT = .1;
-    this.hist.push({ t: this.t, phi: this.sb, fr: this.fr * this.frV, TWA: this.TWA, AWA: this.AWA, tws: this.w.tws, trap: this.trap, crew: this.crewPos, helm: this.helmY, main: this.sMain, gen: this.hoist, r: this.r, u: this.u, al: this.al.main, fill: this.fill.gen });
+    const c = this.wl > 0 ? (this.w0.corre || 0) * this.wl : 0, W = this.mare, va = c ? Math.hypot(Math.sin(this.w.twd) * this.w.tws + c * W.dx, Math.cos(this.w.twd) * this.w.tws + c * W.dy) : this.w.tws; // va: vento rispetto all'acqua, che fra onde grandi corre avanti e indietro
+    this.hist.push({ t: this.t, va, phi: this.sb, fr: this.fr * this.frV, TWA: this.TWA, AWA: this.AWA, tws: this.w.tws, trap: this.trap, crew: this.crewPos, helm: this.helmY, main: this.sMain, gen: this.hoist, r: this.r, u: this.u, al: this.al.main, fill: this.fill.gen });
     if (this.hist.length > 130) this.hist.shift();
   }
 }
@@ -568,6 +569,7 @@ export function diagnose(b) {
   const since = f < 0 ? 99 : (h.length - f) / 10, gybed = f >= 0 && Math.abs(h[f].TWA) > 1.6, m = at(.8), a4 = at(3.5);
   // dov'erano i corpi mentre la barca andava giu'; e chi e' rimasto fermo da prima della manovra
   const crewBad = m.crew * side > .5, helmBad = m.helm * side > .5, trapBad = crewBad && m.trap > .25, stuck = k => f > 3 && Math.sign(h[f - 3][k]) === side && h.slice(f - 3).every(q => q[k] * side > .3);
+  if (h.slice(-25).some(q => q.fr > 2.2)) return Math.abs(Math.abs(at(1.5).TWA) - Math.PI / 2) < .75 ? R('frangente', 'Scuffia: frangente preso di traverso') : R('frangente', 'Scuffia: travolti dal frangente');
   if (b.ingT < 9) return R('ingavonata', b.aft < .45 ? 'Scuffia: prua sotto, pesi troppo avanti' : 'Scuffia: prua sotto nell’onda');
   const recent = since < 5 || (since < 11 && (stuck('crew') || stuck('helm')));
   if (recent && gybed) return crewBad || helmBad ? R('strambata-peso', 'Scuffia in strambata: pesi dal lato sbagliato') : R('strambata', 'Scuffia in strambata: uscita troppo stretta');
@@ -576,7 +578,9 @@ export function diagnose(b) {
     if (crewBad || helmBad) return R('virata-peso', crewBad && helmBad ? 'Scuffia in virata: equipaggio in ritardo' : crewBad ? 'Scuffia in virata: prodiere in ritardo' : 'Scuffia in virata: timoniere in ritardo');
     if (since < 5 && !toWind) return R('virata', m.main > .45 ? 'Scuffia in virata: randa ancora cazzata' : 'Scuffia in virata: girata troppo in fretta'); }
   const past = h.slice(-60), maxW = Math.max(...past.map(k => k.tws)), first = Math.min(...past.slice(0, 25).map(k => k.tws));
+  const va = b.wl > .3 ? h.slice(-60).map(k => k.va) : null; // fra onde piu' grandi della barca il vento lo fanno loro: in cresta l'acqua scappa col vento, nel cavo gli va incontro
   if (toWind) {
+    if (va && last.va < Math.max(...va) * .6) return R('cresta', 'Scuffia sopravvento: in cresta il vento cala');
     if (last.tws < maxW * .82) return R('buco', 'Scuffia sopravvento: buco, da {0} a {1} nodi', kn(maxW), kn(last.tws));
     if (a4.trap < last.trap - .3) return R('trapezio-presto', 'Scuffia sopravvento: al trapezio troppo presto');
     if (last.main < a4.main - .15) return R('lasca-fuori', 'Scuffia sopravvento: randa lascata coi pesi fuori');
@@ -585,6 +589,7 @@ export function diagnose(b) {
   if (trapBad) return R('trapezio-sotto', 'Scuffia: prodiere al trapezio sottovento');
   if (crewBad || helmBad) return R('peso', crewBad && helmBad ? 'Scuffia: pesi sottovento' : crewBad ? 'Scuffia: prodiere sottovento' : 'Scuffia: timoniere sottovento');
   if (m.gen > .6 && Math.abs(m.TWA) < 1.80) return R('gennaker-orza', 'Scuffia: troppo orzati col gennaker');
+  if (va && Math.max(...va.slice(-25)) > Math.min(...va.slice(0, 35)) * 1.35) return R('cavo', 'Scuffia: nel cavo il vento rinforza');
   const tight = Math.max(m.main, at(1.8).main) > .5;
   if (maxW > first * 1.18) return m.gen > .6 ? R('raffica-gennaker', 'Scuffia in raffica, {0} nodi: col gennaker si poggia', kn(maxW))
     : tight ? R('raffica', 'Scuffia in raffica, {0} nodi: randa troppo cazzata', kn(maxW)) : R('raffica', 'Scuffia in raffica, {0} nodi: poco peso fuori', kn(maxW));

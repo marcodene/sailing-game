@@ -29,6 +29,7 @@ export const PRESETS = {
   fresco:    { nome: 'Fresco',         mean: 16, gust: .25, gustFreq: .50, lull: .20, lullFreq: .30, shift: 5, waves: .65 },
   rafficato: { nome: 'Rafficato',      mean: 13, gust: .50, gustFreq: .75, lull: .50, lullFreq: .65, shift: 9, waves: .50 },
   burrasca:  { nome: 'Burrasca',       mean: 32, gust: .30, gustFreq: .60, lull: .20, lullFreq: .30, shift: 7, waves: .60, onda: 2.5 },
+  nazare:    { nome: 'Nazaré',         mean: 11, gust: .12, gustFreq: .30, lull: .12, lullFreq: .20, shift: 3, waves: 1, onda: 22, ogni: 16 }, // l'onda dell'oceano che arriva da lontano, con poco vento
 };
 
 const CA = 170, CB = 150;            // celle: lungo il vento, di traverso
@@ -131,7 +132,8 @@ export class WindField {
     else if (peak >= 19) r.push(T('Raffiche fino a {0} nodi: servono riflessi pronti.', Math.round(peak)));
     if (c.lull >= .4 && c.lullFreq > .25 && c.mean >= 9) r.push(T('Buchi fino a {0} nodi: rischio di scuffia sopravvento al trapezio.', Math.round(low)));
     if (c.mean < 6) r.push(T('Poco vento: virate lente, si rischia di restare fermi in prua al vento.'));
-    if (c.waves > .75 && c.mean > 13) r.push(T('Onda ripida: gennaker difficile da tenere portato.'));
+    if (c.onda >= 10) r.push(T('Onde di {0} m: di traverso sotto una cresta che si rompe la barca si rovescia.', Math.round(c.onda)), ...(c.mean >= 15 ? [T('Con questo vento e onde così si scuffia di continuo.')] : []));
+    else if (c.waves > .75 && c.mean > 13) r.push(T('Onda ripida: gennaker difficile da tenere portato.'));
     return r;
   }
 }
