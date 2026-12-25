@@ -174,6 +174,8 @@ export class Waves {
     const A = Math.max(1e-6, H / 2), r = mia ? Math.min(.62, 1.6 * k0 * A + .42 * smooth(.5, 1, b0)) : 0; this.forma(mia ? r / A : 1.6 * k0, mia ? .75 * smooth(.6, 1, b0) : 0);
     this.lungo = mia ? smooth(24, 90, L0) : 0; // quanto l'onda e' grande rispetto alla barca: da 1 in su la barca non la taglia, ci sta appoggiata sopra e pende con lei
   }
+  // sposta le onde lunghe finche' in (x, y), all'inizio, si e' in quel punto dell'onda
+  parti(x, y, fase) { const o = this.lunga(x, y, 0, {}), d = fase - o.fase; for (let i = 0; i < LUNGHE; i++) this.c[i].p += d; }
   forma(R, a) { this.R = Math.min(R, .9 / Math.max(1e-6, this.c.slice(0, LUNGHE).reduce((p, x) => p + x.a, 0))); this.ca = Math.cos(a); this.sa = Math.sin(a); }
   // quanto e' alta l'onda che quel vento alza sul lago
   static altezza(cfg) { return Math.tanh(oraTorbole(Math.max(1.5, (cfg.mean || 10) * KN)).H * 2 * (cfg.waves || 0)); }

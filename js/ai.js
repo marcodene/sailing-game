@@ -212,7 +212,8 @@ export class Computer {
     const via = cross || gen || Math.abs(s.TWA) < 50 * D ? 0 : clamp(-s.r * w - .12, 0, 1) * .8, upw = Math.abs(s.TWA) + via < 100 * D && !gen, q = .5 * 1.225 * s.AWS * s.AWS, aw = Math.min(Math.PI, Math.abs(s.AWA) + via), ca = Math.cos(aw) + .3 * Math.sin(aw);
     let pot = upw ? q * 46 * Math.max(0, ca) / m * (cross ? 1 : lerp(smooth(12, 32, Math.abs(s.TWA) / D), 1, smooth(1, 1.8, s.u))) - .5 : -(this.kF * w) / m - .3; const raw = pot; pot = clamp(pot, -.6, 2.9);
     this.over = (this.over || 0) + ((upw ? clamp(raw - 2.75, 0, 3) : 0) - (this.over || 0)) * Math.min(1, dt / .5);
-    this.pot = this.pot === undefined ? pot : this.pot + (pot - this.pot) * Math.min(1, dt / (.35 * (k.slow || 1))); const heel = -s.phi * w / D;
+    this.pot = this.pot === undefined ? pot : this.pot + (pot - this.pot) * Math.min(1, dt / (.35 * lerp(k.slow || 1, .6, b.mare ? b.mare.lungo : 0))); // l'onda gigante si vede arrivare: niente ritardo
+    const heel = -s.phi * w / D;
     let Y;
     if (cross) Y = clamp(-(K + hull) / m, -1.7, 1.7); else Y = upw && !this.goal.hold ? w * Math.min(this.pot, -(this.kF + hull) * w / m + lerp(1.85, .35, Math.max(smooth(7, 20, Math.abs(heel - tgt) + .45 * Math.abs(s.p) / D), this.mosso * smooth(62, 84, Math.abs(s.TWA) / D)))) : -(this.kF + hull) / m;
     const run = !gen && !cross && Math.abs(s.TWA) > 112 * D; // in poppa senza gennaker si smorza il rollio, non lo si insegue
@@ -221,6 +222,8 @@ export class Computer {
     if (cross) this.lvl *= 1 - dt; else { const q = run ? .6 - .5 * smooth(10, 24, Math.abs(heel)) : .6; this.lvl = clamp(this.lvl - (s.phi - pt) * dt * .7, -q, q); } Y += this.lvl;
     if (!cross && !upw && Math.abs(heel) > 18) Y += w * clamp((heel - 18 * Math.sign(heel)) * .05, -1.2, 1.6); // qui non e' piu' un'onda, sta andando: pesi dall'altra parte
     if ((this.goal.hold || (this.goal.frena && !gen)) && this.ctl.rud && !cross) Y = w * Math.max(-.25, Math.min(Y * w, Math.max(.3, (b.helmY + b.crewPos) * w - .75))); // si aspetta: i pesi rientrano per primi, la randa si lascia andare dopo
+    // In cresta a un'onda gigante il vento sparisce e lo scafo sta su da solo: ci si siede in mezzo e ci si muove poco. Chi rincorre ogni dondolio lo fa crescere
+    const calma = b.mare && b.mare.lungo > 0 && !cross ? b.mare.lungo * smooth(9, 5, s.AWS / KN) : 0; if (calma > 0) { const l = .6 + .03 * Math.max(0, Math.abs(heel) - 20); Y = lerp(Y, clamp(Y, -l, l), calma); }
     this.need = Y * w;                                        // >0 = serve peso sopravvento
     const nd = this.need, cNow = b.crewPos * w, hNow = b.helmY * w;
     const crewAI = this.ctl.crewY, helmAI = this.ctl.helmY, holderHelmHuman = b.holder === 'helm' && !this.ctl.rud && !this.solo && !this.compagno; // autoTrapHuman: in modalita' principiante trapCall e' gia' vero
