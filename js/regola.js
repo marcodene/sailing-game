@@ -4,6 +4,7 @@
 import { clamp, lerp, wrap, smooth, KN } from './wind.js';
 import { P, S, sail, DEG as D, svergV, svergC, giuBoma, grasso, limBoma, limScotta, FIOCCO } from './physics.js';
 import { Influssi, vela } from './influssi.js';
+import { possibile } from './polare.js';
 const RA = 1.225, RW = 1000, G = 9.81, giro = a => { a = wrap(a); return a < -Math.PI / 2 ? a + 2 * Math.PI : a; }, HM = P.main.map(s => Math.pow(s.z / 3, .11)), HJ = P.jib.map(s => Math.pow(s.z / 3, .11)), AM = P.main.reduce((a, s) => a + s.a, 0), SF = P.main.reduce((a, s) => a + s.f * s.a, 0) / AM, SF2 = P.main.reduce((a, s) => a + s.f * s.f * s.a, 0) / AM;
 // Quanto si sbanda quando le vele spingono di lato piu' di quanto i due, tutti fuori, possono tenere, e quanto frena: le curve dello scafo (js/physics.js, rollio e resistenza). Una riga ogni due gradi: momento che lo scafo regge da solo (Nm), freno in rapporto alla resistenza
 const SB = Array.from({ length: 13 }, (_, i) => { const h = i * 2, W = (P.mBoat + 2 * P.mMan) * G; return [W * .44 * Math.tanh(h / 15) - P.mBoat * G * .42 * Math.sin(h * D), .55 * (h / 20) ** 2 * smooth(4, 14, h)]; });
@@ -12,7 +13,7 @@ export const frenoSband = E => { if (E <= 0) return 0; let i = 0; while (i < SB.
 export const VENTI = [[1, .5], [.86, .25], [1.14, .25]];
 const DE = 280; // la barca dondola: il momento va su e giu' di tanto attorno alla media, e sbandare un po' di piu' costa molto piu' di quanto rende sbandare un po' di meno
 const MANO = .7; // chi ha la scotta in mano segue raffiche e buchi, ma non del tutto: il resto se lo prende la barca
-export const MARG = { main: .025, jib: .015, vang: .015, out: .015, cun: .015, der: .015 }; // quanta spinta (in rapporto a quella che c'e') si puo' lasciare per strada restando nel verde. Meno spinta e' anche meno vento in faccia: l'uno per cento di spinta e' circa l'uno per cento di velocita' (misurato: test/regola.test.mjs)
+export const MARG = { main: .025, jib: .015, vang: .012, out: .012, cun: .012, der: .015 }; // quanta spinta (in rapporto a quella che c'e') si puo' lasciare per strada restando nel verde. Meno spinta e' anche meno vento in faccia: l'uno per cento di spinta e' circa l'uno per cento di velocita' (misurato: test/regola.test.mjs)
 export const TOLL = [3, 3, 3.5, 4].map(x => x * D); // quanto si puo' sbagliare l'angolo a ogni altezza senza che cambi niente, dal basso in alto
 const N = 9, PASSI = Array.from({ length: N }, (_, i) => i / (N - 1)), CHI = ['vang', 'cun', 'out', 'jib', 'der'], IX = { vang: 0, out: 1, cun: 2, jib: 3, der: 4 };
 const colpo = f => ({ f, tw: 0, u: 1, V: 5, qA: 15, m0: 0, bo: 10 * D, lx: new Float64Array(4), ly: new Float64Array(4), jlx: new Float64Array(2), jly: new Float64Array(2), w: new Float64Array(4), c: new Float64Array(4), s: new Float64Array(4), q: new Float64Array(4), d: new Float64Array(4), jx: 0, jy: 0, jm: 0, gx: 0, gy: 0, gm: 0 });
@@ -28,7 +29,8 @@ export class Meglio {
   // --- l'aria ---
   // il vento a ogni altezza, a barca piatta: vento vero, velocita' della barca, scarroccio
   arriva(A, b) {
-    const n = Math.hypot(A.c, A.s) || 1, c = A.c / n, s = A.s / n, u = Math.max(A.u, .85 * Math.min(9, .53 * A.tws / KN) * KN); A.co = c; A.si = s; A.v = u;
+    const n = Math.hypot(A.c, A.s) || 1, c = A.c / n, s = A.s / n, u = Math.max(A.u, .92 * possibile(A.tws / KN, Math.atan2(s, c) / D, b.hoist > .5) * KN); A.co = c; // la velocita' che si puo' tenere, non quella di una barca ferma o regolata male
+    A.si = s; A.v = u;
     for (const F of A.L) { const tw = F.tw = A.tws * F.f; F.V = Math.hypot(tw * c + u, tw * s - A.l); F.qA = .5 * RA * F.V * F.V; F.m0 = .46 * F.V * Math.max(0, tw * s); for (let i = 0; i < 4; i++) { F.lx[i] = -tw * HM[i] * c - u; F.ly[i] = tw * HM[i] * s - A.l; } for (let i = 0; i < 2; i++) { F.jlx[i] = -tw * HJ[i] * c - u; F.jly[i] = tw * HJ[i] * s - A.l; } F.gx = this.gen.x * F.V * F.V; F.gy = this.gen.y * F.V * F.V; F.gm = this.gen.m * F.V * F.V; }
     // che cosa costa la spinta di lato: resistenza indotta della deriva (cresce col quadrato) e strada persa sottovento, che pesa di bolina e dal traverso in giu' non conta
     A.qw = .5 * RW * u * u; A.k2 = Math.max(0, 2 * s * c); A.rolla = .14 * smooth(4, 9, A.tws / KN) * (1 - A.k2);
@@ -98,7 +100,7 @@ export class Meglio {
     const reg = this.reg, hl = b.heelLee / D; this.scotta(A, F, y); o.fermo += (limScotta(F.bo / D) - o.fermo) * .3; this.reg -= 60 * clamp(hl - 11, 0, 14); const best = this.scotta(A, F, y), bo = F.bo, adesso = this.vale(A, F, limBoma(b.sMain), y), tol = MARG.main * this.R, k = .3; let lo = bo, hi = bo; for (let g = 0; g < 14; g++) { const c = lo - 1.2 * D; if (c < 3 * D || this.vale(A, F, c, y) < best - tol) break; lo = c; } for (let g = 0; g < 14; g++) { const c = hi + 1.2 * D; if (c > 80 * D || this.vale(A, F, c, y) < best - tol) break; hi = c; } this.reg = reg;
     const s = limScotta(bo / D); this.disegno(b, A, F, y, k); o.main += (s - o.main) * k; o.lo.main += (Math.min(limScotta(hi / D), s - .03) - o.lo.main) * k; o.hi.main += (Math.max(limScotta(lo / D), s + .03) - o.hi.main) * k; o.perde.main += ((best - adesso) / this.R * (b.sMain < s ? 1 : -1) - o.perde.main) * k; o.resaS += (clamp(1 - Math.max(0, best - adesso) / this.R, 0, 1) - o.resaS) * k;
     // tutta insieme: quanto spinge adesso rispetto a tutto regolato bene
-    { const x = this.x, m = Math.max(best, this.scotta(A, F, x)); o.resa += (clamp(1 - Math.max(0, m - adesso) / this.R, 0, 1) - o.resa) * k; const F0 = L.L[0]; o.troppo = this.randa(F0, F0.bo, x[0], x[1], x[2]).m + F0.jm + F0.gm + F0.m0 > this.reg - 100; }
+    { const x = this.x, m = Math.max(best, this.scotta(A, F, x)), v = b.sMain > o.lo.main && b.sMain < o.hi.main ? best : adesso; o.resa += (clamp(1 - Math.max(0, m - v) / this.R, 0, 1) - o.resa) * k * .5; const F0 = L.L[0]; o.troppo = this.randa(F0, F0.bo, x[0], x[1], x[2]).m + F0.jm + F0.gm + F0.m0 > this.reg - 100; }
     return o;
   }
 }

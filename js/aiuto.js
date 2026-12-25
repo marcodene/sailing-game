@@ -3,13 +3,9 @@
 import { KN, clamp, lerp, wrap } from './wind.js';
 import { DEG as D, advice } from './physics.js';
 import { upTWA, dnTWA } from './ai.js';
-
-// quanto si puo' andare, in nodi: la velocita' tenuta dal computer a ogni andatura e vento (test/polare.mjs). Righe: vento 4 6 8 10 12 15 18 22
-const VENTI = [4, 6, 8, 10, 12, 15, 18, 22], ANG = [34, 38, 42, 46, 50, 60, 75, 90, 110, 130, 150, 170], ANGG = [100, 110, 120, 128, 136, 145, 155];
-const SENZA = [[3.1, 3.3, 3.3, 3.4, 3.5, 3.6, 3.7, 3.6, 3.3, 3.2, 2.5, 1.9], [3.6, 3.8, 4, 4.1, 4.3, 4.5, 4.7, 4.7, 4.2, 3.5, 3, 2.2], [4.1, 4.3, 4.6, 4.8, 5, 5.4, 5.8, 5.8, 5, 4, 3.9, 3.5], [4.7, 5.1, 5.4, 5.8, 6.2, 7, 8.2, 9.3, 6.5, 5, 4.5, 4.3], [5.3, 5.9, 6.4, 6.9, 7.3, 8.1, 10.7, 11.7, 10.3, 6.1, 6, 5.3], [5.4, 6.1, 6.7, 7.4, 8.4, 10, 11.6, 13.5, 13.5, 9, 8.8, 6], [5.2, 6.2, 6.9, 8.4, 9.1, 10.8, 11.8, 14.6, 15.3, 12.4, 9.9, 8.6], [5.1, 6.3, 7.5, 8.5, 8.9, 10, 10.5, 13.1, 15.9, 14.9, 12.5, 9.1]];
-const COLG = [[4.4, 4.3, 4.2, 3.9, 3.5, 3.2, 3.1], [6.4, 6.4, 5.8, 5.5, 4.9, 4.2, 3.8], [8.7, 9.2, 8.6, 7.7, 6.6, 5.3, 4.8], [11.8, 13, 13.4, 12.2, 9.4, 7.1, 6.4], [11.7, 13.5, 14.3, 14.9, 14.2, 9.3, 7.2], [12, 14.9, 15.9, 16.8, 17.3, 14, 9.8], [15, 16.3, 17.2, 18.5, 19.3, 17, 13.7], [14.7, 16.2, 18, 18.6, 20.7, 19.1, 16.2]];
-const posto = (L, x) => { let i = 0; while (i < L.length - 2 && L[i + 1] < x) i++; return [i, clamp((x - L[i]) / (L[i + 1] - L[i]), 0, 1)]; };
-export function possibile(kn, a, gen) { const T = gen ? COLG : SENZA, [i, p] = posto(VENTI, kn), [j, q] = posto(gen ? ANGG : ANG, a); return lerp(lerp(T[i][j], T[i][j + 1], q), lerp(T[i + 1][j], T[i + 1][j + 1], q), p) * clamp(kn / 4, 0, 1); }
+import { lato } from './filetti.js';
+import { possibile } from './polare.js';
+export { possibile };
 
 // Le regole, dalla piu' urgente. tipo: 'p' pericolo, 'g' da fare adesso, 's' spunto (si puo' anche ignorare). d: secondi prima di parlare. se(c, on): [frase, gesto] o niente; on = sta gia' parlando, quindi si tace solo a cosa fatta
 const REGOLE = [
@@ -23,9 +19,9 @@ const REGOLE = [
   { id: 'pena', tipo: 'g', d: 1.2, sempre: 2, se(c) { return !c.pena ? null : c.gen ? (c.io.issa ? ['Ammaina il gennaker', 'issa'] : null) : c.io.rud ? ['Penalità: fai un giro completo', c.pena > 0 ? 'des' : 'sin'] : null; } },
   { id: 'gira', tipo: 'g', d: 1, dopo: 6, sempre: true, se(c) { return c.cambia && c.io.rud && c.v > 1.8 ? [c.a < 90 ? 'Vira adesso' : 'Stramba adesso', c.a < 90 ? 'orza' : 'poggia'] : null; } }, // di la' si arriva alla boa, o il vento e' girato. Sempre: chi non tiene la rotta dritta deve saperlo lo stesso
   { id: 'prora', tipo: 'g', d: .8, se(c, on) { return c.io.lungo && c.a > 95 && c.b.prua > (on ? -.24 : -.10) && c.b.aft < 1 && c.v > 5 ? ['Pesi a poppa!', 'poppa'] : null; } },
-  { id: 'randa', tipo: 'g', d: 2, dopo: 5, tieni: true, se(c, on) { if (!c.io.main || c.pre) return null; const e = c.m.main - c.b.sMain, forte = c.m.resaS < (on ? .97 : .90) || Math.abs(e) > .35; if (!forte || Math.abs(e) < (on ? .05 : .11)) return null; return e > 0 ? [e > .30 ? 'Cazza la randa' : 'Cazza un po’ la randa', 'cazza'] : [c.m.main < .2 && e < -.3 ? 'Lasca tutta la randa' : e < -.30 ? 'Lasca la randa' : 'Lasca un po’ la randa', 'lasca']; } },
+  { id: 'randa', tipo: 'g', d: 2, dopo: 5, tieni: true, se(c, on) { if (!c.io.main || c.pre) return null; const e = c.m.main - c.b.sMain, q = lato('main', c.b.sMain, c.m, on ? Math.sign(e) : 0); if (!q || !on && Math.abs(c.m.perde.main) < .08) return null; return q > 0 ? [e > .30 ? 'Cazza la randa' : 'Cazza un po’ la randa', 'cazza'] : [c.m.main < .2 && e < -.3 ? 'Lasca tutta la randa' : e < -.30 ? 'Lasca la randa' : 'Lasca un po’ la randa', 'lasca']; } },
   { id: 'gen', tipo: 'g', d: 1.4, dopo: 7, tieni: true, se(c, on) { if (!c.gen || !c.io.gen || c.a < 95) return null; const e = c.adv.gen - c.b.sGen, chiuso = c.b.curl[0] > .5 || c.b.curl[1] > .6, st = (c.b.tt.gen[0].st + c.b.tt.gen[1].st + c.b.tt.gen[2].st) / 3; return chiuso && e > -.03 ? ['Cazza il gennaker', 'cazza'] : !chiuso && e < (on ? -.05 : -.13) && st > (on ? .12 : .35) ? ['Lasca un po’ il gennaker', 'lasca'] : null; } }, // si lasca finche' il bordo si arriccia: li' tira di piu'
-  { id: 'fiocco', tipo: 'g', d: 3, tieni: true, se(c, on) { if (!c.io.jib || c.gen || c.a > 125) return null; const e = c.adv.jib - c.b.sJib; return Math.abs(e) < (on ? .08 : .24) ? null : e > 0 ? ['Cazza il fiocco', 'cazzaF'] : ['Lasca il fiocco', 'lascaF']; } },
+  { id: 'fiocco', tipo: 'g', d: 3, tieni: true, se(c, on) { if (!c.io.jib || c.gen || c.a > 125) return null; const q = lato('jib', c.b.sJib, c.m, on ? Math.sign(c.m.jib - c.b.sJib) : 0); return !q || !on && Math.abs(c.m.perde.jib) < .04 ? null : q > 0 ? ['Cazza il fiocco', 'cazzaF'] : ['Lasca il fiocco', 'lascaF']; } },
   { id: 'peso', tipo: 'g', d: 1.8, se(c, on) { if (c.hl > (on ? 7 : 11.5) && c.a > 34) { if (c.io.peso && c.puoFuori) return ['Fuori col peso', 'fuori']; if (c.io.trap && c.b.trapPhase === 'in' && !c.b.genBusy) return ['Esci al trapezio', 'trapezio']; if (c.io.chiama) return ['Chiama il trapezio', 'trapezio']; } return c.hl < (on ? -2 : -6.5) && c.io.peso && c.puoDentro ? ['Rientra un po’ col peso', 'dentro'] : null; } },
   { id: 'plana', tipo: 'g', d: 1.1, se(c, on) { const p = c.b.pl; return c.io.lungo && !c.b.onPlane && (on || p.vel && p.piatta && (p.vele || c.kn > 10.5)) && !p.pesi && c.v > 5.8 && c.poss > 8 ? ['Pesi a poppa: parti in planata', 'poppa'] : null; } },
   { id: 'coda', tipo: 'g', d: 3, se(c, on) { return c.io.lungo && !c.b.onPlane && c.v < 5.4 && c.poss < 8.2 && c.b.aft > (on ? .15 : .5) ? ['Pesi avanti: la poppa frena', 'prua'] : null; } },
@@ -33,7 +29,7 @@ const REGOLE = [
   { id: 'lancio', tipo: 'g', d: 2.2, se(c, on) { return c.io.rud && c.gen && !c.b.onPlane && c.kn > 8.6 && c.v < 9 && (on ? c.ap > c.giu - 8 : c.a > c.giu - 2) && c.b.aft > .3 ? ['Orza un po’: prendi velocità, poi poggia', 'orza'] : null; } },
   { id: 'vuoto', tipo: 'g', d: 1.6, se(c, on) { return c.io.rud && c.gen && (on ? c.ap > 150 : c.a > 158) ? ['Orza un po’: il gennaker non si gonfia', 'orza'] : null; } },
   { id: 'scendi', tipo: 's', d: 3.5, dopo: 14, se(c, on) { return c.io.rud && c.gen && c.b.onPlane && (on || c.b.res > .55 && c.dritto) && c.verso !== 'su' && (on ? c.ap < c.giu - 3 : c.a < c.giu - 8) ? ['Adesso poggia un filo', 'poggia'] : null; } },
-  { id: 'bolina', tipo: 's', d: 4.5, dopo: 14, se(c, on) { return c.io.rud && !c.gen && !c.pre && (on || c.dritto) && c.verso !== 'giu' && (on ? c.ap > Math.max(c.su, c.meta) + 2 : c.a > Math.max(c.su, c.meta) + 5) && c.a < (c.verso === 'su' ? 72 : 61) && (on || c.v > .82 * c.poss) && !(c.b.onPlane && c.a < 55) ? ['Puoi orzare ancora: bolina stretta', 'orza'] : null; } },
+  { id: 'bolina', tipo: 's', d: 4.5, dopo: 14, se(c, on) { return c.io.rud && !c.gen && !c.pre && (on || c.dritto) && c.verso !== 'giu' && (on ? c.ap > Math.max(c.su, c.meta) + 3 : c.a > Math.max(c.su, c.meta) + 7) && c.a < (c.verso === 'su' ? 72 : 61) && (on || c.v > .82 * c.poss) && !(c.b.onPlane && c.a < 55) ? ['Puoi orzare ancora: bolina stretta', 'orza'] : null; } },
   { id: 'issa', tipo: 's', d: 3.5, se(c) { return c.io.issa && !c.gen && !c.b.genBusy && c.b.hoist < .02 && c.a > 112 && c.a < 160 && c.v > 2 && c.kn < 24 && c.dritto && c.verso !== 'su' && !c.b.dn.palo ? ['Issa il gennaker', 'issa'] : null; } },
   { id: 'poppa', tipo: 's', d: 3.5, se(c, on) { return c.io.rud && !c.gen && !(c.b.farf > .3) && (on ? c.ap > 152 : c.a > 166) && c.v > 1 ? ['Di poppa piena si va piano: orza un po’', 'orza'] : null; } },
 ];
