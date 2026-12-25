@@ -153,11 +153,14 @@ export class Boat {
   get vw() { const c = this.wl > 0 && this.mare ? (this.w0.corre || 0) * this.wl : 0; return c ? Math.max(.5, this.w.tws + c * (Math.sin(this.w.twd) * this.mare.dx + Math.cos(this.w.twd) * this.mare.dy)) : this.w.tws; }
   // e quanto corre la barca sull'acqua, non sul fondo
   get uw() { const c = this.wl > 0 && this.mare ? (this.w0.corre || 0) * this.wl : 0; return c ? this.u - c * (Math.sin(this.psi) * this.mare.dx + Math.cos(this.psi) * this.mare.dy) : this.u; }
+  // di lato: quello che resta tolta l'acqua che corre e' lo scarroccio
+  get vl() { return this.wl > 0 && this.O ? this.v - this.O.vo * this.wl : this.v; }
   get heelLee() { return -this.sb * this.windSide; }  // >0 sottovento
   // velocita' vera lungo il vento: nella rotta conta anche lo scarroccio
-  get vmg() { return (this.u * Math.cos(this.TWA) + this.v * Math.cos(this.sb) * Math.sin(this.TWA)) / KN; }
-  get scarroccio() { return Math.abs(this.u) + Math.abs(this.v) < .25 ? 0 : Math.atan2(-this.v * Math.cos(this.sb) * this.windSide, Math.abs(this.u) + .02) / D; } // gradi sottovento fra la prua e la rotta vera
-  get speedKn() { return Math.hypot(this.u, this.v) / KN; }
+  get vmg() { return (this.u * Math.cos(this.TWA) + this.vl * Math.cos(this.sb) * Math.sin(this.TWA)) / KN; }
+  get scarroccio() { return Math.abs(this.u) + Math.abs(this.v) < .25 ? 0 : Math.atan2(-this.vl * Math.cos(this.sb) * this.windSide, Math.abs(this.uw) + .02) / D; } // gradi sottovento fra la prua e la rotta vera
+  // quella che si legge: in avanti come la vede chi sta a riva, surf compreso; di lato solo lo scarroccio, non l'acqua che si porta dietro la barca
+  get speedKn() { return Math.hypot(this.u, this.vl) / KN; }
   // gradi dalla poppa piena, positivi col vento dal lato giusto, negativi quando arriva dal lato del boma
   get poppa() { const d = 180 - Math.abs(this.TWA) / D; return this.boom * this.TWA < 0 ? d : -d; }
   // si puo' aprire il fiocco dall'altra parte: vento quasi in poppa, randa fuori, niente gennaker, fiocco sano
