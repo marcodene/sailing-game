@@ -106,7 +106,8 @@ export class Computer {
         J = J * G * h * Math.abs(Math.cos(this.twaB + d)) - kq * V * (d / D / 10) ** 2; if (Math.abs(d - this.dT) < 1e-6) ora = J; if (J > best) { best = J; bd = d; } }
       if (best > ora + R.s) this.dT = bd; }
     const hl = -s.phi * (Math.sign(s.TWA) || 1) / D; if (hl < -3.5) this.dT = Math.min(0, this.dT); else if (hl > 13) this.dT = Math.max(0, this.dT); // prima la barca in piedi, poi le onde
-    this.dW += clamp(this.dT * this.k.onde - this.dW, -rate, rate);
+    // senza gennaker si devia per un'onda solo quando la si puo' prendere: con poco vento, o al largo dove si va gia' forte, il serpeggiare costa fino al dieci per cento e l'onda scappa lo stesso
+    this.dW += clamp(this.dT * this.k.onde * (b.hoist > .5 ? 1 : smooth(11, 15, this.twsS / KN) * smooth(116, 134, x)) - this.dW, -rate, rate);
   }
 
   // --- timone -----------------------------------------------------------
@@ -303,7 +304,7 @@ export class Computer {
     const calmo = up && Math.abs(s.TWA) < 70 * D && !this.turning && !this.man; this.aM = this.aM === undefined || !calmo ? a.main : this.aM + (a.main - this.aM) * dt / 2.5; // di bolina la scotta non insegue ogni accostata: quella la sente gia' il timone
     let main = this.aM - manca - this.ease - (pwr ? .045 : .085) * (this.over || 0) * smooth(1.6, 2.7, lever) - clamp((over + clamp(hr - 4, 0, 30) * .30 * (1 - .6 * res) * (this.ovG > 2 ? .3 : 1)) * .018 * (this.km ?? 1), this.base ? 0 : -.05, .5) * kq + this.nz.tr * .012;
     if ((calmo || gen && !this.turning && !this.man && !b.genBusy) && !this.goal.hold && !this.goal.frena && heel < 38 && !(this.sfo > .02)) { main = Math.max(main, a.vuota - .02); this.ease = Math.min(this.ease, Math.max(0, this.aM - a.vuota + .02)); }
-    if (this.base && (this.solo || this.ctl.rud) && !this.turning && !this.man && !this.goal.hold && !this.goal.frena) { main = this.m.o.main + this.scatto - manca - clamp(hr - 8, 0, 30) * .004 + this.nz.tr * .012; this.ease = 0; } // chi porta tutta la barca tiene la scotta nel verde, che tiene gia' conto di quanto si sbanda
+    if (this.base && (this.solo || this.ctl.rud) && !this.turning && !this.man && !this.goal.hold && !this.goal.frena) { main = this.m.o.main + this.scatto - manca - clamp(hr - 8, 0, 30) * .004 + this.nz.tr * .012; this.ease = 0; } // chi porta tutta la barca tiene la scotta nel verde, che tiene gia' conto di quanto si sbanda.
     let jib = a.jib;                                          // in virata: stringi la randa, lasca il fiocco (tutorial UK 29er)
     if (this.turning === 'virata') { const out = Math.sign(b.boom) !== w || Math.abs(s.TWA) > 20 * D; const past = s.r * w < 0; main = past ? (out ? .62 : .8) : heel > 13 ? .55 : heel > 9 ? .75 : .90; jib = past ? .85 : .5; }
     else if (this.man && this.man.type === 'virata') jib = .55;
@@ -319,7 +320,10 @@ export class Computer {
     // timone in mano al giocatore: il compagno regola per il vento medio, alla raffica guarda se orzi; solo se non basta lasca lui (pazienza, secondi)
     const umano = !this.ctl.rud && !this.solo && up && !this.turning && !this.goal.hold && this.rete === null && this.ctl.main;
     if (umano) { this.mBase = this.mBase === undefined ? a.main : this.mBase + (a.main - this.mBase) * dt / 2.6; this.ovL = this.ovL === undefined ? this.over || 0 : this.ovL + ((this.over || 0) - this.ovL) * dt / 3.2;
-      const ferma = raf && this.ovT < aspetta && heel < 27; this.tende = clamp((this.tende ?? 1) + (ferma ? -dt / .15 : dt / .5), 0, 1); const fissa = clamp(this.mBase - manca - this.ease - .085 * this.ovL * smooth(1.6, 2.7, lever), 0, .97); if (this.lasco) main = Math.min(main, this.m.o.main - manca); main = lerp(Math.max(fissa, main), main, this.tende); } else { this.ovL = undefined; } // finita la pazienza lasca fino al verde
+      const ferma = raf && this.ovT < aspetta && heel < 27; this.tende = clamp((this.tende ?? 1) + (ferma ? -dt / .15 : dt / .5), 0, 1); const fissa = clamp(this.mBase - manca - this.ease - .085 * this.ovL * smooth(1.6, 2.7, lever), 0, .97); if (this.lasco) main = Math.min(main, this.m.o.main - manca); main = lerp(Math.max(fissa, main), main, this.tende);  } else { this.ovL = undefined; } // finita la pazienza lasca fino al verde
+    // dal traverso in giu', o quasi, orzare in raffica non serve piu': il compagno tiene la scotta buona per il vento di questi secondi, e se la barca resta sbandata apre fino al verde
+    const largo = this.base && !gen && !this.ctl.rud && !this.solo && !this.turning && !this.goal.hold && !this.goal.frena && this.rete === null && this.ctl.main ? smooth(58, 72, Math.abs(s.TWA) / D) : 0;
+    if (largo > 0) { this.mLa = this.mLa === undefined ? a.main : this.mLa + (a.main - this.mLa) * dt / 2.2; this.hLa = this.hLa === undefined ? heel : this.hLa + (heel - this.hLa) * dt / 4.5; main = lerp(main, clamp(lerp(this.mLa, Math.min(this.mLa, this.m.o.main), smooth(7, 12, this.hLa)) - manca - Math.max(0, heel - 22) * .03, 0, .97), largo); } else this.mLa = this.hLa = undefined;
     if (this.rete !== null && !this.turning && !this.goal.hold) { // randa del giocatore in automatico: tiene la regolazione buona per il vento medio, la raffica la gioca lui; molla da sola solo quando sta per finire male
       this.mBase = this.mBase === undefined ? a.main : this.mBase + (a.main - this.mBase) * dt / 2.2; this.hLen = this.hLen === undefined ? heel : this.hLen + (heel - this.hLen) * dt / 4.5; main = clamp(this.mBase - (this.base ? 0 : pwr ? .045 : .07) * (this.over || 0) * smooth(1.6, 2.7, lever), 0, .97); if (this.base) main = lerp(main, Math.min(main, this.m.o.main), smooth(7, 12, this.hLen)); main -= heel > this.rete ? (heel - this.rete) * .03 : 0; } else if (!umano) this.mBase = this.hLen = undefined; // se resta sbandata non e' piu' una raffica: la randa si apre fino al verde
     if (this.sfo > .02) { const ps = heel + .35 * hr; main = lerp(main, Math.min(main, clamp(c.main - clamp((ps - 1) * .05, -.25, .30), 0, .95)), this.sfo); } // si lasca quel che basta a tenere la barca piatta, non di piu'
