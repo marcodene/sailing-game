@@ -49,6 +49,7 @@ Nessun angolo buono e' scritto nel codice. Ogni striscia di vela riceve il vento
 - Filetto in alto appena all'inizio dello stallo; stecca alta aperta di 3-10 gradi. <https://www.sailingworld.com/?p=64883> <https://www.sailingworld.com/?p=69222>
 - **29er** (Babbage, Mackay): di lasco randa vicino al centro. <https://mackayboats.com> Guida della classe: il fiocco che stalla e' lento. <https://29er.org.uk>
 - 29er (Bethwaite, Skiff Tips): col gennaker il boma all'incirca sopra lo spigolo di poppa, sul nostro scafo 18-22 gradi. <https://aus9ers.com.au/wp-content/uploads/2023/04/skiff-tips.pdf>
+- Misurato nel gioco, 12 nodi a 130 gradi dal vento: prima di planare (10 nodi) la randa rende di piu' col boma a 42-50 gradi, in planata (15 nodi) il vento apparente gira avanti e il boma torna a 22, sopra lo spigolo di poppa. A 110-120 gradi con 16 nodi la barca e' troppo carica: la randa si apre (boma a 45-50), piu' chiusa costa il 5-10%.
 - *stima* La curva della portanza a piccoli angoli: la randa steccata tiene la forma e perde forza piano quando la si lasca, invece di spegnersi di colpo.
 
 ### La regolazione giusta (js/regola.js; prove in test/regola.test.mjs)
