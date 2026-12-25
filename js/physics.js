@@ -572,7 +572,7 @@ export function diagnose(b) {
   if (trapBad) return R('trapezio-sotto', 'Scuffia: prodiere al trapezio sottovento');
   if (crewBad || helmBad) return R('peso', crewBad && helmBad ? 'Scuffia: pesi sottovento' : crewBad ? 'Scuffia: prodiere sottovento' : 'Scuffia: timoniere sottovento');
   if (m.gen > .6 && Math.abs(m.TWA) < 1.80) return R('gennaker-orza', 'Scuffia: troppo orzati col gennaker');
-  const tight = Math.max(m.main, at(1.8).main) > .5;
+  const tight = Math.max(m.al, at(1.8).al) > 8.5 && m.main > .12; // cazzata troppo: mentre la barca andava giu' la randa tirava ancora, con piu' di otto gradi d'attacco. Se invece sventolava, quello che mancava era il peso
   if (maxW > first * 1.18) return m.gen > .6 ? R('raffica-gennaker', 'Scuffia in raffica, {0} nodi: col gennaker si poggia', kn(maxW))
     : tight ? R('raffica', 'Scuffia in raffica, {0} nodi: randa troppo cazzata', kn(maxW)) : R('raffica', 'Scuffia in raffica, {0} nodi: poco peso fuori', kn(maxW));
   if (tight && m.main > a4.main + .12 && m.trap < .6) return R('cazza-presto', 'Scuffia: randa cazzata prima del trapezio');

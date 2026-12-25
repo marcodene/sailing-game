@@ -23,10 +23,12 @@ export const upTWA = kn => (kn < 7 ? 45 : kn < 13 ? 44 : lerp(44, 49, clamp((kn 
 // miglior angolo a rotta dritta sotto gennaker: con poco vento basso e diretto, quando si puo' planare un po' piu' alto, con tanto vento di nuovo giu'
 export const dnTWA = kn => (kn < 10 ? lerp(143, 127, smooth(7.6, 9.2, kn)) : lerp(127, 141, clamp((kn - 10) / 8, 0, 1))) * D;
 // carica e scarica: quanto si orza per caricare e quanto si poggia per scaricare
-export const ONDA = { su: kn => lerp(120, 126, clamp(kn - 9.5, 0, 1)) * D, giu: kn => 140 * D, da: 8.8, a: 10.8 };
+export const ONDA = { su: kn => lerp(120, 126, clamp(kn - 9.5, 0, 1)) * D, giu: kn => 140 * D, da: 8.4, a: 9.3 }; // rende solo sulla soglia: a rotta dritta la planata si perde, orzando un poco si tiene. 9 nodi: 5,9 contro 5,5 di velocita' lungo il vento; da 9,5 in su si plana sempre e dritti si va meglio (10 nodi 7,8 contro 7,3)
 // con l'onda si va dritti: a caricare e scaricare ci pensano gia' le onde. mosso: 0 lago piatto, 1 mosso
-export const tecnicaMigliore = (kn, ora, mosso = 0) => (mosso < (ora === 'onda' ? .45 : .30) && kn > ONDA.da - (ora === 'onda' ? .5 : 0) && kn < ONDA.a + (ora === 'onda' ? .6 : 0) ? 'onda' : 'dritta');
+export const tecnicaMigliore = (kn, ora, mosso = 0) => (mosso < (ora === 'onda' ? .45 : .30) && kn > ONDA.da - (ora === 'onda' ? .3 : 0) && kn < ONDA.a + (ora === 'onda' ? .3 : 0) ? 'onda' : 'dritta');
 
+// In raffica senza gennaker si orza fino a qui, piu' larghi si poggia; col gennaker si poggia sempre. Provato a mani ferme, 13 -> 20 nodi: a 75 gradi orzando 43 di sbandamento, poggiando scuffia; a 90 uguale; a 100 orzando 53, poggiando 30 (test/aiuto.test.mjs)
+export const ORZA = 94;
 const tackIn = a => !!(a.man || a.turning);
 // metri che costa una virata o una strambata, misurati (docs/ARIA.md)
 export const costoGiro = (kn, su, gen) => (su ? lerp(4.5, 7, smooth(16, 21, kn)) : gen ? lerp(6, 34, smooth(8, 16, kn)) : 5);
@@ -342,10 +344,10 @@ export class Computer {
     const sp = Math.sin(b.psi), cp = Math.cos(b.psi); this.nextEv = this.field.next ? this.field.next(b.x, b.y, b.u * sp + b.v * cp, b.u * cp - b.v * sp, b.t) : null;
     const e = this.nextEv, who = this.ctl.rud ? 'timoniere' : 'prodiere', w = b.windSide, heel = -b.phi * w / D; this.hL = this.hL === undefined ? heel : this.hL + (heel - this.hL) * q / 1.7; // sbandamento medio su un'onda: quello che si puo' correggere
     if (this.solo) return; if (e && e.eta < 4.6 && e.eta > 1.6 && Math.abs(e.st ?? 1) > .13) this.say(who, e.kind === 'raffica' ? 'Raffica!' : 'Buco!', 13);
-    if (this.consigli || this.turning || this.man || b.t - b.t0 < 4 || b.genBusy) { this.troppo = this.poco = 0; return; } const helmH = !this.ctl.rud, mainH = (b.holder === 'helm') === helmH, up = Math.abs(b.TWA) < 100 * D, gen = b.hoist > .5, lim = 22; // H: comanda il giocatore. Con l'assistente acceso (js/aiuto.js) queste cose le dice lui, col tasto
+    if (this.consigli || this.turning || this.man || b.t - b.t0 < 4 || b.genBusy) { this.troppo = this.poco = 0; return; } const helmH = !this.ctl.rud, mainH = (b.holder === 'helm') === helmH, a = Math.abs(b.TWA) / D, up = a < ORZA && b.hoist < .5, gen = b.hoist > .5, lim = 22; // H: comanda il giocatore. Con l'assistente acceso (js/aiuto.js) queste cose le dice lui, col tasto
     this.troppo = this.hL > lim ? (this.troppo || 0) + q : 0; this.poco = this.hL < -lim * .5 ? (this.poco || 0) + q : 0;
     if (this.troppo > .9) this.say(who, gen ? (helmH ? 'Poggia!' : 'Lasca il gennaker!') : helmH ? (up ? 'Orza!' : mainH ? 'Lasca!' : 'Poggia!') : mainH ? 'Lasca!' : 'Fuori il peso!', 11);
-    else if (this.poco > .9) this.say(who, mainH && up ? 'Cazza!' : helmH ? (up ? 'Poggia!' : 'Orza!') : 'Rientra!', 11);
+    else if (this.poco > .9) this.say(who, mainH && up ? 'Cazza!' : helmH && (a > 58 || gen) ? 'Orza!' : 'Rientra!', 11); // cade sopravvento: chi poggia se la tira addosso
   }
 }
 

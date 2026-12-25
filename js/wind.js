@@ -131,7 +131,7 @@ export class WindField {
     else if (peak >= 19) r.push(T('Raffiche fino a {0} nodi: servono riflessi pronti.', Math.round(peak)));
     if (c.lull >= .4 && c.lullFreq > .25 && c.mean >= 9) r.push(T('Buchi fino a {0} nodi: rischio di scuffia sopravvento al trapezio.', Math.round(low)));
     if (c.mean < 6) r.push(T('Poco vento: virate lente, si rischia di restare fermi in prua al vento.'));
-    if (c.waves > .75 && c.mean > 13) r.push(T('Onda ripida: gennaker difficile da tenere portato.'));
+    { const H = c.onda ?? Waves.altezza(c), P = Waves.periodo(c); if (H > .4 && H / (G0 * P * P / 2 / Math.PI) > .034 && c.mean > 11) r.push(T('Onda ripida: gennaker difficile da tenere portato.')); } // ripida, non alta: provato, su onde corte di mezzo metro il gennaker si arriccia un terzo del tempo, su quelle lunghe di quattro metri un quarto, sul lago piatto un settimo
     return r;
   }
 }

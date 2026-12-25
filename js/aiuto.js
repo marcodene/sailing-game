@@ -2,7 +2,7 @@
 // Parla solo di quello che comandi tu. Niente regolazioni fini: rotta, scotta, peso, gennaker. Ordine: prima non cadere, poi ripartire, poi la scotta, poi il gennaker, poi la direzione.
 import { KN, clamp, lerp, wrap } from './wind.js';
 import { DEG as D, advice } from './physics.js';
-import { upTWA, dnTWA } from './ai.js';
+import { upTWA, dnTWA, ORZA } from './ai.js';
 import { lato } from './filetti.js';
 import { possibile } from './polare.js';
 export { possibile };
@@ -10,7 +10,7 @@ export { possibile };
 // Le regole, dalla piu' urgente. tipo: 'p' pericolo, 'g' da fare adesso, 's' spunto (si puo' anche ignorare). d: secondi prima di parlare. se(c, on): [frase, gesto] o niente; on = sta gia' parlando, quindi si tace solo a cosa fatta
 const REGOLE = [
   // sbanda troppo: basta un colpo. Appena la barca comincia a tornare si tace, altrimenti chi ubbidisce finisce con la prua al vento. Senza gennaker si orza fino al traverso e si poggia oltre, col gennaker si poggia sempre: lo dice la fisica (test/aiuto.test.mjs)
-  { id: 'giu', tipo: 'p', d: .3, se(c, on) { if (on ? c.h < 17 || c.hr < -7 : !(c.h > 27 || c.h > 20 && c.hr > 16)) return null; const giu = c.gen ? c.a > 68 : c.a > 96, piena = c.io.main && c.b.sMain > c.m.vuota + .03;
+  { id: 'giu', tipo: 'p', d: .3, se(c, on) { if (on ? c.h < 17 || c.hr < -7 : !(c.h > 27 || c.h > 20 && c.hr > 16)) return null; const giu = c.gen ? c.a > 68 : c.a > ORZA, piena = c.io.main && c.b.sMain > c.m.vuota + .03;
       if (piena && (!c.io.rud || c.h > 31 || c.v < 2.2 || !giu && c.a < c.su - 3)) return ['Lasca la randa!', 'lasca']; if (c.gen && c.io.gen) return ['Lasca il gennaker!', 'lasca']; if (c.io.rud && c.v > 2.2) return giu ? ['Poggia!', 'poggia'] : c.a > c.su - 3 && !c.gen ? ['Orza!', 'orza'] : null; return c.io.peso && c.puoFuori ? ['Fuori il peso!', 'fuori'] : null; } },
   { id: 'su', tipo: 'p', d: .3, se(c, on) { if (on ? c.h + c.hr * .7 > -5 : !(c.h < -15 || c.h < -3 && c.h + c.hr * .9 < -17) || c.v < 2.4 && c.a < 45 && c.h > -24) return null; if (c.io.peso && c.y > .25) return ['Rientra!', 'dentro']; if (c.io.main && !c.gen && c.b.sMain < .85) return ['Cazza la randa!', 'cazza']; return c.io.rud && (c.gen || c.a > 58) ? ['Orza!', 'orza'] : null; } }, // cade sopravvento: chi poggia se la tira addosso (test/aiuto.test.mjs). Si guarda dove sara' fra un secondo: quando si vede e' gia' tardi
   { id: 'prua', tipo: 'g', d: 1.1, tieni: true, se(c, on) { if (c.pre || !(on ? c.a < 40 && c.v < 3 : c.a < 33 && c.v < 1.7)) return null; if (c.io.main && c.b.sMain > (on ? .25 : .45)) return ['Fermo controvento: lasca la randa', 'lasca']; return c.io.rud ? ['Fermo controvento: poggia', 'poggia'] : null; } },
