@@ -580,22 +580,13 @@ export function diagnose(b) {
   return R('sottovento', 'Scuffia sottovento: poco peso fuori');
 }
 
-// Regolazioni consigliate: servono al computer e alle fasce verdi dell'interfaccia
+// Randa, fiocco e gennaker davanti all'aria di questo istante. Nessun angolo deciso prima: si guarda da dove arriva davvero il vento a ogni altezza della vela, con quello che le altre vele gli fanno.
+// Quanto tirare vang, tesabase, cunningham, fiocco e deriva, e quanto aprire la randa quando di forza ce n'e' troppa, lo decide js/regola.js
 export function advice(b, o = {}) {
-  const awa = Math.abs(b.AWA) / D, tws = b.w.tws / KN;
-  // nessun angolo deciso prima: si guarda da dove arriva davvero il vento a ogni altezza della vela, con quello che le altre vele gli fanno, e gli si mette davanti la vela a 15-16 gradi, dove tira di piu' senza stallare
-  o.main = limScotta(b.giusto.main - 15); o.vuota = limScotta(b.giusto.main - 1); // vuota: qui la randa e' in filo al vento e non tira piu'. Lascarla oltre non toglie forza, fa solo perdere tempo dopo
-  o.jib = clamp(1 - (b.giusto.jib - 16 - FIOCCO) / 28, 0, awa < 38 ? 1 - .40 * smooth(12.5, 15.5, tws) - .10 * smooth(18, 22, tws) : 1); // di bolina, quando c'e' forza da buttare, il fiocco si apre un filo
+  o.main = limScotta(b.giusto.main - 15); o.vuota = limScotta(b.giusto.main - 1); // main: la vela a 15 gradi d'attacco, dove tira di piu' senza stallare; vuota: qui la randa e' in filo al vento e non tira piu'. Lascarla oltre non toglie forza, fa solo perdere tempo dopo
+  o.jib = clamp(1 - (b.giusto.jib - 16 - FIOCCO) / 28, 0, 1);
   // gennaker: lascato finche' la striscia messa peggio sta appena sopra la soglia dell'orecchia, col vento che arriva davvero li'. Quando un pezzo si e' sgonfiato si cazza finche' si riapre
   let ap = 1; const gg = b.giusto.gen, su = Math.abs(b.AWA) / D; for (let i = 0; i < 3; i++) { const f = P.gen[i].f, v = b.hoist > .5 ? gg[i] : su - 8 + 6 * i; ap = Math.min(ap, (v - TG.buono - TG.riapre * smooth(.35, .7, b.hoist > .98 ? b.curl[i] : 0) - 14 - TG.a * f) / (66 + TG.b * f)); }
-  o.gen = clamp(1 - ap, 0, 1);
-  // tesabase, vang, cunningham e deriva, da docs/FONTI.md e dalle prove (test/onde.test.mjs, test/regola.mjs). Con pochissima aria la vela grassa stacca: si tiene piatta; fra 6 e 10 nodi grassa e col vang appena in tiro; da li' in su, quando i due non bastano piu' a tenerla, piatta e chiusa
-  const g = b.hoist > .5, largo = smooth(40, 60, awa), forte = smooth(13, 18, tws);
-  o.out = clamp(tws < 6 ? lerp(.60, .15, smooth(3.5, 6, tws)) : lerp(.06, .97, smooth(9, 15.5, tws)), 0, 1) * lerp(1, .35 + .55 * forte, largo);
-  o.vang = g ? lerp(.15, .28, smooth(8, 14, tws)) + .28 * smooth(16.5, 20, tws) : lerp(tws < 6 ? .04 : tws < 10 ? lerp(.05, .14, (tws - 6) / 4) : tws < 15 ? lerp(.14, .80, smooth(9.2, 14.6, tws)) : lerp(.80, .66, smooth(20, 23, tws)), awa > 105 ? .75 : .48, largo); // in poppa il vang ferma la balumina e il rollio
-  o.vang = clamp(o.vang, 0, 1); o.cun = smooth(g ? 16 : 12.2, g ? 22 : 16.2, tws) * (g ? .5 : awa > 105 ? 0 : 1);
-  o.der = g ? .62 : awa > 105 ? .45 : awa > 62 ? .60 : lerp(1, .82, smooth(14.5, 19, tws));
-  if (g) o.main = Math.max(o.main, .24);
-  return o;
+  o.gen = clamp(1 - ap, 0, 1); if (b.hoist > .5) o.main = Math.max(o.main, .24); return o;
 }
 export { D as DEG };

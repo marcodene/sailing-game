@@ -1,13 +1,13 @@
-import { Boat, DT, advice, D, ScriptWind, KN, clamp, run, lee } from './lib.mjs';
+import { Boat, DT, advice, D, ScriptWind, KN, clamp, run, lee } from './lib.mjs'; import { Meglio } from '../js/regola.js';
 // timoniere semplice: tiene un TWA; pesi ideali; ricerca stazionaria
 export function steady({ kn, twa, trap = true, main = null, gen = false, plan = false, hike = 1, flat = null, T = 40, out, vang, jib, sg = null }) {
   const b = new Boat({ psi: (180 - twa) * D, u: 3 }); const w = new ScriptWind(() => kn); b.TWA = twa * D;
   b.helmY = 0; b.crewY = .8; b.holder = gen ? 'helm' : 'crew'; if (gen) { b.hoist = 1; b.cmd.gen_up = true; b.genSide = -1; b.curl = [0, 0, 0]; }
-  let I = 0, a = {}; const acc = { n: 0, u: 0, h: 0, r: 0, l: 0, aw: 0, hy: 0, m: 0, tr: 0, s: 0 , rm:0}; let maxH = 0;
+  let I = 0, a = {}; const M = new Meglio(); const acc = { n: 0, u: 0, h: 0, r: 0, l: 0, aw: 0, hy: 0, m: 0, tr: 0, s: 0 , rm:0}; let maxH = 0;
   run(b, w, T, (b, t) => {
     const e = (twa * D - b.TWA); // vento da dritta: per poggiare accosto a sinistra
     b.cmd.rud = clamp(-(e) * 1.8 - b.r * 1.0 - I * .6, -.5, .5); I = clamp(I + e * DT, -.4, .4);
-    advice(b, a); b.cmd.out = out ?? a.out; b.cmd.vang = vang ?? a.vang; b.cmd.jib = jib ?? a.jib; b.cmd.gen = sg ?? a.gen;
+    advice(b, a); const m = M.step(b, DT); b.cmd.out = out ?? m.out; b.cmd.vang = vang ?? m.vang; b.cmd.cun = m.cun; b.cmd.jib = jib ?? a.jib; b.cmd.gen = sg ?? a.gen;
     if (plan) { b.cmd.aft = 1; if (b.aft > .5) b.pump(); } const h = lee(b), hd = -b.p / D;
     // pesi: controllo dell'assetto
     let want = (h - (gen ? 3 : 4)) * .09 + hd * .03; b.W = clamp((b.W ?? .5) + want * DT * 1.2, -1, 2); 
