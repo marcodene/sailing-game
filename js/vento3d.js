@@ -34,7 +34,7 @@ export class Aria {
 export class Nastri {
   constructor(root) { this.r = new Ribbons(root, 2, 10); this.r.color(0, '#ff4fa3'); this.r.color(1, '#ff4fa3'); this.dir = V(); this.dn = V(); this.o = V(); this.p = V(); }
   update(b, dt, inv, wu, on) {
-    const R = this.r; R.m.visible = on && b.mode === 'sail'; if (!R.m.visible) return; const s = Math.sin(b.psi), c = Math.cos(b.psi), ax = b.aw.x, ay = b.aw.y / Math.max(.2, Math.cos(b.phi)); this.dir.set(s * ax + c * ay, 0, -(c * ax - s * ay)); if (this.dir.lengthSq() < .01) this.dir.set(0, 0, 1); this.dir.normalize().transformDirection(inv); this.dn.copy(wu).negate(); const t = .315;
+    const R = this.r; R.m.visible = on && b.mode === 'sail'; if (!R.m.visible) return; const s = Math.sin(b.psi), c = Math.cos(b.psi), ax = b.aw.x, ay = b.aw.y / Math.max(.2, Math.cos(b.sb)); this.dir.set(s * ax + c * ay, 0, -(c * ax - s * ay)); if (this.dir.lengthSq() < .01) this.dir.set(0, 0, 1); this.dir.normalize().transformDirection(inv); this.dn.copy(wu).negate(); const t = .315;
     for (const [i, l] of [[0, -1], [1, 1]]) { this.p.set(lerp(-.16, mastX(HOUNDS) - .01, t), lerp(.58, HOUNDS, t), l * lerp(.838, .018, t)); this.o.set(0, 0, l); R.set(i, this.p, this.dir, this.o, this.dn, .10 + .10 * smooth(6, 12, b.AWS), b.AWS, dt, .58, .024); } R.done();
   }
 }

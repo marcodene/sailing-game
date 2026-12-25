@@ -82,7 +82,7 @@ export class Duo {
   }
   // chi tiene la randa la sente tirare: la mano cede e riprende da sola di pochi centimetri, il resto lo decide lui
   manoViva(dt) {
-    const b = this.s.b, k = b.cmd, h = b.heelLee / D, hr = -b.p * b.windSide / D, su = this.mano && Math.abs(b.TWA) < 100 * D && b.hoist < .02 && b.passT <= 0 && !(this.M && this.M.t < 2), v = su ? clamp(-(clamp(h - 13, 0, 20) * .008 + clamp(h + 2, -20, 0) * .008 + hr * .0045) * this.mano, -.14, .10) : 0; this.vv = (this.vv || 0) + (v - (this.vv || 0)) * Math.min(1, dt / .16);
+    const b = this.s.b, k = b.cmd, h = b.heelLee / D, hr = -b.vsb * b.windSide / D, su = this.mano && Math.abs(b.TWA) < 100 * D && b.hoist < .02 && b.passT <= 0 && !(this.M && this.M.t < 2), v = su ? clamp(-(clamp(h - 13, 0, 20) * .008 + clamp(h + 2, -20, 0) * .008 + hr * .0045) * this.mano, -.14, .10) : 0; this.vv = (this.vv || 0) + (v - (this.vv || 0)) * Math.min(1, dt / .16);
     this.vivo = clamp(k.main + this.vv, 0, 1) - k.main; k.main += this.vivo;
   }
   // una tirata secca di scotta coi pesi gia' indietro: e' la pompata che fa partire la planata
@@ -98,8 +98,8 @@ export class Duo {
       if (d && d !== q.d) { q.da = q.i; this.persona(r).mosse++; } if (d) q.i = d * n; else if (q.d && q.da * q.d < 0 && this.attraversa) q.i = -q.da; else if (q.d) { let i = q.da + q.d; while (i * q.d < n && posto(r, i) * q.d < y * q.d - .06) i += q.d; q.i = clamp(i, -n, n); } q.d = d; if (d) q.sua = q.prova = true; const solo = !!this.s.lez && !q.sua; if (solo) { const h = b.heelLee / D; q.alto = !helm && q.prova && (h > 9 || q.alto && h > 1); q.i = (q.alto ? n : 2) * w; } // nella lezione, finche' uno non prova a spostarsi, il suo corpo tiene in piedi la barca da solo; e dopo aver provato torna a farlo
       // gambe e busto lavorano da soli attorno al posto scelto: poco, quanto basta a non inseguire ogni onda
       // e quando la barca gli cade addosso nessuno resta appeso fuori, quando scappa sottovento nessuno resta seduto in mezzo: il corpo ci va d'istinto, tanto piu' quanto piu' cade, e poi torna dov'era
-      const m0 = posto(r, q.i) * w, hr = -b.p * w / D, ist = solo || d || this.M && this.M.t < 2.5 ? 0 : Math.min(1, this.gambe), cade = ist * clamp((-b.heelLee / D - IST.c - hr * .35) / IST.cl, 0, 1), scappa = ist * clamp((b.heelLee / D - IST.s + hr * .35) / IST.sl, 0, 1), fuga = (scappa * Math.max(0, (helm ? P.yCinghie : .88) - m0) - cade * Math.max(0, m0 - .2)) * w;
-      const A = solo ? 1.5 : this.gambe * (helm ? .14 : .30), g = d || giro && !solo ? fuga : fuga + clamp(-(GA.kp * (b.phi + w * 3 * D) + GA.kd * b.p) * (solo ? 1.6 : helm ? .4 : 1), -A, A), m = solo ? clamp(posto(r, q.i) + g, -.88, q.alto ? P.yTrap : .88) : posto(r, q.i) + g;
+      const m0 = posto(r, q.i) * w, hr = -b.vsb * w / D, ist = solo || d || this.M && this.M.t < 2.5 ? 0 : Math.min(1, this.gambe), cade = ist * clamp((-b.heelLee / D - IST.c - hr * .35) / IST.cl, 0, 1), scappa = ist * clamp((b.heelLee / D - IST.s + hr * .35) / IST.sl, 0, 1), fuga = (scappa * Math.max(0, (helm ? P.yCinghie : .88) - m0) - cade * Math.max(0, m0 - .2)) * w;
+      const A = solo ? 1.5 : this.gambe * (helm ? .14 : .30), g = d || giro && !solo ? fuga : fuga + clamp(-(GA.kp * (b.sb + w * 3 * D) + GA.kd * b.vsb) * (solo ? 1.6 : helm ? .4 : 1), -A, A), m = solo ? clamp(posto(r, q.i) + g, -.88, q.alto ? P.yTrap : .88) : posto(r, q.i) + g;
       if (helm) { c.helmY = m; c.vH = 0; } else { const f = Math.abs(q.i) > 2; c.trap = f && Math.sign(b.crewY || m) === Math.sign(m) && Math.abs(b.crewY) > .70 && !b.genBusy; c.crewY = clamp(m, -.88, .88); if (f) c.trapExt = clamp((Math.abs(m) - .88) / (P.yTrap - .88), .12, 1); }
     }
   }
@@ -157,7 +157,7 @@ export class Duo {
   }
   // di chi e' la colpa: la causa la dice la fisica, qui si dice il nome
   caduta() {
-    const b = this.s.b, h = b.hist, m = h[Math.max(0, h.length - 9)] || {}, g = Math.sign(b.phi) || 1, id = b.cause?.id || 'altro', scotta = b.holder === 'helm' ? 'timoniere' : 'prodiere', giu = RUOLI.filter(r => (r === 'timoniere' ? m.helm : m.crew) * g > .5);
+    const b = this.s.b, h = b.hist, m = h[Math.max(0, h.length - 9)] || {}, g = Math.sign(b.sb) || 1, id = b.cause?.id || 'altro', scotta = b.holder === 'helm' ? 'timoniere' : 'prodiere', giu = RUOLI.filter(r => (r === 'timoniere' ? m.helm : m.crew) * g > .5);
     const chi = /^(virata-peso|strambata-peso|peso)$/.test(id) ? giu : { strambata: ['timoniere'], 'virata-trapezio': ['prodiere'], virata: [m.main > .45 ? scotta : 'timoniere'], buco: ['prodiere'], 'trapezio-presto': ['prodiere'], 'lasca-fuori': [scotta], sopravvento: ['prodiere'], 'trapezio-sotto': ['prodiere'], 'gennaker-orza': ['timoniere'], 'raffica-gennaker': ['timoniere'], raffica: [m.main > .5 ? scotta : 'prodiere'], 'cazza-presto': [scotta], randa: [scotta], sottovento: ['prodiere'] }[id] || [];
     for (const r of chi) this.persona(r).colpe++; this.st.scuffie.push({ t: this.t, id, chi: chi.map(r => this.chi[r]), ruoli: chi }); this.sente(-.12); this.M = null; this.Z = null; this.off = null; this.coda = null; this.pronti = {};
   }

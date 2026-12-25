@@ -46,7 +46,7 @@ export class Computer {
   // cio' che vede e sente, in ritardo
   sense() {
     const b = this.b, N = Math.max(1, Math.round(this.k.delay / (DT * 4)));
-    this.buf.push({ phi: b.phi, p: b.p, TWA: b.TWA, AWA: b.AWA, AWS: b.AWS, tws: b.w.tws, twd: b.w.twd, psi: b.psi, r: b.r, u: b.u, K: b.q.heel, curl: b.curl[2], cur1: b.curl[1], gt: b.al.genTop, mode: b.mode, prua: b.prua + .35 * Math.min(0, b.pitchV) * -1.2, fase: b.w0.fase, alta: b.w0.alta, rel: b.rel ?? -1 });
+    this.buf.push({ phi: b.sb, p: b.vsb, TWA: b.TWA, AWA: b.AWA, AWS: b.AWS, tws: b.w.tws, twd: b.w.twd, psi: b.psi, r: b.r, u: b.u, K: b.q.heel, curl: b.curl[2], cur1: b.curl[1], gt: b.al.genTop, mode: b.mode, prua: b.prua + .35 * Math.min(0, b.pitchV) * -1.2, fase: b.w0.fase, alta: b.w0.alta, rel: b.rel ?? -1 });
     if (this.buf.length > N + 1) this.buf.shift();
     const o = this.buf[0]; if (o.done === undefined) { o.done = 1; o.phi += clamp(o.p, -1.2, 1.2) * this.k.delay * this.k.pred; } return o; // anticipa: sa dove sta andando la barca
   }
@@ -331,7 +331,7 @@ export class Computer {
   watch(dt, s) {
     const b = this.b; this.wt = (this.wt || 0) + dt; if (this.wt < .25) return; const q = this.wt; this.wt = 0;
     const sp = Math.sin(b.psi), cp = Math.cos(b.psi); this.nextEv = this.field.next ? this.field.next(b.x, b.y, b.u * sp + b.v * cp, b.u * cp - b.v * sp, b.t) : null;
-    const e = this.nextEv, who = this.ctl.rud ? 'timoniere' : 'prodiere', w = b.windSide, heel = -b.phi * w / D; this.hL = this.hL === undefined ? heel : this.hL + (heel - this.hL) * q / 1.7; // sbandamento medio su un'onda: quello che si puo' correggere
+    const e = this.nextEv, who = this.ctl.rud ? 'timoniere' : 'prodiere', w = b.windSide, heel = -b.sb * w / D; this.hL = this.hL === undefined ? heel : this.hL + (heel - this.hL) * q / 1.7; // sbandamento medio su un'onda: quello che si puo' correggere
     if (this.solo) return; if (e && e.eta < 4.6 && e.eta > 1.6 && Math.abs(e.st ?? 1) > .13) this.say(who, e.kind === 'raffica' ? 'Raffica!' : 'Buco!', 13);
     if (this.consigli || this.turning || this.man || b.t - b.t0 < 4 || b.genBusy) { this.troppo = this.poco = 0; return; } const helmH = !this.ctl.rud, mainH = (b.holder === 'helm') === helmH, up = Math.abs(b.TWA) < 100 * D, gen = b.hoist > .5, lim = 22; // H: comanda il giocatore. Con l'assistente acceso (js/aiuto.js) queste cose le dice lui, col tasto
     this.troppo = this.hL > lim ? (this.troppo || 0) + q : 0; this.poco = this.hL < -lim * .5 ? (this.poco || 0) + q : 0;
@@ -383,7 +383,7 @@ export class Race {
   // due rotte che si incrociano: chi non ha la precedenza cambia rotta quel tanto che basta, chi ce l'ha la tiene e si scansa solo all'ultimo
   evita(e, ai, altri, forza) {
     const L = elenco(altri); if (!L.length || ai.man) return false; const b = e.b, g = ai.goal, w = b.windSide, V0 = Math.max(1.4, Math.hypot(b.u, b.v)), sb = Math.sin(b.psi), cb = Math.cos(b.psi), Q = []; let io = false;
-    for (const o of L) { const I = incrocio(b, o); if (I.dist > 55) continue; const mio = (o.mode !== 'sail' ? 1 : precedenza(b, o, { penA: e.pen > 0, penB: false }).chi) > 0 || !!forza; if (mio ? I.t > 9 && !e.dev : I.t > 2.4 || I.d > 3.4) continue; const sO = Math.sin(o.psi), cO = Math.cos(o.psi), lO = o.v * Math.cos(o.phi), ox = o.u * sO + lO * cO, oy = o.u * cO - lO * sO; Q.push({ ox, oy, x0: o.x - b.x + (ox - sb * V0) * .9, y0: o.y - b.y + (oy - cb * V0) * .9, serve: mio ? 7 : 3.4 }); io ||= mio; }
+    for (const o of L) { const I = incrocio(b, o); if (I.dist > 55) continue; const mio = (o.mode !== 'sail' ? 1 : precedenza(b, o, { penA: e.pen > 0, penB: false }).chi) > 0 || !!forza; if (mio ? I.t > 9 && !e.dev : I.t > 2.4 || I.d > 3.4) continue; const sO = Math.sin(o.psi), cO = Math.cos(o.psi), lO = o.v * Math.cos(o.sb), ox = o.u * sO + lO * cO, oy = o.u * cO - lO * sO; Q.push({ ox, oy, x0: o.x - b.x + (ox - sb * V0) * .9, y0: o.y - b.y + (oy - cb * V0) * .9, serve: mio ? 7 : 3.4 }); io ||= mio; }
     if (!Q.length) { e.dev = 0; return false; } const up = upTWA((ai.twsF || b.w.tws) / KN), want = clamp(g.twa || (g.mode === 'bolina' ? up : 138 * D), up, 165 * D);
     // quanto costa andare a t gradi dal vento a velocita' V: la distanza che manca da ciascuna delle barche che contano
     const manca = (t, V, tq) => { const h = b.w.twd - w * t, sh = Math.sin(h) * V, ch = Math.cos(h) * V; let c = 0; for (const o of Q) { const vx = o.ox - sh, vy = o.oy - ch, v2 = vx * vx + vy * vy, q = v2 < .01 ? 0 : clamp(-(o.x0 * vx + o.y0 * vy) / v2, 0, tq), d = Math.hypot(o.x0 + vx * q, o.y0 + vy * q); if (d < o.serve) c += (o.serve - d) * 60; } return c; };
@@ -421,7 +421,7 @@ export class Race {
   }
   // si puo' virare o strambare adesso senza finire davanti a qualcuno? Si guarda avanti dieci secondi
   libera(e, ai, o, lato) {
-    const b = e.b, su = Math.abs(b.TWA) < 95 * D, kn = (ai.twsF || b.w.tws) / KN, t = su ? upTWA(kn) : 140 * D, V = Math.max(2, Math.hypot(b.u, b.v)), h1 = b.w.twd - lato * t, s0 = Math.sin(b.psi), c0 = Math.cos(b.psi), s1 = Math.sin(h1), c1 = Math.cos(h1), sO = Math.sin(o.psi), cO = Math.cos(o.psi), lO = o.v * Math.cos(o.phi), ox = o.u * sO + lO * cO, oy = o.u * cO - lO * sO; if (Math.hypot(o.x - b.x, o.y - b.y) > 60) return true;
+    const b = e.b, su = Math.abs(b.TWA) < 95 * D, kn = (ai.twsF || b.w.tws) / KN, t = su ? upTWA(kn) : 140 * D, V = Math.max(2, Math.hypot(b.u, b.v)), h1 = b.w.twd - lato * t, s0 = Math.sin(b.psi), c0 = Math.cos(b.psi), s1 = Math.sin(h1), c1 = Math.cos(h1), sO = Math.sin(o.psi), cO = Math.cos(o.psi), lO = o.v * Math.cos(o.sb), ox = o.u * sO + lO * cO, oy = o.u * cO - lO * sO; if (Math.hypot(o.x - b.x, o.y - b.y) > 60) return true;
     let x = b.x, y = b.y, X = o.x, Y = o.y; for (let k = 0; k < 20; k++) { const f = clamp(k / 7, 0, 1), v = V * (k < 9 ? .62 : .85) * .5; x += (s0 * (1 - f) + s1 * f) * v; y += (c0 * (1 - f) + c1 * f) * v; X += ox * .5; Y += oy * .5; if (k > 3 && Math.hypot(X - x, Y - y) < 8.5) return false; } return true;
   }
   // Gli ultimi cento metri prima della boa di bolina, che si lascia a sinistra: ci si passa sopra da destra a sinistra, mure a dritta.
