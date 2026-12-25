@@ -758,4 +758,6 @@ export default {
 "Lasca un filo il fiocco": "Amolla un pelín el foque",
 "C’è più forza di quella che reggete: aprilo": "Hay más fuerza de la que podéis aguantar: ábrelo",
 "È troppo cazzato per questa rotta": "Está demasiado cazado para este rumbo",
+"Pesi a poppa, poi issa": "Pesos a popa y luego iza",
+"Pesi a poppa, poi isso": "Pesos a popa y luego izo",
 };

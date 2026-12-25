@@ -758,4 +758,6 @@ export default {
 "Lasca un filo il fiocco": "Ease the jib a touch",
 "C’è più forza di quella che reggete: aprilo": "More power than you two can hold: open it",
 "È troppo cazzato per questa rotta": "Too tight for this course",
+"Pesi a poppa, poi issa": "Weight back, then hoist",
+"Pesi a poppa, poi isso": "Weight back, then I hoist",
 };

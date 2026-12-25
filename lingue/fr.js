@@ -758,4 +758,6 @@ export default {
 "Lasca un filo il fiocco": "Choque un poil le foc",
 "C’è più forza di quella che reggete: aprilo": "Plus de puissance que vous ne pouvez tenir : ouvre-le",
 "È troppo cazzato per questa rotta": "Trop bordé pour cette route",
+"Pesi a poppa, poi issa": "Poids à l’arrière, puis envoie",
+"Pesi a poppa, poi isso": "Poids à l’arrière, puis j’envoie",
 };

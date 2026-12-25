@@ -758,4 +758,6 @@ export default {
 "Lasca un filo il fiocco": "前帆稍微松一点",
 "C’è più forza di quella che reggete: aprilo": "力量超过你们俩能压住的：放开它",
 "È troppo cazzato per questa rotta": "对这航向来说太紧",
+"Pesi a poppa, poi issa": "重心往后，再升球帆",
+"Pesi a poppa, poi isso": "重心往后，我再升球帆",
 };

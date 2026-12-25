@@ -758,4 +758,6 @@ export default {
 "Lasca un filo il fiocco": "ジブを少しだけ出す",
 "C’è più forza di quella che reggete: aprilo": "二人で支えきれない力：開く",
 "È troppo cazzato per questa rotta": "この針路には引きすぎ",
+"Pesi a poppa, poi issa": "体重を後ろへ、それからジェネカーを上げる",
+"Pesi a poppa, poi isso": "体重を後ろへ、それから上げるよ",
 };

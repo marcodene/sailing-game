@@ -758,4 +758,6 @@ export default {
 "Lasca un filo il fiocco": "집세일을 조금만 풀어",
 "C’è più forza di quella che reggete: aprilo": "둘이 버틸 수 있는 힘을 넘음: 열어",
 "È troppo cazzato per questa rotta": "이 침로에는 너무 당겨짐",
+"Pesi a poppa, poi issa": "체중 뒤로, 그다음 제네커 올리기",
+"Pesi a poppa, poi isso": "체중 뒤로 옮기면 올릴게",
 };

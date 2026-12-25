@@ -114,10 +114,12 @@ export class Session {
   pass() { const b = this.b; if (this.insieme && b.mode === 'sail' && b.passT <= 0 && !this.meHolds && !(b.hoist > .02 && b.holder === 'helm')) { this.comp.voce('chiede'); this.say(T('Randa a me!'), 4, 1.6, this.role); return false; } // la scotta la passa chi ce l'ha, subito; chi non ce l'ha la chiede
     if (b.holder === 'helm' && b.aftC < -1.05) { if (this.insieme) { this.say(T('Il prodiere è a prua'), 3, 1.8); return false; } b.cmd.aftC = -1; this.poi = true; return true; } // il prodiere e' a prua: prima torna indietro, poi la prende
     const r = b.passMain(); if (r) this.comp?.azione('dai'); if (r) { this.rem.hide(); this.manual.main = this.help.auto ? false : true; this.say(T(b.passTo === 'crew' ? 'Randa al prodiere' : 'Randa al timoniere'), 2, 1.1); } else if (b.mode === 'sail' && b.passT <= 0 && b.hoist > .02) this.say(T('Prima ammaina: il prodiere ha il gennaker in mano'), 3, 2.6); this.sync(); return r; }
+  // il prodiere al computer e' fuori, o ci va appena serve? Di bolina lo decide chi timona, chiamandolo; col gennaker in mano decide lui, finche' non gli si dice «Entra!»
+  get fuori() { const a = this.ai.trapCall; return a === true || a !== false && this.b.hoist > .5 && this.b.trapPhase !== 'in'; }
   trapKey() {
     const b = this.b, c = b.cmd; if (b.mode !== 'sail') return;
     if (this.role === 'timoniere' && this.insieme) { const fuori = b.trapPhase !== 'in'; this.comp.voce(fuori ? 'entra' : 'trapezio'); this.say(T(fuori ? 'Entra!' : 'Trapezio!'), 4, 1.4, 'timoniere'); this.ev.push(['call', !fuori]); return; }
-    if (this.role === 'timoniere') { if (b.holder !== 'helm') { this.say(T('Ha lui la randa: al trapezio decide lui'), 1, 2.2); return; } const on = !(this.ai.trapCall === true); this.ai.trapCall = on; this.say(T(on ? 'Trapezio!' : 'Entra!'), 4, 1.4, 'timoniere'); this.ev.push(['call', on]); return; }
+    if (this.role === 'timoniere') { if (b.holder !== 'helm') { this.say(T('Ha lui la randa: al trapezio decide lui'), 1, 2.2); return; } const on = !this.fuori; this.ai.trapCall = on; this.say(T(on ? 'Trapezio!' : 'Entra!'), 4, 1.4, 'timoniere'); this.ev.push(['call', on]); return; }
     this.touch('crewY'); if (b.trapPhase === 'out' || b.trapPhase === 'hook' || c.trap) { c.trap = false; } else { if (b.genBusy) { this.say(T('Prima la drizza'), 2, 1.8); return; } const s = b.windSide; c.crewY = s * .88; if (b.crewY * s > .2) c.trap = true; else this.poiT = 1; c.trapExt = 1; if (c.aftC < -1) c.aftC = -1; } // al trapezio si va sempre sopravvento: chi e' dall'altra parte prima attraversa
   }
   hoistKey(role = this.role) {
@@ -128,7 +130,7 @@ export class Session {
     if (!up && Math.abs(b.TWA) < 75 * D) { this.say(T('Troppo stretti: poggia, poi issa'), 3, 3); this.ev.push(['blocked']); return; }
     if (!up && b.holder === 'crew') { this.say(Reminder.text('portanti', role), 3, 3, null, 'block'); this.ev.push(['blocked']); return; }
     if (role === 'timoniere' && c.gen_up && b.hoist < .6 && this.ai.hoistReq !== true) { this.ai.hoistReq = true; this.say(T('Issa!'), 4, 1.4, 'timoniere'); return; } // il prodiere aveva gia' cominciato
-    if (role === 'timoniere') { this.ai.hoistReq = !up; this.say(T(!up ? 'Issa!' : 'Ammaina!'), 4, 1.4, 'timoniere'); return; }
+    if (role === 'timoniere') { this.ai.hoistReq = !up; if (!up && this.ai.trapCall === false) this.ai.trapCall = null; this.say(T(!up ? 'Issa!' : 'Ammaina!'), 4, 1.4, 'timoniere'); return; }
     if (b.trapPhase !== 'in') c.trap = false; // rientra da solo, poi la drizza
     c.gen_up = !up; if (!up && Math.abs(b.crewY) > .8) c.crewY = Math.sign(b.crewY) * .6; this.sync();
   }

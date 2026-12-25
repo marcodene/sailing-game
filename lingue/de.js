@@ -758,4 +758,6 @@ export default {
 "Lasca un filo il fiocco": "Fock ein wenig fieren",
 "C’è più forza di quella che reggete: aprilo": "Mehr Druck, als ihr halten könnt: öffne sie",
 "È troppo cazzato per questa rotta": "Zu dicht für diesen Kurs",
+"Pesi a poppa, poi issa": "Gewicht nach achtern, dann setzen",
+"Pesi a poppa, poi isso": "Gewicht nach achtern, dann setze ich",
 };

@@ -2,7 +2,7 @@
 // vede la barca con ritardo, si muove con i limiti di mani e corpi, e sbaglia un po'.
 import { P, DT, advice, DEG as D } from './physics.js';
 import { Oceano } from './oceano.js';
-import { Meglio } from './regola.js';
+import { Meglio, TIENE } from './regola.js';
 import { clamp, lerp, smooth, wrap, KN } from './wind.js';
 import { T } from './lingua.js';
 import { precedenza, incrocio } from './urti.js';
@@ -64,7 +64,7 @@ export class Computer {
   }
   step(dt) {
     if (this.n++ % 4) return; dt *= 4;                       // decide a 30 Hz
-    const b = this.b, c = b.cmd, k = this.k, s = this.sense(), nz = this.nz; if (!this.solo) this.m.trap = this.ctl.crewY ? b.holder !== 'helm' || this.ctl.rud || !!this.compagno || this.trapCall === true : b.trapPhase !== 'in' || c.trap; this.m.step(b, dt);
+    const b = this.b, c = b.cmd, k = this.k, s = this.sense(), nz = this.nz; if (!this.solo) this.m.trap = this.ctl.crewY ? b.holder !== 'helm' || this.ctl.rud || !!this.compagno || this.trapCall === true || b.hoist > .5 && this.trapCall !== false : b.trapPhase !== 'in' || c.trap; this.m.step(b, dt);
     for (const q in nz) nz[q] += (-nz[q] * .5 * dt) + this.rnd() * Math.sqrt(dt) * k.noise;
     if (b.gatOpen && this.solo) { this.gatT += dt; if (this.gatT > (k.gat ?? .5)) { this.gatT = 0; if (this.rnd() > (k.gatP ?? 0)) b.startGatto(); } } else this.gatT = 0;
     if (b.mode !== 'sail') { this.man = null; this.manReq = null; this.I = 0; this.ease = .4; this.trapWant = false; this.trapCall = null; this.hoistWant = false; this.upT = 0; this.manT = 0; this.seat = null; this.onda = null; this.cwF = undefined; c.vH = 0; return; }
@@ -80,8 +80,8 @@ export class Computer {
 
   // Dove vanno le scotte. Il punto giusto lo da' js/regola.js col vento di questi secondi; quello che cambia piu' in fretta, girando la prua o su un'onda, lo si sente subito dall'aria che arriva alle vele
   consiglio(dt) {
-    const b = this.b, a = advice(b, this.adv), m = this.m.o, s = this.lenti || (this.lenti = { m: a.main, j: a.jib }), senza = b.hoist < .3; this.base = senza; s.m += (a.main - s.m) * Math.min(1, dt / 1.6); s.j += (a.jib - s.j) * Math.min(1, dt / 3);
-    this.scatto = senza ? a.main - s.m : 0; if (this.base) a.main = clamp(m.fermo + this.scatto, 0, 1); if (senza) a.jib = clamp(m.jib + a.jib - s.j, 0, 1); a.der = m.der;
+    const b = this.b, a = advice(b, this.adv), m = this.m.o, s = this.lenti || (this.lenti = { m: a.main, j: a.jib }), senza = b.hoist < .3, gen = b.hoist > .95 && !b.genBusy; this.base = senza || gen; s.m += (a.main - s.m) * Math.min(1, dt / 1.6); s.j += (a.jib - s.j) * Math.min(1, dt / 3);
+    this.scatto = this.base ? a.main - s.m : 0; if (this.base) a.main = clamp(m.fermo + this.scatto, gen ? TIENE : 0, 1); if (senza) a.jib = clamp(m.jib + a.jib - s.j, 0, 1); a.der = m.der;
   }
 
   // --- lasco col gennaker: il prodiere sente sulla scotta se la vela carica o scarica e lo dice; il timoniere poggia o orza ---
@@ -242,7 +242,7 @@ export class Computer {
     else { this.trapT += dt; this.outT = cn > .78 ? (this.outT || 0) + dt : 0; this.inT = cn < (b.trap > .5 ? .30 : .45) ? (this.inT || 0) + dt : 0;
       const askOut = this.outT > .25 + this.mosso * (gen ? (kn < 11 ? 1.3 : .5) : 1.2 * smooth(90, 104, Math.abs(s.TWA) / D)) && settled && b.passT <= 0 && !b.genBusy && this.trapT > .9, askIn = this.inT > (gen ? heel < -6 ? .10 : .9 : .35); // la vela si e' scaricata e la barca cade sopravvento: dentro subito
       
-      if (holderHelmHuman) { // decide il giocatore chiamando; il prodiere rientra da solo solo per non cadere
+      if (holderHelmHuman && !(gen && this.trapCall !== false)) { // decide il giocatore chiamando; il prodiere rientra da solo solo per non cadere. Col gennaker in mano invece va fuori e rientra da se', finche' non gli si dice «Entra!»
         if (this.trapCall === true && settled && !b.genBusy && !(nd < .55 && b.trap > 0)) this.trapWant = nd > .75 || (b.trap > .3 && nd > .55); else this.trapWant = false;
       } else if (askOut) this.trapWant = true; else if (askIn) { if (b.trap > .1 && this.trapWant && nd < .4) this.say('prodiere', 'Entro!', 8); this.trapWant = false; }
     }
@@ -342,7 +342,9 @@ export class Computer {
       const x = Math.abs(s.TWA) / D, calm = !this.man && !this.turning && Math.abs(heel) < 14;
       if (this.hoistReq !== undefined) { this.hoistWant = this.hoistReq; }
       else if (this.autoHoist !== false) { this.hoistT = (x > 112 && x < 158 && calm && s.u > 1.5) ? this.hoistT + dt : 0; if (this.hoistT > 1.6 && !this.noGen) this.hoistWant = true; if (x < 82 || this.noGen) this.hoistWant = false; }
-      if (this.hoistWant && b.holder === 'helm' && b.passT <= 0 && b.trapPhase === 'in' && x > 88) c.gen_up = true; if (!this.hoistWant) c.gen_up = false;
+      // di testa sua, con tanto vento, non issa finche' chi porta i pesi li tiene avanti: la prua andrebbe sotto appena il gennaker si gonfia. A un ordine invece ubbidisce
+      const avanti = this.hoistWant && this.hoistReq === undefined && !this.ctl.aft && !c.gen_up && b.hoist < .02 && b.aft < .35 && this.twsF > 15 * KN; if (avanti && this.hoistT > 3.2) this.say('prodiere', 'Pesi a poppa, poi isso', 14);
+      if (this.hoistWant && !avanti && b.holder === 'helm' && b.passT <= 0 && b.trapPhase === 'in' && x > 88) c.gen_up = true; if (!this.hoistWant) c.gen_up = false;
     }
     // il computer passa la randa da solo soltanto sul rivale, mai sulla barca del giocatore
     if (this.solo && b.passT <= 0 && !this.man && !this.turning) {
