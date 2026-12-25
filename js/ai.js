@@ -55,7 +55,7 @@ export class Computer {
   }
   step(dt) {
     if (this.n++ % 4) return; dt *= 4;                       // decide a 30 Hz
-    const b = this.b, c = b.cmd, k = this.k, s = this.sense(), nz = this.nz; this.m.step(b, dt);
+    const b = this.b, c = b.cmd, k = this.k, s = this.sense(), nz = this.nz; if (!this.solo) this.m.trap = this.ctl.crewY ? b.holder !== 'helm' || this.ctl.rud || !!this.compagno || this.trapCall === true : b.trapPhase !== 'in' || c.trap; this.m.step(b, dt);
     for (const q in nz) nz[q] += (-nz[q] * .5 * dt) + this.rnd() * Math.sqrt(dt) * k.noise;
     if (b.gatOpen && this.solo) { this.gatT += dt; if (this.gatT > (k.gat ?? .5)) { this.gatT = 0; if (this.rnd() > (k.gatP ?? 0)) b.startGatto(); } } else this.gatT = 0;
     if (b.mode !== 'sail') { this.man = null; this.manReq = null; this.I = 0; this.ease = .4; this.trapWant = false; this.trapCall = null; this.hoistWant = false; this.upT = 0; this.manT = 0; this.seat = null; this.onda = null; this.cwF = undefined; c.vH = 0; return; }
@@ -297,7 +297,7 @@ export class Computer {
     else if (this.man && this.man.type === 'virata') jib = .55;
     // la randa e' orziera: piano e con la barra tutta a poggiare non basta il timone, bisogna lascarla (fiocco dentro, barca un filo sopravvento)
     const vuole = up && !this.turning && !(this.man && this.man.type === 'virata') && !this.goal.hold ? smooth(.10, .24, -c.rud * w) * Math.max(smooth(2.5, 1.5, s.u), smooth(16, 27, heel)) * smooth(100, 80, Math.abs(s.TWA) / D) : 0;
-    this.sfo = clamp((this.sfo || 0) + clamp(vuole - (this.sfo || 0), -.9 * dt, 1.4 * dt), 0, 1); if (this.sfo > .02) { jib = Math.max(jib, .96); this.ease *= 1 - dt; }
+    this.sfo = clamp((this.sfo || 0) + clamp(vuole - (this.sfo || 0), -.9 * dt, 1.4 * dt), 0, 1); if (this.sfo > .02) { jib = Math.max(jib, lerp(.96, jib, smooth(20, 32, heel))); this.ease *= 1 - dt; }
     if (this.turning === 'strambata') main = Math.abs(s.TWA) > 165 * D && Math.sign(b.boom) === -w ? .55 : .30;  // recupera, poi lasca
     if (this.ctl.main) { const lateG = Math.abs(s.TWA) > 160 * D && Math.sign(b.boom) === w; c.boomPull = lateG ? w * -1 : 0; if (lateG) main = Math.max(main, .45); }
     if (Math.abs(s.TWA) > 112 * D && !gen && !this.turning && !this.man) main = clamp(this.m.o.fermo, .04, .5) + (heel < -6 ? .05 : 0) + .22 * smooth(.35, .9, this.oscilla); // niente gioco di scotta in poppa: alimenta il rollio. Se dondola forte si cazza un po': la vela tiene l'aria e ferma l'albero
@@ -309,13 +309,13 @@ export class Computer {
     if (umano) { this.mBase = this.mBase === undefined ? a.main : this.mBase + (a.main - this.mBase) * dt / 2.6; this.ovL = this.ovL === undefined ? this.over || 0 : this.ovL + ((this.over || 0) - this.ovL) * dt / 3.2;
       const ferma = raf && this.ovT < aspetta && heel < 27; this.tende = clamp((this.tende ?? 1) + (ferma ? -dt / .15 : dt / .5), 0, 1); const fissa = clamp(this.mBase - manca - this.ease - .085 * this.ovL * smooth(1.6, 2.7, lever), 0, .97); if (this.lasco) main = Math.min(main, this.m.o.main - manca); main = lerp(Math.max(fissa, main), main, this.tende); } else { this.ovL = undefined; } // finita la pazienza lasca fino al verde
     if (this.rete !== null && !this.turning && !this.goal.hold) { // randa del giocatore in automatico: tiene la regolazione buona per il vento medio, la raffica la gioca lui; molla da sola solo quando sta per finire male
-      this.mBase = this.mBase === undefined ? a.main : this.mBase + (a.main - this.mBase) * dt / 2.2; main = clamp(this.mBase - (this.base ? 0 : pwr ? .045 : .07) * (this.over || 0) * smooth(1.6, 2.7, lever), 0, .97) - (heel > this.rete ? (heel - this.rete) * .03 : 0); } else if (!umano) this.mBase = undefined;
+      this.mBase = this.mBase === undefined ? a.main : this.mBase + (a.main - this.mBase) * dt / 2.2; this.hLen = this.hLen === undefined ? heel : this.hLen + (heel - this.hLen) * dt / 4.5; main = clamp(this.mBase - (this.base ? 0 : pwr ? .045 : .07) * (this.over || 0) * smooth(1.6, 2.7, lever), 0, .97); if (this.base) main = lerp(main, Math.min(main, this.m.o.main), smooth(7, 12, this.hLen)); main -= heel > this.rete ? (heel - this.rete) * .03 : 0; } else if (!umano) this.mBase = this.hLen = undefined; // se resta sbandata non e' piu' una raffica: la randa si apre fino al verde
     if (this.sfo > .02) { const ps = heel + .35 * hr; main = lerp(main, Math.min(main, clamp(c.main - clamp((ps - 1) * .05, -.25, .30), 0, .95)), this.sfo); } // si lasca quel che basta a tenere la barca piatta, non di piu'
     // prima rientrano i pesi, poi si lasca: con la gente fuori e la barca gia' piatta la randa non si molla
     if (up && !this.turning && main < c.main && lever > .75 && heel + .4 * hr < (this.goal.hold || this.goal.frena ? 8 : 2.5)) main = Math.min(c.main, Math.max(main, .12 + .22 * lever)) + (heel + .4 * hr < -3 ? .12 : 0);
     if (!this.turning && !this.man && Math.abs(s.TWA) < 40 * D && s.u < 1.0 && !gen) main = Math.min(main, .06); // fermi con la prua al vento: la randa cazzata tiene la prua li', si lascia sbattere finche' la barca e' girata
     if (this.ctl.main && b.passT <= 0) c.main = slow(c.main, clamp(main, 0, .97), (main < c.main ? 2.2 : (this.kin ?? .6)) * k.trim ** .5);
-    if (this.ctl.jib) c.jib = slow(c.jib, clamp(((this.goal.hold || this.goal.frena) && this.ctl.rud ? .1 : jib) + (up ? 0 : this.nz.tr * .02) - (heel > hm + 9 ? .2 : 0), 0, 1), .8 * k.trim);
+    if (this.ctl.jib) c.jib = slow(c.jib, clamp(((this.goal.hold || this.goal.frena) && this.ctl.rud ? .1 : jib) + (up ? 0 : this.nz.tr * .02) - (heel > hm + 9 ? .2 : 0) - (c.main < .12 && !this.turning ? .04 * clamp(heel - hm - 9, 0, 20) : 0), 0, 1), .8 * k.trim);
     // vang, tesabase e cunningham: finche' spostarli non rende quasi niente non si toccano; se mancano di molto si va in fretta, come girando la boa. Col gennaker basta restare nel verde: chi ha smollato tutto poi non fa in tempo a ritirare
     for (const q of ['out', 'vang', 'cun']) if (this.ctl[q] !== false) { const m = this.m.o, l = m.lo[q], h = m.hi[q], v = c[q], fuori = Math.max(l - v, v - h); if (fuori > 0 || !gen && Math.abs(m.perde[q]) > .006) (this.tocca ||= {})[q] = true; if (this.tocca?.[q]) { const z = gen ? clamp(v, l + (h - l) * .25, h - (h - l) * .25) : m[q]; c[q] = slow(v, z, .10 + .5 * clamp(fuori, 0, .5)); if (Math.abs(z - c[q]) < .02) this.tocca[q] = false; } }
     if (this.ctl.der !== false) c.der = this.man || this.turning || gen || Math.abs(s.TWA) > 78 * D || a.der > .92 ? 1 : Math.max(.7, a.der); // la deriva resta giu', come fa quasi sempre chi va in skiff; su di un palmo solo stringendo il vento, quando e' forte
