@@ -130,7 +130,6 @@ export default {
 "Miglior tempo con questo vento: {0}": "이 바람에서 최고 기록: {0}",
 "Salpa": "출항",
 "Principiante: il timone segue il vento da solo, il prodiere esce al trapezio senza chiamata, ogni regolazione resta al computer finché non la tocchi. In raffica il compagno rimedia subito.": "초급: 틸러가 스스로 바람을 따라가고, 크루는 부르지 않아도 트라피즈로 나갑니다. 모든 조정은 손대기 전까지 컴퓨터가 맡습니다. 돌풍에는 동료가 바로 대응합니다.",
-"Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi, il trapezio lo chiami tu. In raffica tocca a te orzare o lascare.": "보통: 틸러를 놓으면 배가 똑바로 갑니다. 조정은 손대기 전까지 자동이고, 트라피즈는 직접 부릅니다. 돌풍에는 직접 러핑하거나 풀어야 합니다.",
 "Esperto: niente strumenti, niente suggerimenti, niente promemoria, niente automatismi.": "고급: 계기 없음, 힌트 없음, 알림 없음, 자동 없음.",
 "Corpi dei velisti: MakeHuman, CC0": "선수 신체 모델: MakeHuman, CC0",
 "Grafica 3D: three.js, licenza MIT": "3D 그래픽: three.js, MIT 라이선스",
@@ -760,4 +759,5 @@ export default {
 "È troppo cazzato per questa rotta": "이 침로에는 너무 당겨짐",
 "Pesi a poppa, poi issa": "체중 뒤로, 그다음 제네커 올리기",
 "Pesi a poppa, poi isso": "체중 뒤로 옮기면 올릴게",
+"Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi. Di bolina il trapezio lo chiami tu, col gennaker il prodiere ci va da solo. In raffica tocca a te orzare o lascare.": "보통: 틸러를 놓으면 배가 똑바로 갑니다. 조정은 손대기 전까지 자동입니다. 클로즈 홀드에서는 트라피즈를 직접 부르고, 제네커를 올리면 크루가 알아서 나갑니다. 돌풍에는 직접 러핑하거나 풀어야 합니다.",
 };

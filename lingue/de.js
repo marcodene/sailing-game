@@ -130,7 +130,6 @@ export default {
 "Miglior tempo con questo vento: {0}": "Beste Zeit bei diesem Wind: {0}",
 "Salpa": "Ablegen",
 "Principiante: il timone segue il vento da solo, il prodiere esce al trapezio senza chiamata, ogni regolazione resta al computer finché non la tocchi. In raffica il compagno rimedia subito.": "Anfänger: Die Pinne folgt dem Wind von selbst, der Vorschoter geht ohne Ruf ins Trapez, jeder Trimm bleibt beim Computer, bis du ihn anfasst. In der Bö reagiert dein Partner sofort.",
-"Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi, il trapezio lo chiami tu. In raffica tocca a te orzare o lascare.": "Normal: Das Boot fährt geradeaus, wenn du die Pinne loslässt, der Trimm ist automatisch, bis du ihn anfasst, das Trapez rufst du. In der Bö musst du selbst anluven oder fieren.",
 "Esperto: niente strumenti, niente suggerimenti, niente promemoria, niente automatismi.": "Experte: keine Instrumente, keine Tipps, keine Erinnerungen, nichts automatisch.",
 "Corpi dei velisti: MakeHuman, CC0": "Körper der Segler: MakeHuman, CC0",
 "Grafica 3D: three.js, licenza MIT": "3D-Grafik: three.js, MIT-Lizenz",
@@ -760,4 +759,5 @@ export default {
 "È troppo cazzato per questa rotta": "Zu dicht für diesen Kurs",
 "Pesi a poppa, poi issa": "Gewicht nach achtern, dann setzen",
 "Pesi a poppa, poi isso": "Gewicht nach achtern, dann setze ich",
+"Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi. Di bolina il trapezio lo chiami tu, col gennaker il prodiere ci va da solo. In raffica tocca a te orzare o lascare.": "Normal: Das Boot fährt geradeaus, wenn du die Pinne loslässt, der Trimm ist automatisch, bis du ihn anfasst. Am Wind rufst du das Trapez, mit Gennaker geht der Vorschoter von selbst raus. In der Bö musst du selbst anluven oder fieren.",
 };

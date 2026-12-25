@@ -130,7 +130,6 @@ export default {
 "Miglior tempo con questo vento: {0}": "Meilleur temps avec ce vent : {0}",
 "Salpa": "En route",
 "Principiante: il timone segue il vento da solo, il prodiere esce al trapezio senza chiamata, ogni regolazione resta al computer finché non la tocchi. In raffica il compagno rimedia subito.": "Débutant : la barre suit le vent toute seule, l’équipier sort au trapèze sans appel, chaque réglage reste à l’ordinateur tant que tu n’y touches pas. Dans la risée ton équipier réagit tout de suite.",
-"Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi, il trapezio lo chiami tu. In raffica tocca a te orzare o lascare.": "Normal : le bateau va droit quand tu lâches la barre, les réglages sont automatiques tant que tu n’y touches pas, c’est toi qui appelles le trapèze. Dans la risée, à toi de lofer ou de choquer.",
 "Esperto: niente strumenti, niente suggerimenti, niente promemoria, niente automatismi.": "Expert : pas d’instruments, pas de conseils, pas de rappels, rien d’automatique.",
 "Corpi dei velisti: MakeHuman, CC0": "Corps des navigateurs : MakeHuman, CC0",
 "Grafica 3D: three.js, licenza MIT": "Graphismes 3D : three.js, licence MIT",
@@ -760,4 +759,5 @@ export default {
 "È troppo cazzato per questa rotta": "Trop bordé pour cette route",
 "Pesi a poppa, poi issa": "Poids à l’arrière, puis envoie",
 "Pesi a poppa, poi isso": "Poids à l’arrière, puis j’envoie",
+"Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi. Di bolina il trapezio lo chiami tu, col gennaker il prodiere ci va da solo. In raffica tocca a te orzare o lascare.": "Normal : le bateau va droit quand tu lâches la barre, les réglages sont automatiques tant que tu n’y touches pas. Au près, c’est toi qui appelles le trapèze ; sous spi, l’équipier y va tout seul. Dans la risée, à toi de lofer ou de choquer.",
 };

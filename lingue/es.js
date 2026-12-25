@@ -130,7 +130,6 @@ export default {
 "Miglior tempo con questo vento: {0}": "Mejor tiempo con este viento: {0}",
 "Salpa": "Zarpar",
 "Principiante: il timone segue il vento da solo, il prodiere esce al trapezio senza chiamata, ogni regolazione resta al computer finché non la tocchi. In raffica il compagno rimedia subito.": "Principiante: la caña sigue el viento sola, el tripulante sale al trapecio sin que lo llames, cada ajuste lo lleva el ordenador hasta que lo tocas. En la racha tu compañero reacciona enseguida.",
-"Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi, il trapezio lo chiami tu. In raffica tocca a te orzare o lascare.": "Normal: el barco va recto cuando sueltas la caña, los ajustes son automáticos hasta que los tocas, el trapecio lo pides tú. En la racha te toca a ti orzar o amollar.",
 "Esperto: niente strumenti, niente suggerimenti, niente promemoria, niente automatismi.": "Experto: sin instrumentos, sin consejos, sin avisos, nada automático.",
 "Corpi dei velisti: MakeHuman, CC0": "Cuerpos de los regatistas: MakeHuman, CC0",
 "Grafica 3D: three.js, licenza MIT": "Gráficos 3D: three.js, licencia MIT",
@@ -760,4 +759,5 @@ export default {
 "È troppo cazzato per questa rotta": "Está demasiado cazado para este rumbo",
 "Pesi a poppa, poi issa": "Pesos a popa y luego iza",
 "Pesi a poppa, poi isso": "Pesos a popa y luego izo",
+"Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi. Di bolina il trapezio lo chiami tu, col gennaker il prodiere ci va da solo. In raffica tocca a te orzare o lascare.": "Normal: el barco va recto cuando sueltas la caña, los ajustes son automáticos hasta que los tocas. En ceñida el trapecio lo pides tú, con el gennaker el tripulante sale solo. En la racha te toca a ti orzar o amollar.",
 };

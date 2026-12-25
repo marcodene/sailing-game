@@ -130,7 +130,6 @@ export default {
 "Miglior tempo con questo vento: {0}": "这种风下的最好成绩：{0}",
 "Salpa": "出发",
 "Principiante: il timone segue il vento da solo, il prodiere esce al trapezio senza chiamata, ogni regolazione resta al computer finché non la tocchi. In raffica il compagno rimedia subito.": "新手：舵会自动跟着风，缭手不用喊就上吊索，所有调节都由电脑负责，直到你去动它。阵风来时搭档马上处理。",
-"Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi, il trapezio lo chiami tu. In raffica tocca a te orzare o lascare.": "普通：松开舵船就直走，调节是自动的，直到你去动它，上吊索由你来喊。阵风来时要你自己迎风偏或松帆。",
 "Esperto: niente strumenti, niente suggerimenti, niente promemoria, niente automatismi.": "高手：没有仪表，没有建议，没有提醒，没有任何自动。",
 "Corpi dei velisti: MakeHuman, CC0": "船员身体模型：MakeHuman，CC0",
 "Grafica 3D: three.js, licenza MIT": "3D 图形：three.js，MIT 许可证",
@@ -760,4 +759,5 @@ export default {
 "È troppo cazzato per questa rotta": "对这航向来说太紧",
 "Pesi a poppa, poi issa": "重心往后，再升球帆",
 "Pesi a poppa, poi isso": "重心往后，我再升球帆",
+"Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi. Di bolina il trapezio lo chiami tu, col gennaker il prodiere ci va da solo. In raffica tocca a te orzare o lascare.": "普通：松开舵船就直走，调节是自动的，直到你去动它。迎风时上吊索由你来喊，升起球帆后缭手自己出去。阵风来时要你自己迎风偏或松帆。",
 };

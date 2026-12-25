@@ -130,7 +130,6 @@ export default {
 "Miglior tempo con questo vento: {0}": "Best time with this wind: {0}",
 "Salpa": "Set sail",
 "Principiante: il timone segue il vento da solo, il prodiere esce al trapezio senza chiamata, ogni regolazione resta al computer finché non la tocchi. In raffica il compagno rimedia subito.": "Beginner: the tiller follows the wind by itself, the crew goes out on the trapeze without a call, every control stays with the computer until you touch it. In a gust your mate reacts at once.",
-"Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi, il trapezio lo chiami tu. In raffica tocca a te orzare o lascare.": "Normal: the boat goes straight when you let go of the tiller, controls are automatic until you touch them, you call the trapeze. In a gust it’s up to you to head up or ease.",
 "Esperto: niente strumenti, niente suggerimenti, niente promemoria, niente automatismi.": "Expert: no instruments, no hints, no reminders, nothing automatic.",
 "Corpi dei velisti: MakeHuman, CC0": "Bodies of the sailors: MakeHuman, CC0",
 "Grafica 3D: three.js, licenza MIT": "3D graphics: three.js, MIT licence",
@@ -760,4 +759,5 @@ export default {
 "È troppo cazzato per questa rotta": "Too tight for this course",
 "Pesi a poppa, poi issa": "Weight back, then hoist",
 "Pesi a poppa, poi isso": "Weight back, then I hoist",
+"Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi. Di bolina il trapezio lo chiami tu, col gennaker il prodiere ci va da solo. In raffica tocca a te orzare o lascare.": "Normal: the boat goes straight when you let go of the tiller, controls are automatic until you touch them. Upwind you call the trapeze, with the kite up the crew goes out on their own. In a gust it’s up to you to head up or ease.",
 };

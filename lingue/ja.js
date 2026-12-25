@@ -130,7 +130,6 @@ export default {
 "Miglior tempo con questo vento: {0}": "この風のベストタイム：{0}",
 "Salpa": "出艇",
 "Principiante: il timone segue il vento da solo, il prodiere esce al trapezio senza chiamata, ogni regolazione resta al computer finché non la tocchi. In raffica il compagno rimedia subito.": "初級：ティラーは自動で風に合わせ、クルーは声をかけなくてもトラピーズに出る。どの調整も触るまではコンピューターが担当。ブローでは相棒がすぐ対応。",
-"Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi, il trapezio lo chiami tu. In raffica tocca a te orzare o lascare.": "標準：ティラーを放すと艇はまっすぐ進む。調整は触るまで自動、トラピーズは自分で指示。ブローではラフするか出すか自分で決める。",
 "Esperto: niente strumenti, niente suggerimenti, niente promemoria, niente automatismi.": "上級：計器なし、ヒントなし、注意なし、自動なし。",
 "Corpi dei velisti: MakeHuman, CC0": "セーラーの体のモデル：MakeHuman、CC0",
 "Grafica 3D: three.js, licenza MIT": "3Dグラフィックス：three.js、MITライセンス",
@@ -760,4 +759,5 @@ export default {
 "È troppo cazzato per questa rotta": "この針路には引きすぎ",
 "Pesi a poppa, poi issa": "体重を後ろへ、それからジェネカーを上げる",
 "Pesi a poppa, poi isso": "体重を後ろへ、それから上げるよ",
+"Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi. Di bolina il trapezio lo chiami tu, col gennaker il prodiere ci va da solo. In raffica tocca a te orzare o lascare.": "標準：ティラーを放すと艇はまっすぐ進む。調整は触るまで自動。クローズホールドではトラピーズを自分で指示し、ジェネカー中はクルーが自分で出る。ブローではラフするか出すか自分で決める。",
 };
