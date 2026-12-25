@@ -94,10 +94,10 @@ Col gennaker: 12 nodi boma 15 gradi e vang .28, 16 nodi boma 22. Attorno a quest
 
 ## Onde giganti
 - Nazare': la piu' alta mai cavalcata e' di 26,21 m, 29 ottobre 2020 <https://www.guinnessworldrecords.com/world-records/78115-largest-wave-surfed-unlimited>. In inverno le onde davanti a Praia do Norte sono in media di 15 m, nei giorni eccezionali 24 <https://science.nasa.gov/earth/earth-observatory/monster-waves-of-nazare-149486>. Le fa il canyon: l'onda lunga si piega e si riflette sul suo bordo e si concentra in picchi oltre i 20 m <https://egusphere.copernicus.org/preprints/2026/egusphere-2026-2778/egusphere-2026-2778.pdf>. Il vento pronto Nazare' ha 11 nodi e 22 m ogni 16 s.
-- Sopra i sei metri il fondale sale fino a una volta e mezza l'altezza dell'onda (*scelta del gioco*): l'onda rallenta, si accorcia e si alza (relazione di dispersione su fondale finito). 22 m ogni 16 s: 266 m di lunghezza, 33 nodi.
+- Sopra i sei metri il fondale sale fino a una volta e mezza l'altezza dell'onda (*scelta del gioco*): l'onda rallenta, si accorcia e si alza (relazione di dispersione su fondale finito). 22 m ogni 16 s: 266 m di lunghezza, 32 nodi.
 - Forma: cresta a punta, cavo piatto e faccia davanti ripida, Abreu e altri, Coastal Engineering 57 (2010). Si rompe dove passa l'altezza massima di Miche (1944), 0,142 L tanh(kd): circa il 13% della cresta, nei picchi.
 - Un frangente alto il 30% della lunghezza della barca puo' rovesciarla, il 60% la rovescia sempre: prove in vasca della Wolfson Unit <https://www.yachtingworld.com/news/yacht-capsized-breaking-wave-294>. Nel gioco chi resta sotto la cresta che si rompe scuffia sempre, da qualunque parte la prenda.
-- L'acqua dell'onda si muove: in cresta corre avanti, nel cavo indietro. Con 22 m sono da -8 a +12 nodi. Percio' con l'onda che va col vento, in cresta il vento quasi sparisce e nel cavo rinforza, a ogni onda. E' la causa di quasi tutte le scuffie lontano dai frangenti.
+- L'acqua dell'onda si muove: in cresta corre avanti, nel cavo indietro. Con 22 m ogni 16 s sono di solito -11 e +13 nodi, nei picchi -12 e +18. Percio' con l'onda che va col vento, in cresta il vento quasi sparisce e nel cavo rinforza, a ogni onda. E' la causa di quasi tutte le scuffie lontano dai frangenti.
 - Misure (test/giganti.test.mjs): Nazare' col computer al timone una scuffia ogni cinque minuti; con 16 nodi una ogni mezzo minuto. 8 m ogni 11 s con 14 nodi: nessuna. Un 29er vero li' non ci va: quanto sia credibile il resto non si puo' verificare.
 
 ## Aria sporca delle altre barche
