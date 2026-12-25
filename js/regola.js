@@ -10,6 +10,7 @@ const SB = Array.from({ length: 13 }, (_, i) => { const h = i * 2, W = (P.mBoat 
 export const frenoSband = E => { if (E <= 0) return 0; let i = 0; while (i < SB.length - 2 && SB[i + 1][0] < E) i++; const a = SB[i], b = SB[i + 1]; return a[1] + (b[1] - a[1]) * (E - a[0]) / (b[0] - a[0]); };
 // Il vento non sta mai fermo: ogni regolazione si prova col vento medio, in un buco e in una raffica, con la scotta giusta per ognuno. Quanto vento, quanto conta
 export const VENTI = [[1, .5], [.86, .25], [1.14, .25]];
+const DE = 280; // la barca dondola: il momento va su e giu' di tanto attorno alla media, e sbandare un po' di piu' costa molto piu' di quanto rende sbandare un po' di meno
 const MANO = .7; // chi ha la scotta in mano segue raffiche e buchi, ma non del tutto: il resto se lo prende la barca
 export const MARG = { main: .025, jib: .015, vang: .015, out: .015, cun: .015, der: .015 }; // quanta spinta (in rapporto a quella che c'e') si puo' lasciare per strada restando nel verde. Meno spinta e' anche meno vento in faccia: l'uno per cento di spinta e' circa l'uno per cento di velocita' (misurato: test/regola.test.mjs)
 export const TOLL = [3, 3, 3.5, 4].map(x => x * D); // quanto si puo' sbagliare l'angolo a ogni altezza senza che cambi niente, dal basso in alto
@@ -45,7 +46,7 @@ export class Meglio {
   // il conto di tutta la barca, in newton
   conto(A, F, r, der) {
     const df = .13 + .87 * der, Y = Math.max(0, r.fy + F.jy + F.gy), bd = .12 + .43 * df, E = r.m + F.jm + F.gm + F.m0 + Y * bd - this.reg, qb = A.qw * P.board.A * df, AR = 5.2 * df, sl = 2 * Math.PI / (1 + 2.06 / AR), Kl = qb * sl + A.qw * .05 + 60 * A.v, lee = Y / Kl, cl = lee * sl, stal = Math.max(0, lee - .16 - .06 * (1 - df)); // il timone di lato non puo' portare quasi niente: se spingesse, la barca girerebbe
-    return r.fx + F.jx + F.gx - qb * (.0095 + cl * cl / (Math.PI * AR * .9)) - this.R * A.k2 * lee - 9 * this.R * stal - this.R * (frenoSband(E) + .25 * smooth(.55, 0, der) * smooth(2, 5, A.v) + A.rolla * (1 - der)); // con poca deriva in acqua la barca rolla: sotto meta' sempre, al largo anche prima. Alzarla toglie attrito, ma chi l'ha provato nel gioco col gennaker scuffia piu' spesso; e la guida di classe la vuole giu' a ogni vento
+    return r.fx + F.jx + F.gx - qb * (.0095 + cl * cl / (Math.PI * AR * .9)) - this.R * A.k2 * lee - 9 * this.R * stal - this.R * ((frenoSband(E - DE) + frenoSband(E + DE)) / 2 + .25 * smooth(.55, 0, der) * smooth(2, 5, A.v) + A.rolla * (1 - der)); // con poca deriva in acqua la barca rolla: sotto meta' sempre, al largo anche prima. Alzarla toglie attrito, ma chi l'ha provato nel gioco col gennaker scuffia piu' spesso; e la guida di classe la vuole giu' a ogni vento
   }
   vale(A, F, bo, x) { return this.conto(A, F, this.randa(F, bo, x[0], x[1], x[2]), x[4]); }
   // la scotta migliore con questa forma: si prova il boma da dove la vela stalla a dove sventola, poi si stringe. Restituisce il voto, l'angolo resta in F.bo
