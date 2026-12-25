@@ -63,8 +63,14 @@ export class Computer {
     this.oscilla = Math.max((this.oscilla || 0) * (1 - dt / 1.6), Math.abs(s.p)); // quanto sta dondolando, radianti al secondo
     this.kF = this.kF === undefined ? s.K : this.kF + (s.K - this.kF) * Math.min(1, dt / (.12 + (Math.abs(s.TWA) > 100 * D ? (this.kt ?? .9) * smooth(.25, .75, this.oscilla) : 0)));
     this.mosso = b.mare ? smooth(.05, .30, b.mare.H) : 0; // quanto e' mosso il lago: con l'onda si tengono le vele un filo piu' dentro e non si va al trapezio per ogni sbandata
-    advice(b, this.adv); { const a = this.adv, m = this.m.o; a.vang = m.vang; a.out = m.out; a.cun = m.cun; a.der = m.der; if (b.hoist < .3) a.jib = m.jib; this.base = b.hoist < .3 && Math.abs(b.TWA) < 105 * D; if (this.base) a.main = m.fermo; }
+    this.consiglio(dt);
     this.pressione(dt, s); this.guarda(dt, s); this.steer(dt, s, c); this.bodies(dt, s, c); this.planata(dt, s, c); this.lungo(dt, s, c); this.trims(dt, s, c); this.watch(dt, s);
+  }
+
+  // Dove vanno le scotte. Il punto giusto lo da' js/regola.js col vento di questi secondi; quello che cambia piu' in fretta, girando la prua o su un'onda, lo si sente subito dall'aria che arriva alle vele
+  consiglio(dt) {
+    const b = this.b, a = advice(b, this.adv), m = this.m.o, s = this.lenti || (this.lenti = { m: a.main, j: a.jib }), senza = b.hoist < .3; this.base = senza && Math.abs(b.TWA) < 105 * D; s.m += (a.main - s.m) * Math.min(1, dt / 1.6); s.j += (a.jib - s.j) * Math.min(1, dt / 3);
+    if (this.base) a.main = clamp(m.fermo + a.main - s.m, 0, 1); if (senza) a.jib = clamp(m.jib + a.jib - s.j, 0, 1); a.der = m.der;
   }
 
   // --- lasco col gennaker: il prodiere sente sulla scotta se la vela carica o scarica e lo dice; il timoniere poggia o orza ---
@@ -307,7 +313,8 @@ export class Computer {
     if (!this.turning && !this.man && Math.abs(s.TWA) < 40 * D && s.u < 1.0 && !gen) main = Math.min(main, .06); // fermi con la prua al vento: la randa cazzata tiene la prua li', si lascia sbattere finche' la barca e' girata
     if (this.ctl.main && b.passT <= 0) c.main = slow(c.main, clamp(main, 0, .97), (main < c.main ? 2.2 : (this.kin ?? .6)) * k.trim ** .5);
     if (this.ctl.jib) c.jib = slow(c.jib, clamp(((this.goal.hold || this.goal.frena) && this.ctl.rud ? .1 : jib) + (up ? 0 : this.nz.tr * .02) - (heel > hm + 9 ? .2 : 0), 0, 1), .8 * k.trim);
-    if (this.ctl.out) c.out = slow(c.out, a.out, .12); if (this.ctl.vang) c.vang = slow(c.vang, a.vang, .12); if (this.ctl.cun !== false) c.cun = slow(c.cun, a.cun, .12);
+    // vang, tesabase e cunningham: finche' spostarli non rende quasi niente non si toccano; se mancano di molto si va in fretta, come girando la boa. Col gennaker basta restare nel verde: chi ha smollato tutto poi non fa in tempo a ritirare
+    for (const q of ['out', 'vang', 'cun']) if (this.ctl[q] !== false) { const m = this.m.o, l = m.lo[q], h = m.hi[q], v = c[q], fuori = Math.max(l - v, v - h); if (fuori > 0 || !gen && Math.abs(m.perde[q]) > .006) (this.tocca ||= {})[q] = true; if (this.tocca?.[q]) { const z = gen ? clamp(v, l + (h - l) * .25, h - (h - l) * .25) : m[q]; c[q] = slow(v, z, .10 + .5 * clamp(fuori, 0, .5)); if (Math.abs(z - c[q]) < .02) this.tocca[q] = false; } }
     if (this.ctl.der !== false) c.der = this.man || this.turning || Math.abs(s.TWA) > 62 * D || a.der > .92 ? 1 : Math.max(.7, a.der); // la deriva resta giu', come fa quasi sempre chi va in skiff; su di un palmo solo di bolina con vento forte
     // gennaker: lasca finche' compare l'orecchia, poi recupera quel tanto che basta
     if (this.ctl.gen) {
