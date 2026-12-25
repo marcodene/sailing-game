@@ -152,7 +152,7 @@ export class Duo {
   }
   conta(dt) {
     const s = this.s, b = s.b, S = this.st; if (b.mode !== 'sail') return; const a = Math.abs(b.TWA) / D, h = b.heelLee / D, giro = this.M && this.M.t < 5; S.tim += dt; this.hv.push(this.vmg()); if (this.hv.length > 60) this.hv.shift();
-    if (!giro && a > 33) { S.piatta[1] += dt; if (h > -6 && h < 12) S.piatta[0] += dt; } if (b.hoist > .98 && !giro) { S.gen[1] += dt; if (b.fill.gen > .72 && b.ear < .7) S.gen[0] += dt; } if (b.onPlane) S.plan += dt;
+    if (!giro && a > 33) { S.piatta[1] += dt; if (Math.abs(h) < 10) S.piatta[0] += dt; } if (b.hoist > .98 && !giro) { S.gen[1] += dt; if (b.fill.gen > .72 && b.ear < .7) S.gen[0] += dt; } if (b.onPlane) S.plan += dt;
     this.dp = b.dip > .3 ? (this.dp || 0) + dt : 0; if (this.dp > .25 && this.t - (this.dt ?? -99) > 6) { this.dt = this.t; this.persona('prodiere').tuffi++; this.ev.push(['tuffo']); }
   }
   // di chi e' la colpa: la causa la dice la fisica, qui si dice il nome

@@ -1,27 +1,32 @@
 // Che cosa dicono i filetti, in una parola e un perche'. Legge la fisica, non la cambia.
-// Di bolina stretta comandano quelli del fiocco: fiocco cazzato al massimo e fermo, si cerca la rotta coi due filetti paralleli. Altrove si guarda la randa.
+// Il filetto fa vedere l'aria; se la scotta va tirata, lascata o lasciata dov'e' lo dice il giudizio unico (js/regola.js), lo stesso delle fasce verdi, della finestra e dell'assistente: cosi' nello stesso momento dicono tutti la stessa cosa.
+// Di bolina stretta comandano quelli del fiocco: si cerca la rotta coi due filetti paralleli. Altrove si guarda la randa.
 import { clamp, lerp } from './wind.js';
 const D = Math.PI / 180, AR = [2.75, 2.55, 2.15, 1.45], TOT = 8.9;
-export function readTells(b) {
-  const T = b.tt.main, a = Math.abs(b.TWA) / D, heel = b.heelLee / D; let lu = 0, st = 0; T.forEach((t, i) => { lu += t.lu * AR[i] / TOT; st += t.st * AR[i] / TOT; }); const top = T[3], lo = (T[0].lu + T[1].lu) / 2, sIn = b.sMain; const R = (id, parola, perche) => ({ id, parola, perche, lu, st });
+// un comando rispetto al suo verde: 1 va tirato, -1 va lascato, 0 va bene. prima: che cosa si diceva un attimo fa, per non cambiare idea sul filo
+export const lato = (k, v, m, prima = 0) => (!m?.lo ? 0 : v < m.lo[k] - (prima > 0 ? 0 : .02) ? 1 : v > m.hi[k] + (prima < 0 ? 0 : .02) ? -1 : 0);
+export function readTells(b, m, prima) {
+  const T = b.tt.main, a = Math.abs(b.TWA) / D, heel = b.heelLee / D; let lu = 0, st = 0; T.forEach((t, i) => { lu += t.lu * AR[i] / TOT; st += t.st * AR[i] / TOT; }); const top = T[3], lo = (T[0].lu + T[1].lu) / 2, sIn = b.sMain, s = lato('main', sIn, m, /^(cazza|peso|pocacazza)$/.test(prima) ? 1 : /^(lasca|orza|troppa)$/.test(prima) ? -1 : 0); const R = (id, parola, perche) => ({ id, parola, perche, lu, st });
   if (b.mode !== 'sail') return R('no', '', ''); if (a < 27) return R('prua', 'Poggia', 'Prua al vento: la vela sbatte e non spinge'); if (a > 158) return R('poppa', 'Poppa piena', 'Qui i filetti non dicono niente: orza un po’ e tornano a correre');
-  if (lu > .42) { if (heel > 11) return R('scarica', 'Così, scarica', 'Ballano sopravvento: stai buttando via la raffica'); if (a < 50 && sIn > .80) return R('poggia', 'Poggia un filo', 'Ballano sopravvento: prua troppo vicina al vento'); 
-    // la randa e' lasca perche' la barca non regge di piu': prima il peso, poi la scotta
-    if (a < 115 && b.q.sb > 650 && b.q.sb > b.q.ra - 260) return b.q.ra < b.rm * .86 ? R('peso', 'Fuori il peso', 'Ballano sopravvento: più peso fuori, poi puoi cazzare') : R('forte', 'Tieni così', 'Vento forte e peso già tutto fuori: un po’ di ballo è giusto');
-    return R('cazza', 'Cazza', 'Ballano sopravvento: randa troppo lasca'); }
-  if (st > .55 && a > 92 && sIn < .21) return R('piena', 'Randa già aperta', 'Più fuori non va: a questa andatura la vela spinge e basta');
-  if (st > .55) { if (a < 62 && sIn > .90 && a > 47) return R('orza', 'Orza o lasca', 'Ballano sottovento: aria staccata, sei troppo poggiato'); return R('lasca', 'Lasca', 'Ballano sottovento: randa troppo cazzata'); }
-  if (top.lu > .55 && lo < .25) return R('alto-lu', 'Più vang', 'Balla solo quello in alto: la penna è troppo aperta'); if (top.st > .6 && st < .45) return R('alto-st', 'Lasca un dito', 'Stalla solo in alto: penna troppo chiusa'); return R('bene', 'A posto', 'Corrono tutti dritti: vela regolata bene');
+  if (lu > .42) {
+    if (s > 0) return b.q.ra < b.rm * .86 && b.q.sb > 650 && b.q.sb > b.q.ra - 260 ? R('peso', 'Fuori il peso', 'Ballano sopravvento: più peso fuori, poi puoi cazzare') : R('cazza', 'Cazza', 'Ballano sopravvento: randa troppo lasca');
+    // la scotta e' giusta, o ancora troppo dentro, eppure la vela balla: c'e' piu' vento di quanto i due possono reggere, oppure la prua e' troppo vicina al vento
+    if (m?.troppo || heel > 11) return heel > 11 ? R('scarica', 'Così, scarica', 'Ballano sopravvento: stai buttando via la raffica') : R('forte', 'Tieni così', 'Vento forte e peso già tutto fuori: un po’ di ballo è giusto'); if (a < 60) return R('poggia', 'Poggia un filo', 'Ballano sopravvento: prua troppo vicina al vento'); }
+  if (s < 0) return st > .55 ? (a < 62 && a > 47 && sIn > .90 ? R('orza', 'Orza o lasca', 'Ballano sottovento: aria staccata, sei troppo poggiato') : R('lasca', 'Lasca', 'Ballano sottovento: randa troppo cazzata')) : m.troppo || heel > 9 ? R('troppa', 'Lasca un filo', 'Corrono dritti, ma c’è più forza di quella che reggete') : R('lasca', 'Lasca', 'Ballano sottovento: randa troppo cazzata');
+  if (st > .55) return a > 92 && sIn < .21 ? R('piena', 'Randa già aperta', 'Più fuori non va: a questa andatura la vela spinge e basta') : s > 0 ? R('pocacazza', 'Cazza un filo', 'C’è ancora spinta da prendere') : R('pieno', 'Tira al massimo', 'Quelli sottovento cominciano a ballare: più di così non serve');
+  if (s > 0) return R('pocacazza', 'Cazza un filo', 'C’è ancora spinta da prendere');
+  if (top.lu > .55 && lo < .25) { const v = lato('vang', b.vang, m), c = lato('cun', b.cun, m); if (v > 0) return R('alto-lu', 'Più vang', 'Balla solo quello in alto: la penna è troppo aperta'); if (c < 0) return R('alto-cun', 'Meno cunningham', 'Balla solo quello in alto: la penna è troppo aperta'); if (m?.troppo) return R('forte', 'Tieni così', 'Vento forte e peso già tutto fuori: un po’ di ballo è giusto'); }
+  if (top.st > .6 && st < .45 && lato('vang', b.vang, m) < 0) return R('alto-st', 'Meno vang', 'Stalla solo in alto: penna troppo chiusa'); return R('bene', 'A posto', 'Corrono tutti dritti: vela regolata bene');
 }
 export const inBolina = b => b.mode === 'sail' && !b.dn.albero && b.hoist < .05 && Math.abs(b.TWA) < 63 * D;
-export function readJib(b) {
-  const J = b.tt.jib, a = Math.abs(b.TWA) / D, heel = b.heelLee / D, lu = (J[0].lu + J[1].lu) / 2, st = (J[0].st + J[1].st) / 2, R = (id, parola, perche) => ({ id: 'j' + id, parola, perche, lu, st, jib: true });
-  if (a < 27) return R('prua', 'Poggia', 'Prua al vento: il fiocco sbatte'); if (b.sJib < .88 && a < 54) return R('cazza', 'Cazza il fiocco', 'Di bolina va cazzato al massimo, poi non si tocca più');
+export function readJib(b, m, prima) {
+  const J = b.tt.jib, a = Math.abs(b.TWA) / D, heel = b.heelLee / D, lu = (J[0].lu + J[1].lu) / 2, st = (J[0].st + J[1].st) / 2, s = lato('jib', b.sJib, m, prima === 'jcazza' ? 1 : prima === 'jlasca' ? -1 : 0), R = (id, parola, perche) => ({ id: 'j' + id, parola, perche, lu, st, jib: true });
+  if (a < 27) return R('prua', 'Poggia', 'Prua al vento: il fiocco sbatte'); if (s > 0) return R('cazza', 'Cazza il fiocco', 'È troppo lasco per questo vento e questa rotta'); if (s < 0) return R('lasca', 'Lasca un filo il fiocco', m.troppo ? 'C’è più forza di quella che reggete: aprilo' : 'È troppo cazzato per questa rotta');
   if (lu > .34) return heel > 13 ? R('raf', 'Bene in raffica', 'Orzando il filetto sopravvento si alza: così scarichi') : R('poggia', 'Poggia un filo', 'Balla il filetto sopravvento: sei troppo stretto');
   if (st > .34) return R('orza', 'Orza un filo', 'Balla il filetto sottovento: sei troppo largo'); return R('bene', 'Bolina giusta', 'I due filetti del fiocco corrono paralleli: tieni questa rotta');
 }
 // una parola alla volta, senza sfarfallare
-export class TellReader { constructor(f = readTells) { this.f = f; this.cur = null; this.t = 0; } step(b, dt) { const r = this.f(b); if (!this.cur || r.id === this.cur.id) { this.cur = r; this.t = 0; } else if ((this.t += dt) > (r.id === 'no' ? 0 : .5)) { this.cur = r; this.t = 0; } return this.cur; } }
+export class TellReader { constructor(f = readTells) { this.f = f; this.cur = null; this.t = 0; } step(b, dt, m) { const r = this.f(b, m, this.cur?.id); if (!this.cur || r.id === this.cur.id) { this.cur = r; this.t = 0; } else if ((this.t += dt) > (r.id === 'no' ? 0 : .5)) { this.cur = r; this.t = 0; } return this.cur; } }
 const filo = (g, X, x, y, L, k, col, ph, lw, a, t, vel = 1) => { g.globalAlpha = a; g.strokeStyle = col; g.lineWidth = lw; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(X(x), y); let px = x, py = y; const n = 9; for (let j = 1; j <= n; j++) { const u = j / n, an = (.05 + 1.25 * k) * (Math.sin(t * 11 * vel - u * 5 + ph) * .6 + Math.sin(t * 17.3 * vel - u * 7 + ph * 2) * .4) * (.3 + u) - k * .5 * Math.sin(t * 2.1 + ph); px += Math.cos(an) * L / n * (1 - .35 * k); py += Math.sin(an) * L / n; g.lineTo(X(px), py); } g.stroke(); g.globalAlpha = 1; };
 // disegno: la randa vista da sopravvento, tre coppie di filetti e i nastrini in balumina
 export function drawTells(g, W, H, b, t) {
@@ -36,21 +41,17 @@ export function drawJib(g, W, H, b, t) {
   g.fillStyle = 'rgba(214,228,236,.22)'; g.beginPath(); g.moveTo(X(luff(0)), y(0)); g.lineTo(X(luff(1)), y(1)); g.lineTo(X(leech(1)), y(1)); g.lineTo(X(leech(0)), y(0)); g.closePath(); g.fill(); g.strokeStyle = '#ff5a34'; g.lineWidth = 5; g.beginPath(); g.moveTo(X(luff(0)), y(0)); g.lineTo(X(luff(1)), y(1)); g.stroke();
   [.27, .71].forEach((v, r) => { const q = J[r], Y = y(v), x = luff(v) + 24, L = 104, ok = q.lu < .34 && q.st < .34; if (ok) { g.fillStyle = 'rgba(143,240,189,.20)'; g.beginPath(); const x1 = X(x - 10), x2 = X(x + L + 12); g.roundRect(Math.min(x1, x2), Y - 24, Math.abs(x2 - x1), 48, 10); g.fill(); } g.fillStyle = 'rgba(16,26,36,.9)'; g.beginPath(); g.arc(X(x), Y - 9, 5, 0, 7); g.fill(); g.beginPath(); g.arc(X(x), Y + 9, 5, 0, 7); g.fill(); filo(g, X, x, Y + 9, L, q.st, cL, r * 2 + 1, 6, .62, t, .9); filo(g, X, x, Y - 9, L, q.lu, cW, r * 2, 8, 1, t, .9); });
 }
-// La finestra delle regolazioni. Quattro altezze della randa viste dall'alto, prua a sinistra e vento sempre da sopra: la freccia e' il vento che arriva davvero a quell'altezza, la curva e' la vela, l'arco verde e' dove dovrebbe stare la balumina adesso (regola.js).
+// La finestra delle regolazioni. Quattro altezze della randa viste dall'alto, prua a sinistra e vento sempre da sopra: la freccia e' il vento che arriva davvero a quell'altezza, la curva e' la vela, l'arco verde e' fra dove e dove puo' stare la balumina adesso (regola.js): largo quando la regolazione conta poco, stretto quando conta.
 // La scotta sposta tutte le lancette insieme, il vang chiude quelle in alto, il cunningham le apre, la tesabase smagrisce quelle in basso
-export const TOLL = [3.5, 3.5, 4, 5].map(x => x * D); // quanto e' largo il verde, dal basso in alto
-export const fuori = (m, i) => { const e = m.ora[i] - m.ang[i]; return Math.abs(e) < TOLL[i] ? 0 : Math.sign(e); }; // 1 troppo aperta, -1 troppo chiusa
+export const fuori = (m, i) => (m.ora[i] > m.a[i] ? 1 : m.ora[i] < m.da[i] ? -1 : 0); // 1 troppo aperta, -1 troppo chiusa
 // quanto la parte alta e' piu' aperta (gradi, positivi) o piu' chiusa del dovuto, rispetto a quella bassa: e' lo svergolamento, quello che si governa con vang e cunningham
 export const svergola = m => { const e = i => (m.ora[i] - m.ang[i]) / D; return (e(3) + e(2) - e(1) - e(0)) / 2; };
-// di piu', di meno o a posto, per la regolazione appena toccata: dice quello che si vede nel disegno
-export const COSTA = [.018, .011]; // quanta spinta deve costare una regolazione sbagliata perche' lo si dica, e quando si smette
+// di piu', di meno o a posto, per la regolazione appena toccata: dentro o fuori dal suo verde, lo stesso della fascia accanto al comando
 export function leggiRegola(k, b, m, prima = '') {
-  if (b.mode !== 'sail') return { id: '', parola: '', perche: '' }; const t = svergola(m), F = [0, 1, 2, 3].map(i => fuori(m, i)), p = m.perde[k], R = (id, parola, perche) => ({ id, parola, perche }), piu = c => R('piu', 'Ancora', c), meno = c => R('meno', 'Troppo', c);
-  if (Math.abs(p) > (prima === (p > 0 ? 'piu' : 'meno') ? COSTA[1] : COSTA[0])) {
-    if (k === 'vang') return p > 0 ? piu(t > 2.2 ? 'In alto la vela è troppo aperta' : 'Appena laschi la randa, in alto si apre tutta') : meno('In alto la vela è troppo chiusa');
-    if (k === 'cun') return p > 0 ? piu('In alto la vela è troppo grassa') : meno('In alto la vela è troppo aperta');
-    return p > 0 ? piu('In basso la vela è troppo grassa') : meno('In basso la vela è troppo piatta'); }
-  return R('bene', 'A posto', F[0] && F[0] === F[1] ? (F[0] > 0 ? 'Adesso cazza la randa' : 'Adesso lasca la randa') : ''); // questa va bene: se tutta la vela e' fuori dal verde, il resto lo fa la scotta
+  if (b.mode !== 'sail') return { id: '', parola: '', perche: '' }; const t = svergola(m), F = [0, 1, 2, 3].map(i => fuori(m, i)), q = lato(k, b[k], m, prima === 'piu' ? 1 : prima === 'meno' ? -1 : 0), R = (id, parola, perche) => ({ id, parola, perche }), piu = c => R('piu', 'Ancora', c), meno = c => R('meno', 'Troppo', c);
+  if (q > 0) return piu(k === 'vang' ? (t > 2.2 ? 'In alto la vela è troppo aperta' : 'Appena laschi la randa, in alto si apre tutta') : k === 'cun' ? 'In alto la vela è troppo grassa' : 'In basso la vela è troppo grassa');
+  if (q < 0) return meno(k === 'vang' ? 'In alto la vela è troppo chiusa' : k === 'cun' ? 'In alto la vela è troppo aperta' : 'In basso la vela è troppo piatta');
+  const s = lato('main', b.sMain, m); return R('bene', 'A posto', s && F[0] && F[0] === F[1] ? (s > 0 ? 'Adesso cazza la randa' : 'Adesso lasca la randa') : ''); // questa va bene: se tutta la vela e' fuori dal verde, il resto lo fa la scotta
 }
 export function drawForma(g, W, H, b, m, t, k) {
   g.clearRect(0, 0, W, H); const K = W * .245, x0 = W * .31, T = b.tt.main, bs = Math.sign(b.boom) || 1, gira = a => { while (a < -Math.PI / 2) a += 2 * Math.PI; while (a > Math.PI * 1.5) a -= 2 * Math.PI; return a; }; g.lineCap = g.lineJoin = 'round';
@@ -58,7 +59,7 @@ export function drawForma(g, W, H, b, m, t, k) {
     // mezzeria della barca: di qui si contano gli angoli
     { const [ux, uy] = dir(0); g.strokeStyle = 'rgba(242,247,246,.26)'; g.lineWidth = 2; g.setLineDash([6, 8]); g.beginPath(); g.moveTo(x0 - ux * 22, y0 - uy * 22); g.lineTo(x0 + ux * c * 1.05, y0 + uy * c * 1.05); g.stroke(); g.setLineDash([]); }
     // il verde
-    { const a = m.ang[i] - q; g.strokeStyle = e ? 'rgba(143,240,189,.55)' : '#8ff0bd'; g.lineWidth = 9; g.beginPath(); g.arc(x0, y0, c + 9, a - TOLL[i], a + TOLL[i]); g.stroke(); }
+    g.strokeStyle = e ? 'rgba(143,240,189,.55)' : '#8ff0bd'; g.lineWidth = 9; g.beginPath(); g.arc(x0, y0, c + 9, m.da[i] - q, m.a[i] - q); g.stroke();
     // il vento di questa altezza
     { const [ux, uy] = dir(w), L = clamp(W * .09 + T[i].V * W * .009, W * .11, W * .22), x1 = x0 - ux * 13, y1 = y0 - uy * 13; g.strokeStyle = g.fillStyle = '#ffd24a'; g.lineWidth = 5; g.beginPath(); g.moveTo(x1 - ux * L, y1 - uy * L); g.lineTo(x1 - ux * 12, y1 - uy * 12); g.stroke(); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - ux * 17 - uy * 8, y1 - uy * 17 + ux * 8); g.lineTo(x1 - ux * 17 + uy * 8, y1 - uy * 17 - ux * 8); g.fill(); }
     // tesabase e cunningham decidono anche quanto la vela e' grassa, una in basso e l'altro in alto: in verde, a puntini, la pancia giusta

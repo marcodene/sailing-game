@@ -44,14 +44,14 @@ export class Session {
     this.race = new Race({ len: o.len, laps: o.laps }); const [x, y] = o.dove || this.race.pt(...(o.griglia || (o.mode === 'regata' ? schiera(0, o.wind?.mean ?? 12) : [60, -20])));
     if (this.waves.lungo > .3) this.waves.parti(...this.race.pt(60, -20), -.7); // onde giganti: si comincia con una cresta appena passata, cosi' c'e' il tempo di sistemarsi prima della prossima. Il punto e' lo stesso per tutti, anche in rete
     const down = o.start === 'lasco', b = this.b = new Boat({ x, y, psi: (180 - (down ? 128 : o.mode === 'regata' ? 58 : 50)) * D, u: o.mode === 'regata' ? .8 : down ? 4.5 : 2.6 }); b.TWA = (180 - b.psi / D) * D; b.holder = o.holder;
-    const a = advice(b); this.field.sample(x, y, 0, b.w); advice(b, a); b.cmd.out = b.out = a.out; b.cmd.vang = b.vang = a.vang; b.cmd.cun = b.cun = a.cun; if (o.mode === 'regata') { b.cmd.main = b.sMain = 0; b.cmd.jib = b.sJib = .1; } else { b.cmd.main = b.sMain = .45; } b.helmY = b.cmd.helmY = .55; b.crewY = b.cmd.crewY = .3; if (o.mode === 'regata') b.inAttesa(b.w.tws); else b.boom = -b.windSide * (down ? 50 : 14) * D;
+    const a = advice(b); this.field.sample(x, y, 0, b.w); advice(b, a); this.meglio = new Meglio(); { const m = this.meglio.subito(b); a.out = m.out; a.vang = m.vang; a.cun = m.cun; } b.cmd.out = b.out = a.out; b.cmd.vang = b.vang = a.vang; b.cmd.cun = b.cun = a.cun; if (o.mode === 'regata') { b.cmd.main = b.sMain = 0; b.cmd.jib = b.sJib = .1; } else { b.cmd.main = b.sMain = .45; } b.helmY = b.cmd.helmY = .55; b.crewY = b.cmd.crewY = .3; if (o.mode === 'regata') b.inAttesa(b.w.tws); else b.boom = -b.windSide * (down ? 50 : 14) * D;
     if (o.gen) { b.hoist = 1; b.cmd.gen_up = true; b.holder = 'helm'; b.curl = [0, 0, 0]; b.sGen = b.cmd.gen = .45; }
-    this.ai = new Computer(b, this.field, { skill: o.mate, seed: o.seed * 13 + 3, mate: true }); this.ai.goal = { mode: down ? 'lasco' : 'bolina', side: 1, twa: null, hold: false }; if (o.gen) this.ai.hoistWant = true; this.ai.pazienza = this.help.pazienza; this.ai.consigli = this.consigli; this.ai.tec = o.tec || 'auto';
+    this.ai = new Computer(b, this.field, { skill: o.mate, seed: o.seed * 13 + 3, mate: true, meglio: this.meglio }); this.ai.goal = { mode: down ? 'lasco' : 'bolina', side: 1, twa: null, hold: false }; if (o.gen) this.ai.hoistWant = true; this.ai.pazienza = this.help.pazienza; this.ai.consigli = this.consigli; this.ai.tec = o.tec || 'auto';
     this.manual = {}; if (!this.help.auto) for (const k of ['main', 'jib', 'gen', 'out', 'vang', 'cun', 'der', 'helmY', 'crewY']) this.manual[k] = true; if (o.help !== 'principiante' && !Session.tocco) this.manual.aft = true; // avanti e indietro i pesi sono di chi gioca, da subito. Al livello principiante, e dove non ci sono tasti, li muove il computer finche' non li tocca
     this.dati = new Automatici(this, o.auto); this.rem = new Reminder(o.remind ?? this.help.remind); this.ear30 = 0; this.steerHold = null; this.rk = 0; this.ask = null; this.tactic = 0; this.over = null; this.clock = o.mode === 'regata' ? -(o.count ?? 30) : 0; this.me = this.race.entrant(b); this.noCrash = -9; this.io = { id: 0, nome: '', b, e: this.me }; b.dn.on = o.danni !== false; b.dn.forza = .94 + .12 * ((o.seed * 7919 % 97) / 97);
     this.flotta = o.flotta ? o.flotta(this, a) : new Flotta(this); if (o.mode === 'regata' && o.rival && !o.flotta) for (let k = 0; k < (o.rivali ?? 1); k++) this.flotta.computer(k, a);
     if (o.mode !== 'regata') this.assesta(down && !o.gen); for (const q of this.flotta.tutti) q.b.posa(this.waves);
-    this.meglio = new Meglio(); this.sync();
+    this.sync();
     this.umani = o.umani || { [o.role]: true }; this.aiuti = (this.due ? ['timoniere', 'prodiere'] : [o.role]).map(r => new Aiuto(r)); if (this.due) { this.duo = new Duo(this, o.duo); this.sync(); }
   }
   // si comincia con la barca gia' in assetto: pesi, vele e velocita' giusti per il vento che c'e'
@@ -70,7 +70,7 @@ export class Session {
   // in rete la barca non si ferma se chi la porta apre il menu o cambia pagina: la prende un computer, come quelli dei rivali, e la ridona dov'e'
   pilota(on) {
     if (!!this.auto === !!on) return; const b = this.b, c = b.cmd, ai = this.ai;
-    if (on) { const a = this.auto = new Computer(b, this.field, { skill: 'buono', seed: this.o.seed * 31 + 5, solo: true }); a.goal = { ...ai.goal, side: b.windSide, hold: false }; a.hoistWant = b.hoist > .3 || c.gen_up; a.trapWant = b.trapPhase === 'out' || b.trapPhase === 'hook'; a.manT = 2; a.upT = 2; a.lateStart = 0; this.me.fase = 0; return; }
+    if (on) { const a = this.auto = new Computer(b, this.field, { skill: 'buono', seed: this.o.seed * 31 + 5, solo: true, meglio: this.meglio }); a.goal = { ...ai.goal, side: b.windSide, hold: false }; a.hoistWant = b.hoist > .3 || c.gen_up; a.trapWant = b.trapPhase === 'out' || b.trapPhase === 'hook'; a.manT = 2; a.upT = 2; a.lateStart = 0; this.me.fase = 0; return; }
     this.auto = null; this.riparti();
   }
   // chi gioca riprende i comandi dalle posizioni di adesso
@@ -194,7 +194,7 @@ export class Session {
     if (ai.autoTrapHuman && this.role === 'timoniere' && b.holder === 'helm' && ai.trapCall !== false) ai.trapCall = true;
     const R = this.o.mode === 'regata'; if (R) this.raceTick(dt); else if (this.role === 'prodiere' && this.ask === null && !ai.man && ai.goal.mode === 'bolina') { /* prosegue di bolina */ }
     if (this.role === 'prodiere' && !R && !ai.man && ai.goal.mode !== 'bolina' && this.ask !== null && this.b.hoist > .4 && ai.goal.mode === 'libero' && this.ask >= 116 * D) this.setAsk(this.ask);
-    if (this.auto) { this.auto.step(dt); this.auto.calls.length = 0; if (b.mode === 'capsized' && !b.righting && b.capT > 2.5) b.startRighting(); } else ai.step(dt); if (this.specchio) this.specchio.avanti(this.flotta.passo); else b.step(dt, this.field, this.waves); this.meglio.step(b, dt); if (this.consigli) for (const a of this.aiuti) { if (!this.due && a.ruolo !== this.role) { a.ruolo = this.role; a.reset(); } a.step(this, dt); }
+    if (this.auto) { this.auto.step(dt); this.auto.calls.length = 0; if (b.mode === 'capsized' && !b.righting && b.capT > 2.5) b.startRighting(); } else ai.step(dt); if (this.specchio) this.specchio.avanti(this.flotta.passo); else b.step(dt, this.field, this.waves); if (this.consigli) for (const a of this.aiuti) { if (!this.due && a.ruolo !== this.role) { a.ruolo = this.role; a.reset(); } a.step(this, dt); }
     this.flotta.muovi(dt); this.flotta.contatti(dt); this.flotta.eventi();
     if (this.duo) this.duo.step(dt, b.ev);
     for (const e of b.ev) this.onBoat(e); b.ev.length = 0;
@@ -293,6 +293,6 @@ export class Session {
     const posso = !(n.prio < 3 && this.rem.show > 0) && !(this.zitto > 0 && !subito) && (!this.msg || n.prio > this.msg.prio || (n.prio === this.msg.prio && n.prio >= 5 && this.msg.prio < 6) || (subito && this.msg.prio < 5)); if (posso) this.msg = n; else if (n.prio >= 4 && !n.who && (n.att = (n.att || 0) + dt) < 3.5) this.msgs.push(n); // quello che conta aspetta il suo turno, non si perde
   }
   get reminder() { return !this.lez && this.rem.show > 0 && !this.msg && !this.aiuto()?.cur ? this.rem.text : null; }
-  good() { // fasce consigliate, attenuate
-    const b = this.b, a = advice(b, this._a || (this._a = {})), g = this._g || (this._g = { ...a }), heel = b.heelLee / D; const m = clamp(a.main - clamp((heel - 9) * .018, 0, .35), 0, .97); for (const k of ['jib', 'gen', 'out', 'vang', 'cun', 'der']) g[k] += (a[k] - g[k]) * .06; g.main += (m - g.main) * .06; return g; }
+  // le fasce verdi: fra quanto e quanto va bene ogni comando, adesso. Le decide js/regola.js, lo stesso giudizio della finestra, dell'assistente e del compagno; il gennaker segue l'aria del momento
+  good() { const m = this.meglio.o, a = advice(this.b, this._a || (this._a = {})), g = this._g || (this._g = { lo: {}, hi: {}, gen: a.gen }); for (const k in m.lo) { g[k] = m[k]; g.lo[k] = m.lo[k]; g.hi[k] = m.hi[k]; } g.gen += (a.gen - g.gen) * .06; g.lo.gen = clamp(g.gen - .025, 0, 1); g.hi.gen = clamp(g.gen + .08, 0, 1); return g; } // piu' lasco di cosi' il bordo si piega e si perde subito il dieci per cento, piu' cazzato si perde poco
 }

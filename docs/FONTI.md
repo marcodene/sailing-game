@@ -51,21 +51,37 @@ Nessun angolo buono e' scritto nel codice. Ogni striscia di vela riceve il vento
 - 29er (Bethwaite, Skiff Tips): col gennaker il boma all'incirca sopra lo spigolo di poppa, sul nostro scafo 18-22 gradi. <https://aus9ers.com.au/wp-content/uploads/2023/04/skiff-tips.pdf>
 - *stima* La curva della portanza a piccoli angoli: la randa steccata tiene la forma e perde forza piano quando la si lasca, invece di spegnersi di colpo.
 
-Regolazioni piu' veloci trovate a tentativi sulla barca intera, di bolina (non scritte nel codice):
+### La regolazione giusta (js/regola.js; prove in test/regola.test.mjs)
+Un giudizio solo per fasce verdi, finestra, filetti, assistente, compagno e marinaio al computer. Nessuna tabella: si provano le vele con le formule della fisica, nel vento e alla velocita' che la barca puo' tenere, e si conta in newton: spinta avanti, meno resistenza indotta della deriva e strada persa per lo scarroccio, meno quello che frena lo sbandamento quando i due sono gia' tutti fuori. Ogni forma si prova col vento medio, in un buco e in una raffica (+-14%), con l'angolo che oscilla quanto la barca sta davvero rollando e beccheggiando. Verde = tutto quello che costa meno dell'1,2-1,5% della spinta.
+- Il vento cresce con l'altezza con esponente 0,11: misurato in mare 0,11 +- 0,03. Hsu, Meindl, Gilhousen 1994. <https://scilit.com/publications/9235203c9b53deccac82ede371481658>
+- Finche' la barca regge conviene la vela grassa e chiusa; quando il limite e' il raddrizzamento conviene quella svergolata, che abbassa il centro della spinta: su un'ala di classe C la forma svergolata vince da circa 10 nodi in su. Southampton. <https://eprints.soton.ac.uk/365259/>
+- Una deriva da una persona comincia a scaricare a circa 9 nodi, sopra 12 scaricano tutti; prima si porta piatta, poi con poco sbandamento. Day 2017. <https://strathprints.strath.ac.uk/59980/1/Day_OE_2017_Performance_prediction_for_sailing_dinghies.pdf>
+- **29er** sbandamento entro 5 gradi, 10 appena tollerabili (Bethwaite, Skiff Tips, qui sopra).
+- **29er** il cunningham e' il comando principale della potenza, il vang quello della tensione in balumina: non c'e' il carrello. Prova in mare con 20-25 nodi. <https://thedailysail.com/dinghy/10/27956/madforsailing-tested-julian-bethwaites-new-youth-boat-and-were-dead-impressed>
+- **29er** con acqua mossa vang e cunningham si usano di meno; con vento molto forte si molla un po' il vang perche' la randa si apra, il fiocco si lasca un filo, la deriva su di 15 cm (Skiff Tips e manuale australiano, qui sopra). Nel gioco esce da solo.
+- **29er** velocita' massime raccontate: 25-28 nodi. Nel gioco 21 col gennaker a 22 nodi di vento. <https://www.seabreeze.com.au/forums/Sailing/General/Max-speeds?page=1>
 
-| Vento | Boma | Vang | Cunningham | Tesabase | VMG |
-|---|---|---|---|---|---|
-| fino a 10 nodi | 4 gradi | lasco | lasco | grassa | 3,0 a 8 nodi |
-| 12 | 4-5 | .55 | 0 | .64 | 4,3 |
-| 14 | 10 | .72 | .80 | .83 | 4,9 |
-| 16 | 15 | .72 | .63 | .99 | 5,2 |
-| 18 | 18 | .75 | 1 | 1 | 5,3 |
+Che cosa esce (punto migliore e verde), acqua di lago:
 
-Col gennaker: 12 nodi boma 15 gradi e vang .28, 16 nodi boma 22. Attorno a questi valori la velocita' cambia pochissimo per 3-4 gradi: per questo non esiste un angolo giusto e basta.
+| Andatura e vento | Vang | Cunningham | Tesabase | Fiocco | Deriva | Boma |
+|---|---|---|---|---|---|---|
+| bolina 8 nodi | .10 (0-.8) | 0 (0-.7) | .05 (0-.65) | tutto | giu' | 4 gradi |
+| bolina 12 | .9 (.5-1) | .25 (0-1) | .6 (0-1) | tutto | giu' | 7 |
+| bolina 14 | .9 (.7-1) | .8 (.2-1) | .8 (.3-1) | .9 | .9 | 15 |
+| bolina 16 | .85 (.6-1) | .9 (.5-1) | .85 (.45-1) | .85 | .8 | 18 |
+| bolina 18-20 | .6 (.45-.8) | .95 (.7-1) | .9 (.6-1) | .8 | .75 | 18-20 |
+| traverso 8 | 0 (0-.3) | 0 (0-.35) | 0 (0-.15) | .35 | giu' | 23 |
+| traverso 16 | .9 (.6-1) | .85 (.25-1) | .65 (0-1) | .4 | giu' | 31 |
+| gennaker 12-18 | tutto va bene | tutto va bene | 0 (0-.75) | aperto | giu' | 13-30 |
+
+Quanto costa sbagliare, misurato sulla barca intera (velocita' lungo il vento; al traverso velocita'): 8 nodi di bolina tesabase cazzata -3%, vang cazzato -2%; 14 nodi tutto mollato -5/7%; 18 nodi -9%; 16 nodi senza cunningham -4%, senza vang -4%; scotta spostata di 5 gradi, 15 nodi -20%. Chi segue il verde sta entro l'1% del meglio trovato a tentativi in otto condizioni diverse; in media, su 60 casi, seguirlo costa lo 0,5%.
+La guida di classe a 16 nodi dice vang al 75% e cunningham al massimo; a 11-12 nodi il vang che comincia a servire; sotto i 10 nodi niente vang e niente cunningham. Torna.
 
 ## L'assistente (js/aiuto.js; prove in test/aiuto.test.mjs)
 - Parla solo di cio' che comanda chi gioca, una frase col suo tasto, finche' non e' fatta. Con una barca portata bene parla meno di una volta al minuto.
-- In raffica senza gennaker si orza fino al traverso e si poggia oltre: provato nella fisica del gioco, 13 -> 20 nodi, a 60 e 80 gradi poggiando si scuffia, a 110 si scuffia orzando.
+- In raffica senza gennaker si orza fino a 94 gradi dal vento e si poggia oltre: provato nella fisica del gioco a mani ferme, 13 -> 20 nodi. A 75 gradi orzando 43 di sbandamento, poggiando scuffia; a 90 uguale; a 100 orzando 53, poggiando 30. Col gennaker si poggia o si lasca, mai orzare. In un buco, con la barca che cade sopravvento, conta solo rientrare col peso: cazzare fa guadagnare un secondo, poggiare la butta giu' prima.
+- Carica e scarica rende solo sulla soglia della planata: 9 nodi 5,9 contro 5,5 di velocita' lungo il vento; a 9,5 pari, a 10 nodi 7,3 contro 7,8, a 14 10,5 contro 11,6. Prima il gioco lo consigliava fino a 10,8 nodi.
+- Scotta del gennaker: il punto consigliato e' il migliore a 8, 11, 14 e 18 nodi; quattro gradi piu' lasca -10/15%, quattro piu' cazzata 0/-3%.
 - Un giocatore simulato che fa solo quello che gli si dice: da fermo con la prua al vento 2,4 -> 6,3 nodi; randa tutta lasca 2,8 -> 6,2; traverso con la randa tutta dentro 7,2 -> 10,5; gennaker troppo in poppa 8,7 -> 12.
 
 ## Numeri misurati nel gioco (test/onde.test.mjs)
