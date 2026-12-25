@@ -68,7 +68,7 @@ class Schermi {
   // --- la stanza --------------------------------------------------------------------
   menu() { if (this.dentro) this.disponi(); } // main.js e' tornato al menu
   aggiorna(m) {
-    const prima = this.S0; this.S0 = m; const io = m.gente.find(p => p.n === this.filo.io); if (m.stato === 'regata' && prima?.stato !== 'regata' && io?.corre) { this.ris = null; this.comincia(m); return; } if (this.gara && m.stato === 'regata') this.gara.flotta.stanza(m);
+    const prima = this.S0; this.S0 = m; this.G.mare?.(); const io = m.gente.find(p => p.n === this.filo.io); if (m.stato === 'regata' && prima?.stato !== 'regata' && io?.corre) { this.ris = null; this.comincia(m); return; } if (this.gara && m.stato === 'regata') this.gara.flotta.stanza(m);
     if (this.gara && prima && prima.capo !== m.capo && m.capo === this.filo.io) this.gara.say(T('Ora comandi tu'), 3, 2.4); if (this.G.state === 'menu') this.disponi(); else this.foglio();
   }
   // la stanza prende il posto del menu
