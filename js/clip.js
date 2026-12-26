@@ -24,7 +24,7 @@ async function comprimi(buf) {
 export class Clip {
   constructor(P) { this.P = P; this.fase = null; this.verticale = false; addEventListener('resize', () => { if (this.fase === 'scegli' || this.fase === 'fatto') this.misura(); }); }
   // dentro Claude i file si salvano solo da li': se non si puo', il pulsante non c'e'
-  async puo() { if (!window.VideoEncoder && !vivo()) return false; if (!window.claude?.use) return true; try { this.claude = await window.claude.use('downloads'); } catch { this.claude = null; } return !!this.claude; }
+  puo() { return this.si ||= (async () => { if (!window.VideoEncoder && !vivo()) return false; if (!window.claude?.use) return true; try { this.claude = await window.claude.use('downloads'); } catch { this.claude = null; } return !!this.claude; })(); } // si chiede una volta, all'avvio
   get R() { return this.P.R; }
   get lati() { const k = this.scala || 1, l = [1920 * k, 1080 * k]; return this.verticale ? l.reverse() : l; } // scala, fps, passo e provaVivo: solo per le prove
 
