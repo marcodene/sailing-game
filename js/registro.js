@@ -41,11 +41,14 @@ export const COPIE = {
     rimetti: (b, c, n) => { if (!c) { b.dn.ripara(); b.dn.ver = 1e6; } else Object.assign(b.dn, c, { ver: 1e6 + n }); } },
 };
 const SANO = 4096; // firma di una barca appena nata: niente da fotografare
-// Chi striscia nell'acqua, chi e' appeso al cavo, chi nuota lontano dalla barca: lo sa js/corpi.js, che da' un elenco di numeri (o null quando i due sono al loro posto, cioe' quasi sempre) e sa rimetterlo e fare le vie di mezzo.
-// Sul nastro e' un pezzo in piu', lungo quanto serve, in coda al campione. Se il file non c'e' non succede niente
+// Chi striscia nell'acqua, chi e' appeso al cavo, chi nuota lontano dalla barca: lo sa js/corpi.js, che da' un oggetto semplice (o null quando i due sono al loro posto, cioe' quasi sempre) e sa rimetterlo e fare le vie di mezzo.
+// Sul nastro e' un pezzo in piu', lungo quanto serve, in coda al campione: solo i numeri in fila, il primo dice la forma. Le forme (nomi, parole, null, vero e falso) sono poche e stanno in un elenco. Se il file non c'e' non succede niente
 const GENTE = { foto: () => null, metti: () => { }, tra: a => a, c: null }, QUANTI = 64, F1 = new Float32Array(1), S1 = new Int16Array(F1.buffer);
 { const nome = './corpi.js'; GENTE.c = import(nome).then(m => { if (m.fotoGente) Object.assign(GENTE, { foto: m.fotoGente, metti: m.mettiGente, tra: m.traGente }); }).catch(() => { }); }
 export const conGente = (o = GENTE) => { if (o !== GENTE) Object.assign(GENTE, o); return GENTE.c; }; // le prove aspettano che il file ci sia, o ne mettono uno finto
+
+const smonta = (o, N) => (typeof o === 'number' ? (N.push(o), 0) : Array.isArray(o) ? o.map(q => smonta(q, N)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, q]) => [k, smonta(q, N)])) : o ?? null);
+const rimonta = (f, N, i) => (f === 0 ? N[i.n++] : Array.isArray(f) ? f.map(q => rimonta(q, N, i)) : f && typeof f === 'object' ? Object.fromEntries(Object.entries(f).map(([k, q]) => [k, rimonta(q, N, i)])) : f);
 
 // ---------- dal campo al nastro e ritorno ----------
 const chiavi = p => p.split('.').map(k => (/^\d+$/.test(k) ? +k : k));
@@ -76,7 +79,7 @@ export class Registro {
   constructor(o = {}) { this.o = o; this.F = ORA; this.fermo = false; this.S = null; this.veri = new Float64Array(40); this.svuota(0); }
   svuota(barche) {
     if (barche) { const N = Math.round((this.o.mega ? this.o.mega : Math.min(26, 3.2 + 2.1 * barche)) * 5e5); if (!this.D || this.D.length < N) { this.D = new Int16Array(N); this.U = new Uint8Array(this.D.buffer); } const C = Math.round((this.o.minuti || 20) * 60 * 120 / OGNI); if (!this.T || this.T.length < C) { this.T = new Float64Array(C); this.P = new Float64Array(C); } } // due mega e mezzo a barca bastano per dieci minuti; T e P: quando e dove comincia ogni blocco
-    this.cap = this.T?.length || 0; this.testa = 0; this.nb = this.primo = 0; this.nomi = ['']; this.di = new Map([['', 0]]); this.tracce = []; this.ev = []; this.copie = []; this.ost = []; this.n = 0; this.tU = -1e9; this.evU = null; this.memo = []; this.com = null; this.tagli = [];
+    this.cap = this.T?.length || 0; this.testa = 0; this.nb = this.primo = 0; this.nomi = ['']; this.di = new Map([['', 0]]); this.tracce = []; this.ev = []; this.copie = []; this.ost = []; this.forme = []; this.aperte = []; this.numeri = [0]; this.n = 0; this.tU = -1e9; this.evU = null; this.memo = []; this.com = null; this.tagli = [];
   }
   // comincia una partita: da qui in poi ogni suo passo finisce sul nastro. La partita non se ne accorge
   nuovo(S) {
@@ -105,7 +108,7 @@ export class Registro {
   barca(o, k, q, b, fan, t) {
     const { D, F } = this, g = F.g, tr = this.tracce[k]; let m = 0; if (!tr || tr.q !== q) this.chi(k, q, t); else { const f = COPIE.dn.firma(b); if (f !== tr.f) this.foto(tr, k, b, f, t); }
     const s = fan?.scarto, l = fan?.lisci, v = this.veri; if (s) { v[0] = b.x; v[1] = b.y; v[2] = b.psi; v[3] = b.phi; b.x += s.x; b.y += s.y; b.psi += s.psi; b.phi += s.phi; if (l) { let i = 4; for (const n in l) { v[i++] = b[n]; b[n] += l[n]; } } } // in rete si registra la barca come si vede, con la correzione che si sta sciogliendo
-    const o0 = o++; for (let j = 0; j < g.length; j++) { const G = g[j]; if (G.se && !G.se(b, q.e)) continue; m |= 1 << j; this.gruppo(o, G, G.da ? q[G.da] : b); o += G.lung; } if (s) { b.x = v[0]; b.y = v[1]; b.psi = v[2]; b.phi = v[3]; if (l) { let i = 4; for (const n in l) b[n] = v[i++]; } } D[o0] = k | m << 4; const p = GENTE.foto(b); if (p) { const n = Math.min(QUANTI, p.length); D[o0] |= 0x8000; D[o++] = n; for (let i = 0; i < n; i++) { F1[0] = p[i]; D[o++] = S1[0]; D[o++] = S1[1]; } } return o;
+    const o0 = o++; for (let j = 0; j < g.length; j++) { const G = g[j]; if (G.se && !G.se(b, q.e)) continue; m |= 1 << j; this.gruppo(o, G, G.da ? q[G.da] : b); o += G.lung; } if (s) { b.x = v[0]; b.y = v[1]; b.psi = v[2]; b.phi = v[3]; if (l) { let i = 4; for (const n in l) b[n] = v[i++]; } } D[o0] = k | m << 4; const g0 = GENTE.foto(b); if (g0) { const p = this.numeri; p.length = 1; const z = JSON.stringify(smonta(g0, p)); let e = this.forme.indexOf(z); if (e < 0) e = this.forme.push(z) - 1; p[0] = e; const n = Math.min(QUANTI, p.length); D[o0] |= 0x8000; D[o++] = n; for (let i = 0; i < n; i++) { F1[0] = p[i]; D[o++] = S1[0]; D[o++] = S1[1]; } } return o;
   }
   gruppo(o, G, b) {
     const { D, U } = this, F = G.F, y = (o + G.ns) * 2, w = y + G.nb; for (let i = Math.ceil(G.nt / 8); i > 0; i--) U[w + i - 1] = 0;
@@ -149,6 +152,7 @@ export class Registro {
   dove(i, k) { const { D, F, P, cap } = this, z = P[i % cap] % D.length; let o = z + 1; for (let n = D[z]; n > 0; n--) { if ((D[o] & 15) === k) return o; o += F.passo(D, o); } return -1; }
   // i numeri delle persone fuori posto in un campione, o null
   gente(o) { const { D, F } = this; if (o < 0 || D[o] >= 0) return null; let z = o + F.lung[(D[o] & 0x7fff) >> 4]; const n = D[z++], p = new Array(n); for (let i = 0; i < n; i++) { S1[0] = D[z++]; S1[1] = D[z++]; p[i] = F1[0]; } return p; }
+  persone(o) { const p = this.gente(o); return p && rimonta((this.aperte[p[0]] ||= JSON.parse(this.forme[p[0]])), p, { n: 1 }); }
   // i due campioni attorno a t
   coppia(k, t) {
     const { T, cap } = this, m = this.memo[k] ||= { a: -1, b: -1, ta: 1, tb: 0, nb: 0, A: this.F.g.map(g => new Float64Array(g.F.length)), B: this.F.g.map(g => new Float64Array(g.F.length)), pA: this.F.g.map(() => []), pB: this.F.g.map(() => []), mA: 0, mB: 0, pa: -1, pb: -1 }; if (m.ta <= t && t < m.tb && m.a >= this.primo) return m;
@@ -179,14 +183,14 @@ export class Registro {
   gamba(k, t) { const m = this.coppia(k, t), { D, U, F } = this, j = F.g.findIndex(g => g.id === 'gara'); if (!m || j < 0) return null; const q = (D[m.pa] & 0x7fff) >> 4; if (!(q >> j & 1)) return null; let z = m.pa + 1; for (let i = 0; i < j; i++) if (q >> i & 1) z += F.g[i].lung; const G = F.g[j]; return this.nomi[U[(z + G.ns) * 2 + G.F.find(f => f.p === 'leg').i]]; }
   // la barca intera al tempo t dentro una marionetta (nuova()): dopo, chi disegna non vede differenze
   metti(k, t, b, e) {
-    const m = this.coppia(k, t); if (!m) return false; if (!m.tutto) { this.apri(m.pa, m.A, m, 'mA', 'pA', 0); this.apri(m.pb, m.B, m, 'mB', 'pB', 0); m.gA = this.gente(m.pa); m.gB = this.gente(m.pb); m.tutto = true; } const { F } = this, h = m.tb - m.ta, s = h > 0 && !m.salto ? clamp((t - m.ta) / h, 0, 1) : 0, C = m.C ||= F.g.map(g => new Float64Array(g.F.length));
+    const m = this.coppia(k, t); if (!m) return false; if (!m.tutto) { this.apri(m.pa, m.A, m, 'mA', 'pA', 0); this.apri(m.pb, m.B, m, 'mB', 'pB', 0); m.gA = this.persone(m.pa); m.gB = this.persone(m.pb); m.pari = !!m.gA && !!m.gB && this.gente(m.pa)[0] === this.gente(m.pb)[0]; m.tutto = true; } const { F } = this, h = m.tb - m.ta, s = h > 0 && !m.salto ? clamp((t - m.ta) / h, 0, 1) : 0, C = m.C ||= F.g.map(g => new Float64Array(g.F.length));
     for (let j = 0; j < F.g.length; j++) {
       const G = F.g[j], O = G.da ? e : b; if (!O) continue; if (!(m.mA >> j & 1)) { if (G.vuoto && b['_' + G.id] !== 0) { b['_' + G.id] = 0; G.vuoto(O); } continue; } b['_' + G.id] = 1; G.nuovo?.(O); const A = m.A[j], B = m.B[j], due = m.mB >> j & 1; let q = due ? s : 0; if (G.tiene && due) for (let i = 0; i < G.F.length; i++) if (G.F[i].tipo === 'nome' && A[i] !== B[i]) { q = 0; break; }
       for (let i = 0; i < G.F.length; i++) { const f = G.F[i], a = A[i], z = B[i]; let v = a; switch (f.tipo) {
         case 'si': f.mette(O, a > 0); continue; case 'lato': f.mette(O, a); continue; case 'nome': f.mette(O, a ? this.nomi[a] : null); continue; case 'punti': f.mette(O, m.pA[j][i]); continue;
         case 'a': if (q) v = a + wrap(z - a) * q; break; default: if (q) v = a + (z - a) * q; }
         if (q && f.lega) { if (f.lega === '+') { if (z > a) v = a; } else { const [g, n] = f.con, X = g < 0 ? j : g; if (m.A[X][n] !== m.B[X][n]) v = a; } } C[j][i] = v; f.mette(O, v); } }
-    this.posa(k, t, b); b.t = t; if (m.gA || b._gente) { b._gente = !!m.gA; GENTE.metti(b, m.gA && m.gB && s > 0 && m.gA.length === m.gB.length ? GENTE.tra(m.gA, m.gB, s) : m.gA); } this.resto(k, t, b); return true;
+    this.posa(k, t, b); b.t = t; if (m.gA || b._gente) { b._gente = !!m.gA; GENTE.metti(b, m.pari && s > 0 ? GENTE.tra(m.gA, m.gB, s) : m.gA); } this.resto(k, t, b); return true;
   }
   // quello che si ricava: vento apparente, acqua sotto la barca, danni
   resto(k, t, b) {
@@ -207,7 +211,7 @@ export class Registro {
     for (const k of K) { const dove = []; for (let i = i0; i < i1; i++) { const o = this.dove(i, k); V.byte(o < 0 ? 0 : 1); if (o >= 0) dove.push(o); } for (const o of dove) V.intero((D[o] & 0xffff) >> 4); { let v = []; for (const o of dove) { const p = this.gente(o); if (!p) continue; V.intero(p.length); if (v.length !== p.length) v = p.map(() => 0); p.forEach((x, i) => { const q = Math.round(x * 1e4) | 0; V.intero(q - v[i] | 0); v[i] = q; }); } }
       for (let j = 0; j < F.g.length; j++) { const G = F.g[j], L = []; for (const o of dove) { const q = (D[o] & 0x7fff) >> 4; if (!(q >> j & 1)) continue; let z = o + 1; for (let e = 0; e < j; e++) if (q >> e & 1) z += F.g[e].lung; L.push(z); }
         const co = new Set(G.F.filter(f => f.tipo === 'm').map(f => f.i)), alt = new Set([...co].map(i => i + 1)); for (let s = 0; s < G.ns; s++) { if (alt.has(s)) continue; let v1 = 0, v2 = 0; const lungo = co.has(s); for (const z of L) { const v = lungo ? D[z + s] & 0xffff | D[z + s + 1] << 16 : D[z + s], d = v - 2 * v1 + v2; V.intero(lungo ? d | 0 : d << 16 >> 16); v2 = v1; v1 = v; } } for (let s = 0; s < (G.lung - G.ns) * 2; s++) { let v1 = 0; for (const z of L) { const v = U[(z + G.ns) * 2 + s]; V.byte(v - v1); v1 = v; } } } }
-    const t0 = nb ? T[i0 % cap] : 0, t1 = nb ? T[(i1 - 1) % cap] : 0, M = this.com, testa = { v: VERSIONE, testo: this.testo, carta: F.carta, nomi: this.nomi, K, nb, tagli: K.map(k => this.tagli[k]), ev: this.ev.filter(e => e[0] >= t0 && e[0] <= t1 && (!barche || K.includes(e[1]))), copie: this.copie.filter(c => K.includes(c.k) && c.t <= t1), ost: this.ost.filter(o => o[0] >= t0 && o[0] <= t1), com: comandi && M && !M.pieno ? { n: M.n, L: [...M.L.subarray(0, M.k)], g: M.gesti, o: this.o0 } : null };
+    const t0 = nb ? T[i0 % cap] : 0, t1 = nb ? T[(i1 - 1) % cap] : 0, M = this.com, testa = { v: VERSIONE, testo: this.testo, carta: F.carta, nomi: this.nomi, forme: this.forme, K, nb, tagli: K.map(k => this.tagli[k]), ev: this.ev.filter(e => e[0] >= t0 && e[0] <= t1 && (!barche || K.includes(e[1]))), copie: this.copie.filter(c => K.includes(c.k) && c.t <= t1), ost: this.ost.filter(o => o[0] >= t0 && o[0] <= t1), com: comandi && M && !M.pieno ? { n: M.n, L: [...M.L.subarray(0, M.k)], g: M.gesti, o: this.o0 } : null };
     const J = new TextEncoder().encode(JSON.stringify(testa)), B = V.fine(), tutto = new Uint8Array(4 + J.length + B.length); new DataView(tutto.buffer).setUint32(0, J.length, true); tutto.set(J, 4); tutto.set(B, 4 + J.length); const c = await strizza(tutto, true), u = new Uint8Array(6 + (c || tutto).length); u.set([86, 69, 76, 65, VERSIONE, c ? 1 : 0]); u.set(c || tutto, 6); return u; // VELA, versione, compresso
   }
   static async leggi(u) {
@@ -216,7 +220,7 @@ export class Registro {
     // prima si sa quanto e' lungo ogni campione, poi si riempiono le colonne
     const tr = H.K.map(k => { const c = new Uint8Array(nb); let n = 0; for (let i = 0; i < nb; i++) n += c[i] = V.byte(); const m = new Int32Array(n); for (let i = 0; i < n; i++) m[i] = V.intero(); const g = []; { let v = []; for (let i = 0; i < n; i++) { if (!(m[i] & 0x800)) continue; const l = V.intero(); if (v.length !== l) v = new Array(l).fill(0); for (let e = 0; e < l; e++) v[e] = v[e] + V.intero() | 0; g.push(v.map(x => x / 1e4)); } } const G = F.g.map((g, j) => { const L = m.reduce((a, q) => a + (q >> j & 1), 0), nb2 = (g.lung - g.ns) * 2, co = new Set(g.F.filter(f => f.tipo === 'm').map(f => f.i)), S = new Int16Array(L * g.ns), X = new Uint8Array(L * nb2); for (let s = 0; s < g.ns; s++) { let v1 = 0, v2 = 0; const lungo = co.has(s); for (let i = 0; i < L; i++) { let v = V.intero() + 2 * v1 - v2; v = lungo ? v | 0 : v << 16 >> 16; S[i * g.ns + s] = v; if (lungo) S[i * g.ns + s + 1] = v >> 16; v2 = v1; v1 = v; } if (lungo) s++; } for (let s = 0; s < nb2; s++) { let v = 0; for (let i = 0; i < L; i++) { v = v + V.byte() & 255; X[i * nb2 + s] = v; } } return { g, S, X, nb2, i: 0 }; }); return { k, c, m, G, g, i: 0, ig: 0 }; });
     let N = 2; for (let i = 0; i < nb; i++) { N++; for (const q of tr) if (q.c[i]) { const m = q.m[q.i++]; N += F.lung[m & 0x7ff] + (m & 0x800 ? 1 + 2 * q.g[q.ig++].length : 0); } } for (const q of tr) q.i = q.ig = 0; R.D = new Int16Array(N); R.U = new Uint8Array(R.D.buffer); let o = 0; for (let i = 0; i < nb; i++) { const z = o++; let n = 0; R.P[i] = z; for (const q of tr) { if (!q.c[i]) continue; n++; const m = q.m[q.i++]; R.D[o++] = q.k | (m & 0x7ff) << 4 | (m & 0x800 ? 0x8000 : 0); for (let j = 0; j < F.g.length; j++) { if (!(m >> j & 1)) continue; const G = q.G[j], ns = G.g.ns; R.D.set(G.S.subarray(G.i * ns, (G.i + 1) * ns), o); R.U.set(G.X.subarray(G.i * G.nb2, (G.i + 1) * G.nb2), (o + ns) * 2); G.i++; o += G.g.lung; } if (m & 0x800) { const p = q.g[q.ig++]; R.D[o++] = p.length; for (const x of p) { F1[0] = x; R.D[o++] = S1[0]; R.D[o++] = S1[1]; } } } R.D[z] = n; }
-    R.cap = Math.max(1, nb); R.nb = nb; R.primo = 0; R.testa = o; R.nomi = H.nomi; R.di = new Map(H.nomi.map((n, i) => [n, i])); R.tagli = []; H.K.forEach((k, i) => { R.tagli[k] = H.tagli[i]; }); R.ev = H.ev; R.copie = H.copie; R.ost = H.ost; R.testo = H.testo; R.fermo = true; if (H.com) R.com = { n: H.com.n, k: H.com.L.length, L: Float64Array.from(H.com.L), gesti: H.com.g, o: H.com.o };
+    R.cap = Math.max(1, nb); R.nb = nb; R.primo = 0; R.testa = o; R.nomi = H.nomi; R.forme = H.forme || []; R.aperte = []; R.di = new Map(H.nomi.map((n, i) => [n, i])); R.tagli = []; H.K.forEach((k, i) => { R.tagli[k] = H.tagli[i]; }); R.ev = H.ev; R.copie = H.copie; R.ost = H.ost; R.testo = H.testo; R.fermo = true; if (H.com) R.com = { n: H.com.n, k: H.com.L.length, L: Float64Array.from(H.com.L), gesti: H.com.g, o: H.com.o };
     const W = H.testo; R.campo = new WindField(W.wind, W.seed, W.dir); R.onde = new Waves(W.wind, W.seed, W.dir); W.fasi.forEach((f, i) => { R.onde.c[i].p = f; }); return R;
   }
   // rifa' la partita dai comandi: crea(o) costruisce la partita vuota com'era, dopo(S, passo) si chiama a ogni passo. Per chi deve controllare un tempo
