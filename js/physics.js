@@ -122,7 +122,7 @@ export class Boat {
     this.holder = 'crew'; this.passT = 0; this.passTo = null;
     this.hoist = 0; this.curl = [1, 1, 1]; this.gmem = [14, 14, 14]; this.fill = { main: 1, jib: 1, gen: 0 };
     this.mode = 'sail'; this.capT = 0; this.wet = 0; this.rightT = 0; this.righting = null; this.wantR = false; this.abH = 1; this.abC = 1; this.gat = null; this.gatOpen = 0; this.mob = null;
-    this.bagno = { crew: 0, helm: 0 }; this.cede = this.cedeV = this.tira = this.preme = this.nT = 0; this.cavo = null; this.uomo = { helm: null, crew: null }; this.timona = 'helm'; // corpi e acqua (js/corpi.js): quanto sono bagnati i due, di quanto l'acqua porta indietro chi e' al trapezio; cavo: ha perso i piedi ed e' appeso al filo (js/cavo.js); uomo: chi e' libero nel lago (js/inacqua.js); timona: chi ha la barra
+    this.scivola = { helm: 0, crew: 0 }; this.bagno = { crew: 0, helm: 0 }; this.cede = this.cedeV = this.tira = this.preme = this.nT = 0; this.cavo = null; this.uomo = { helm: null, crew: null }; this.timona = 'helm'; // corpi e acqua (js/corpi.js): quanto sono bagnati i due, di quanto l'acqua porta indietro chi e' al trapezio; cavo: ha perso i piedi ed e' appeso al filo (js/cavo.js); uomo: chi e' libero nel lago (js/inacqua.js); timona: chi ha la barra
     this.ev = []; this.hist = []; this.histT = 0; this.cause = null; this.capsizes = 0; this.dist = 0;
     this.w = { tws: 0, twd: 0, g: 0 }; this.wave = { h: 0, sx: 0, sy: 0 };
     this.scie = null; this.scia = null; this.ar = pulita(); this.aw = { x: 0, y: 0 }; this.AWA = 0; this.AWS = 0; this.TWA = 0; this.q = { heel: 0, right: 0, crew: 0, hull: 0 };
@@ -537,6 +537,7 @@ export class Boat {
   overboard() {
     const s = this.capSide, mk = (st, a, b, d) => ({ st, t: 0, d, a, b, s: 0, len: 0, path: null, cat: false }), wind = this.heelLee < 0; this.dry = false;
     const hy = this.helmY, cy = this.crewPos, su = !wind && cy * s < -.3 && this.trap < .3 && this.trapPhase === 'in'; this.mob = { helm: mk('cade', [-1.0, hy * .4], [-1.35, s * 1.55], .75), crew: mk('cade', [-.3, cy * .4], [.55, s * (this.gat ? 0 : 1.95)], .85) };
+    if (this.ingT === 0 && this.trap > .3) this.mob.crew = mk('cade', [xPro(this.aftC, this.trap, this.sv), cy], [3.15, Math.sign(cy) * .95], .75); // prua piantata: chi e' al trapezio vola avanti, attorno allo strallo
     if (this.gat) { this.mob.crew.st = 'gatto'; if (!wind) { this.mob.helm.st = 'dentro'; } } else if (su) { this.mob.crew.st = 'appeso'; this.mob.helm.st = hy * s < -.2 ? 'appeso' : 'cade'; } // per un attimo ci si aggrappa alla falchetta alta: e' l'ultimo momento buono per scavalcarla // con un prodiere gia' sulla deriva il timoniere resta in piedi nel pozzetto e si fa raccogliere
     this.fallT = 0; { const o = [0, 0, 0], c = this.cavo; if (c) { allaBarca(this, c.p[0], c.p[1], c.p[2], o); const y = Math.sign(o[1]) * Math.max(1.35, Math.abs(o[1])); this.mob.crew = mk('cade', [o[0], y], [o[0], y], .4); this.abC = 0; this.cavo = null; } } for (const k of ['helm', 'crew']) if (this.uomo[k]) { this.mob[k] = mk('lontano', [0, 0], [0, 0], 0); this[k === 'helm' ? 'abH' : 'abC'] = 0; } this.timona = 'helm'; // chi era gia' in acqua arriva a nuoto da dove si trova
   }

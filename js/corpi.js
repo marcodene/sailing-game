@@ -9,8 +9,8 @@ import { cadeInMare, inMare } from './inacqua.js';
 const D = Math.PI / 180, G = 9.81, RW = 1000, S0 = { h: 0, sx: 0, sy: 0 };
 export const LEVA = .86; // metri dalle caviglie alle anche, gambe distese: e' il corpo disegnato
 export const SARTIA = { x: .034, z: 4.75 }; // dove il filo del trapezio parte dall'albero
-// Quanto resiste chi e' al trapezio a chi lo tira indietro o avanti (stima): mu quanto del peso con cui le gambe spingono sul bordo diventa tenuta, coi piedi larghi una spanna e mezza; mani: scotta e maniglia, N; avanti: la gamba davanti tesa; via: metri di corpo portati via prima che i piedi si stacchino; seduto: chi e' alle cinghie, N indietro e avanti
-export const PIEDI = { mu: .45, mani: 50, avanti: 80, via: .62, k: 4000, c: 700, cinghie: [420, 650] };
+// Quanto resiste chi e' al trapezio a chi lo tira indietro o avanti (stima): mu quanto del peso con cui le gambe spingono sul bordo diventa tenuta, coi piedi larghi una spanna e mezza; mani: scotta e maniglia, N; avanti: la gamba davanti tesa; via: metri di corpo portati via prima che i piedi si stacchino; cinghie: i piedi sotto le cinghie, N. BOMATA: a che velocita' (m/s) il boma sulla testa butta in acqua chi e' seduto sul bordo e non se l'aspettava; x: dove gira (stime)
+export const PIEDI = { mu: .45, mani: 50, avanti: 80, via: .62, k: 4000, c: 700, cinghie: 450 }, BOMATA = { v: 4.4, x: .27 };
 // i pezzi del corpo: r raggio (m), V volume (m3, muta e giubbino da 50 N compresi), A area vista di fianco, E vista dalla testa o dai piedi (m2)
 export const PEZZI = [{ r: .055, V: .007, A: .045, E: .010 }, { r: .085, V: .016, A: .065, E: .015 }, { r: .135, V: .020, A: .085, E: .030 }, { r: .18, V: .028, A: .115, E: .035 }, { r: .11, V: .005, A: .035, E: .012 }], NP = PEZZI.length, ATOT = PEZZI.reduce((a, q) => a + q.A, 0);
 const GF = x => { const q = clamp((x - FETTE.x0) / FETTE.d, 0, FETTE.n - 1.001), i = Math.floor(q); return lerp(FETTE.g[i], FETTE.g[i + 1], q - i); }; // quota della falchetta
@@ -45,12 +45,13 @@ export function spinge(k, d, wx, wy, wz, f, lungo = 0) {
 const _f = [0, 0, 0];
 // Chi e' al suo posto: somma in Q le forze dell'acqua sul corpo (assi barca orizzontali: avanti, a dritta, in su) coi loro momenti. s: da che parte sta; cede: metri portato indietro. Torna quanta parte e' bagnata
 function posto(b, Z, bx, s, waves, Q, cede = 0) {
-  const cph = Q.cph, sph = Q.sph, th = b.pitch, A = b.A, tetto = Q.tetto; let bag = 0; const fx0 = Q.X, fy0 = Q.Y, fz0 = Q.Z; Q.vx = 0;
+  const cph = Q.cph, sph = Q.sph, th = b.pitch, A = b.A, tetto = Q.tetto; let bag = 0, su = 0, suK = 0, suM = 0; const fx0 = Q.X, fy0 = Q.Y, fz0 = Q.Z; Q.vx = 0;
   for (let i = 0; i < NP; i++) {
     const kp = Z[i * 3 + 2]; if (kp <= 0) continue; const by = s * Z[i * 3], bz = Z[i * 3 + 1], r = PEZZI[i].r, l = by * cph + bz * sph, h = bz * cph - by * sph, x = bx - (i > 1 ? cede : cede * (i ? .72 : .28)), H = b.heave + h + x * th; if (H - r > tetto) continue;
     const a = x - h * th, j = clamp(Math.round((x - FETTE.x0) / FETTE.d), 0, FETTE.n - 1), k = j * 8, fr = waves ? b.mo[j * 4 + 1] : 0, w = waves ? waves.at(b.x + a * Q.sp + l * Q.cp, b.y + a * Q.cp - l * Q.sp, b.t, S0).h : 0, d = w + .5 * fr - H + r; if (d <= 0) continue; // fr: acqua bianca di un frangente, che sta piu' in alto della superficie
     const wx = A[k + 3] - (b.u - b.r * l), wy = A[k + 4] - (b.v * cph + b.r * a + b.p * h), wz = A[k + 5] - (b.heaveV + b.pitchV * a - b.p * l), q = spinge(i, d, wx, wy, wz, _f), m = kp * (1 - .35 * fr); const X = _f[0] * m, Y = _f[1] * m, F = _f[2] * m;
-    Q.X += X; Q.Y += Y; Q.Z += F; Q.N += a * Y - l * X; Q.K += Y * h - F * l; Q.M += F * a - X * h; bag += q * PEZZI[i].A * kp; Q.vx = Math.max(Q.vx, Math.sqrt(wx * wx + wy * wy)); }
+    Q.X += X; Q.Y += Y; su += F; suK += F * l; suM += F * a; Q.N += a * Y - l * X; Q.K += Y * h; Q.M -= X * h; bag += q * PEZZI[i].A * kp; Q.vx = Math.max(Q.vx, Math.sqrt(wx * wx + wy * wy)); }
+  { const k = Math.min(1, P.mMan * G / (su + 1e-6)); Q.Z += su * k; Q.K -= suK * k; Q.M += suM * k; } // l'acqua gli puo' togliere tutto il peso, non di piu': chi galleggia non tira su la barca
   Q.fx = Q.X - fx0; Q.fy = Q.Y - fy0; Q.fz = Q.Z - fz0; if (bag > 0) Q.si = true; return bag / ATOT;
 }
 
@@ -60,8 +61,8 @@ export function corpi(b, dt, waves) {
   if (b.mode !== 'sail') { B.crew = B.helm = 0; b.cede = b.cedeV = 0; for (const k of DUE) if (U[k]) inMare(b, k, dt, waves, Q); return null; }
   if (b.cavo) { const r = passoCavo(b, dt, waves, Q); if (r === 'su') risalito(b); else if (r === 'via') sganciato(b); } for (const k of DUE) if (U[k]) inMare(b, k, dt, waves, Q);
   { let t = -1e9; const A = b.A, n = FETTE.n; for (let i = 0; i < n; i++) t = Math.max(t, A[i * 8] + 2.6 * Math.abs(A[i * 8 + 2]) + .5 * b.mo[i * 4 + 1]); Q.tetto = t + 1.6 * corta(waves); } // l'acqua non puo' essere piu' alta di cosi' attorno alla barca: chi sta piu' su e' asciutto, senza altri conti
-  B.helm = b.abH > .5 && Math.abs(b.helmY) > .55 ? posto(b, pezziSeduto(Math.abs(b.helmY), 0), xTim(b.aftH), Math.sign(b.helmY), waves, Q) : 0;
-  if (b.abC > .5) { const c = Math.abs(b.crewY), s = Math.sign(b.crewY) || 1, x = xPro(b.aftC, b.trap, b.sv); if (b.trap > .05) { B.crew = posto(b, pezziTrap(b.trap, altoTrap(b), x), x, s, waves, Q, b.cede); tiene(b, dt, Q, s, x); } else { B.crew = c > .55 ? posto(b, pezziSeduto(c, x), x, s, waves, Q) : 0; b.cede = b.cedeV = 0; } } else { B.crew = 0; b.cede = b.cedeV = 0; }
+  B.helm = b.abH > .5 && Math.abs(b.helmY) > .55 ? posto(b, pezziSeduto(Math.abs(b.helmY), 0), xTim(b.aftH), Math.sign(b.helmY), waves, Q) : 0; if (b.abH > .5) bordo(b, dt, Q, 'helm', b.helmY, xTim(b.aftH));
+  if (b.abC > .5) { const c = Math.abs(b.crewY), s = Math.sign(b.crewY) || 1, x = xPro(b.aftC, b.trap, b.sv); if (b.trap > .05) { B.crew = posto(b, pezziTrap(b.trap, altoTrap(b), x), x, s, waves, Q, b.cede); tiene(b, dt, Q, s, x); } else { B.crew = c > .55 ? posto(b, pezziSeduto(c, x), x, s, waves, Q) : 0; b.cede = b.cedeV = 0; bordo(b, dt, Q, 'crew', b.crewY, x); } } else { B.crew = 0; b.cede = b.cedeV = 0; }
   return Q.si ? Q : null;
 }
 
@@ -80,7 +81,13 @@ function tiene(b, dt, Q, s, x) {
   const dx = SARTIA.x - (x - b.cede), oh = _o.y - .06, dz = SARTIA.z - z - .10, L = Math.sqrt(dx * dx + oh * oh + dz * dz), wo = oh / L, wz = dz / L, ca = Math.cos(_o.al * D), sa = Math.sin(_o.al * D), T = Math.max(0, (Eo * sa - Ez * ca) / (wo * sa + wz * ca)), N = -(wo * Ez + wz * Eo) / (wo * sa + wz * ca); // T: tiro del filo; N: spinta delle gambe sul bordo
   // da fermi il filo tira gia' in avanti, e chi sta fuori ci si appoggia contro con la gamba davanti: conta quello che cambia. A chi e' tirato indietro quel tiro da' una mano
   const F0 = T * Math.max(0, SARTIA.x - x) / L, F = F0 - Ex - T * dx / L, pr = PIEDI.mu * Math.max(0, N) + PIEDI.mani, tn = clamp(PIEDI.k * b.cede + PIEDI.c * b.cedeV, -pr - PIEDI.avanti, pr + F0); b.cedeV += (F - tn) / m * dt; b.cede += b.cedeV * dt; b.tira = F; b.preme = N; b.nT = N > 0 ? 0 : (b.nT || 0) + dt;
-  if (Math.abs(b.cede) > PIEDI.via || b.nT > .25 && b.bagno.crew > .15) perdePiedi(b, x, _o, s);
+  if (Math.abs(b.cede) > PIEDI.via || b.nT > .25 && b.bagno.crew > .15 || b.nT > .55) perdePiedi(b, x, _o, s); // nT: secondi senza peso sulle gambe, in un salto o con la barca che cade sopravvento
+}
+// Chi e' seduto sul bordo o alle cinghie. Lo portano via due cose: l'acqua che gli prende il busto piu' di quanto tengono i piedi sotto le cinghie (barca coricata sopravvento, frangente), e il boma in una strambata che nessuno a bordo stava facendo
+function bordo(b, dt, Q, k, y, x) {
+  const S = b.scivola, a = Math.abs(y), s = Math.sign(y) || 1; S[k] = a > .55 && b.bagno[k] > 0 && Math.hypot(Q.fx, Q.fy) > PIEDI.cinghie ? S[k] + dt : Math.max(0, S[k] - 2 * dt); let via = S[k] > .2;
+  if (a > .7 && !b.cmd.boomPull && b.boomV * s > 1.5) { const r = Math.hypot(BOMATA.x - x, a), e = Math.atan2(a, BOMATA.x - x), g = b.boom * s; if (g >= e && g - b.boomV * s * dt < e && b.boomV * s * r > BOMATA.v) via = true; }
+  if (via) { S[k] = 0; const l = s * 1.75 * Q.cph, vy = b.v * Q.cph + s * .9; cadeInMare(b, k, b.x + x * Q.sp + l * Q.cp, b.y + x * Q.cp - l * Q.sp, b.u * .8 * Q.sp + vy * Q.cp, b.u * .8 * Q.cp - vy * Q.sp); }
 }
 // il filo, o le braccia, lo hanno riportato a bordo: seduto sul bordo, dove si trovava
 function risalito(b) { const c = b.cavo, o = allaBarca(b, c.p[0], c.p[1], c.p[2]); b.cavo = null; b.abC = 1; b.trap = 0; b.trapPhase = 'in'; b.crewY = c.s * .86; b.cmd.crewY = b.crewY; b.aftC = clamp((-.42 - o[0]) / .6, -1, 1); b.ev.push(['risale', c.t]); }
