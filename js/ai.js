@@ -435,7 +435,7 @@ export class Race {
   scogli(e) { const via = e.leg === 'via' || e.leg === 'arrivo'; return [[...this.com, via ? 5 : 7], [...this.pin, via ? 2.6 : 4.5], ...(e.leg === 'bolina' ? [[...this.leeMark, 5]] : e.leg === 'poppa' ? [[...this.windMark, 5]] : [])]; }
   // imposta la meta del computer
   steer(e, ai, clock, altri) {
-    const g = ai.goal, L = elenco(altri); g.frena = false; this.meta(e, ai, clock, altri); if (e.pen > 0 && e.fase === 2) return; if (ai.man || e.leg === 'fine') { ai.dA = 0; return; } if (L.length) this.aria(e, ai, clock, L); else ai.dA = 0;
+    const g = ai.goal, L = elenco(altri); g.frena = false; this.meta(e, ai, clock, altri); if (e.pen > 0 && e.fase === 2) return; if (ai.man) { ai.dA = 0; return; } if (e.leg === 'fine') { ai.dA = 0; this.evita(e, ai, L, 1); return; } if (L.length) this.aria(e, ai, clock, L); else ai.dA = 0;
     const sopra = e.leg === 'bolina' && e.b.windSide < 0 && this.ar(e.b.x, e.b.y)[0] > this.len + 1; // sopra la boa di bolina, venendo da sinistra: li' si vira appena c'e' un buco, e intanto si rallenta
     if (g.side !== e.b.windSide && !L.every(o => this.libera(e, ai, o, g.side, sopra ? (e.aspetta > 3 ? 4.6 : 6) : e.aspetta > 9 ? 5.5 : 8.5)) && (e.aspetta = (e.aspetta || 0) + .1) < (sopra ? 9 : 30)) { g.frena = sopra; g.side = e.b.windSide; if (g.mode === 'bolina' || g.twa === null) { } } else if (g.side === e.b.windSide) e.aspetta = Math.max(0, (e.aspetta || 0) - .05);
     this.evita(e, ai, L); this.stacca(e, ai, L);
@@ -495,7 +495,7 @@ export class Race {
     // il 360 si fa lontano dalle boe: prima si finisce di girarla
     if (e.pen > 0 && clock > 0 && e.leg !== 'fine') { const vicino = !e.fase && [[this.len, 0], [-this.low, 12], [0, -this.w], [0, this.w]].some(q => Math.hypot(a - q[0], r - q[1]) < 27) && (e.vb = (e.vb || 0) + .1) < 25; if (!vicino) { this.paga(e, ai, altri); return; } } else { e.fase = 0; e.vb = 0; }
     let A; // punto da raggiungere, in (a, r)
-    if (e.leg === 'fine') { g.mode = 'bolina'; ai.noGen = true; return; }
+    if (e.leg === 'fine') { ai.noGen = true; g.mode = 'libero'; g.side = side; g.twa = 70 * D; return; } // arrivato: se ne va di lato, fuori dai piedi di chi regata ancora
     if (e.leg === 'via') {
       ai.noGen = true; g.mode = 'bolina'; if (!e.ocs && !e.torna && (clock < 0 || a < 0 && a > -70 && Math.abs(r) < this.w - 2)) { this.partenza(e, ai, clock, a, r, up, side, kn); return; }
       if (e.ocs && clock > 0) { g.mode = 'lasco'; g.twa = 130 * D; return; }
