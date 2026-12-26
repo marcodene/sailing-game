@@ -43,7 +43,7 @@ export class Mare {
     for (const k of chi) {
       const q = this.r[k], mob = b.mob ? b.mob[k] : null, gat = k === 'crew' && b.gat, filo = k === 'crew' && b.mode === 'sail' && b.cavo, u = b.uomo && b.uomo[k], st = gat ? 'gatto' : filo ? 'filo' : u ? 'lago' : mob ? mob.st : 'bordo', chiave = u && st === 'lago' ? st + u.st + (u.st === 'nuota' && u.v > .8 ? 2 : '') : st; if (q.st !== chiave) { q.st = chiave; q.t0 = 0; q.nuovo = true; } q.t0 += dt; q.tuffo = st === 'cade' ? q.tuffo : false;
       const [p, loc, Tb = .30] = filo ? this.filo(q, b.cavo) : st === 'lago' ? this.lago(q, u, k) : this[st] ? this[st](q, mob || {}, k) : this.bordo(q, mob || {}, k);
-      const o = this.segue(q, intera(p), loc, Tb, dt), l = loc ? o : this.conv(o, inv); q.ul = o; q.loc = loc; if (dt > 0) { const w = {}, d = {}; for (const n of POS) { w[n] = loc ? o[n].clone().applyMatrix4(M) : o[n]; d[n] = l[n]; } q.s0 = q.s1; q.s1 = { w, d, dt }; } this.posa(q.s, l, dt); q.s.p = null;
+      const o = this.segue(q, intera(p), loc, Tb, dt), l = loc ? o : this.conv(o, inv); q.ul = o; q.loc = loc; if (dt > 0) { const w = {}, d = {}; for (const n of POS) { w[n] = loc ? o[n].clone().applyMatrix4(M) : o[n]; d[n] = l[n]; } q.s0 = q.s1; q.s1 = { w, d, dt }; } this.posa(q.s, l, dt, loc); q.s.p = null;
     }
   }
   // Da uno stato all'altro: la posa nuova comanda subito, e quello che la separa dalla posa che si aveva si spegne da solo, partendo dalla velocita' che il corpo aveva (molla senza rimbalzo). Cosi' nessuno salta e nessuno si ferma di colpo.
@@ -61,10 +61,10 @@ export class Mare {
   }
   // una direzione sull'acqua che ne insegue un'altra girando, mai passando per il mezzo: un corpo in acqua si gira, non si capovolge
   verso(q, F, r = 5, mx = 5) { if (!q.F) return q.F = F.clone(); const an = Math.atan2(q.F.z * F.x - q.F.x * F.z, q.F.x * F.x + q.F.z * F.z); q.F.applyAxisAngle(UP, clamp(an * (1 - Math.exp(-this.dt * r)), -mx * this.dt, mx * this.dt)).normalize(); return q.F; }
-  posa(s, p, dt) {
+  posa(s, p, dt, loc) {
     const via = (h, E, n) => { const d = V().subVectors(h, E), l = d.length(), z = s.viso ||= {}, w = l < .24 && l > 1e-3 ? d.multiplyScalar(.24 / l - 1) : V(); (z[n] ||= w.clone()).lerp(w, dt > 0 ? 1 - Math.exp(-dt * 16) : 1); return h.add(z[n]); }; // nemmeno cadendo le mani passano attraverso il viso
     const foot = n => ({ p: p['f' + n].clone(), toe: p['t' + n].clone().normalize(), up: p['u' + n].clone(), bend: 0 }), E = s.eye, hand = n => ({ p: via(p['h' + n].clone(), E, n), grip: p['g' + n] ?? .3, ax: p['a' + n] || null, th: p['a' + n] || null, pole: p['p' + n] || null, dir: p['d' + n] || null, palm: p['m' + n] || null });
-    s.cont = null; s.solve({ hip: p.hip.clone(), pu: p.pu, pf: p.pf, cu: p.up, cf: p.face, look: p.look || p.face, foot: { L: foot('L'), R: foot('R') }, knee: { L: p.kL.clone(), R: p.kR.clone() }, hand: { L: hand('L'), R: hand('R') }, dt });
+    s.liscio({ hip: p.hip.clone(), pu: p.pu, pf: p.pf, cu: p.up, cf: p.face, look: p.look || p.face, foot: { L: foot('L'), R: foot('R') }, knee: { L: p.kL.clone(), R: p.kR.clone() }, hand: { L: hand('L'), R: hand('R') }, dt }, !loc, this.M, this.m.inv);
   }
   // --- riferimenti
   W(x, s, y = 0) { return this.O.clone().addScaledVector(this.fw, x).addScaledVector(this.st, s).setY(y); } // punto del lago accanto alla barca

@@ -13,7 +13,7 @@ const G = 9.81;
 // tardi: chi e' al trapezio rientra quando la barca cade sopravvento di tanti gradi, dopo un tempo a caso fra due (secondi); poi quanti secondi ci mette il timoniere a tirarsi dentro, e quanti secondi prima si vede arrivare l'acqua sotto la schiena. onde: quanto sa leggere l'acqua; peso: secondi prima di muoversi avanti o indietro. aria: nell'aria sporca di un altro, quanti metri deve convenire una manovra, dopo quanti secondi se ne accorge, quanto gli importa di coprire chi sta davanti in poppa
 export const SKILL = {
   principiante: { delay: .40, noise: 1.8, gain: .85, trim: .55, hmax: 10, pred: .45, gat: .9, gatP: .7, onde: .35, peso: 1.0, tardi: [-9, .6, 1.8, .4, 0], aria: { m: 3, s: 5, uso: 0 } },
-  buono:        { delay: .30, noise: 1.0, gain: 1.0, trim: 1.0, hmax: 8, pred: .7, gat: .55, gatP: .1, onde: .8, peso: .45, tardi: [-7, .3, 1.0, .25, .12], aria: { m: 1.2, s: 2.5, uso: .2 } },
+  buono:        { delay: .30, noise: 1.0, gain: 1.0, trim: 1.0, hmax: 8, pred: .7, gat: .55, gatP: .1, onde: .8, peso: .45, tardi: [-9, .3, .9, .2, .12], aria: { m: 1.2, s: 2.5, uso: .2 } },
   esperto:      { delay: .20, noise: .45, gain: 1.1, trim: 1.5, hmax: 7, pred: .9, gat: .35, gatP: -.6, onde: 1, peso: .22, tardi: [30, 0, .15, .12, .5], aria: { m: .5, s: 1.5, uso: .4 } },
 };
 // come si timona sulle onde. p: gradi di ogni correzione, k: quanto costa allontanarsi dalla rotta migliore, s: quanto deve convenire per cambiare idea, v: gradi al secondo. Col gennaker poco e piano, senza si gira molto di piu'. Di bolina non rende niente: si tira dritto
@@ -272,7 +272,8 @@ export class Computer {
 
   // Rientrare e' la cosa che si fa sempre un attimo dopo, e chi impara se ne accorge quando la schiena tocca gia' l'acqua: da qui vengono le bustine. Quanti secondi dopo lo dice il livello (k.tardi), ogni volta un po' diverso. In manovra, e quando si poggia (via), lo sanno tutti che si rientra
   tardi(dt, c, heel, via) {
-    const b = this.b, q = this.k.tardi; if (this.man || this.turning || b.trapPhase !== 'out' || b.trap < .35 || c.trap && c.trapExt > b.trap - .05) { if (this.lagT !== 0) { this.lagT = 0; this.sL = ((this.sL || this.seed) * 48271) % 2147483647; this.lag = lerp(q[1], q[2], this.sL / 2147483647); } return; }
+    const b = this.b, q = this.k.tardi; if (b.mare?.lungo > GRANDI) return; if (this.man || // con un'onda di dieci metri davanti nessuno e' distratto
+      this.turning || b.trapPhase !== 'out' || b.trap < .35 || c.trap && c.trapExt > b.trap - .05) { if (this.lagT !== 0) { this.lagT = 0; this.sL = ((this.sL || this.seed) * 48271) % 2147483647; this.lag = lerp(q[1], q[2], this.sL / 2147483647); } return; }
     if (via > 0) this.lagT += 4 * dt; else if (heel < q[0] || !c.trap) this.lagT += dt; if (this.lagT < this.lag) { c.trap = true; c.trapExt = Math.max(c.trapExt, b.trap); }
   }
 
