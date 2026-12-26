@@ -1,0 +1,5 @@
+/* rivedere la partita: sullo schermo resta solo il lago, e in basso una striscia che se ne va quando il mouse sta fermo */
+body.replay #hud,body.replay .sheet,body.replay #due-hud,body.replay #due-carta,body.replay #menu{display:none!important}
+body.replay.fermo{cursor:none}
+#rep{position:fixed;inset:auto 0 0 0;z-index:5;padding:0 16px 14px;pointer-events:none;transition:opacity .35s;font-variant-numeric:tabular-nums}
+body.replay.fermo #rep{opacity:0}
