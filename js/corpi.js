@@ -4,6 +4,8 @@
 // Numeri: area di freno di un corpo vestito in acqua 0,08 m2 per il lungo e 0,42 di traverso (Universita' di Liegi, galleria del vento); 100 N a 1,7 m/s in superficie (Vennell 2006). Il resto e' stima, segnata qui accanto. Fonti in docs/FONTI.md
 import { clamp, lerp, smooth, wrap } from './wind.js';
 import { P, FETTE, bordoY, xTim, xPro } from './physics.js';
+import { perdePiedi, passoCavo, allaBarca } from './cavo.js';
+import { cadeInMare, inMare } from './inacqua.js';
 const D = Math.PI / 180, G = 9.81, RW = 1000, S0 = { h: 0, sx: 0, sy: 0 };
 export const LEVA = .86; // metri dalle caviglie alle anche, gambe distese: e' il corpo disegnato
 export const SARTIA = { x: .034, z: 4.75 }; // dove il filo del trapezio parte dall'albero
@@ -20,7 +22,7 @@ export const altoTrap = b => lerp(4, 13, smooth(.03, .30, corta(b.mare)));
 // la posa al trapezio. t: quanto si e' fuori; o.al: gambe, o.L: quanto sono distese, o.ap e o.ac: bacino e petto, gradi sopra l'orizzonte
 export function posaTrap(t, al, o) { const k = smooth(.15, 1, t); o.al = lerp(40, al, smooth(0, .75, t)); o.L = lerp(.17, LEVA, smooth(0, .95, t)); o.ap = lerp(80, 10 + al, k); o.ac = lerp(84, 21 + al * 1.15, k); return o; }
 
-const _o = {}, _pz = new Float64Array(NP * 3); // y verso fuori, z in su, quanto conta
+const DUE = ['helm', 'crew'], _o = {}, _pz = new Float64Array(NP * 3); // y verso fuori, z in su, quanto conta
 // i cinque pezzi di chi e' al trapezio: quanto fuori, quanto in alto. x: dove sta lungo la barca
 export function pezziTrap(t, al, x, z = _pz) {
   const WB = x > -.3 ? Math.min(.885, bordoY(x) + .035) : .885, g = GF(x), o = posaTrap(t, al, _o), ca = Math.cos(o.al * D), sa = Math.sin(o.al * D), y = WB + o.L * ca, h = g - .01 + o.L * sa, cp = Math.cos(o.ap * D), sp = Math.sin(o.ap * D), cc = Math.cos(o.ac * D), sc = Math.sin(o.ac * D), m = (i, a, b, k) => { z[i * 3] = a; z[i * 3 + 1] = b; z[i * 3 + 2] = k; }, q = smooth(.3, .8, t);
@@ -54,11 +56,12 @@ function posto(b, Z, bx, s, waves, Q, cede = 0) {
 
 // Un passo. Torna null se nessuno tocca l'acqua, altrimenti le forze sulla barca: X avanti, Y a dritta, Z in su, N (sopra zero accosta a dritta), K (sopra zero dritta giu'), M (sopra zero prua su)
 export function corpi(b, dt, waves) {
-  const B = b.bagno, c = Math.abs(b.crewY), th = b.pitch; if (b.mode !== 'sail') { B.crew = B.helm = 0; b.cede = b.cedeV = 0; return null; }
-  const Q = b._Q ||= {}, cph = Math.cos(b.phi), sph = Math.sin(b.phi); Q.X = Q.Y = Q.Z = Q.N = Q.K = Q.M = Q.fx = Q.fy = Q.fz = Q.vx = 0; Q.si = false; Q.cph = cph; Q.sph = sph; Q.sp = Math.sin(b.psi); Q.cp = Math.cos(b.psi);
+  const B = b.bagno, U = b.uomo, Q = b._Q ||= {}, cph = Math.cos(b.phi), sph = Math.sin(b.phi); Q.X = Q.Y = Q.Z = Q.N = Q.K = Q.M = Q.fx = Q.fy = Q.fz = Q.vx = 0; Q.si = false; Q.cph = cph; Q.sph = sph; Q.sp = Math.sin(b.psi); Q.cp = Math.cos(b.psi);
+  if (b.mode !== 'sail') { B.crew = B.helm = 0; b.cede = b.cedeV = 0; for (const k of DUE) if (U[k]) inMare(b, k, dt, waves, Q); return null; }
+  if (b.cavo) { const r = passoCavo(b, dt, waves, Q); if (r === 'su') risalito(b); else if (r === 'via') sganciato(b); } for (const k of DUE) if (U[k]) inMare(b, k, dt, waves, Q);
   { let t = -1e9; const A = b.A, n = FETTE.n; for (let i = 0; i < n; i++) t = Math.max(t, A[i * 8] + 2.6 * Math.abs(A[i * 8 + 2]) + .5 * b.mo[i * 4 + 1]); Q.tetto = t + 1.6 * corta(waves); } // l'acqua non puo' essere piu' alta di cosi' attorno alla barca: chi sta piu' su e' asciutto, senza altri conti
   B.helm = b.abH > .5 && Math.abs(b.helmY) > .55 ? posto(b, pezziSeduto(Math.abs(b.helmY), 0), xTim(b.aftH), Math.sign(b.helmY), waves, Q) : 0;
-  if (b.abC > .5) { const s = Math.sign(b.crewY) || 1, x = xPro(b.aftC, b.trap, b.sv); if (b.trap > .05) { B.crew = posto(b, pezziTrap(b.trap, altoTrap(b), x), x, s, waves, Q, b.cede); tiene(b, dt, Q, s, x); } else { B.crew = c > .55 ? posto(b, pezziSeduto(c, x), x, s, waves, Q) : 0; b.cede = b.cedeV = 0; } } else { B.crew = 0; b.cede = b.cedeV = 0; }
+  if (b.abC > .5) { const c = Math.abs(b.crewY), s = Math.sign(b.crewY) || 1, x = xPro(b.aftC, b.trap, b.sv); if (b.trap > .05) { B.crew = posto(b, pezziTrap(b.trap, altoTrap(b), x), x, s, waves, Q, b.cede); tiene(b, dt, Q, s, x); } else { B.crew = c > .55 ? posto(b, pezziSeduto(c, x), x, s, waves, Q) : 0; b.cede = b.cedeV = 0; } } else { B.crew = 0; b.cede = b.cedeV = 0; }
   return Q.si ? Q : null;
 }
 
@@ -70,4 +73,16 @@ function tiene(b, dt, Q, s, x) {
   const dx = SARTIA.x - (x - b.cede), oh = _o.y - .06, dz = SARTIA.z - z - .10, L = Math.sqrt(dx * dx + oh * oh + dz * dz), wo = oh / L, wz = dz / L, ca = Math.cos(_o.al * D), sa = Math.sin(_o.al * D), T = Math.max(0, (Eo * sa - Ez * ca) / (wo * sa + wz * ca)), N = -(wo * Ez + wz * Eo) / (wo * sa + wz * ca); // T: tiro del filo; N: spinta delle gambe sul bordo
   // da fermi il filo tira gia' in avanti, e chi sta fuori ci si appoggia contro con la gamba davanti: conta quello che cambia. A chi e' tirato indietro quel tiro da' una mano
   const F0 = T * Math.max(0, SARTIA.x - x) / L, F = F0 - Ex - T * dx / L, pr = PIEDI.mu * Math.max(0, N) + PIEDI.mani, tn = clamp(PIEDI.k * b.cede + PIEDI.c * b.cedeV, -pr - PIEDI.avanti, pr + F0); b.cedeV += (F - tn) / m * dt; b.cede += b.cedeV * dt; b.tira = F; b.preme = N; b.nT = N > 0 ? 0 : (b.nT || 0) + dt;
+  if (Math.abs(b.cede) > PIEDI.via || b.nT > .25 && b.bagno.crew > .15) perdePiedi(b, x, _o, s);
+}
+// il filo, o le braccia, lo hanno riportato a bordo: seduto sul bordo, dove si trovava
+function risalito(b) { const c = b.cavo, o = allaBarca(b, c.p[0], c.p[1], c.p[2]); b.cavo = null; b.abC = 1; b.trap = 0; b.trapPhase = 'in'; b.crewY = c.s * .86; b.cmd.crewY = b.crewY; b.aftC = clamp((-.42 - o[0]) / .6, -1, 1); b.ev.push(['risale', c.t]); }
+// si e' sganciato, o l'anello e' scappato dal gancio: resta nel lago
+export function sganciato(b) { const { p, v } = b.cavo; b.cavo = null; cadeInMare(b, 'crew', p[0], p[1], v[0], v[1]); }
+
+// Quando a bordo ne resta uno solo. La scotta che teneva l'altro corre via finche' chi resta non la prende; senza timoniere la barra e' libera e la barca va all'orza, finche' il prodiere non rientra e la prende lui
+export function daSoli(b, dt) {
+  const H = b.abH > .5, C = b.abC > .5, c = b.cmd; b.tT = (b.tT || 0) + dt; if (H && C) { if (b.timona === 'helm' || b.tT > 1) { b.timona = 'helm'; b.tT = 0; } return; }
+  if (!(b.holder === 'helm' ? H : C)) { b.passT = 0; b.passTo = null; b.sMain = Math.max(0, b.sMain - 1.9 * dt); b.libera = (b.libera || 0) + dt; if (b.libera > 1.3 && (H || C)) { b.holder = H ? 'helm' : 'crew'; c.main = b.sMain; b.libera = 0; b.ev.push(['passed', b.holder]); } } else b.libera = 0;
+  if (!C) { b.aftC = b.aftH; c.farf = false; } if (H) { b.timona = 'helm'; b.tT = 0; return; } b.aftH = b.aftC; c.trap = false; if (!C) { b.timona = 'helm'; b.tT = 0; } else if (b.timona !== 'crew') { if (b.trapPhase !== 'in' || b.trap > 0) b.tT = 0; else if (b.tT > 1.4) b.timona = 'crew'; } else b.tT = 0;
 }
