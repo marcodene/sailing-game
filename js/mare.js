@@ -75,7 +75,7 @@ export class Mare {
     const c = V(u.x, 0, -u.y); c.y = this.livello(c); const F0 = V(Math.sin(u.psi), 0, -Math.cos(u.psi)); q.F = q.F && q.Fs ? q.F.lerp(F0, 1 - Math.exp(-this.dt * 5)).normalize() : F0; q.Fs = true; const F = q.F, ph = q.seed;
     if (u.st === 'tuffo') { // va sotto, il giubbino lo riporta su
       const e = clamp(u.t / 1.1, 0, 1), giu = .72 * Math.sin(Math.PI * Math.pow(e, .62)) * (1 - e * .25); c.y -= giu; const p = this.galla(c, F, ph, lerp(.55, 1.1, e)); for (const n of N2) p['h' + n].addScaledVector(UP, .42 * Math.sin(Math.PI * e)); if (u.t < .12 && !q.tuffo) { q.tuffo = true; this.schizzo(c, 1.2); } return [p, false, .22]; } q.tuffo = false;
-    if (u.st === 'nuota') { const forte = u.v > .8; q.fase = (q.fase || ph) + this.dt * (forte ? .95 : .62) * smooth(0, .5, u.v); const s = smooth(0, .7, q.t0); this.ks = .35; const p = forte ? this.stile(c, F, q.fase, .55 + .45 * s) : this.rana(c, F, q.fase); this.ks = 1; return [p, false, .45]; }
+    if (u.st === 'nuota') { const forte = u.v > .8; q.fase = (q.fase || ph) + this.dt * (forte ? .95 : .62) * smooth(0, .5, u.v); const s = smooth(0, .7, q.t0); this.ks = .8; const p = forte ? this.stile(c, F, q.fase, .55 + .45 * s) : this.rana(c, F, q.fase); this.ks = 1; if (forte && Math.random() < this.dt * 9) this.schizzo(p.fL.clone().lerp(p.fR, Math.random()), .10); return [p, false, .45]; }
     if (u.st === 'tiene') return [this.attaccato(q, u, c), false, .35];
     if (u.st === 'sale') { q.gz = u.gy; const D2 = 2.9; this.ks = .35; const p = this.rimonta(q, { t: u.q * D2, d: D2, side: u.lato, x: u.gx, lago: true, y: u.lato ? u.lato * .62 : u.gy * .5 }, k)[0]; this.ks = 1; return [p, true, .30]; }
     return [this.galla(c, F, ph), false, .4];
