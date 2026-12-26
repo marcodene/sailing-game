@@ -760,4 +760,8 @@ export default {
 "Pesi a poppa, poi issa": "重心往后，再升球帆",
 "Pesi a poppa, poi isso": "重心往后，我再升球帆",
 "Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi. Di bolina il trapezio lo chiami tu, col gennaker il prodiere ci va da solo. In raffica tocca a te orzare o lascare.": "普通：松开舵船就直走，调节是自动的，直到你去动它。迎风时上吊索由你来喊，升起球帆后缭手自己出去。阵风来时要你自己迎风偏或松帆。",
+"Corrono dritti: aprila un filo per tenere la barca piatta": "气流线平直：稍微松一点，保持船身放平",
+"Corrono dritti, ma un filo più aperta spinge meglio": "气流线平直，但再松一点推力更好",
+"Non plana: randa un filo più dentro e la barca parte": "没有滑行：主帆稍微收一点，船就会滑起来",
+"Vela giusta, ma non plana: orza un filo e la barca parte": "帆调得对，但没有滑行：稍微迎风偏，船就会滑起来"
 };

@@ -760,4 +760,8 @@ export default {
 "Pesi a poppa, poi issa": "Weight back, then hoist",
 "Pesi a poppa, poi isso": "Weight back, then I hoist",
 "Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi. Di bolina il trapezio lo chiami tu, col gennaker il prodiere ci va da solo. In raffica tocca a te orzare o lascare.": "Normal: the boat goes straight when you let go of the tiller, controls are automatic until you touch them. Upwind you call the trapeze, with the kite up the crew goes out on their own. In a gust it’s up to you to head up or ease.",
+"Corrono dritti: aprila un filo per tenere la barca piatta": "They stream straight: ease it a touch to keep the boat flat",
+"Corrono dritti, ma un filo più aperta spinge meglio": "They stream straight, but a touch more open drives better",
+"Non plana: randa un filo più dentro e la barca parte": "Not planing: bring the main in a touch and the boat takes off",
+"Vela giusta, ma non plana: orza un filo e la barca parte": "Sail is right, but not planing: head up a touch and the boat takes off"
 };

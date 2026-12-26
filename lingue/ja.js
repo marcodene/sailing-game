@@ -760,4 +760,8 @@ export default {
 "Pesi a poppa, poi issa": "体重を後ろへ、それからジェネカーを上げる",
 "Pesi a poppa, poi isso": "体重を後ろへ、それから上げるよ",
 "Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi. Di bolina il trapezio lo chiami tu, col gennaker il prodiere ci va da solo. In raffica tocca a te orzare o lascare.": "標準：ティラーを放すと艇はまっすぐ進む。調整は触るまで自動。クローズホールドではトラピーズを自分で指示し、ジェネカー中はクルーが自分で出る。ブローではラフするか出すか自分で決める。",
+"Corrono dritti: aprila un filo per tenere la barca piatta": "まっすぐ流れている：少し出して艇をフラットに保とう",
+"Corrono dritti, ma un filo più aperta spinge meglio": "まっすぐ流れているが、もう少し出したほうがよく進む",
+"Non plana: randa un filo più dentro e la barca parte": "プレーニングしていない：メインを少し引けば走り出す",
+"Vela giusta, ma non plana: orza un filo e la barca parte": "セールは適正だがプレーニングしていない：少しラフすれば走り出す"
 };

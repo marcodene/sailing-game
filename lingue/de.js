@@ -760,4 +760,8 @@ export default {
 "Pesi a poppa, poi issa": "Gewicht nach achtern, dann setzen",
 "Pesi a poppa, poi isso": "Gewicht nach achtern, dann setze ich",
 "Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi. Di bolina il trapezio lo chiami tu, col gennaker il prodiere ci va da solo. In raffica tocca a te orzare o lascare.": "Normal: Das Boot fährt geradeaus, wenn du die Pinne loslässt, der Trimm ist automatisch, bis du ihn anfasst. Am Wind rufst du das Trapez, mit Gennaker geht der Vorschoter von selbst raus. In der Bö musst du selbst anluven oder fieren.",
+"Corrono dritti: aprila un filo per tenere la barca piatta": "Sie liegen gerade an: ein wenig fieren, damit das Boot aufrecht bleibt",
+"Corrono dritti, ma un filo più aperta spinge meglio": "Sie liegen gerade an, aber etwas offener zieht es besser",
+"Non plana: randa un filo più dentro e la barca parte": "Kein Gleiten: Groß etwas dichter, und das Boot kommt ins Gleiten",
+"Vela giusta, ma non plana: orza un filo e la barca parte": "Segel passt, aber kein Gleiten: etwas anluven, und das Boot kommt ins Gleiten"
 };
