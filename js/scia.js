@@ -29,7 +29,7 @@ export class Scia {
     const mk = (n, f = THREE.LinearFilter, type = HF) => new THREE.WebGLRenderTarget(n, n, { type, depthBuffer: false, minFilter: f, magFilter: f }), N = THREE.NearestFilter; this.a = mk(schiuma); this.b = mk(schiuma); this.sa = mk(onde, N); this.sb = mk(onde, N); this.sx = mk(onde, N); this.sp = mk(onde, N); this.vista = mk(onde); this.larga = mk(larga, THREE.LinearFilter, THREE.UnsignedByteType);
     const D = this.passo, uW = this.uW = { value: new THREE.Vector3(0, 0, dx) }, uNoise = { value: null }, uT = { value: 0 };
     // ---- onde. In ogni casella: x quota, y velocita' in su. A parte, chi tocca: x spinta (metri d'acqua), y quanto tocca, z quota del fondo (per y)
-    this.preme = new Impronte(MAXO, ['aD', 'aE'], 'uniform float uTau; flat out vec4 vA; float mezza(){ return aD.x; } vec2 sposta(){ return -aD.zw*uTau; } void vv(vec2 p){ vA=vec4(aD.y,aE.xyz); }', 'flat in vec4 vA; void main(){ float r=dot(vQ,vQ)*4.5, w=vA.y*smoothstep(1.6,.35,r); o=vec4(vA.x*exp(-r),w,w*vA.z,0.); }', { uW, uTau: { value: 0 } });
+    this.preme = new Impronte(MAXO, ['aD', 'aE'], 'uniform float uTau; out vec4 vA; float mezza(){ return aD.x; } vec2 sposta(){ return -aD.zw*uTau; } void vv(vec2 p){ vA=vec4(aD.y,aE.xyz); }', 'in vec4 vA; void main(){ float r=dot(vQ,vQ)*4.5, w=vA.y*smoothstep(1.6,.35,r); o=vec4(vA.x*exp(-r),w,w*vA.z,0.); }', { uW, uTau: { value: 0 } });
     this.fx = new Pass(`uniform sampler2D uS,uP; layout(location=0) out vec4 o; ${KS} const int N=${onde}; float z(int x,int y){ ivec2 c=ivec2(clamp(x,0,N-1),y); return texelFetch(uS,c,0).x+texelFetch(uP,c,0).x; } void main(){ ivec2 c=ivec2(gl_FragCoord.xy); vec3 s=z(c.x,c.y)*K[0]; for(int m=1;m<9;m++) s+=(z(c.x+m,c.y)+z(c.x-m,c.y))*K[m]; o=vec4(s,1.); }`, { uS: { value: null }, uP: { value: null } });
     this.fy = new Pass(`uniform sampler2D uS,uX,uP; uniform vec2 uO; uniform float uK,uDt; layout(location=0) out vec4 o; ${KS} const int N=${onde}; vec3 X(int x,int y){ return texelFetch(uX,ivec2(x,clamp(y,0,N-1)),0).rgb; }
       void main(){ ivec2 c=ivec2(gl_FragCoord.xy)+ivec2(uO); if(c.x<0||c.y<0||c.x>=N||c.y>=N){ o=vec4(0.); return; } vec3 s=X(c.x,c.y)*K[0]; for(int m=1;m<9;m++) s+=(X(c.x,c.y+m)+X(c.x,c.y-m))*K[m]; vec4 f=texelFetch(uS,c,0); float v=(f.y-uK*(s.x-s.y-s.z))*exp(-uDt*.05); vec4 q=texelFetch(uP,c,0); if(q.y>.01) v=mix(v,max(v,(q.z/q.y-f.x)/(uDt*2.5)),min(q.y,1.)); float h=f.x+uDt*v; // dove lo scafo tocca, l'acqua non scende mai sotto il suo fondo: niente vuoto fra i due
@@ -37,7 +37,7 @@ export class Scia {
     // quota e pendenze lisce (superficie di spline), portate avanti fino all'istante del disegno: chi disegna l'acqua legge una volta sola
     this.liscia = new Pass(`uniform sampler2D uS; uniform float uTau; layout(location=0) out vec4 o; const int N=${onde}; float H(int x,int y){ vec4 f=texelFetch(uS,clamp(ivec2(gl_FragCoord.xy)+ivec2(x,y),ivec2(0),ivec2(N-1)),0); return f.x+f.y*uTau; }
       void main(){ float a=H(-1,-1),b=H(0,-1),c=H(1,-1),d=H(-1,0),e=H(0,0),f=H(1,0),g=H(-1,1),h=H(0,1),i=H(1,1); o=vec4((16.*e+4.*(b+d+f+h)+a+c+g+i)/36., vec2(c+4.*f+i-a-4.*d-g, g+4.*h+i-a-4.*b-c)/(12.*${D.toFixed(5)}), 1.); }`, { uS: { value: null }, uTau: { value: 0 } });
-    // ---- schiuma. x libero, y quanto l'acqua e' spianata e rimescolata, z schiuma, w bolle sotto il pelo
+    // ---- schiuma. x vuoto, y quanto l'acqua e' spianata e rimescolata, z schiuma, w bolle sotto il pelo
     this.u = { uF: { value: null }, uNoise, uT, uO: { value: new THREE.Vector2() }, uW, uDt: { value: 0 }, uClr: { value: 1 } };
     this.pass = new Pass(`uniform sampler2D uF,uNoise; uniform vec2 uO; uniform vec3 uW; uniform float uT,uDt,uClr; layout(location=0) out vec4 o; const float N=${schiuma}.;
       float R(vec2 p){ return texture(uNoise,p*.13+vec2(uT*.011,-uT*.007)).r; }
@@ -45,9 +45,9 @@ export class Scia {
           vec4 c=texture(uF,u); if(c.y>.01){ float e=.35, a=R(p+vec2(e,0.)),b=R(p-vec2(e,0.)),q=R(p+vec2(0.,e)),g=R(p-vec2(0.,e)); u-=vec2(q-g,b-a)*4.5*min(c.y,1.)*uDt/uW.z; } // l'acqua rimescolata gira piano su se stessa: allunga la schiuma e la strappa
           f=texture(uF,u); vec4 l=texture(uF,u-vec2(px.x,0.)),r=texture(uF,u+vec2(px.x,0.)),d=texture(uF,u-vec2(0.,px.y)),t=texture(uF,u+vec2(0.,px.y)), m=(l+r+d+t)*.25; float nz=texture(uNoise,p*.35+uT*.02).r, k=uDt*60.;
           f.z=mix(f.z,m.z,min(1.,k*(.012+.030*nz))); f.z*=exp(-uDt*(.10+.26*nz+.55*f.z*f.z)); f.w=mix(f.w,m.w,min(1.,k*.16))*exp(-uDt*.42); f.y=mix(f.y,m.y,min(1.,k*.05))*exp(-uDt*.16); }
-        o=vec4(0.,clamp(f.y,0.,1.4),clamp(f.z-.002*uDt*60.*.1,0.,1.6),clamp(f.w,0.,1.5)); }`, this.u);
+        o=vec4(0.,clamp(f.y,0.,1.4),clamp(f.z-.012*uDt,0.,1.6),clamp(f.w,0.,1.5)); }`, this.u);
     // aD: mezza larghezza, forma (0 macchia tonda, 1 striscia, 2 getto a strie), seme. aE: spianata, schiuma, bolle, quanto e' sgranata
-    this.timbra = new Impronte(MAXS, ['aD', 'aE'], 'flat out vec4 vD,vE; out vec2 vP; float mezza(){ return aD.x; } vec2 sposta(){ return vec2(0.); } void vv(vec2 p){ vD=aD; vE=aE; vP=p; }', `uniform sampler2D uNoise; uniform float uT; flat in vec4 vD,vE; in vec2 vP;
+    this.timbra = new Impronte(MAXS, ['aD', 'aE'], 'out vec4 vD,vE; out vec2 vP; float mezza(){ return aD.x; } vec2 sposta(){ return vec2(0.); } void vv(vec2 p){ vD=aD; vE=aE; vP=p; }', `uniform sampler2D uNoise; uniform float uT; in vec4 vD,vE; in vec2 vP;
       void main(){ float k; if(vD.y<.5){ k=1.-smoothstep(.25,1.,length(vQ)); } else k=smoothstep(1.,.55,abs(vQ.y))*smoothstep(1.,.70,abs(vQ.x)); if(k<=0.) discard; float a=texture(uNoise,vP*.55).r, b=texture(uNoise,vP*1.9+vD.z).r, g=mix(1.,smoothstep(.36,.62,a*.5+b*.55)*1.9,vE.w); if(vD.y>1.5){ float r=vQ.y*vD.x; g*=.18+1.45*smoothstep(.40,.62,texture(uNoise,vec2(r*.52+.17,uT*.21)).r*.55+texture(uNoise,vec2(r*1.35+.4,uT*.52)).r*.50); } // strie: chiare e scure restano allineate con la corsa
         o=vec4(0.,vE.x*k,vE.y*k*g,vE.z*k); }`, { uW, uNoise, uT });
     // ---- scia lunga: un nastro per barca disegnato nella mappa larga. r schiuma, g spianata, b bolle
@@ -61,7 +61,6 @@ export class Scia {
   }
   get tex() { return this.a.texture; }
   get passList() { return [this.fx, this.fy, this.liscia, this.pass].map(p => [p.s, p.c]).concat([[this.preme.s, this.preme.c], [this.timbra.s, this.timbra.c]]); }
-  set rumore(t) { this.u.uNoise.value = t; }
   // un corpo che cade in acqua, dove non c'e' ancora un contatto descritto: r raggio, k forza (0..1,6)
   splash(x, y, r, k) { if (this.spl.length < 24) this.spl.push([x, y, r, k]); }
   // schiuma dove ricade l'acqua lanciata: gocce (r piccolo) e lame. [x, y, mezzo lato lungo x, y, mezza larghezza, schiuma]
@@ -77,7 +76,7 @@ export class Scia {
       // la schiuma fa un passo solo a fotogramma, poi si timbra
       const U = this.u, T = this.timbra; U.uO.value.set(ox * this.rap, oy * this.rap); U.uF.value = this.a.texture; U.uDt.value = dt; U.uClr.value = nuovo ? 1 : 0; this.pass.run(r, this.b);[this.a, this.b] = [this.b, this.a]; T.n = 0; for (const q of contatti) this.schiuma(q, dt, t);
       for (const [x, y, R, k] of this.spl) { const g = Math.min(1, k); T.metti(x, y, R * 1.6, 0, R * 1.6, 0, x % 1, 0, .5 * g, 1.15 * g, .8 * k, .8); } for (const [x, y, ax, ay, w, k] of this.cadute) T.metti(x, y, ax, ay, w, 0, (x + y) % 1, 0, k * .15, k, k * .30, .35); this.spl.length = this.cadute.length = 0; T.manda(); T.disegna(r, this.a); }
-    this.c[0] = this.co[0] * this.rap; this.c[1] = this.co[1] * this.rap; this.liscia.u.uS.value = this.sa.texture; this.liscia.u.uTau.value = resto; this.liscia.run(r, this.vista); this.lunga(r, contatti, t);
+    this.c[0] = this.co[0] * this.rap; this.c[1] = this.co[1] * this.rap; this.liscia.u.uS.value = this.sa.texture; this.liscia.u.uTau.value = resto; this.liscia.run(r, this.vista); if (nuovo || (this.giro = (this.giro || 0) + 1) % 2) this.lunga(r, contatti, t); // la scia lontana e' ferma nel mondo: basta rifarla a fotogrammi alterni
   }
   pulisci(r) { const o = r.getRenderTarget(), c = r.getClearColor(new THREE.Color()), a = r.getClearAlpha(); r.setClearColor(0, 0); for (const t of [this.sa, this.sb, this.a, this.b, this.larga]) { r.setRenderTarget(t); r.clear(); } r.setRenderTarget(o); r.setClearColor(c, a); }
 

@@ -57,6 +57,7 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | `js/duo.js`, `duoui.js` | Two people on one keyboard |
 | `js/rete/`, `server/` | Online races: messages, rooms, referee, screens; the service for Cloudflare and for Node |
 | `js/world.js`, `water.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `sailor3d.js`, `motion.js`, `lontane.js`, `mare.js`, `fx.js`, `post.js` | Everything you see |
+| `js/contatto.js`, `scia.js`, `lame.js` | What touches the water, and how the water answers: waves, foam, sheets of spray |
 | `js/ui.js`, `input.js`, `audio.js`, `lingua.js`, `lingue/` | Interface, controls, sound, languages |
 | `data/` | Boat, crew and terrain, made by the scripts in `tools/` |
 | `vendor/` | three.js |
@@ -64,7 +65,7 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 
 Names and comments in the code are in Italian.
 
-How waves, weight and the boom work, with the numbers: [docs/ONDE.md](docs/ONDE.md). What the sources say about the boat's controls: [docs/FONTI.md](docs/FONTI.md).
+How waves, weight and the boom work, with the numbers: [docs/ONDE.md](docs/ONDE.md). How the water answers the boat: [docs/ACQUA.md](docs/ACQUA.md). What the sources say about the boat's controls: [docs/FONTI.md](docs/FONTI.md).
 
 ## Tests
 
@@ -76,11 +77,12 @@ node test/gioco.test.mjs      # whole games played by a simulated person
 node test/duo.test.mjs        # two people on one keyboard
 node test/lingue.test.mjs     # every text in every language
 node test/occhi.test.mjs      # first person: the eye stays in the head, nothing cuts through the face, water on the lens
+node test/contatto.test.mjs   # what touches the water: weight, heel, jumps, landings; the physics is never touched
 node test/race.mjs            # races at 8, 12 and 16 knots
 npm run prove-rete            # rooms, referee, whole online races
 ```
 
-`test/scenes.py` with `test/play.py` takes pictures of the real page. `test/occhi.py` does the same through the eyes of the sailors. It needs Python, Playwright and Chrome.
+`test/scenes.py` with `test/play.py` takes pictures of the real page. `test/occhi.py` does the same through the eyes of the sailors, `test/acqua_foto.py` compares the old and the new water. They need Python, Playwright and Chrome. `test/misura.html` measures the cost of the water on your own machine.
 
 ## Credits
 
