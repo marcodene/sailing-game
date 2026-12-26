@@ -76,7 +76,7 @@ export class Computer {
     this.kF = this.kF === undefined ? s.K : this.kF + (s.K - this.kF) * Math.min(1, dt / (.12 + (Math.abs(s.TWA) > 100 * D ? (this.kt ?? .9) * smooth(.25, .75, this.oscilla) : 0)));
     this.mosso = b.mare ? smooth(.05, .30, b.mare.H) * (1 - b.mare.lungo) : 0; // quanto e' mosso il lago: con l'onda si tengono le vele un filo piu' dentro e non si va al trapezio per ogni sbandata
     this.consiglio(dt); if (this.ctl.rud && (b.manca || this.rec?.fase)) (this.rec ||= new Recupero(this)).step(dt); // uno e' in acqua: si torna a prenderlo
-    this.pressione(dt, s); this.guarda(dt, s); this.steer(dt, s, c); this.bodies(dt, s, c); this.planata(dt, s, c); this.lungo(dt, s, c); this.trims(dt, s, c); this.watch(dt, s);
+    this.pressione(dt, s); this.guarda(dt, s); this.steer(dt, s, c); this.bodies(dt, s, c); this.planata(dt, s, c); this.lungo(dt, s, c); this.trims(dt, s, c); if (b.manca && this.ctl.rud) this.rec.porta(dt, s, c); this.watch(dt, s);
   }
 
   // Dove vanno le scotte. Il punto giusto lo da' js/regola.js col vento di questi secondi; quello che cambia piu' in fretta, girando la prua o su un'onda, lo si sente subito dall'aria che arriva alle vele

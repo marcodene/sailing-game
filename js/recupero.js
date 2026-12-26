@@ -1,34 +1,50 @@
-// Uno e' in acqua e la barca la porta il computer: come si torna a prenderlo. Vele giu' o lasche subito; se e' li' accanto ci si ferma e arriva lui; altrimenti si torna, si passa un po' sottovento e si risale verso di lui di bolina larga, piano, con le vele che si aprono per fermarsi.
-// E' il modo che si insegna sulle derive (docs/FONTI.md). Decide solo la meta (ai.goal): timone, scotte e pesi restano quelli di sempre. Nessun codice grafico
+// Uno e' in acqua e la barca la porta il computer: come si torna a prenderlo. Prima ci si ferma, vele in bando; se lui e' li' accanto arriva a nuoto. Altrimenti si torna: via al traverso quanto basta per girare, si vira (da soli non si stramba), si passa sottovento a lui e si risale di bolina larga, piano, fino a fermarsi con lui sopravvento.
+// E' il modo che si insegna sulle derive (docs/FONTI.md). step() decide la meta (ai.goal): il timone resta quello di sempre. porta() e' chi e' rimasto solo a bordo: peso, randa e fiocco per una barca pensata per due. Nessun codice grafico
+import { P } from './physics.js';
 import { clamp, lerp, smooth, wrap, KN } from './wind.js';
-const D = Math.PI / 180;
-export const VICINO = 13; // metri: sotto questa distanza conviene fermarsi e aspettare che arrivi a nuoto
+const D = Math.PI / 180, G = 9.81;
+export const VICINO = 11; // metri: sotto questa distanza conviene fermarsi e aspettare che arrivi a nuoto
 export class Recupero {
-  constructor(ai) { this.ai = ai; this.fase = ''; this.t = 0; }
+  constructor(ai) { this.ai = ai; this.fase = ''; this.t = 0; this.x = 0; this.Vt = 0; }
   chi() { const u = this.ai.b.uomo; return u.crew || u.helm; }
-  inizia() { const a = this.ai; this.fase = 'frena'; this.t = this.tot = 0; this.prima = { noGen: a.noGen, goal: { ...a.goal } }; this.lato = 0; this.d0 = 0; a.man = null; a.manReq = null; a.I = 0; }
+  inizia() { const a = this.ai; this.fase = 'frena'; this.t = this.tot = 0; this.prima = { noGen: a.noGen, goal: { ...a.goal } }; this.d1 = undefined; this.dV = 0; a.man = null; a.manReq = null; a.I = 0; }
   fine() { const a = this.ai, b = a.b; a.noGen = this.prima.noGen; a.goal = { ...this.prima.goal, side: b.windSide, hold: false, frena: false }; a.manT = 0; a.upT = Math.min(a.upT, .5); a.trapWant = false; this.fase = ''; }
+  cambia(f) { if (this.fase !== f) { this.fase = f; this.t = 0; this.d1 = undefined; this.dV = 0; } return true; }
   // trenta volte al secondo, prima di timone e scotte. Torna falso quando non c'e' piu' niente da fare
   step(dt) {
     const a = this.ai, b = a.b, u = this.chi(); if (!u) { if (this.fase) this.fine(); return false; } if (!this.fase) this.inizia(); this.t += dt; this.tot += dt; const g = a.goal; a.noGen = true; a.hoistWant = false; if (a.ctl.hoist && b.hoist > 0) b.cmd.gen_up = false;
-    const twd = a.twdS ?? b.w.twd, ux = Math.sin(twd), uy = Math.cos(twd), dx = u.x - b.x, dy = u.y - b.y, d = Math.hypot(dx, dy), su = dx * ux + dy * uy, de = dx * uy - dy * ux, kn = b.w.tws / KN, w = b.windSide, V = Math.hypot(b.u, b.v), T = Math.atan2(-de, su), aT = Math.abs(T), sT = Math.sign(T) || 1; // T: dove sta lui rispetto al vento; sopra zero ci si va col vento da dritta
-    this.d = d; g.hold = g.frena = false; const cambia = f => { if (this.fase !== f) { this.fase = f; this.t = 0; } };
-    // attaccato alla barca o a due bracciate: fermi, vele lasche
-    if (u.st === 'tiene' || u.st === 'sale') { this.ferma(g, w); cambia('ferma'); return true; }
-    if (b.hoist > .02) { if (Math.abs(b.TWA) > 80 * D) { g.mode = 'libero'; g.side = w; g.twa = clamp(Math.abs(b.TWA), 118 * D, 150 * D); g.frena = false; } else this.ferma(g, w); return true; } // prima giu' il gennaker, larghi, dove la randa lo copre
-    if (this.fase === 'frena') { this.ferma(g, w); if (V < 1.5 || this.t > 4 || d > VICINO) cambia(d < VICINO && (su < 3 || d < 5) ? 'ferma' : 'torna'); return true; }
-    if (this.fase === 'ferma') { this.ferma(g, w); const e = this.dV = lerp(this.dV ?? 0, (d - (this.d1 ?? d)) / dt, dt); this.d1 = d; if (d > VICINO + 3 || this.t > 9 && d > 4 && e > -.12) { cambia('torna'); this.d1 = undefined; } return true; } // si allontana: il vento porta via la barca piu' in fretta di quanto lui nuoti
-    // l'ultimo tratto: lui e' avanti, di bolina larga. Piano: a quindici metri a quattro nodi, a cinque quasi fermi
-    const buono = aT > 40 * D && aT < (this.fase === 'accosta' ? 98 : 84) * D && sT === w && !a.man; if (buono && d < 26) { cambia('accosta'); g.mode = 'libero'; g.side = w; g.twa = Math.max(aT, 44 * D); const vuole = clamp(.24 * (d - 3), .5, 3.2); g.frena = V > vuole + .25; if (d < 4.5) { cambia('ferma'); this.d1 = undefined; } return true; }
-    if (this.fase === 'accosta' && d < 7) { cambia('ferma'); this.d1 = undefined; this.ferma(g, w); return true; }
-    cambia('torna'); if (d < 5 && V < 2.2) { cambia('ferma'); this.d1 = undefined; this.ferma(g, w); return true; }
-    // verso un punto sottovento a lui, da cui risalire: dalla parte piu' vicina, e una volta scelta si tiene
-    const R = 13 + .25 * Math.max(0, kn - 12), q = s => [su - R * Math.cos(62 * D), de + s * R * Math.sin(62 * D)], costa = s => { const [x, y] = q(s); return Math.hypot(x, y) + (s === w ? 0 : 9); }; if (!this.lato || Math.hypot(...q(this.lato)) < 6 && !buono) this.lato = costa(1) <= costa(-1) ? 1 : -1;
-    const [qa, qr] = d < 9 ? [-R, -this.lato * 4] : q(this.lato), Q = Math.atan2(-qr, qa), aQ = Math.abs(Q), sQ = Math.sign(Q) || 1, up = 47 * D, puo = a.manT > 3 && b.u > 1.2;
-    if (aQ < up + 3 * D) { g.mode = 'bolina'; g.twa = null; g.side = w; if (sQ !== w && aQ > 12 * D && puo && Math.abs(qr) > 5) g.side = -w; else if (sQ === w && aQ > up - 3 * D) g.twa = aQ; } // in prua: a bordi
-    else if (aQ > 152 * D) { g.mode = 'libero'; g.side = w; g.twa = 150 * D; } else { g.mode = 'libero'; g.twa = Math.max(aQ, up); g.side = sQ === w || puo || b.u > 1.2 && this.t > 2 ? sQ : w; }
-    g.frena = V > 5.5; return true;
+    const twd = a.twdS ?? b.w.twd, ux = Math.sin(twd), uy = Math.cos(twd), dx = u.x - b.x, dy = u.y - b.y, d = Math.hypot(dx, dy), U = dx * ux + dy * uy, de = dx * uy - dy * ux, kn = (a.twsS ?? b.w.tws) / KN, w = b.windSide, V = Math.hypot(b.u, b.v), aW = Math.abs(b.TWA) / D; // U: quanti metri sta sopravvento a noi, de: quanti a dritta guardando il vento
+    this.d = d; g.hold = g.frena = false; g.mode = 'libero'; g.side = w; if (a.man) { this.Vt = 3; return true; } // sta virando
+    if (u.st === 'tiene' || u.st === 'sale') { this.cambia('ferma'); return this.ferma(g, kn); } // attaccato alla barca: fermi, vele in bando
+    if (b.hoist > .02) { this.Vt = 2; g.twa = aW > 80 ? clamp(aW, 118, 150) * D : 60 * D; return true; } // prima giu' il gennaker, larghi, dove la randa lo copre
+    if (this.fase === 'frena') { if (V < 1.2 || this.t > 2.5 || d > VICINO) this.cambia(d < VICINO && V < 1.6 ? 'ferma' : 'torna'); return this.ferma(g, kn); }
+    if (this.fase === 'ferma') { this.dV = lerp(this.dV, clamp((d - (this.d1 ?? d)) / dt, -3, 3), Math.min(1, dt)); this.d1 = d; if (d > VICINO + 2 || this.t > 4 && d > 2.5 && this.dV > (V > 1 ? -.1 : .1) || this.t > 14) this.cambia('torna'); return this.ferma(g, kn); } // si allontana: il vento porta via la barca piu' in fretta di quanto lui nuoti
+    if (d < 4.5 && V < 1.6) { this.cambia('ferma'); return this.ferma(g, kn); }
+    // La linea su cui si risale verso di lui: una bolina larga che gli passa un metro sottovento. Per le mure s: r metri che restano fino a lui, c metri sottovento alla linea (sotto zero: sopravvento)
+    const al = lerp(60, 53, smooth(10, 20, kn)) * D, giu = lerp(142, 122, smooth(10, 20, kn)) * D, sa = Math.sin(al), ca = Math.cos(al), linea = s => [U * ca - s * de * sa, U * sa + s * de * ca - 1], R = 8 + .25 * Math.max(0, kn - 12), resta = ([r, c]) => r - (c < 0 ? -c * Math.tan(Math.PI / 2 - giu + al) : c * 3.2), L = linea(w), M = linea(-w), puo = a.manT > 2.5 && aW < 76 && b.u > (this.giraT > 4 ? 1.1 : 1.8), avanti = -w * de; // avanti: metri di traverso che mancano, nel verso in cui si va
+    const T = Math.atan2(avanti, U) / D; if (this.fase === 'accosta' ? avanti > .5 : resta(L) > R || L[0] > 5 && Math.abs(L[1]) < 1.5 || avanti > 3 && T > 40 && T < 125 && d < 26) { // ci si va: per la linea se c'e' posto, altrimenti dritti e piano, e a cinque metri si orza e ci si ferma
+      const buona = resta(L) > (this.fase === 'accosta' ? 3 : 6); g.twa = buona ? clamp(al - L[1] * 9 * D, 45 * D, giu) : clamp(T + 5, 45, giu / D) * D; this.Vt = Math.min(3.2, Math.sqrt(.6 * Math.max(.5, d - 3.5 - (buona ? .4 * Math.min(0, L[1]) : 0)))); if (d < 16) this.cambia('accosta'); if (d < (buona ? 3 : lerp(4, 6, smooth(1.2, 2.6, V)))) this.cambia('ferma'); return true; }
+    if (this.fase === 'accosta' && d < 9) { this.cambia('ferma'); return this.ferma(g, kn); } this.cambia('torna'); this.Vt = kn < 9 ? 6 : 3.4; const vira = resta(M) > R + 3 || U > R * ca + 2 && avanti < -6; this.giraT = vira ? (this.giraT || 0) + dt : 0; // giraT: da quanto vorrebbe virare
+    if (resta(M) > R + 3) { g.twa = 60 * D; if (puo) g.side = -w; return true; } // di la' ci si va dritti: si vira
+    if (U > R * ca + 2) { g.mode = 'bolina'; g.twa = null; if (vira && puo) g.side = -w; return true; } // e' sopravvento: a bordi
+    g.twa = lerp(112, 96, smooth(8, 16, kn)) * D; return true; // sottovento o troppo vicino per girare: si prende spazio
   }
-  // fermi: prua a sessanta gradi dal vento, vele che sbattono
-  ferma(g, w) { g.mode = 'libero'; g.side = w; g.twa = 60 * D; g.hold = true; }
+  // fermi: prua vicina al vento, tutto in bando
+  ferma(g, kn) { g.twa = 36 * D; this.Vt = 0; return true; }
+
+  // Da soli. Il peso segue la barca come su un singolo, senza posti fissi; la randa si cazza finche' la barca va quanto serve e si molla appena sbanda; il fiocco segue. Non si cerca la velocita', si resta in piedi
+  porta(dt, s, c) {
+    const a = this.ai, b = a.b, w = Math.sign(s.TWA) || 1, heel = -s.phi * w / D, hr = -s.p * w / D, m = P.mMan * G, solo = b.abH > .5 ? 'helm' : 'crew', V = Math.max(0, s.u), Vt = this.Vt, gira = a.turning, x = Math.abs(s.TWA) / D, kn = a.twsF / KN;
+    // --- peso: dove il momento delle vele e quello dello scafo si pareggiano a tre gradi sottovento, piu' quello che ferma la caduta
+    { const pt = gira ? 0 : -w * 3 * D, hull = -Math.sign(pt) * 220 * G * .44 * Math.tanh(Math.abs(pt) / D / 15) + 371 * Math.sin(pt); let K = a.kF; if (gira === 'virata') { const av = s.TWA - s.r * .75; K = Math.sign(av) !== w ? w * lerp(60, 260, smooth(6, 16, kn)) : K * .6; } this.need = -(K + hull) / m - (2.6 * (s.phi - pt) + 1.5 * s.p); }
+    if (solo === 'helm') { if (a.ctl.helmY) { c.vH = 0; c.helmY = clamp(this.need, -P.yCinghie, P.yCinghie); a.seat = null; } } else if (a.ctl.crewY) { c.trap = false; c.crewY = clamp(this.need, -.88, .88); }
+    if (a.ctl.aft) { const l = clamp((s.prua + .24) / .16, -1, 1), q = Math.max(l, V > 3.4 ? .6 : 0); c.aftH = q; c.aftC = q; }
+    // --- vele. x: quanta parte della forza che la randa puo' dare si usa
+    const ps = heel + .35 * hr, tira = clamp((Vt - V) * .55, -1.8, .42) - clamp((ps - 11) * .05, 0, .8), adv = a.adv, vuota = Math.max(0, adv.vuota - .05), apre = clamp((ps - 6) * .032, 0, 1); this.x = Vt <= 0 ? 0 : clamp(this.x + tira * dt, 0, 1); // apre: la randa risponde subito a ogni grado di troppo
+    let main = this.x <= 0 ? 0 : lerp(vuota, adv.main, this.x) - apre, jib = Vt <= 0 || V > Vt + .3 ? 0 : adv.jib * smooth(0, .3, this.x + .12) * smooth(28, 14, ps);
+    if (Vt <= 0 && kn < 19 && ps < 14 && !gira) main = clamp((x - 42) * .035 - s.r * w * .8, 0, .6); // fermi: la randa e' orziera, e' lei che tiene la prua al vento quando il timone non prende piu'
+    if (gira === 'virata' || a.man) { const oltre = gira && s.r * w < -.05; main = oltre ? 0 : ps > 9 ? .25 : lerp(.8, .55, smooth(8, 18, kn)); jib = oltre ? .5 : .3; }
+    if (heel < -5 && x < 110 && !gira) main = Math.max(main, Math.min(adv.main, c.main + .1)); // cade sopravvento: un filo di randa la tira su
+    const k = Math.sqrt(a.k.trim); if (a.ctl.main && b.passT <= 0) c.main += clamp(clamp(main, 0, .97) - c.main, -2.2 * k * dt, 1.1 * k * dt); if (a.ctl.jib) c.jib += clamp(clamp(jib, 0, 1) - c.jib, -1.6 * dt, .8 * dt); c.boomPull = 0;
+  }
 }
