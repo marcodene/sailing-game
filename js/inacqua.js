@@ -9,9 +9,11 @@ const _o = new Float64Array(8), _e = new Float64Array(4), CONTATTO = .62;
 const acqua = (W, x, y, t, o) => { if (!W) { o.h = o.x = o.y = o.b = 0; return o; } W.fila(x, y, t, 0, 1, 1, 1, _o, _e); o.h = _o[0]; o.x = _o[4]; o.y = _o[3]; o.b = _e[1]; return o; }, _w = { h: 0, x: 0, y: 0, b: 0 };
 export const quotaAcqua = (W, x, y, t) => acqua(W, x, y, t, _w).h;
 
-// k: chi, 'helm' o 'crew'. x, y: dove; vx, vy: con che velocita' ci arriva; lato: da che parte della barca e' caduto
+// una persona in acqua. st: tuffo, galla, nuota, tiene (attaccato allo scafo), sale; t: secondi in quello stato; q: a che punto e' della risalita; x, y, psi: dove e' e dove guarda; v: quanto nuota; lato: da che parte dello scafo sta (0 a poppa); gx, gy: dove lo tiene; fuori: da quanti secondi e' caduto; gira, forza: come nuota chi gioca
+export const persona = o => ({ st: 'tuffo', t: 0, q: 0, x: 0, y: 0, psi: 0, v: 0, vx: 0, vy: 0, lato: 0, gx: 0, gy: 0, fuori: 0, fiato: 1, molla: 0, gira: 0, forza: 0, mio: 0, h: 0, ...o });
+// k: chi, 'helm' o 'crew'. x, y: dove cade; vx, vy: con che velocita'
 export function cadeInMare(b, k, x, y, vx, vy) {
-  const ab = k === 'helm' ? 'abH' : 'abC'; b.uomo[k] = { st: 'tuffo', t: 0, q: 0, x, y, psi: b.psi, v: 0, vx, vy, lato: 0, gx: 0, gy: 0, fuori: 0, fiato: 1, molla: 0, gira: 0, forza: 0, mio: 0 }; b[ab] = 0; b.cmd[k === 'helm' ? 'helmY' : 'crewY'] = 0; if (k === 'crew') { b.trap = 0; b.trapPhase = 'in'; b.cmd.trap = false; b.cede = b.cedeV = 0; } b.ev.push(['mare', k]); return b.uomo[k];
+  const ab = k === 'helm' ? 'abH' : 'abC'; b.uomo[k] = persona({ x, y, psi: b.psi, vx, vy }); b[ab] = 0; b.cmd[k === 'helm' ? 'helmY' : 'crewY'] = 0; if (k === 'crew') { b.trap = 0; b.trapPhase = 'in'; b.cmd.trap = false; b.cede = b.cedeV = 0; } b.ev.push(['mare', k]); return b.uomo[k];
 }
 // il punto dello scafo piu' vicino a (a avanti, l a dritta): fianchi dallo specchio a mezza prua, e lo specchio
 const vicino = (a, l, o) => { const x = clamp(a, -2.16, 1.3), w = bordoY(clamp(x, FETTE.x0, 1.98)), s = Math.sign(l) || 1; if (a < -2.16 && Math.abs(l) < w) { o.x = -2.16; o.y = l; } else if (Math.abs(l) >= w) { o.x = x; o.y = s * w; } else { const d = w - Math.abs(l), p = a + 2.16; if (p < d) { o.x = -2.16; o.y = l; } else { o.x = x; o.y = s * w; } } o.dentro = a > -2.16 && a < 1.9 && Math.abs(l) < w; return o; }, _v = {};

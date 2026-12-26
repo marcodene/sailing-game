@@ -5,7 +5,7 @@
 import { clamp, lerp, smooth, wrap } from './wind.js';
 import { P, FETTE, bordoY, xTim, xPro } from './physics.js';
 import { perdePiedi, passoCavo, allaBarca } from './cavo.js';
-import { cadeInMare, inMare } from './inacqua.js';
+import { cadeInMare, inMare, persona } from './inacqua.js';
 const D = Math.PI / 180, G = 9.81, RW = 1000, S0 = { h: 0, sx: 0, sy: 0 };
 export const LEVA = .86; // metri dalle caviglie alle anche, gambe distese: e' il corpo disegnato
 export const SARTIA = { x: .034, z: 4.75 }; // dove il filo del trapezio parte dall'albero
@@ -99,4 +99,21 @@ export function daSoli(b, dt) {
   const H = b.abH > .5, C = b.abC > .5, c = b.cmd; b.tT = (b.tT || 0) + dt; if (H && C) { if (b.timona === 'helm' || b.tT > 1) { b.timona = 'helm'; b.tT = 0; } return; }
   if (!(b.holder === 'helm' ? H : C)) { b.passT = 0; b.passTo = null; b.sMain = Math.max(0, b.sMain - 1.9 * dt); b.libera = (b.libera || 0) + dt; if (b.libera > 1.3 && (H || C)) { b.holder = H ? 'helm' : 'crew'; c.main = b.sMain; b.libera = 0; b.ev.push(['passed', b.holder]); } } else b.libera = 0;
   if (!C) { b.aftC = b.aftH; c.farf = false; } if (H) { b.timona = 'helm'; b.tT = 0; return; } b.aftH = b.aftC; c.trap = false; if (!C) { b.timona = 'helm'; b.tT = 0; } else if (b.timona !== 'crew') { if (b.trapPhase !== 'in' || b.trap > 0) b.tT = 0; else if (b.tT > 1.4) b.timona = 'crew'; } else b.tT = 0;
+}
+
+// Le persone fuori posto in un oggetto semplice: per il replay e per la rete. null quando sono tutti e due al loro posto e asciutti
+const U = ['st', 't', 'q', 'x', 'y', 'psi', 'v', 'lato', 'gx', 'gy', 'fuori'], CV = ['st', 't', 'q', 's', 'giu', 'vw', 'bag'], copia = (o, K) => { const r = {}; for (const k of K) r[k] = o[k]; return r; };
+export function fotoGente(b) {
+  const c = b.cavo, h = b.uomo.helm, p = b.uomo.crew; if (!c && !h && !p && b.abH >= 1 && b.abC >= 1 && b.timona === 'helm' && Math.abs(b.cede) < .01 && !b.bagno.crew && !b.bagno.helm) return null;
+  return { cede: b.cede, timona: b.timona, bagno: [b.bagno.helm, b.bagno.crew], ab: [b.abH, b.abC], cavo: c ? { ...copia(c, CV), p: Array.from(c.p) } : null, helm: h ? copia(h, U) : null, crew: p ? copia(p, U) : null };
+}
+// rimette le persone di una foto su una barca che si disegna soltanto
+export function mettiGente(b, a) {
+  if (!a) { b.cede = 0; b.timona = 'helm'; b.bagno.helm = b.bagno.crew = 0; b.cavo = b.uomo.helm = b.uomo.crew = null; if (b.mode === 'sail') b.abH = b.abC = 1; return; }
+  b.cede = a.cede; b.timona = a.timona; [b.bagno.helm, b.bagno.crew] = a.bagno; [b.abH, b.abC] = a.ab; b.cavo = a.cavo ? { v: new Float64Array(9), L: 0, molle: 0, T: 0, tira: 0, avanti: false, ...a.cavo, p: Float64Array.from(a.cavo.p) } : null; for (const k of DUE) b.uomo[k] = a[k] ? persona(a[k]) : null;
+}
+// una foto a meta' fra due, k da 0 a 1
+export function traGente(a, c, k) {
+  if (!a || !c) return k < .5 ? a : c; const n = k < .5 ? a : c, m = (x, y) => x + (y - x) * k, coppia = (x, y) => x.map((q, i) => m(q, y[i])), uomo = (x, y, z) => (x && y ? { ...z, x: m(x.x, y.x), y: m(x.y, y.y), psi: x.psi + wrap(y.psi - x.psi) * k, v: m(x.v, y.v), t: x.st === y.st ? m(x.t, y.t) : z.t, q: x.st === y.st ? m(x.q, y.q) : z.q, gx: m(x.gx, y.gx), gy: m(x.gy, y.gy) } : z);
+  return { ...n, cede: m(a.cede, c.cede), bagno: coppia(a.bagno, c.bagno), ab: coppia(a.ab, c.ab), cavo: a.cavo && c.cavo ? { ...n.cavo, t: m(a.cavo.t, c.cavo.t), q: m(a.cavo.q, c.cavo.q), p: coppia(a.cavo.p, c.cavo.p) } : n.cavo, helm: uomo(a.helm, c.helm, n.helm), crew: uomo(a.crew, c.crew, n.crew) };
 }
