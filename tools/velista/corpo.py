@@ -20,4 +20,4 @@ gn = [g.name for g in b.vertex_groups]; W = {}
 for v in me.vertices:
     for g in v.groups: W.setdefault(gn[g.group], []).append((v.index, g.weight))
 B = {x.name: (list(r.matrix_world @ x.head_local), list(r.matrix_world @ x.tail_local)) for x in r.data.bones}; B = {k: [[a[0], a[2], -a[1]] for a in v] for k, v in B.items()}
-np.savez_compressed(OUT, V=V, F=F, UV=UV, W=json.dumps(W), B=json.dumps(B)); print('corpo', V[:13380].min(0), V[:13380].max(0), len(F), len(W))
+np.savez_compressed(OUT, V=V, F=F, UV=UV, W=json.dumps(W), B=json.dumps(B), stile=json.dumps(C.get('stile', {}))); print('corpo', V[:13380].min(0), V[:13380].max(0), len(F), len(W))

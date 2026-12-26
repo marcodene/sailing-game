@@ -16,7 +16,7 @@ tondo = lambda e, r: np.sqrt(np.clip(1 - (1 - np.clip(e / r, 0, 1)) ** 2, 0, 1))
 class Busto:
     '''raggio del busto attorno a un asse verticale, liscio come lo fa un capo teso: niente ombelico, niente solchi'''
     def __init__(s, c, extra=.0045):
-        s.c = c; arm = c.wp('uarmL','uarmR','farmL','farmR','ftwL','ftwR','handL','handR'); trunk = c.body * (1 - ss(.4, .7, arm)); S = c.liscia(c.V, trunk, 14, .5); s.S = S; keep = (arm[c.tri] < .55).all(1) & (S[c.tri][:, :, 1] < 1.66).all(1); s.m = trimesh.Trimesh(S, c.tri[keep], process=False); s.zc = .034
+        s.c = c; s.trap = c.stile.get('trapezio', True); s.doghe = c.stile.get('giubbino') == 'doghe'; arm = c.wp('uarmL','uarmR','farmL','farmR','ftwL','ftwR','handL','handR'); trunk = c.body * (1 - ss(.4, .7, arm)); S = c.liscia(c.V, trunk, 14, .5); s.S = S; keep = (arm[c.tri] < .55).all(1) & (S[c.tri][:, :, 1] < 1.66).all(1); s.m = trimesh.Trimesh(S, c.tri[keep], process=False); s.zc = .034
         s.th = np.arange(-180, 181, 3.) * D; s.ys = np.arange(.90, 1.58, .008); T, Y = np.meshgrid(s.th, s.ys); O = np.c_[0 * T.ravel(), Y.ravel(), 0 * T.ravel() + s.zc]; dr = np.c_[np.sin(T.ravel()), 0 * T.ravel(), np.cos(T.ravel())]; loc, ir, it = s.m.ray.intersects_location(O, dr, multiple_hits=False); r = np.full(T.size, np.nan); r[ir] = np.linalg.norm(loc - O[ir], axis=1); r = r.reshape(T.shape)
         for i in range(len(r)): k = np.isnan(r[i]); r[i, k] = np.interp(s.th[k], s.th[~k], r[i, ~k])
         r3 = np.hstack([r[:, :-1], r[:, :-1], r]); r3 = grey_closing(r3, (13, 15)); r3 = gaussian_filter(r3, (2.6, 2.4), mode='nearest'); n = r.shape[1] - 1; s.raw = r; s.R = np.maximum(r3[:, n:2 * n + 1], gaussian_filter(np.hstack([r[:, :-1], r[:, :-1], r]), (1.2, 1.2), mode='nearest')[:, n:2 * n + 1]) + extra; s.R[:, -1] = s.R[:, 0]; s.f = RectBivariateSpline(s.ys, s.th, s.R, kx=3, ky=3)
@@ -26,22 +26,32 @@ class Busto:
     def arco(s, th0, th1, y, n=40): P = s.p(np.linspace(th0, th1, n), np.full(n, y)); return np.linalg.norm(np.diff(P, axis=0), axis=1).sum()
 
 # ---------- giubbino ----------
-def ang(b, u, v, A, y0, y1, w, h, rc, base=0.): # contorno con angoli tondi: (u,v) -> angolo, quota, distanza dal bordo in metri
-    k = np.abs(2 * u - 1); t = v * h; q = np.clip(1 - np.minimum(t, h - t) / rc, 0, 1); a = A(v) * D - (rc * (1 - np.sqrt(1 - q * q))) / .135; th = base + np.sign(2 * u - 1) * k * a; y = lerp(y0(k), y1(k), v); return th, y, np.minimum((1 - k) * w / 2, np.minimum(t, h - t))
+def ang(b, u, v, A, y0, y1, w, h, rc, base=0., yq=None): # contorno con angoli tondi: (u,v) -> angolo, quota, distanza dal bordo in metri
+    k = np.abs(2 * u - 1); t = v * h; q = np.clip(1 - np.minimum(t, h - t) / rc, 0, 1); a = A(v) * D - (rc * (1 - np.sqrt(1 - q * q))) / .135; th = base + np.sign(2 * u - 1) * k * a; y = yq(u, v) if yq else lerp(y0(k), y1(k), v); return th, y, np.minimum((1 - k) * w / 2, np.minimum(t, h - t))
 gauss = lambda x, s: np.exp(-(x / s) ** 2)
+DOGHE, YD = (1.236, 1.296, 1.356), 1.398 # quote dei canali del giubbino a doghe; da YD in su c'e' lo scollo
 def davanti(b):
     w, h, rc = .315, .285, .030; A = lambda v: np.interp(v, [0, .18, .42, .62, .80, 1], [55, 59, 63, 60, 56, 56]); y0 = lambda k: 1.176 - .008 * k * k; y1 = lambda k: 1.444 + .054 * ss(.10, .66, k) - .012 * ss(.8, 1, k)
-    def solchi(u, v): k = np.abs(2 * u - 1); lat = ss(.37, .41, k); g = gauss((k - .39) * w / 2, .0042); return np.maximum(g, np.maximum(gauss((v - .335) * h, .0042) * lat, np.maximum(gauss((v - .640) * h, .0042) * lat, gauss((v - .520) * h, .0036) * (1 - lat) * .8)))
-    def spess(u, v, fine=True): k = np.abs(2 * u - 1); th, y, e = ang(b, u, v, A, y0, y1, w, h, rc); T = .031 * lerp(1, .50, ss(.70, 1, v)) * lerp(1, .82, ss(.5, 1, k)) * tondo(e, .026); return T * (1 - .50 * solchi(u, v) * ss(.004, .02, e)) if fine else T
-    def sup(u, v, fine=True): th, y, e = ang(b, u, v, A, y0, y1, w, h, rc); return b.fuori(th, y, .0010 + .0085 * ss(0, .0022, e) + sotto(b, th, y) + spess(u, v, fine))
-    return Toppa('davanti', sup, 0, 0, w, h, dis_davanti, us=fitti(17, [0, .0075, .022, .046, .085]), vs=fitti(12, [0, .008, .026, .054, .098])), solchi
+    def quota(u, v): k = np.abs(2 * u - 1); a = y0(k); return np.where(v < .8, lerp(a, YD, v / .8), lerp(YD, y1(k), (v - .8) / .2)) # doghe: righe orizzontali fin sotto lo scollo
+    yq = quota if b.doghe else None; vd = [(z - 1.174) / (YD - 1.174) * .8 for z in DOGHE]
+    def solchi(u, v):
+        k = np.abs(2 * u - 1); lat = ss(.37, .41, k); g = gauss((k - .39) * w / 2, .0042)
+        if b.doghe: return np.maximum.reduce([gauss(quota(u, v) - z, .0046) for z in DOGHE])
+        return np.maximum(g, np.maximum(gauss((v - .335) * h, .0042) * lat, np.maximum(gauss((v - .640) * h, .0042) * lat, gauss((v - .520) * h, .0036) * (1 - lat) * .8)))
+    def spess(u, v, fine=True): k = np.abs(2 * u - 1); th, y, e = ang(b, u, v, A, y0, y1, w, h, rc, yq=yq); T = .031 * lerp(1, .50, ss(.70, 1, v)) * lerp(1, .82, ss(.5, 1, k)) * tondo(e, .026); return T * (1 - .50 * solchi(u, v) * ss(.004, .02, e)) if fine else T
+    def sup(u, v, fine=True): th, y, e = ang(b, u, v, A, y0, y1, w, h, rc, yq=yq); return b.fuori(th, y, .0010 + .0085 * ss(0, .0022, e) + sotto(b, th, y) + spess(u, v, fine))
+    t = Toppa('davanti', sup, 0, 0, w, h, dis_davanti_doghe if b.doghe else dis_davanti, us=fitti(17, [0, .0075, .022, .046, .085]), vs=np.unique(np.r_[0, .008, .026, .054, .098, [z + q for z in vd for q in (-.020, 0, .020)], [(vd[0] + vd[1]) / 2, (vd[1] + vd[2]) / 2], .78, .84, .902, .946, .974, .992, 1]) if b.doghe else fitti(12, [0, .008, .026, .054, .098])); t.quota, t.doghe = quota, DOGHE; return t, solchi
 def schiena(b):
     w, h, rc = .330, .335, .034; A = lambda v: np.interp(v, [0, .2, .45, .62, .78, 1], [58, 62, 61, 52, 47, 40]); y0 = lambda k: 1.172 + .004 * k * k; y1 = lambda k: 1.520 - .010 * k * k
-    def solchi(u, v): k = np.abs(2 * u - 1); return np.maximum(gauss(k * w / 2, .0045), np.maximum(gauss((v - .32 - .03 * k) * h, .0042), gauss((v - .63 - .04 * k) * h, .0042)))
+    def solchi(u, v):
+        k = np.abs(2 * u - 1)
+        if b.doghe: return np.maximum(gauss((k - .40) * w / 2, .0046), np.maximum(gauss((v - .50) * h, .0042) * ss(.44, .38, k), gauss((v - .36) * h, .0042) * ss(.36, .42, k)))
+        return np.maximum(gauss(k * w / 2, .0045), np.maximum(gauss((v - .32 - .03 * k) * h, .0042), gauss((v - .63 - .04 * k) * h, .0042)))
     def spess(u, v, fine=True): k = np.abs(2 * u - 1); th, y, e = ang(b, u, v, A, y0, y1, w, h, rc); T = .026 * lerp(1, .55, ss(.74, 1, v)) * lerp(1, .85, ss(.5, 1, k)) * tondo(e, .024); return T * (1 - .50 * solchi(u, v) * ss(.004, .02, e)) if fine else T
     def sup(u, v, fine=True): th, y, e = ang(b, u, v, A, y0, y1, w, h, rc, math.pi); return b.fuori(th, y, .0010 + .0085 * ss(0, .0022, e) + sotto(b, th, y) + spess(u, v, fine))
-    return Toppa('schiena', sup, 0, 0, w, h, dis_schiena, us=fitti(17, [0, .0075, .022, .046, .085]), vs=fitti(13, [0, .007, .022, .046, .085])), solchi
+    return Toppa('schiena', sup, 0, 0, w, h, dis_schiena_doghe if b.doghe else dis_schiena, us=fitti(17, [0, .0075, .022, .046, .085]), vs=fitti(13, [0, .007, .022, .046, .085])), solchi
 def sotto(b, th, y): # sotto l'orlo dietro passa la fascia del trapezio: il giubbino le sta sopra
+    if not b.trap: return 0. * np.asarray(th, float)
     f = np.abs((np.asarray(th) + math.pi) % (2 * math.pi) - math.pi); return .012 * ss(1.262, 1.215, y) * ss(38 * D, 60 * D, f)
 def bretella(b, s): # dal petto alla schiena, sopra la spalla
     w, h = .066, .30; C = np.array([0, 1.425, .018]); ph = np.linspace(-14, 196, 71) * D; dx = np.linspace(-.6, .6, 9); xs = lambda q: s * (.112 + .010 * np.sin(np.clip(q, 0, math.pi))); PH, DX = np.meshgrid(ph, dx, indexing='ij'); O = np.c_[xs(PH.ravel()) + DX.ravel() * w * s, np.full(PH.size, C[1]), np.full(PH.size, C[2])]; dr = np.c_[0 * PH.ravel(), np.sin(PH.ravel()), np.cos(PH.ravel())]
@@ -123,7 +133,7 @@ def berretto(c):
     cup = Toppa('berretto', sup, 0, 0, .60, .175, dis_berretto, pesi='head', us=np.linspace(0, 1, 37), vs=[0, .04, .12, .21, .30, .39, .48, .57, .66, .74, .82, .89, .95, .985, 1])
     am = 63 * D; ln = .070
     def vis(u, v, fine=True): # sopra e sotto: v 0..5 sopra dal bordo del berretto alla punta, poi torna sotto
-        p = (u * 2 - 1) * am; k = np.abs(u * 2 - 1); q = np.where(v < .5, v * 2, 2 - v * 2); bs = pt(p, orlo(p) + 1.0 * D, -.001); L = ln * np.power(np.clip(1 - k ** 2.6, 0, 1), .62) + .002; out = np.c_[np.sin(p) * .42, 0 * p, np.cos(p)]; out = unit(out); g = bs + out * (q * L)[:, None]; g[:, 1] += -.007 * q * L / ln - .008 * q * q * L / ln - .014 * k * k * np.minimum(1, q * 1.2) + np.where(v < .5, .0012, -.0012) * ss(0, .1, 1 - q); return g
+        p = (u * 2 - 1) * am; k = np.abs(u * 2 - 1); q = np.where(v < .5, v * 2, 2 - v * 2); bs = pt(p, orlo(p) + 1.0 * D, -.001); L = ln * np.power(np.clip(1 - k ** 2.6, 0, 1), .62) + .002; out = np.c_[np.sin(p) * .42, 0 * p, np.cos(p)]; out = unit(out); g = bs + out * (q * L)[:, None]; g[:, 1] += -.007 * q * L / ln - .008 * q * q * L / ln - .014 * k * k * np.minimum(1, q * 1.2) * np.sqrt(L / ln) + np.where(v < .5, .0012, -.0012) * ss(0, .1, 1 - q); return g
     vz = Toppa('visiera', vis, 0, 0, .23, .150, dis_visiera, pesi='head', us=np.r_[0, .02, .06, np.linspace(.12, .88, 13), .94, .98, 1], vs=[0, .12, .28, .42, .49, .5, .51, .58, .75, 1])
     bt = pt(np.array([0.]), np.array([89.9 * D]))[0]; bott = Toppa('bottone', lambda u, v, fine=True: bt + np.c_[np.cos(u * 6.2832) * .0085 * np.sin((1 - v) * 1.5708), .0045 * np.cos((1 - v) * 1.5708) - .0008, -np.sin(u * 6.2832) * .0085 * np.sin((1 - v) * 1.5708)], 0, 0, .05, .012, dis_berretto, pesi='head', us=np.linspace(0, 1, 9), vs=[0, .5, 1], chiusa=True)
     return [cup, vz, bott], pt, orlo, C, e

@@ -30,8 +30,9 @@ def misure(c):
             for i in range(3): d = J[i + 1] - J[i]; q = ((c.V[ids] - J[i]) @ d) / (d @ d); qc = np.clip(q, -.5 if i == 0 else 0, 1 if i < 2 else 1.6); r = np.linalg.norm(c.V[ids] - J[i] - qc[:, None] * d, axis=1); k = r < best - 1e-6; best[k] = r[k]; t[k] = i + qc[k]
             t = t + (.28 if f == 1 else 0); dita[ids] = np.maximum(dita[ids], t)
     return dict(e=e, collo=collo, dita=dita, mano=c.wp(*[a + s for s in 'LR' for a in ('hand','f2A','f2B','f3A','f3B','f4A','f4B','f5A','f5B','thA','thB')]), testa=c.wp('head'), nk=c.wp('neck'))
+CORTI = (1.052, .255) # pantaloncini: quota della vita, metri di coscia coperti
 def costruisci(c, b, bt):
-    M = misure(c); V, T = c.V, c.tri; x, y, z = V.T; out = []; e = M['e']; arm = c.wp('uarmL','uarmR','farmL','farmR','ftwL','ftwR'); leg = c.wp('thighL','thighR','shinL','shinR','footL','footR','toeL','toeR'); foot = c.wp('footL','footR','toeL','toeR'); N0 = normali(V, T); cup, pt, orlo, CB, _ = bt
+    c.CORTI = CORTI[1]; M = misure(c); V, T = c.V, c.tri; x, y, z = V.T; out = []; e = M['e']; arm = c.wp('uarmL','uarmR','farmL','farmR','ftwL','ftwR'); leg = c.wp('thighL','thighR','shinL','shinR','footL','footR','toeL','toeR'); foot = c.wp('footL','footR','toeL','toeR'); N0 = normali(V, T); cup, pt, orlo, CB, _ = bt
     # --- testa: solo l'isola del viso e della nuca, senza bocca interna; sotto il cappellino niente
     uvq = c.quv.mean(1); isola = ~((uvq[:, 0] > .75) & (uvq[:, 1] < .14)) & ~((uvq[:, 0] < .16) & (np.abs(uvq[:, 1] - .59) < .06)); fq = c.quad[isola & ((M['testa'] + M['nk'])[c.quad] > .02).any(1)]; tt = triangoli(fq); L = V - CB; rr = np.linalg.norm(L, axis=1); ps = np.arctan2(L[:, 0], L[:, 2]); fi = np.arcsin(np.clip(L[:, 1] / rr, -1, 1)); sotto_cap = (orlo(ps) + 13 * D - fi); f = np.where(M['testa'] > .5, sotto_cap * .1, 1); f = np.minimum(f, M['collo'] + .026); Vt = V - N0 * (.0055 * ss(.001, -.012, M['collo']) * (M['testa'] < .9))[:, None]; t2, a = taglia(tt, f, Vt, c.W, np.c_[M['testa'], sotto_cap]); t2, a = compatta(t2, *a); out.append(Pezzo('testa', a[0], t2, a[1], atlante='T', at={'testa': a[2][:, 0], 'cap': a[2][:, 1]}))
     # --- dita nude oltre il taglio del guanto
@@ -41,8 +42,15 @@ def costruisci(c, b, bt):
     # --- muta: liscia, un dito piu' spessa della pelle; tolta dove non si vede
     fc = -M['collo'] ; trunk = ss(.02, -.015, M['collo']) * (1 - ss(.35, .65, M['mano'])); S = c.liscia(V, trunk, 7, .45); S = S + normali(S, T) * (.0042 * trunk + .0030 * gauss(fc, .014) * ss(0, .25, M['nk'] + M['testa']))[:, None]; th = np.arctan2(x, z - b.zc); dietro = np.abs(th) > math.pi / 2; braccio = arm > .5
     # sotto il giubbino: distanza dal bordo piu' vicino di quello che copre, in metri circa
-    tors = (arm < .30) & (leg < .5); av = np.abs(th) / D; cop = np.minimum.reduce([np.minimum(y - 1.150, 1.470 - y), (166 - np.abs(av - 0)) * .0023]); fx = np.abs(x); dav = np.minimum.reduce([y - 1.21, 1.455 - y - .5 * np.maximum(0, fx - .05), .118 - fx]); die = np.minimum.reduce([y - 1.21, 1.470 - y, .112 - fx]); lat = np.minimum(y - 1.21, 1.310 - y); sotto_g = np.where(z > b.zc, dav, die); sotto_g = np.maximum(sotto_g, np.where(tors, lat, -1)); fascia_ = np.minimum(y - lerp(.99, 1.085, ss(20, 135, 180 - av)), 1.23 - y); sotto_t = np.maximum(sotto_g, np.where(leg < .9, fascia_, -1)); q_ = np.abs(x); gi_ = np.where(z < .02, y - (.862 + .20 * np.clip(q_ - .05, 0, .2)), y - (.872 + 1.05 * np.clip(q_ - .012, 0, .3))); cz_ = np.minimum(np.maximum(gi_, .062 - q_), 1.12 - y); sotto_t = np.maximum(sotto_t, np.where((y > .74) & (y < 1.12), cz_, -1)); via = np.where((arm < .25), sotto_t, -1) # >0: nascosto
+    tors = (arm < .30) & (leg < .5); av = np.abs(th) / D; cop = np.minimum.reduce([np.minimum(y - 1.150, 1.470 - y), (166 - np.abs(av - 0)) * .0023]); fx = np.abs(x); dav = np.minimum.reduce([y - 1.21, 1.455 - y - .5 * np.maximum(0, fx - .05), .118 - fx]); die = np.minimum.reduce([y - 1.21, 1.470 - y, .112 - fx]); lat = np.minimum(y - 1.21, 1.310 - y); sotto_g = np.where(z > b.zc, dav, die); sotto_g = np.maximum(sotto_g, np.where(tors, lat, -1)); fascia_ = np.minimum(y - lerp(.99, 1.085, ss(20, 135, 180 - av)), 1.23 - y); sotto_t = np.maximum(sotto_g, np.where(leg < .9, fascia_, -1)); q_ = np.abs(x); gi_ = np.where(z < .02, y - (.862 + .20 * np.clip(q_ - .05, 0, .2)), y - (.872 + 1.05 * np.clip(q_ - .012, 0, .3))); cz_ = np.minimum(np.maximum(gi_, .062 - q_), 1.12 - y); sotto_t = np.maximum(sotto_t, np.where((y > .74) & (y < 1.12), cz_, -1))
+    lc = np.zeros(len(V)); coscia = np.full(len(V), 9.)
+    for s, sg in (('L', 1), ('R', -1)): A, B = c.seg['thigh' + s]; k = x * sg > 0; lc[k] = ((S[k] - A) @ (B - A)) / np.linalg.norm(B - A)  # metri lungo la coscia, dall'anca
+    vita = CORTI[0] + .010 * np.cos(np.arctan2(x, z)) - S[:, 1]; corti = np.minimum(CORTI[1] - lc, vita)  # pantaloncini: quanto si sta dentro i loro orli, davanti un dito piu' alti
+    if not b.trap: sotto_t = np.maximum(sotto_g, np.where(y > .5, corti, -1))
+    via = np.where((arm < .25), sotto_t, -1) # >0: nascosto
     keep = ~(M['mano'][T] > .60).all(1) & ~(y[T] < .170).all(1); fc = -(S[:, 1] - (c.seg['neck'][0][1] - .002 - .20 * (S[:, 2] - c.seg['neck'][0][2]))); t2, a = taglia(T[keep], np.minimum(fc + .001, .034 - via), S, c.W, np.c_[fc, via, polso, y]); t2 = grandi(t2); t2, a = compatta(t2, *a); out.append(Pezzo('muta', a[0], t2, a[1], at={'collo': a[2][:, 0], 'via': a[2][:, 1]})); labbro(out[-1], lambda P: P[:, 1] > 1.55, .0042)
+    if not b.trap: # --- pantaloncini da cinghie, dalla vita a meta' coscia
+        bs = leg + c.wp('hips', 'spine', 'chest'); Sc = S + normali(S, T) * (.0052 + .0010 * ss(.03, .0, CORTI[1] - lc))[:, None]; mm = (bs[T] > .5).all(1) & (y[T] > .55).all(1) & (arm[T] < .1).all(1); t2, a = taglia(T[mm], corti, Sc, c.W, np.c_[corti, vita, CORTI[1] - lc]); t2 = grandi(t2); t2, a = compatta(t2, *a); out.append(Pezzo('pantaloncini', a[0], t2, a[1], at={'orlo': a[2][:, 0], 'vita': a[2][:, 1], 'fondo': a[2][:, 2]})); labbro(out[-1], lambda P: P[:, 1] < 2, .0050); return out, M
     # --- calzoncino del trapezio: sedere e cavallo
     Sc = c.liscia(V, (leg + c.wp('hips') > .5) * 1., 18, .5); Sc = Sc + normali(Sc, T) * .0105; q = np.abs(x); giu = np.where(z < .02, y - (.862 + .20 * np.clip(q - .05, 0, .2)), y - (.872 + 1.05 * np.clip(q - .012, 0, .3))); cr = np.maximum(giu, .062 - q); fs = np.minimum(cr, 1.10 - y); mm = (((leg + c.wp('hips', 'spine'))[T] > .5).all(1)) & (y[T] > .74).all(1) & (arm[T] < .1).all(1); t2, a = taglia(T[mm], fs, Sc, c.W, fs); t2, a = compatta(t2, *a); out.append(Pezzo('calzoncino', a[0], t2, a[1], at={'orlo': a[2]})); labbro(out[-1], lambda P: P[:, 1] < 1.08, .006)
     return out, M
@@ -62,12 +70,13 @@ def capelli(c, bt, rng, H=.0035): # ciocche corte sotto il cappellino: tempie, s
     fondo = lambda a: np.interp(a, [53, 60, 68, 75, 86, 104, 118, 135, 155, 180], [.010, -.004, -.034, -.004, .018, .012, -.040, -.064, -.084, -.090]) # fin dove scendono, rispetto agli occhi
     P, T, U, C, R = [], [], [], [], []; n = 0
     for lay in range(5):
-        for a in np.arange(53 + lay * .55, 181, 2.35):
+        for a in list(np.arange(53 + lay * .55, 181, 2.35)) + [500 + x for x in np.arange(172 + lay * .7, 188, 3.1)]: # oltre 500: il giro in piu' sulla riga di mezzo della nuca, dritto in giu'
             for s in (1, -1):
-                if a > 179 and s < 0: continue
-                an = (a + rng.normal(0, 1.3)) * s; ps = an * D; top = pt(np.array([ps]), np.array([orlo(ps)]))[0]; y0 = top[1] + .010; y1 = e[1] + fondo(abs(an)) + rng.normal(0, .004); q = [0, .22, .44, .64, .82][lay]; ya = lerp(y0, y1, q); L = min(ya - y1 + .004, .030 + .014 * rng.random()); 
+                mezzo = a > 500
+                if (a > 179 or mezzo) and s < 0: continue
+                an = (a - 500 * mezzo + rng.normal(0, 1.3)) * s; ps = an * D; top = pt(np.array([ps]), np.array([orlo(ps)]))[0]; y0 = top[1] + .010; y1 = e[1] + fondo(abs(an)) + rng.normal(0, .004); q = [0, .22, .44, .64, .82][lay]; ya = lerp(y0, y1, q); L = min(ya - y1 + .004, .030 + .014 * rng.random()); 
                 if L < .007: continue
-                d0 = np.array([np.sin(ps), 0, np.cos(ps)]); back = np.cross([0, 1, 0], d0) * s * -1; vai = unit(np.array([0, -1, 0]) + back * (.30 * ss(60, 100, abs(an)) + rng.normal(0, .10))); w0 = .0088 * (.75 + .5 * rng.random()); o = CB + d0 * .16; o[1] = ya; loc, _, _ = m.ray.intersects_location(o[None], -d0[None], multiple_hits=False)
+                d0 = np.array([np.sin(ps), 0, np.cos(ps)]); back = np.cross([0, 1, 0], d0) * s * -1; vai = unit(np.array([0, -1, 0]) + back * (.30 * ss(60, 100, abs(an)) * (not mezzo) + rng.normal(0, .10))); w0 = .0088 * (.75 + .5 * rng.random()); o = CB + d0 * .16; o[1] = ya; loc, _, _ = m.ray.intersects_location(o[None], -d0[None], multiple_hits=False)
                 if not len(loc): continue
                 p = loc[0]; K = 4; col = .62 + .5 * rng.random(); uv0 = rng.integers(0, 6); pts = []
                 for k in range(K):

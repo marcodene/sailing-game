@@ -28,9 +28,11 @@ def osso(b):  # da osso MPFB a osso del gioco
     if n.startswith('foot'): return 'foot' + s
     if n == 'orbicularis03': return 'lid' + s
     return 'head'
+COLLO = 1.60721 # altezza della base del collo del prodiere, in metri
 class Corpo:
     def __init__(s, f):
-        d = np.load(f, allow_pickle=True); s.V = d['V'].copy(); s.low = s.V[:13380, 1].min(); s.V[:, 1] -= s.low; s.F = d['F']; s.UV = d['UV']; s.g = json.loads(str(d['W'])); s.B = {k: np.array(v) - [0, s.low, 0] for k, v in json.loads(str(d['B'])).items()}; n = len(s.V)
+        d = np.load(f, allow_pickle=True); s.V = d['V'].copy(); s.low = s.V[:13380, 1].min(); s.V[:, 1] -= s.low; s.F = d['F']; s.UV = d['UV']; s.g = json.loads(str(d['W'])); s.B = {k: np.array(v) - [0, s.low, 0] for k, v in json.loads(str(d['B'])).items()}; n = len(s.V); s.stile = json.loads(str(d['stile'])) if 'stile' in d.files else {}
+        s.k = COLLO / s.B['neck01'][0][1]; s.k = 1. if abs(s.k - 1) < 2e-3 else s.k; s.V *= s.k; s.B = {k: v * s.k for k, v in s.B.items()}  # i capi sono disegnati sulla taglia del prodiere: chi e' piu' alto o piu' basso si veste a quella scala e torna alla sua quando si esporta
         s.gruppo = lambda *k: np.isin(np.arange(n), [i for q in k for i, w in s.g[q] if w > .5]); s.body = s.gruppo('body'); s.fb = s.body[s.F].all(1); W = np.zeros((n, len(BX)))
         for b in s.B:
             for i, w in s.g.get(b, []): W[i, jx[osso(b)]] += w

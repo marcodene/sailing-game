@@ -5,15 +5,23 @@ import numpy as np, cv2, bpy
 from pelle import *; import viso as VI, tessuti as TE, disegni as DI; from tessuti import lungo; from scipy.spatial import cKDTree
 from scipy.ndimage import distance_transform_edt
 t0 = time.time(); log = lambda *a: print(f'[{time.time() - t0:6.1f}]', *a, flush=True)
+def verso_fuori(z, c, kd, ib): # ogni pezzo guarda fuori: al contrario l'ombra d'ambiente si calcolerebbe dentro il corpo e il pezzo verrebbe nero
+    N = normali(z.P, z.T); n = z.nome
+    if n == 'visiera': s = N[z.uvp[:, 1] < .45, 1].mean()
+    elif n in ('barra', 'gancio') or n.startswith(('calzare', 'occhio')): q = z.P[z.T] - z.P.mean(0); s = (np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]) * q.mean(1)).sum()
+    else: _, j = kd.query(z.P); s = (N * normali(c.V, c.tri)[ib[j]]).sum(1).mean()
+    if s < 0: z.T = z.T[:, ::-1].copy()
+    return z
 def parti(f):
     c = Corpo(f); b = Busto(c); bt = berretto(c); Z, M = costruisci(c, b, bt); Z.append(capelli(c, bt, np.random.default_rng(4))); extra = {}
-    dv, sd = davanti(b); sc, ss_ = schiena(b); dv.solchi, sc.solchi = sd, ss_; T = [dv, sc]; T += [bretella(b, 1), bretella(b, -1), fianco(b, 1), fianco(b, -1), fascia(b), pettorina(b), barra(b), gancio(b)]
+    dv, sd = davanti(b); sc, ss_ = schiena(b); dv.solchi, sc.solchi = sd, ss_; T = [dv, sc]; T += [bretella(b, 1), bretella(b, -1), fianco(b, 1), fianco(b, -1)] + ([fascia(b), pettorina(b), barra(b), gancio(b)] if b.trap else [])
     # fettucce e fibbie
     su_f = lambda th, y: .0030 + .0045 + sotto(b, th, y); sv = lambda th, y: .0125 + 0 * y
     for s, k in ((1, 'L'), (-1, 'R')):
         T += [nastro(b, 'cinta1' + k, s * 50, s * 132, 1.212, 1.212, .030, su_f, DI.dis_nastro, n=9), nastro(b, 'cinta2' + k, s * 50, s * 132, 1.296, 1.300, .022, su_f, DI.dis_nastro, n=9)]
-        T += [nastro(b, 'tira1' + k, s * 33, s * 82, 1.128, 1.120, .024, lambda th, y: .0150 + 0 * y, DI.dis_nastro, n=7), nastro(b, 'tira2' + k, s * 33, s * 78, 1.098, 1.088, .024, lambda th, y: .0150 + 0 * y, DI.dis_nastro, n=7)]
+        if b.trap: T += [nastro(b, 'tira1' + k, s * 33, s * 82, 1.128, 1.120, .024, lambda th, y: .0150 + 0 * y, DI.dis_nastro, n=7), nastro(b, 'tira2' + k, s * 33, s * 78, 1.098, 1.088, .024, lambda th, y: .0150 + 0 * y, DI.dis_nastro, n=7)]
         for nm, th, y, d in (('fib1', 62, 1.212, .0085), ('fib2', 60, 1.297, .0080)): th_ = np.array([s * th * D]); yy = np.array([y]); p = b.fuori(th_, yy, su_f(th_, yy) + .002)[0]; m = b.n(th_, yy)[0]; T.append(scatola(nm + k, p, np.cross([0, 1, 0], m), m, .038 if nm == 'fib1' else .030, .040 if nm == 'fib1' else .030, d, DI.dis_fibbia))
+        if not b.trap: continue
         for nm, th, y in (('fib3', 50, 1.1245), ('fib4', 49, 1.0940)): th_ = np.array([s * th * D]); yy = np.array([y]); p = b.fuori(th_, yy, np.array([.0165]))[0]; m = b.n(th_, yy)[0]; T.append(scatola(nm + k, p, np.cross([0, 1, 0], m), m, .024, .030, .0060, DI.dis_fibbia))
         # cosciale: dalla barra giu' davanti all'inguine
         Sh = Z[[z.nome for z in Z].index('calzoncino')]; mm = trimesh.Trimesh(Sh.P, Sh.T, process=False); pp = np.array([[.112, 1.088], [.106, 1.050], [.094, 1.005], [.078, .965], [.062, .930], [.050, .905]]); O = np.c_[s * pp[:, 0], pp[:, 1], np.full(6, .5)]; loc, ir, it = mm.ray.intersects_location(O, np.tile([0, 0, -1.], (6, 1)), multiple_hits=False); o_ = np.argsort(ir); ok = ir[o_]; P_ = loc[o_]; N_ = mm.face_normals[it[o_]]
@@ -21,9 +29,10 @@ def parti(f):
     T += [calzare(c, 'L'), calzare(c, 'R')] + bt[0]; oc = {}
     for s in 'LR':
         o, C, R = occhio(c, s); o.dip = VI.dis_occhio; oc[s] = (C, R); T.append(o)
-        for t, P, q, k in [q_ for q_ in ciglia(c, s, C, R) if q_[1][:, 1].mean() > C[1]]: W = np.zeros((len(P), len(BX))); W[:, jx['lid' + s]] = 1; Z.append(Pezzo(f'ciglia{k}{s}', P, t, W, uv=np.full((len(P), 2), .5), atlante='T', condivisa=(.003, .003)))
+        for t, P, q, k in sorted(ciglia(c, s, C, R), key=lambda q_: -q_[1][:, 1].mean())[:1]: # solo quelle di sopra
+            W = np.zeros((len(P), len(BX))); W[:, jx['lid' + s]] = 1; Z.append(Pezzo(f'ciglia{k}{s}', P, t, W, uv=np.full((len(P), 2), .5), atlante='T', condivisa=(.003, .003)))
     # tappo scuro dentro il collo: chi guarda in giu' dai propri occhi, con la testa nascosta, non vede il corpo vuoto
-    te = next(z for z in Z if z.nome == 'testa'); mt = trimesh.Trimesh(te.P, te.T, process=False); nk = c.seg['neck'][0]; an = np.linspace(0, 2 * math.pi, 22, endpoint=False); O = np.array([0, nk[1] - .018, nk[2] + .012]); dr = np.c_[np.sin(an), .20 * np.cos(an), np.cos(an)]; dr = unit(dr); loc, ir, _ = mt.ray.intersects_location(np.tile(O, (22, 1)), dr, multiple_hits=False); rr = np.full(22, np.nan); rr[ir] = np.linalg.norm(loc - O, axis=1); rr = np.where(np.isnan(rr), np.nanmean(rr), rr); Pt = np.vstack([O + dr * (rr * 1.02)[:, None], O - [0, .012, 0]]); Tt = np.array([[22, i, (i + 1) % 22] for i in range(22)]); W = np.zeros((23, len(BX))); W[:, jx['chest']] = .5; W[:, jx['neck']] = .5; Z.append(Pezzo('tappo', Pt, Tt, W, uv=np.full((23, 2), .5), atlante='C', condivisa=(.0041, .0041)))
+    te = next(z for z in Z if z.nome == 'testa'); mt = trimesh.Trimesh(te.P, te.T, process=False); nk = c.seg['neck'][0]; an = np.linspace(0, 2 * math.pi, 22, endpoint=False); O = np.array([0, nk[1] - .022, nk[2] + .012]); dr = np.c_[np.sin(an), -.20 * np.cos(an), np.cos(an)]; dr = unit(dr); loc, ir, _ = mt.ray.intersects_location(np.tile(O, (22, 1)), dr, multiple_hits=False); rr = np.full(22, np.nan); rr[ir] = np.linalg.norm(loc - O, axis=1); rr = np.where(np.isnan(rr), np.nanmean(rr), rr); Pt = np.vstack([O + dr * (rr * .99)[:, None], O - [0, .012, 0]]); Tt = np.array([[22, i, (i + 1) % 22] for i in range(22)]); W = np.zeros((23, len(BX))); W[:, jx['chest']] = .5; W[:, jx['neck']] = .5; Z.append(Pezzo('tappo', Pt, Tt, W, uv=np.full((23, 2), .5), atlante='C', condivisa=(.0041, .0041)))
     # pesi delle toppe
     kd = cKDTree(b.S[c.body]); ib = np.where(c.body)[0]; wv = c.W.copy()
     for q in 'LR':
@@ -47,9 +56,13 @@ def parti(f):
             s = nome[-1]; W = np.zeros((len(P), len(BX))); f = unit(c.seg['toe' + s][1] - c.seg['foot' + s][0]); a = (P - c.seg['toe' + s][0]) @ f; tq = ss(-.012, .030, a) * ss(.06, .045, P[:, 1]); up = ss(c.seg['foot' + s][0][1] - .020, c.seg['foot' + s][0][1] + .045, P[:, 1]); W[:, jx['toe' + s]] = tq * (1 - up); W[:, jx['foot' + s]] = (1 - tq) * (1 - up); W[:, jx['shin' + s]] = up
         elif come == 'fascia': a = .55 * ss(1.09, 1.22, P[:, 1]); W = np.zeros((len(P), len(BX))); W[:, jx['spine']] = a; W[:, jx['hips']] = 1 - a
         else: W = pesi(P, come)
-        z = Pezzo(nome, P, Tt, W, uv=U * [t.w, t.h], atlante='T' if nome.startswith('occhio') else 'C'); z.toppa = t; z.uvp = U; L.append(z)
+        z = Pezzo(nome, P, Tt, W, uv=U * [t.w, t.h], atlante='T' if nome.startswith('occhio') else 'C'); z.toppa = t; z.uvp = U; L.append(verso_fuori(z, c, kd, ib))
     mu = Z[[z.nome for z in Z].index('muta')]; t = ss(-.016, .016, mu.at['via']) * ss(1.150, 1.185, mu.P[:, 1]); dd, j = kd.query(mu.P); Nm = normali(mu.P, mu.T); mu.P = mu.P - Nm * (.0050 * t)[:, None]; mu.W = mu.W * (1 - t[:, None]) + wv[ib[j]] * t[:, None]
     return c, b, bt, Z + L, M, oc
+def orlo_liscio(z, N): # normali del colletto: i triangolini del taglio non fanno macchie di luce
+    A, d = vicini(z.T, len(z.P)); k = ss(-.022, -.008, z.at['collo'])[:, None]; M_ = N.copy()
+    for _ in range(6): M_ = unit(lerp(M_, (A @ M_) / d[:, None], .6 * k))
+    return M_
 def apri(Z, c): # Blender: cuciture dove le ha un capo vero, poi si stende in piano
     V, F, id_, off, seam, base = [], [], [], 0, [], []
     for i, z in enumerate(Z):
@@ -64,11 +77,12 @@ def apri(Z, c): # Blender: cuciture dove le ha un capo vero, poi si stende in pi
               for _ in range(7): f_ = .4 * f_ + .6 * (A_ @ f_) / dg
               lb[k] = (1 if sg > 0 else 3) + (f_[z.T].mean(1)[k] > .03)
         elif z.nome == 'calzoncino': lb = (cg[:, 2] < .03).astype(int)
+        elif z.nome == 'pantaloncini': lb = (cg[:, 2] < np.where(cg[:, 1] > .98, -.01, .012)).astype(int) + 2 * (cg[:, 0] > 0)
         elif z.nome == 'testa': an = np.arctan2(-cg[:, 0], -(cg[:, 2] - .03))
         e = {}; 
         for k, t in enumerate(z.T):
             for a, b_ in ((0, 1), (1, 2), (2, 0)): e.setdefault((min(t[a], t[b_]), max(t[a], t[b_])), []).append(k)
-        if z.nome in ('guanti', 'dita', 'muta', 'calzoncino'):
+        if z.nome in ('guanti', 'dita', 'muta', 'calzoncino', 'pantaloncini'):
             pr = [fs for fs in e.values() if len(fs) == 2]; pr = np.array(pr); import scipy.sparse.csgraph as cg_
             for _ in range(6):
                 same = lb[pr[:, 0]] == lb[pr[:, 1]]; G_ = sp.coo_matrix((np.ones(same.sum()), (pr[same, 0], pr[same, 1])), (len(lb),) * 2); nc, comp = cg_.connected_components(G_, directed=False); sz = np.bincount(comp); pic = sz[comp] < 40; mv_ = 0
@@ -85,7 +99,7 @@ def apri(Z, c): # Blender: cuciture dove le ha un capo vero, poi si stende in pi
     u = np.empty(len(me.loops) * 2, np.float32); me.uv_layers[0].data.foreach_get('uv', u); u = u.reshape(-1, 3, 2).astype(float); f = np.array(F); A3 = np.linalg.norm(np.cross(V[f[:, 1]] - V[f[:, 0]], V[f[:, 2]] - V[f[:, 0]]), axis=1).sum(); d1, d2 = u[:, 1] - u[:, 0], u[:, 2] - u[:, 0]; A2 = np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]).sum(); u *= math.sqrt(A3 / A2); id_ = np.array(id_); bpy.data.objects.remove(o)
     pts = [[] for _ in Z]
     for i, z in enumerate(Z): # si raddoppiano i vertici sulle cuciture
-        k = id_ == i; T = z.T; uu = u[k]; key = np.c_[T.ravel(), np.round(uu.reshape(-1, 2) * 2e4)]; _, ix, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); vo = T.ravel()[ix]; N = normali(z.P, T); z.N = N[vo]; z.P = z.P[vo]; z.W = z.W[vo]; z.at = {a: v[vo] for a, v in z.at.items()}; z.uv = uu.reshape(-1, 2)[ix]; z.T = inv.reshape(-1, 3); z.lab = getattr(z, 'lab', np.zeros(vo.max() + 1))[vo]
+        k = id_ == i; T = z.T; uu = u[k]; key = np.c_[T.ravel(), np.round(uu.reshape(-1, 2) * 2e4)]; _, ix, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); vo = T.ravel()[ix]; N = normali(z.P, T); z.N = (orlo_liscio(z, N) if z.nome == 'muta' else N)[vo]; z.P = z.P[vo]; z.W = z.W[vo]; z.at = {a: v[vo] for a, v in z.at.items()}; z.uv = uu.reshape(-1, 2)[ix]; z.T = inv.reshape(-1, 3); z.lab = getattr(z, 'lab', np.zeros(vo.max() + 1))[vo]
     return [(V[a], V[b_]) for a, b_ in S]
 def impacchetta(Z, lato, margine, scale): # due fogli quadrati: ogni pezzo diventa un rettangolo o un'isola, Blender li incastra
     me = bpy.data.meshes.new('p'); V, F, own = [], [], []; off = 0; U = []; vista = {}
@@ -113,18 +127,19 @@ def cuoci(Z, c, b, bt, M, oc, cuc, H, A, ao_raggi=48):
     for i, z in enumerate(Z):
         if z.atlante != A or (hasattr(z, 'condivisa') and not z.padrona): continue
         if hasattr(z, 'condivisa'):
-            q0 = z.rett; uvq = np.array([[0, 0], [1, 0], [1, 1], [0, 1.]]); T = np.array([[0, 1, 2], [0, 2, 3]]); t, x, y, l = raster(q0, T, H); uv = (uvq[T[t]] * l[:, :, None]).sum(1); w_, h_ = z.condivisa; q = DI.Q(u=uv[:, 0], v=uv[:, 1], P=np.c_[uv * [w_, h_], 0 * uv[:, 0]], s=(uv[:, 0] - .5) * w_, t=uv[:, 1] * h_); o = DI.capello(q) if z.nome == 'capelli' else DI.foglio(q, (.012, .012, .014), .9) if z.nome == 'tappo' else DI.foglio(q, (.016, .009, .006), .55); 
+            q0 = z.rett; uvq = np.array([[0, 0], [1, 0], [1, 1], [0, 1.]]); T = np.array([[0, 1, 2], [0, 2, 3]]); t, x, y, l = raster(q0, T, H); uv = (uvq[T[t]] * l[:, :, None]).sum(1); w_, h_ = z.condivisa; q = DI.Q(stile=c.stile, u=uv[:, 0], v=uv[:, 1], P=np.c_[uv * [w_, h_], 0 * uv[:, 0]], s=(uv[:, 0] - .5) * w_, t=uv[:, 1] * h_); o = DI.capello(q) if z.nome == 'capelli' else DI.foglio(q, (.012, .012, .014), .9) if z.nome == 'tappo' else DI.foglio(q, c.stile.get('ciglia', (.016, .009, .006)), .55); 
             for im, v in ((C, o['c']), (R, o['r'])): im[y, x] = v
             own[y, x] = i; Pi[y, x] = q.P; hi[y, x] = o['h']; Ni[y, x] = [0, 0, 1]; ex, ey = q0[1] - q0[0], q0[3] - q0[0]; g = np.array([[ex[0] / w_, ey[0] / h_], [ex[1] / w_, ey[1] / h_]]); Tg[y, x] = [g[0, 0], g[0, 1], 0]; Bt[y, x] = [g[1, 0], g[1, 1], 0]; piatto[y, x] = True; continue
         t, x, y, l = raster(z.uvt, z.T, H); f = lambda a: (a[z.T[t]] * l.reshape(l.shape + (1,) * (a.ndim - 1))).sum(1); P = f(z.P); N = unit(f(z.N)); p0, p1, p2 = (z.P[z.T[t, j]] for j in range(3)); a0, a1, a2 = (z.uvt[z.T[t, j]] for j in range(3)); E1, E2 = p1 - p0, p2 - p0; du1, du2 = a1 - a0, a2 - a0; det = du1[:, 0] * du2[:, 1] - du1[:, 1] * du2[:, 0]; det = np.where(np.abs(det) < 1e-14, 1e-14, det); Pu = (E1 * du2[:, 1:] - E2 * du1[:, 1:]) / det[:, None]; Pv = (E2 * du1[:, :1] - E1 * du2[:, :1]) / det[:, None]; Gn = unit(np.cross(E1, E2)); c1 = np.cross(Pv, Gn); c2 = np.cross(Gn, Pu); dd = (Pu * c1).sum(1); dd = np.where(np.abs(dd) < 1e-12, 1e-12, dd); Tg[y, x] = c1 / dd[:, None]; Bt[y, x] = c2 / dd[:, None]
-        q = DI.Q(P=P, N=N, W=f(z.W) if z.nome in ('muta', 'testa') else None, at={k_: f(v) for k_, v in z.at.items()})
+        q = DI.Q(stile=c.stile, P=P, N=N, W=f(z.W) if z.nome in ('muta', 'testa') else None, at={k_: f(v) for k_, v in z.at.items()})
         if z.toppa is not None:
             T_ = z.toppa; uv = np.clip(f(z.uvp), 0, 1); q.u, q.v = uv.T; q.w, q.h = T_.w, T_.h; q.s = (q.u - .5) * T_.w; q.t = q.v * T_.h; P = T_.sup(q.u, q.v); q.P = P; n = z.nome; q.e = np.minimum(np.minimum(q.u, 1 - q.u) * T_.w, np.minimum(q.v, 1 - q.v) * T_.h)
-            if hasattr(T_, 'solchi'): q.solchi = T_.solchi
+            for a_ in ('solchi', 'quota', 'doghe'):
+                if hasattr(T_, a_): setattr(q, a_, getattr(T_, a_))
             if n == 'fascia': F_ = np.abs(lerp(40, 320, q.v) - 180); q.alt = lerp(1.238, 1.166, ss(35, 120, F_)) - lerp(.952, 1.052, ss(20, 135, F_)); q.x = (q.u - .5) * q.alt; q.w2 = T_.h; q.e = np.minimum(np.minimum(q.u, 1 - q.u) * q.alt, np.minimum(q.v, 1 - q.v) * T_.h)
             if n.startswith('bretella'): q.e = np.minimum(q.u, 1 - q.u) * T_.w
             o = T_.dip(q)
-        else: o = {'muta': lambda: TE.dis_muta(q, c, G, cuc), 'calzoncino': lambda: TE.dis_calzoncino(q, c, G), 'guanti': lambda: TE.dis_guanti(q, c), 'testa': lambda: VI.dis_pelle(q, VI_, fondo, bt[3]), 'dita': lambda: VI.dis_pelle(q, VI_, fondo, bt[3], True)}[z.nome]()
+        else: o = {'muta': lambda: TE.dis_muta(q, c, G, cuc), 'calzoncino': lambda: TE.dis_calzoncino(q, c, G), 'pantaloncini': lambda: TE.dis_pantaloncini(q, c, G), 'guanti': lambda: TE.dis_guanti(q, c), 'testa': lambda: VI.dis_pelle(q, VI_, fondo, bt[3]), 'dita': lambda: VI.dis_pelle(q, VI_, fondo, bt[3], True)}[z.nome]()
         for im, v in ((C, o['c']), (R, o['r']), (Mt, o['m']), (Gm, o['g']), (Am, o['a']), (hi, o['h'])): im[y, x] = v
         Pi[y, x] = P; Ni[y, x] = N; own[y, x] = i; morbido[y, x] = z.toppa is None
     log(A, 'dipinto'); Qi = Pi + Ni * hi[:, :, None]
@@ -146,7 +161,7 @@ srgb = lambda a: np.where(a <= .0031308, a * 12.92, 1.055 * np.clip(a, 1e-9, 1) 
 def salva(o, base, qual=(84, 88, 84)): # c: colore; n: rilievo xy + ombra; m: ruvidita', tinta giubbino, tinta accento (il metallo sta dove la tinta giubbino e' a meta' e l'accento e' pieno: vedi il gioco)
     im = lambda f, a, q: cv2.imwrite(f, (np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)[:, :, ::-1], [cv2.IMWRITE_WEBP_QUALITY, q] if f.endswith('webp') else []); im(base + '_c.webp', srgb(o['c']), qual[0]); im(base + '_n.webp', np.dstack([o['n'][:, :, 0] * .5 + .5, o['n'][:, :, 1] * .5 + .5, o['ao']]), qual[1]); im(base + '_m.webp', np.dstack([o['r'], np.clip(o['g'] * .5 + o['m'], 0, 1), o['a']]), qual[2]); return [os.path.getsize(base + e) // 1024 for e in ('_c.webp', '_n.webp', '_m.webp')]
 if __name__ == '__main__':
-    f, dest, HT, HC, raggi = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]); os.makedirs(dest, exist_ok=True); c, b, bt, Z, M, oc = parti(f); log('pezzi', len(Z), 'triangoli', sum(len(z.T) for z in Z)); org = [z for z in Z if z.nome in ('testa', 'dita', 'muta', 'guanti', 'calzoncino')]
+    f, dest, HT, HC, raggi = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]); os.makedirs(dest, exist_ok=True); c, b, bt, Z, M, oc = parti(f); log('pezzi', len(Z), 'triangoli', sum(len(z.T) for z in Z)); org = [z for z in Z if z.nome in ('testa', 'dita', 'muta', 'guanti', 'calzoncino', 'pantaloncini')]
     for z in Z:
         if z.nome == 'testa': kd = cKDTree(c.V[c.body]); ib = np.where(c.body)[0]; uvv = np.zeros((len(c.V), 2)); isq = c.quv.mean(1)[:, 0] > .64; uvv[c.quad[isq].ravel()] = c.quv[isq].reshape(-1, 2); _, j = kd.query(z.P); z.at['uv0'] = uvv[ib[j]]
         if z.nome == 'dita': kd = cKDTree(c.V[c.body]); ib = np.where(c.body)[0]; _, j = kd.query(z.P); z.at['dita'] = M['dita'][ib[j]]
@@ -157,4 +172,4 @@ if __name__ == '__main__':
             m_ = len(z.toppa.us); k_ = np.arange(len(z.P)); a, b_ = k_[k_ % m_ == 0], k_[k_ % m_ == m_ - 1]; s_ = unit(z.N[a] + z.N[b_]); z.N[a] = z.N[b_] = s_
     for A, L, m in (('T', HT, .006), ('C', HC, .0028)): impacchetta([z for z in Z if z.atlante == A], L, m, dict(testa=1.0, dita=.95, occhio=1.7, davanti=1.12, schiena=1.12, muta=.96))
     for A, L in (('T', HT), ('C', HC)): o = cuoci(Z, c, b, bt, M, oc, cuc, L, A, raggi); print(A, 'KB', salva(o, f'{dest}/{A}'))
-    import pickle; pickle.dump(dict(Z=[dict(nome=z.nome, P=z.P, N=z.N, T=z.T, W=z.W, uv=z.uvt, atlante=z.atlante, tinta=getattr(z, 'tinta', None)) for z in Z], seg=c.seg, anello=ANELLO(b), oc=oc, collo=c.seg['neck'][0]), open(f'{dest}/velista.pkl', 'wb')); log('fatto')
+    import pickle; pickle.dump(dict(Z=[dict(nome=z.nome, P=z.P, N=z.N, T=z.T, W=z.W, uv=z.uvt, atlante=z.atlante, tinta=getattr(z, 'tinta', None)) for z in Z], seg=c.seg, anello=ANELLO(b) if b.trap else c.seg['hips'][0] + [0, .106, .143], oc=oc, collo=c.seg['neck'][0], k=c.k, stile=c.stile), open(f'{dest}/velista.pkl', 'wb')); log('fatto')
