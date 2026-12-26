@@ -760,4 +760,6 @@ export default {
 "Pesi a poppa, poi issa": "重心往后，再升球帆",
 "Pesi a poppa, poi isso": "重心往后，我再升球帆",
 "Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi. Di bolina il trapezio lo chiami tu, col gennaker il prodiere ci va da solo. In raffica tocca a te orzare o lascare.": "普通：松开舵船就直走，调节是自动的，直到你去动它。迎风时上吊索由你来喊，升起球帆后缭手自己出去。阵风来时要你自己迎风偏或松帆。",
+"Prodiere in acqua!": "缭手落水！",
+"Timoniere in acqua!": "舵手落水！",
 };

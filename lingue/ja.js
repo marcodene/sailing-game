@@ -760,4 +760,6 @@ export default {
 "Pesi a poppa, poi issa": "体重を後ろへ、それからジェネカーを上げる",
 "Pesi a poppa, poi isso": "体重を後ろへ、それから上げるよ",
 "Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi. Di bolina il trapezio lo chiami tu, col gennaker il prodiere ci va da solo. In raffica tocca a te orzare o lascare.": "標準：ティラーを放すと艇はまっすぐ進む。調整は触るまで自動。クローズホールドではトラピーズを自分で指示し、ジェネカー中はクルーが自分で出る。ブローではラフするか出すか自分で決める。",
+"Prodiere in acqua!": "クルーが落水！",
+"Timoniere in acqua!": "スキッパーが落水！",
 };

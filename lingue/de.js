@@ -760,4 +760,6 @@ export default {
 "Pesi a poppa, poi issa": "Gewicht nach achtern, dann setzen",
 "Pesi a poppa, poi isso": "Gewicht nach achtern, dann setze ich",
 "Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi. Di bolina il trapezio lo chiami tu, col gennaker il prodiere ci va da solo. In raffica tocca a te orzare o lascare.": "Normal: Das Boot fährt geradeaus, wenn du die Pinne loslässt, der Trimm ist automatisch, bis du ihn anfasst. Am Wind rufst du das Trapez, mit Gennaker geht der Vorschoter von selbst raus. In der Bö musst du selbst anluven oder fieren.",
+"Prodiere in acqua!": "Vorschoter im Wasser!",
+"Timoniere in acqua!": "Steuermann im Wasser!",
 };

@@ -760,4 +760,6 @@ export default {
 "Pesi a poppa, poi issa": "체중 뒤로, 그다음 제네커 올리기",
 "Pesi a poppa, poi isso": "체중 뒤로 옮기면 올릴게",
 "Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi. Di bolina il trapezio lo chiami tu, col gennaker il prodiere ci va da solo. In raffica tocca a te orzare o lascare.": "보통: 틸러를 놓으면 배가 똑바로 갑니다. 조정은 손대기 전까지 자동입니다. 클로즈 홀드에서는 트라피즈를 직접 부르고, 제네커를 올리면 크루가 알아서 나갑니다. 돌풍에는 직접 러핑하거나 풀어야 합니다.",
+"Prodiere in acqua!": "크루가 물에 빠짐!",
+"Timoniere in acqua!": "스키퍼가 물에 빠짐!",
 };

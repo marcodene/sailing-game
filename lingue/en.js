@@ -760,4 +760,6 @@ export default {
 "Pesi a poppa, poi issa": "Weight back, then hoist",
 "Pesi a poppa, poi isso": "Weight back, then I hoist",
 "Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi. Di bolina il trapezio lo chiami tu, col gennaker il prodiere ci va da solo. In raffica tocca a te orzare o lascare.": "Normal: the boat goes straight when you let go of the tiller, controls are automatic until you touch them. Upwind you call the trapeze, with the kite up the crew goes out on their own. In a gust it’s up to you to head up or ease.",
+"Prodiere in acqua!": "Crew in the water!",
+"Timoniere in acqua!": "Helm in the water!",
 };

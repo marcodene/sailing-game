@@ -760,4 +760,6 @@ export default {
 "Pesi a poppa, poi issa": "Poids à l’arrière, puis envoie",
 "Pesi a poppa, poi isso": "Poids à l’arrière, puis j’envoie",
 "Normale: la barca va dritta quando lasci il timone, le regolazioni sono automatiche finché non le tocchi. Di bolina il trapezio lo chiami tu, col gennaker il prodiere ci va da solo. In raffica tocca a te orzare o lascare.": "Normal : le bateau va droit quand tu lâches la barre, les réglages sont automatiques tant que tu n’y touches pas. Au près, c’est toi qui appelles le trapèze ; sous spi, l’équipier y va tout seul. Dans la risée, à toi de lofer ou de choquer.",
+"Prodiere in acqua!": "Équipier à l’eau !",
+"Timoniere in acqua!": "Barreur à l’eau !",
 };
