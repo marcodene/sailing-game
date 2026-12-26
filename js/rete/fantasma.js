@@ -3,6 +3,7 @@
 import { DT } from '../physics.js';
 import { giro } from './messaggi.js';
 import { riceviGente } from '../corpi.js';
+import { ricorda } from '../cavo.js';
 export const MAX_AVANTI = 90; // passi: oltre tre quarti di secondo senza notizie non va piu' avanti da sola
 const CAMPI = ['x', 'y', 'psi', 'phi', 'u', 'v', 'r', 'p', 'boom', 'boomV', 'rud', 'sMain', 'sJib', 'sGen', 'out', 'vang', 'cun', 'der', 'helmY', 'crewY', 'trap', 'hoist', 'aftH', 'aftC', 'plane', 'res', 'push', 'genA', 'genSwap', 'shade', 'holder', 'onPlane', 'genSide', 'trapPhase', 'pumpT', 'heave', 'pitch', 'heaveV', 'pitchV'], FERMI = { tiene: 1, deriva: 1, bordo: 1, dentro: 1 };
 
@@ -27,7 +28,7 @@ export class Fantasma {
   avanti(a) { while (this.coda.length && this.coda[0].passo <= a) { const s = this.coda.shift(); if (!this.ult || s.passo > this.ult.passo) { this.fino(s.passo); this.applica(s, s.passo); } } this.fino(a); }
   // rifa' anche le spinte degli urti visti da qui e non ancora arrivati nel suo stato
   fino(a) {
-    if ((!this.ult && !this.libero) || this.fermo) { this.passo = a; return; } const b = this.b, fine = this.ult ? Math.min(a, this.ult.passo + this.max) : a; while (this.passo < fine) { b.t = this.passo * DT; this.prima?.(this.passo); b.step(DT, this.campo, this.onde); if (this.dopo) { this.dopo(this.passo); if (this.fermo) { this.passo = a; return; } } else b.ev.length = 0; this.passo++; for (const q of this.spinte) if (q.p === this.passo) spingi(b, q.d); }
+    if ((!this.ult && !this.libero) || this.fermo) { this.passo = a; return; } const b = this.b, fine = this.ult ? Math.min(a, this.ult.passo + this.max) : a; while (this.passo < fine) { b.t = this.passo * DT; this.prima?.(this.passo); b.step(DT, this.campo, this.onde); if (this.dopo) { this.dopo(this.passo); if (this.fermo) { this.passo = a; return; } } else b.ev.length = 0; this.passo++; if (b.cavo) ricorda(b.cavo, this.passo); for (const q of this.spinte) if (q.p === this.passo) spingi(b, q.d); }
   }
   spinta(d) { this.spinte.push({ p: this.passo, d }); if (this.spinte.length > 400) this.spinte.shift(); }
   // ci sono notizie abbastanza fresche perche' la sua posizione conti?

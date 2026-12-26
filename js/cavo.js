@@ -27,6 +27,11 @@ export function perdePiedi(b, x, posa, s) {
 }
 const _g = [0, 0, 0], gancio = p => { for (let e = 0; e < 3; e++) _g[e] = .8 * p[e] + .2 * p[3 + e]; return _g; };
 
+// Dalla rete i posti arrivano a passi di tre centimetri, e un filo che si allunga di tre centimetri tira gia' 360 N: la lunghezza si ricava dal tiro, che arriva anche lui, cosi' la barca vista da un altro computer sente lo stesso tiro
+export function misura(b, c, T) { const H = alMondo(b, SARTIA.x, 0, SARTIA.z, _b), h = gancio(c.p), L = Math.hypot(H[0] - h[0], H[1] - h[1], H[2] - h[2]); c.L = T > 9 ? L - T / TRAINO.filo : Math.max(c.L, L); }
+// le velocita' dei tre punti, passo per passo: quando arriva uno stato di un attimo fa si riparte da quelle di allora
+export function ricorda(c, passo) { const S = c.storia ||= new Map(); S.set(passo, c.v.slice()); if (S.size > 120) S.delete(S.keys().next().value); }
+
 // Un passo. Q: dove si sommano le forze sulla barca (assi barca). Torna 'su' quando e' di nuovo a bordo, 'via' quando si e' sganciato
 export function passoCavo(b, dt, waves, Q) {
   const c = b.cavo, p = c.p, v = c.v, F = _F.fill(0), { sp, cp, cph, sph } = Q, n = FETTE.n; c.t += dt; for (let i = 0; i < 3; i++) F[i * 3 + 2] -= M3[i] * G;

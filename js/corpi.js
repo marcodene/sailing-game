@@ -4,7 +4,7 @@
 // Numeri: area di freno di un corpo vestito in acqua 0,08 m2 per il lungo e 0,42 di traverso (Universita' di Liegi, galleria del vento); 100 N a 1,7 m/s in superficie (Vennell 2006). Il resto e' stima, segnata qui accanto. Fonti in docs/FONTI.md
 import { clamp, lerp, smooth, wrap } from './wind.js';
 import { P, FETTE, bordoY, xTim, xPro } from './physics.js';
-import { perdePiedi, passoCavo, allaBarca } from './cavo.js';
+import { perdePiedi, passoCavo, allaBarca, misura } from './cavo.js';
 import { cadeInMare, inMare, persona } from './inacqua.js';
 const D = Math.PI / 180, G = 9.81, RW = 1000, S0 = { h: 0, sx: 0, sy: 0 };
 export const LEVA = .86; // metri dalle caviglie alle anche, gambe distese: e' il corpo disegnato
@@ -122,6 +122,7 @@ export function traGente(a, c, k) {
 // La barca di un altro computer (js/rete/fantasma.js): chi cade e quando lo decide la pagina che la porta, qui si ricevono i fatti e in mezzo la stessa fisica li muove. s: lo stato letto, con s.persone
 export function riceviGente(b, s) {
   const a = s.persone, prima = [!!b.uomo.helm, !!b.uomo.crew]; if (s.scuffia) { b.cavo = b.uomo.helm = b.uomo.crew = null; return; } b.timona = a ? a.timona : 'helm'; if (!a || Math.abs(a.cede - b.cede) > .04) b.cede = a ? a.cede : 0;
-  const c = a?.cavo; if (!c) b.cavo = null; else if (b.cavo) { const w = b.cavo; w.s = c.s; if (w.st !== c.st) { w.st = c.st; w.t = c.t; } if (Math.abs(w.q - c.q) > .12) w.q = c.q; for (let i = 0; i < 9; i++) if (Math.abs(w.p[i] - c.p[i]) > .10) w.p[i] = c.p[i]; } else if (c.q < .85) { const vx = b.u * Math.sin(b.psi), vy = b.u * Math.cos(b.psi); b.cavo = { L: 0, molle: 0, T: 0, tira: 0, avanti: false, giu: 0, vw: 0, ...c, p: Float64Array.from(c.p), v: Float64Array.from([vx, vy, 0, vx, vy, 0, vx, vy, 0]) }; b.trap = 0; b.trapPhase = 'in'; } // chi ha quasi finito di risalire qui e' gia' su
+  const c = a?.cavo; if (!c) b.cavo = null; else if (b.cavo) { const w = b.cavo; w.s = c.s; if (w.st !== c.st) { w.st = c.st; w.t = c.t; } if (Math.abs(w.q - c.q) > .12) w.q = c.q; if (c.p.some((p, i) => Math.abs(w.p[i] - p) > .10)) { w.p.set(c.p); const v = w.storia?.get(s.passo); if (v) w.v.set(v); misura(b, w, c.T); } }
+  else if (c.q < .85) { const vx = b.u * Math.sin(b.psi), vy = b.u * Math.cos(b.psi); b.cavo = { L: 0, molle: 0, T: 0, tira: 0, avanti: false, giu: 0, bag: 0, vw: 0, ...c, p: Float64Array.from(c.p), v: Float64Array.from([vx, vy, 0, vx, vy, 0, vx, vy, 0]) }; misura(b, b.cavo, c.T); b.trap = 0; b.trapPhase = 'in'; } // chi ha quasi finito di risalire qui e' gia' su
   for (const [i, k] of DUE.entries()) { const z = a?.[k], u = b.uomo[k], ab = k === 'helm' ? 'abH' : 'abC'; if (!z) b.uomo[k] = null; else if (u) Object.assign(u, z, u.st === z.st ? { t: u.t, fuori: u.fuori, q: Math.abs(u.q - z.q) > .1 ? z.q : u.q } : null); else if (!(z.st === 'sale' && z.q > .85)) b.uomo[k] = persona(z); const su = !b.uomo[k] && !(k === 'crew' && b.cavo); if (su) b[ab] = 1; else if (b.uomo[k]?.st !== 'sale') b[ab] = 0; if (!!b.uomo[k] !== prima[i]) b.ev.push(b.uomo[k] ? ['mare', k] : ['ripreso', k, u.fuori]); }
 }
