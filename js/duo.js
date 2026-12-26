@@ -66,12 +66,14 @@ export class Duo {
   siedi() { const b = this.s.b; for (const r of RUOLI) { const q = this.peso[r]; q.i = vicino(r, r === 'timoniere' ? b.helmY : b.crewPos); q.d = 0; } } // si riparte da dove sono i corpi
   persona(r) { return this.st[this.chi[r]]; }
   // al computer resta solo cio' che nessuno dei due comanda: fiocco, tesabase, vang e i pesi avanti e indietro finche' non li tocca qualcuno
-  sync() { const c = this.s.ai.ctl, m = this.s.manual; for (const k in c) c[k] = false; c.jib = !m.jib; c.out = !m.out; c.vang = !m.vang; c.cun = !m.cun; c.der = !m.der; c.aft = true; { const A = this.s.dati, F = r => A.fisso('scotta', r); c.main = F(this.s.b.holder === 'helm' ? 'timoniere' : 'prodiere'); c.gen = F('prodiere'); if (F('prodiere')) c.jib = true; c.helmY = A.fisso('peso', 'timoniere'); c.crewY = A.fisso('peso', 'prodiere'); for (const r of RUOLI) if (A.fisso('aft', r) && this.peso) this.peso[r].suo = false; } this.s.ai.suoi = [this.peso?.timoniere.suo, this.peso?.prodiere.suo]; this.s.ai.rete = null; this.s.ai.umanoPro = true; }
+  sync() { const c = this.s.ai.ctl, m = this.s.manual; if (this.s.b.manca) { for (const k in c) c[k] = k !== 'rud'; this.s.ai.suoi = this.s.ai.rete = null; this.s.ai.umanoPro = false; return; } // uno e' in acqua: chi e' a bordo ha la barra, il resto lo fa il computer
+    for (const k in c) c[k] = false; c.jib = !m.jib; c.out = !m.out; c.vang = !m.vang; c.cun = !m.cun; c.der = !m.der; c.aft = true; { const A = this.s.dati, F = r => A.fisso('scotta', r); c.main = F(this.s.b.holder === 'helm' ? 'timoniere' : 'prodiere'); c.gen = F('prodiere'); if (F('prodiere')) c.jib = true; c.helmY = A.fisso('peso', 'timoniere'); c.crewY = A.fisso('peso', 'prodiere'); for (const r of RUOLI) if (A.fisso('aft', r) && this.peso) this.peso[r].suo = false; } this.s.ai.suoi = [this.peso?.timoniere.suo, this.peso?.prodiere.suo]; this.s.ai.rete = null; this.s.ai.umanoPro = true; }
 
   // --- comandi tenuti premuti ---
   comandi(dt, I) {
     const s = this.s, b = s.b, k = b.cmd; if (b.mode !== 'sail') { s.rk = 0; s.steerHold = null; for (const r of RUOLI) this.peso[r].d = 0; this.vivo = 0; return; }
     const A = s.dati; k.main -= this.vivo || 0; // la regolazione scelta dalla persona, senza il gioco della mano
+    if (b.manca) { this.vivo = this.vv = 0; for (const r of RUOLI) { const i = I[r] || {}, h = r === 'timoniere'; this.peso[r].d = 0; s.controls(dt, { rud: h ? i.rud : 0, rudAbs: h ? i.rudAbs : null, course: h ? 0 : i.peso || 0, sheet: i.sheet }, r); } return; } // con gli stessi tasti: chi e' in acqua nuota, chi e' rimasto timona
     for (const r of RUOLI) {
       const i = I[r]; if (!i) { s.controls(dt, {}, r); continue; } const mia = (b.holder === 'helm') === (r === 'timoniere'), gen = r === 'prodiere' && b.hoist > .5, q = this.sg[r] || (this.sg[r] = { s: 0, r: 0 }), v = b.passT > 0 && !gen ? 0 : i.sheet || 0; if (i.sheet || i.sheetD) { if (mia || r === 'prodiere') this.tocco[r] = this.t; else this.vuota = this.t; }
       if (i.sheet > 0 && !(q.s > 0)) this.pompa(r, mia, gen); q.s = i.sheet || 0; if (r === 'timoniere') { const d = Math.sign(i.rud || (Math.abs(i.rudAbs || 0) > .3 ? i.rudAbs : 0)); if (d && d !== q.r) this.persona(r).timonate++; q.r = d; }
@@ -153,7 +155,7 @@ export class Duo {
   conta(dt) {
     const s = this.s, b = s.b, S = this.st; if (b.mode !== 'sail') return; const a = Math.abs(b.TWA) / D, h = b.heelLee / D, giro = this.M && this.M.t < 5; S.tim += dt; this.hv.push(this.vmg()); if (this.hv.length > 60) this.hv.shift();
     if (!giro && a > 33) { S.piatta[1] += dt; if (Math.abs(h) < 10) S.piatta[0] += dt; } if (b.hoist > .98 && !giro) { S.gen[1] += dt; if (b.fill.gen > .72 && b.ear < .7) S.gen[0] += dt; } if (b.onPlane) S.plan += dt;
-    this.dp = b.dip > .3 ? (this.dp || 0) + dt : 0; if (this.dp > .25 && this.t - (this.dt ?? -99) > 6) { this.dt = this.t; this.persona('prodiere').tuffi++; this.ev.push(['tuffo']); }
+    this.dp = b.dip > .3 || b.cavo || b.uomo.crew ? (this.dp || 0) + dt : 0; if (this.dp > .25 && this.t - (this.dt ?? -99) > 6) { this.dt = this.t; this.persona('prodiere').tuffi++; this.ev.push(['tuffo']); }
   }
   // di chi e' la colpa: la causa la dice la fisica, qui si dice il nome
   caduta() {

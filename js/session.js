@@ -242,7 +242,7 @@ export class Session {
     else if (k === 'palo') this.say(T('Palo spezzato: niente gennaker'), 6, 3.6); else if (k === 'timone') { this.sync(); this.say(T('Timone rotto: si guida con vele e peso'), 7, 4.5); }
     else if (k === 'plane') { this.stats.planes = (this.stats.planes || 0) + 1; }
     else if (k === 'mare') { this.msgs.length = 0; this.msg = null; this.rem.hide(); this.ask = null; this.tactic = 0; this.G = null; this.steerHold = null; this.rk = b.rud; this.ai.trapCall = null; this.sync(); this.say(T(v === 'crew' ? 'Prodiere in acqua!' : 'Timoniere in acqua!'), 7, 3, v === 'crew' ? 'timoniere' : 'prodiere'); }
-    else if (k === 'ripreso') { this.steerHold = null; this.rk = b.rud; this.ask = null; Object.assign(c, { helmY: b.helmY, crewY: b.crewY, main: b.sMain, jib: b.sJib }); this.ai.trapCall = null; this.sync(); }
+    else if (k === 'ripreso') { this.steerHold = null; this.rk = b.rud; this.ask = null; Object.assign(c, { helmY: b.helmY, crewY: b.crewY, main: b.sMain, jib: b.sJib }); this.ai.trapCall = null; this.duo?.siedi(); this.sync(); }
     else if (k === 'passed') this.sync(); else if (k === 'hoisted') this.vm = null; 
   }
   // Aria sporca di un'altra barca. Chi timona la sente: la barca rallenta e i filetti ballano. Se c'e' un modo di uscirne che rende davvero gli si dice quale, presto e in tre parole; poi per un pezzo silenzio

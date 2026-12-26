@@ -806,4 +806,6 @@ export default {
 "senza suono": "音なし",
 "Inizio del video": "動画の始まり",
 "Fine del video": "動画の終わり",
+"Prodiere in acqua!": "クルーが落水！",
+"Timoniere in acqua!": "スキッパーが落水！",
 };

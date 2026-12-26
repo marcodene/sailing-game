@@ -806,4 +806,6 @@ export default {
 "senza suono": "ohne Ton",
 "Inizio del video": "Anfang des Videos",
 "Fine del video": "Ende des Videos",
+"Prodiere in acqua!": "Vorschoter im Wasser!",
+"Timoniere in acqua!": "Steuermann im Wasser!",
 };

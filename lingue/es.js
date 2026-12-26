@@ -806,4 +806,6 @@ export default {
 "senza suono": "sin sonido",
 "Inizio del video": "Inicio del vídeo",
 "Fine del video": "Final del vídeo",
+"Prodiere in acqua!": "¡Tripulante al agua!",
+"Timoniere in acqua!": "¡Timonel al agua!",
 };

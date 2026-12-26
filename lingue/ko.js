@@ -806,4 +806,6 @@ export default {
 "senza suono": "소리 없음",
 "Inizio del video": "영상 시작",
 "Fine del video": "영상 끝",
+"Prodiere in acqua!": "크루가 물에 빠짐!",
+"Timoniere in acqua!": "스키퍼가 물에 빠짐!",
 };

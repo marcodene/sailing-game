@@ -82,18 +82,18 @@ function tiene(b, dt, Q, s, x) {
   const dx = SARTIA.x - (x - b.cede), oh = _o.y - .06, dz = SARTIA.z - z - .10, L = Math.sqrt(dx * dx + oh * oh + dz * dz), wo = oh / L, wz = dz / L, ca = Math.cos(_o.al * D), sa = Math.sin(_o.al * D), T = Math.max(0, (Eo * sa - Ez * ca) / (wo * sa + wz * ca)), N = -(wo * Ez + wz * Eo) / (wo * sa + wz * ca); // T: tiro del filo; N: spinta delle gambe sul bordo
   // da fermi il filo tira gia' in avanti, e chi sta fuori ci si appoggia contro con la gamba davanti: conta quello che cambia. A chi e' tirato indietro quel tiro da' una mano
   const fuori = smooth(.25, .6, b.trap), F0 = T * Math.max(0, SARTIA.x - x) / L, F = (F0 - Ex - T * dx / L) * fuori, pr = PIEDI.mu * Math.max(0, N) + PIEDI.mani, tn = clamp(PIEDI.k * b.cede + PIEDI.c * b.cedeV, -pr - PIEDI.avanti, pr + F0); b.cedeV += (F - tn) / m * dt; b.cede += b.cedeV * dt; b.tira = F; b.preme = N; b.nT = N > 0 || fuori < 1 ? 0 : b.nT + dt;
-  if (Math.abs(b.cede) > PIEDI.via || b.nT > .25 && b.bagno.crew > .15 || b.nT > .55) perdePiedi(b, x, _o, s); // nT: secondi senza peso sulle gambe, in un salto o con la barca che cade sopravvento
+  if (!b.dn.ospite && (Math.abs(b.cede) > PIEDI.via || b.nT > .25 && b.bagno.crew > .15 || b.nT > .55)) perdePiedi(b, x, _o, s); // nT: secondi senza peso sulle gambe, in un salto o con la barca che cade sopravvento
 }
 // Chi e' seduto sul bordo o alle cinghie. Lo portano via due cose: l'acqua che gli prende il busto piu' di quanto tengono i piedi sotto le cinghie (barca coricata sopravvento, frangente), e il boma in una strambata che nessuno a bordo stava facendo
 function bordo(b, dt, Q, k, y, x) {
   const S = b.scivola, a = Math.abs(y), s = Math.sign(y) || 1; S[k] = a > .55 && b.bagno[k] > 0 && Math.hypot(Q.fx, Q.fy) > PIEDI.cinghie ? S[k] + dt : Math.max(0, S[k] - 2 * dt); let via = S[k] > .2;
   if (a > .7 && !b.cmd.boomPull && b.boomV * s > 1.5) { const r = Math.hypot(BOMATA.x - x, a), e = Math.atan2(a, BOMATA.x - x), g = b.boom * s; if (g >= e && g - b.boomV * s * dt < e && b.boomV * s * r > BOMATA.v) via = true; }
-  if (via) { S[k] = 0; const l = s * 1.75 * Q.cph, vy = b.v * Q.cph + s * .9; cadeInMare(b, k, b.x + x * Q.sp + l * Q.cp, b.y + x * Q.cp - l * Q.sp, b.u * .8 * Q.sp + vy * Q.cp, b.u * .8 * Q.cp - vy * Q.sp); }
+  if (via && !b.dn.ospite) { S[k] = 0; const l = s * 1.75 * Q.cph, vy = b.v * Q.cph + s * .9; cadeInMare(b, k, b.x + x * Q.sp + l * Q.cp, b.y + x * Q.cp - l * Q.sp, b.u * .8 * Q.sp + vy * Q.cp, b.u * .8 * Q.cp - vy * Q.sp); }
 }
 // il filo, o le braccia, lo hanno riportato a bordo: seduto sul bordo, dove si trovava
 function risalito(b) { const c = b.cavo, o = allaBarca(b, c.p[0], c.p[1], c.p[2]); b.cavo = null; b.abC = 1; b.trap = 0; b.trapPhase = 'in'; b.crewY = c.s * .86; b.cmd.crewY = b.crewY; b.aftC = clamp((-.42 - o[0]) / .6, -1, 1); b.ev.push(['risale', c.t]); }
 // si e' sganciato, o l'anello e' scappato dal gancio: resta nel lago
-export function sganciato(b) { const { p, v } = b.cavo; b.cavo = null; cadeInMare(b, 'crew', p[0], p[1], v[0], v[1]); }
+export function sganciato(b) { if (b.dn.ospite) return; const { p, v } = b.cavo; b.cavo = null; cadeInMare(b, 'crew', p[0], p[1], v[0], v[1]); }
 
 // Quando a bordo ne resta uno solo. La scotta che teneva l'altro corre via finche' chi resta non la prende; senza timoniere la barra e' libera e la barca va all'orza, finche' il prodiere non rientra e la prende lui
 export function daSoli(b, dt) {
@@ -117,4 +117,11 @@ export function mettiGente(b, a) {
 export function traGente(a, c, k) {
   if (!a || !c) return k < .5 ? a : c; const n = k < .5 ? a : c, m = (x, y) => x + (y - x) * k, coppia = (x, y) => x.map((q, i) => m(q, y[i])), uomo = (x, y, z) => (x && y ? { ...z, x: m(x.x, y.x), y: m(x.y, y.y), psi: x.psi + wrap(y.psi - x.psi) * k, v: m(x.v, y.v), t: x.st === y.st ? m(x.t, y.t) : z.t, q: x.st === y.st ? m(x.q, y.q) : z.q, gx: m(x.gx, y.gx), gy: m(x.gy, y.gy) } : z);
   return { ...n, cede: m(a.cede, c.cede), bagno: coppia(a.bagno, c.bagno), ab: coppia(a.ab, c.ab), cavo: a.cavo && c.cavo ? { ...n.cavo, t: m(a.cavo.t, c.cavo.t), q: m(a.cavo.q, c.cavo.q), p: coppia(a.cavo.p, c.cavo.p) } : n.cavo, helm: uomo(a.helm, c.helm, n.helm), crew: uomo(a.crew, c.crew, n.crew) };
+}
+
+// La barca di un altro computer (js/rete/fantasma.js): chi cade e quando lo decide la pagina che la porta, qui si ricevono i fatti e in mezzo la stessa fisica li muove. s: lo stato letto, con s.persone
+export function riceviGente(b, s) {
+  const a = s.persone, prima = [!!b.uomo.helm, !!b.uomo.crew]; if (s.scuffia) { b.cavo = b.uomo.helm = b.uomo.crew = null; return; } b.timona = a ? a.timona : 'helm'; if (!a || Math.abs(a.cede - b.cede) > .04) b.cede = a ? a.cede : 0;
+  const c = a?.cavo; if (!c) b.cavo = null; else if (b.cavo) { const w = b.cavo; w.s = c.s; if (w.st !== c.st) { w.st = c.st; w.t = c.t; } if (Math.abs(w.q - c.q) > .12) w.q = c.q; for (let i = 0; i < 9; i++) if (Math.abs(w.p[i] - c.p[i]) > .10) w.p[i] = c.p[i]; } else if (c.q < .85) { const vx = b.u * Math.sin(b.psi), vy = b.u * Math.cos(b.psi); b.cavo = { L: 0, molle: 0, T: 0, tira: 0, avanti: false, giu: 0, vw: 0, ...c, p: Float64Array.from(c.p), v: Float64Array.from([vx, vy, 0, vx, vy, 0, vx, vy, 0]) }; b.trap = 0; b.trapPhase = 'in'; } // chi ha quasi finito di risalire qui e' gia' su
+  for (const [i, k] of DUE.entries()) { const z = a?.[k], u = b.uomo[k], ab = k === 'helm' ? 'abH' : 'abC'; if (!z) b.uomo[k] = null; else if (u) Object.assign(u, z, u.st === z.st ? { t: u.t, fuori: u.fuori, q: Math.abs(u.q - z.q) > .1 ? z.q : u.q } : null); else if (!(z.st === 'sale' && z.q > .85)) b.uomo[k] = persona(z); const su = !b.uomo[k] && !(k === 'crew' && b.cavo); if (su) b[ab] = 1; else if (b.uomo[k]?.st !== 'sale') b[ab] = 0; if (!!b.uomo[k] !== prima[i]) b.ev.push(b.uomo[k] ? ['mare', k] : ['ripreso', k, u.fuori]); }
 }

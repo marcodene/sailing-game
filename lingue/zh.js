@@ -806,4 +806,6 @@ export default {
 "senza suono": "无声音",
 "Inizio del video": "视频开头",
 "Fine del video": "视频结尾",
+"Prodiere in acqua!": "缭手落水！",
+"Timoniere in acqua!": "舵手落水！",
 };
