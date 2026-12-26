@@ -1,0 +1,13 @@
+# anteprima del velista cotto, in Cycles
+# uso: python guarda.py cartella uscita.jpg viso34,busto,trap 620 720 24
+import sys; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__))); import numpy as np, cv2, pickle, vista as v
+d, out = sys.argv[1], sys.argv[2]; viste = sys.argv[3].split(','); w, h = int(sys.argv[4]), int(sys.argv[5]); camp = int(sys.argv[6]) if len(sys.argv) > 6 else 20; K = pickle.load(open(d + '/velista.pkl', 'rb')); VEST = np.array([.871, .397, .008]); ACC = np.array([.584, .254, .005])
+lin = lambda a: np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4); srgb = lambda a: np.where(a <= .0031308, a * 12.92, 1.055 * np.clip(a, 1e-9, 1) ** (1 / 2.4) - .055)
+v.pulisci(); v.scena(w=w, h=h, camp=camp, sole=3.4, cielo=1.0, fondo=(.55, .66, .78), dir=(.5, .75, .6)); mats = {}
+for A in 'TC':
+    c, n, m = (cv2.imread(f'{d}/{A}_{x}.webp')[:, :, ::-1].astype(np.float64) / 255 for x in 'cnm'); col = lin(c); met = np.clip(m[:, :, 1] * 1., 0, 1); g = np.where(np.abs(m[:, :, 1] - 1) < .2, 0, np.clip(m[:, :, 1] * 2, 0, 1)); col = col * (1 - g[:, :, None] + VEST * g[:, :, None]); a = m[:, :, 2:3]; col = col * (1 - a) + ACC * a; mt = (m[:, :, 1] > .8).astype(float); xy = n[:, :, :2] * 2 - 1; z = np.sqrt(np.clip(1 - (xy ** 2).sum(2), .01, 1)); nm = np.dstack([xy[:, :, 0], -xy[:, :, 1], z]) * .5 + .5; sv = lambda f, a: cv2.imwrite(f, (np.clip(a[::-1], 0, 1) * 255 + .5).astype(np.uint8)[:, :, ::-1]); sv(f'/tmp/g{A}c.png', srgb(col * (.35 + .65 * n[:, :, 2:3]))); sv(f'/tmp/g{A}n.png', nm); sv(f'/tmp/g{A}r.png', np.dstack([m[:, :, 0]] * 3)); mats[A] = v.materiale(A, immagini=dict(c=f'/tmp/g{A}c.png', n=f'/tmp/g{A}n.png', r=f'/tmp/g{A}r.png'), sss=.12 if A == 'T' else 0)
+for z in K['Z']: uv = z['uv'].copy(); v.maglia(z['nome'], z['P'], z['T'], mats[z['atlante']], uv=uv)
+V = dict(viso=((.10, 1.77, .92), (0, 1.745, .05), 100), viso34=((.55, 1.77, .78), (0, 1.745, .05), 100), lato=((.98, 1.77, .10), (0, 1.74, .03), 95), nuca=((-.55, 1.85, -.85), (0, 1.72, .03), 90), fronte=((.25, 1.25, 3.4), (0, .93, .03), 60), dietro=((-1.0, 1.5, -3.1), (0, .93, .03), 60), busto=((.42, 1.42, 1.55), (0, 1.30, .03), 62), schiena=((-.45, 1.5, -1.6), (0, 1.28, .03), 62), trap=((.35, 1.22, .95), (0, 1.08, .06), 62), mano=((.98, 1.32, .80), (.56, 1.11, .28), 82), palmo=((.12, 1.02, .62), (.56, 1.11, .28), 82), gamba=((.95, .75, 1.5), (.14, .45, .05), 62), piede=((.75, .32, .75), (.2, .07, .09), 75), braccio=((1.05, 1.55, .95), (.36, 1.32, .08), 60))
+im = []
+for n in viste: p, a, l = V[n]; v.scatto('/tmp/gg.jpg', p, a, l); im.append(cv2.imread('/tmp/gg.jpg'))
+cv2.imwrite(out, np.hstack(im), [cv2.IMWRITE_JPEG_QUALITY, 90])
