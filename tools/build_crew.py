@@ -1,4 +1,4 @@
-# Costruisce i due velisti dal modello umano di MakeHuman (CC0): corpo, muta, giubbino, guanti, calzari, cappellino, occhiali.
+# Costruisce il timoniere dal modello umano di MakeHuman (CC0): corpo, muta, giubbino, guanti, calzari, cappellino, occhiali. Il prodiere si fa con tools/velista.
 import json, numpy as np, base64, sys, trimesh
 A='/tmp/mh/a/'; rng=np.random.default_rng(5)
 V=[];UV=[];F={};g=None
@@ -259,5 +259,4 @@ def pack(out,seg,low,name):
 SGN=1
 if __name__=='__main__':
     h=build([('caucasian-male-young',.8),('african-male-young',.2),('universal-male-young-maxmuscle-averageweight',.55),('universal-male-young-averagemuscle-averageweight',.45),('male-young-averagemuscle-averageweight-idealproportions',.6),('male-young-averagemuscle-averageweight-maxheight',.10)],[.52,.300,.200],[.035,.020,.012],dict(beard=.9,glove=[.10,.105,.115],cap=[.80,.81,.82],frame=[.02,.02,.022],harness=False,sleeve=1,side=1,hair=.4,tex='viso_t.webp',len=.2))
-    c=build([('caucasian-male-young',.65),('asian-male-young',.35),('universal-male-young-averagemuscle-minweight',.35),('universal-male-young-maxmuscle-averageweight',.35),('male-young-averagemuscle-averageweight-idealproportions',.8),('male-young-averagemuscle-averageweight-maxheight',.22)],[.60,.365,.255],[.14,.075,.032],dict(beard=.15,glove=[.45,.52,.06],cap=[.035,.045,.075],frame=[.62,.60,.05],harness=True,sleeve=.35,side=.4,hair=1,tex='viso_p.webp',len=1.))
-    json.dump({'nota':'Corpi derivati da MakeHuman (makehumancommunity.org), risorse rilasciate CC0.','ossa':BX,'timoniere':pack(*h,'timoniere'),'prodiere':pack(*c,'prodiere')},open('data/crew.json','w'))
+    json.dump({'nota':'Corpi derivati da MakeHuman (makehumancommunity.org), risorse rilasciate CC0.','ossa':BX,'timoniere':pack(*h,'timoniere')},open('data/crew.json','w'))

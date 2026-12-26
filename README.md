@@ -56,7 +56,7 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | `js/ai.js`, `session.js`, `flotta.js` | The computer sailor, rules of the race, other boats |
 | `js/duo.js`, `duoui.js` | Two people on one keyboard |
 | `js/rete/`, `server/` | Online races: messages, rooms, referee, screens; the service for Cloudflare and for Node |
-| `js/world.js`, `water.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `sailor3d.js`, `motion.js`, `lontane.js`, `mare.js`, `fx.js`, `post.js` | Everything you see |
+| `js/world.js`, `water.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `sailor3d.js`, `motion.js`, `trapezio.js`, `lontane.js`, `mare.js`, `fx.js`, `post.js` | Everything you see |
 | `js/ui.js`, `input.js`, `audio.js`, `lingua.js`, `lingue/` | Interface, controls, sound, languages |
 | `data/` | Boat, crew and terrain, made by the scripts in `tools/` |
 | `vendor/` | three.js |
@@ -76,6 +76,7 @@ node test/gioco.test.mjs      # whole games played by a simulated person
 node test/duo.test.mjs        # two people on one keyboard
 node test/lingue.test.mjs     # every text in every language
 node test/occhi.test.mjs      # first person: the eye stays in the head, nothing cuts through the face, water on the lens
+node test/trapezio.test.mjs   # the crew on the trapeze: feet, hands, wire and weight, measured on the real body
 node test/race.mjs            # races at 8, 12 and 16 knots
 npm run prove-rete            # rooms, referee, whole online races
 ```

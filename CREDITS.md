@@ -12,4 +12,6 @@
 
 The crew's wetsuit, vest, harness, boots, gloves, cap and hair, and all their textures, skin included, were made for this game with the scripts in `tools/velista`. No scans or photographs of people.
 
+The crew's movements are posed by hand for this game. The order and the timing of the gestures come from public videos, which were only watched: they are listed in `docs/manovre`. No footage, image or captured motion from them is in the game.
+
 The boat was modelled for this game from the public dimensions of the 29er class. This is not an official 29er class product.
