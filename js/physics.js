@@ -520,7 +520,7 @@ export class Boat {
     this.righting = C.st === 'bordo' || C.st === 'scavalca' ? 'board' : C.st === 'deriva' ? 'pull' : C.st === 'sale' ? 'climb' : this.wantR ? 'swim' : null;
     if (C.st === 'bordo' && this.sb * this.capSide < 24 * D) { // uno e' gia' a bordo e tiene su la barca mentre l'altro rientra
       this.p *= 1 - 1.2 * dt; const y = clamp(-(this.sb * 3.6 + this.vsb * 1.3), -.85, .85); this.crewY = bodyMove(this.crewY, y, 1.3, dt); }
-    if ((H.st === 'bordo' || H.st === 'lontano') && C.st === 'bordo' && deg < 26) { this.abC = 1; this.abH = H.st === 'bordo' ? 1 : 0; this.mode = 'sail'; this.righting = null; this.wantR = false; this.wet = 0; this.hist.length = 0; this.mob = null; this.ev.push(['righted', this.dry]); }
+    if ((H.st === 'bordo' || H.st === 'lontano') && C.st === 'bordo' && deg < 26) { this.abC = 1; this.abH = H.st === 'bordo' ? 1 : 0; this.mode = 'sail'; this.righting = null; this.wantR = false; this.wet = 0; this.hist.length = 0; for (const [q, k] of [[H, 'helm'], [C, 'crew']]) if (q.era !== undefined) this.ripreso(k, q.era + this.t); this.mob = null; this.ev.push(['righted', this.dry]); }
     else if (deg > 70 && (H.st === 'bordo' || C.st === 'bordo')) { for (const [q, k] of [[H, 'helm'], [C, 'crew']]) if (q.st === 'bordo') this.fall(q, k); this.capSide = Math.sign(this.sb); for (const [q, k] of [[H, 'helm'], [C, 'crew']]) if (q.st === 'tiene') this.fall(q, k); } // ricade dall'altra parte
   }
   // la finestra si apre quando la scuffia e' ormai decisa e si chiude con l'albero in acqua
@@ -540,9 +540,10 @@ export class Boat {
     if (this.gat) { this.mob.crew.st = 'gatto'; if (!wind) { this.mob.helm.st = 'dentro'; } } else if (su) { this.mob.crew.st = 'appeso'; this.mob.helm.st = hy * s < -.2 ? 'appeso' : 'cade'; } // per un attimo ci si aggrappa alla falchetta alta: e' l'ultimo momento buono per scavalcarla // con un prodiere gia' sulla deriva il timoniere resta in piedi nel pozzetto e si fa raccogliere
     this.fallT = 0; { const o = [0, 0, 0], c = this.cavo; if (c) { allaBarca(this, c.p[0], c.p[1], c.p[2], o); const y = Math.sign(o[1]) * Math.max(1.35, Math.abs(o[1])); this.mob.crew = mk('cade', [o[0], y], [o[0], y], .4); this.abC = 0; this.cavo = null; } } for (const k of ['helm', 'crew']) if (this.uomo[k]) { this.mob[k] = mk('lontano', [0, 0], [0, 0], 0); this[k === 'helm' ? 'abH' : 'abC'] = 0; } this.timona = 'helm'; // chi era gia' in acqua arriva a nuoto da dove si trova
   }
+  ripreso(k, sec) { this.ripresi = (this.ripresi || 0) + 1; this.ev.push(['ripreso', k, sec]); } // era in acqua, e' di nuovo a bordo
   // con la barca coricata: chi nuotava lontano e' arrivato. Da qui in poi fa quello che si fa in ogni scuffia
   vicini() {
-    for (const k of ['helm', 'crew']) { const u = this.uomo[k], q = this.mob[k]; if (!u || q.st !== 'lontano') continue; const sp = Math.sin(this.psi), cp = Math.cos(this.psi), a = (u.x - this.x) * sp + (u.y - this.y) * cp, l = (u.x - this.x) * cp - (u.y - this.y) * sp, s = this.capSide; if (Math.hypot(clamp(a, -2.3, 2.3) - a, clamp(l, -1.2, 1.2) - l) > 1.6) continue; this.uomo[k] = null; const L = [[a, l]];
+    for (const k of ['helm', 'crew']) { const u = this.uomo[k], q = this.mob[k]; if (!u || q.st !== 'lontano') continue; const sp = Math.sin(this.psi), cp = Math.cos(this.psi), a = (u.x - this.x) * sp + (u.y - this.y) * cp, l = (u.x - this.x) * cp - (u.y - this.y) * sp, s = this.capSide; if (Math.hypot(clamp(a, -2.3, 2.3) - a, clamp(l, -1.2, 1.2) - l) > 1.6) continue; q.era = u.fuori - this.t; this.uomo[k] = null; const L = [[a, l]];
       if (k === 'helm') { if (a > -2.2) L.push([-2.45, (Math.sign(l) || 1) * 1.25]); L.push(POPPA(s)); } else { if (l * s > -1) L.push(a > 0 ? [2.95, l * .5] : [-3.0, l * .5], [a > 0 ? 2.2 : -2.3, -s * 1.2]); L.push(DERIVA(s)); } this.swimTo(q, L); q.v = .8; }
   }
   fall(q, k) { const s = Math.sign(this.sb) || 1, y = k === 'helm' ? this.helmY : this.crewY; Object.assign(q, { st: 'cade', t: 0, d: .7, a: [k === 'helm' ? -1 : -.3, y], b: [k === 'helm' ? -1.4 : .3, s * 1.6], path: null, cat: false }); }

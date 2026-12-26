@@ -36,14 +36,14 @@ export class Recupero {
   porta(dt, s, c) {
     const a = this.ai, b = a.b, w = Math.sign(s.TWA) || 1, heel = -s.phi * w / D, hr = -s.p * w / D, m = P.mMan * G, solo = b.abH > .5 ? 'helm' : 'crew', V = Math.max(0, s.u), Vt = this.Vt, gira = a.turning, x = Math.abs(s.TWA) / D, kn = a.twsF / KN;
     // --- peso: dove il momento delle vele e quello dello scafo si pareggiano a tre gradi sottovento, piu' quello che ferma la caduta
-    { const pt = gira ? 0 : -w * 3 * D, hull = -Math.sign(pt) * 220 * G * .44 * Math.tanh(Math.abs(pt) / D / 15) + 371 * Math.sin(pt); let K = a.kF; if (gira === 'virata') { const av = s.TWA - s.r * .75; K = Math.sign(av) !== w ? w * lerp(60, 260, smooth(6, 16, kn)) : K * .6; } this.need = -(K + hull) / m - (2.6 * (s.phi - pt) + 1.5 * s.p); }
+    { const pt = gira ? 0 : -w * 3 * D, hull = -Math.sign(pt) * 220 * G * .44 * Math.tanh(Math.abs(pt) / D / 15) + 371 * Math.sin(pt); let K = a.kF; if (gira === 'virata') { const av = s.TWA - s.r * .75; K = Math.sign(av) !== w ? w * lerp(60, 460, smooth(6, 21, kn)) : K * .6; } this.need = -(K + hull) / m - (2.6 * (s.phi - pt) + 1.5 * s.p); }
     if (solo === 'helm') { if (a.ctl.helmY) { c.vH = 0; c.helmY = clamp(this.need, -P.yCinghie, P.yCinghie); a.seat = null; } } else if (a.ctl.crewY) { c.trap = false; c.crewY = clamp(this.need, -.88, .88); }
     if (a.ctl.aft) { const l = clamp((s.prua + .24) / .16, -1, 1), q = Math.max(l, V > 3.4 ? .6 : 0); c.aftH = q; c.aftC = q; }
     // --- vele. x: quanta parte della forza che la randa puo' dare si usa
     const ps = heel + .35 * hr, tira = clamp((Vt - V) * .55, -1.8, .42) - clamp((ps - 11) * .05, 0, .8), adv = a.adv, vuota = Math.max(0, adv.vuota - .05), apre = clamp((ps - 6) * .032, 0, 1); this.x = Vt <= 0 ? 0 : clamp(this.x + tira * dt, 0, 1); // apre: la randa risponde subito a ogni grado di troppo
     let main = this.x <= 0 ? 0 : lerp(vuota, adv.main, this.x) - apre, jib = Vt <= 0 || V > Vt + .3 ? 0 : adv.jib * smooth(0, .3, this.x + .12) * smooth(28, 14, ps);
     if (Vt <= 0 && kn < 19 && ps < 14 && !gira) main = clamp((x - 42) * .035 - s.r * w * .8, 0, .6); // fermi: la randa e' orziera, e' lei che tiene la prua al vento quando il timone non prende piu'
-    if (gira === 'virata' || a.man) { const oltre = gira && s.r * w < -.05; main = oltre ? 0 : ps > 9 ? .25 : lerp(.8, .55, smooth(8, 18, kn)); jib = oltre ? .5 : .3; }
+    if (gira === 'virata' || a.man) { const oltre = gira && s.r * w < -.05; main = oltre ? 0 : ps > 9 ? .25 : lerp(.8, .55, smooth(8, 18, kn)); jib = oltre ? lerp(.5, 0, smooth(11, 19, kn)) : .3; }
     if (heel < -5 && x < 110 && !gira) main = Math.max(main, Math.min(adv.main, c.main + .1)); // cade sopravvento: un filo di randa la tira su
     const k = Math.sqrt(a.k.trim); if (a.ctl.main && b.passT <= 0) c.main += clamp(clamp(main, 0, .97) - c.main, -2.2 * k * dt, 1.1 * k * dt); if (a.ctl.jib) c.jib += clamp(clamp(jib, 0, 1) - c.jib, -1.6 * dt, .8 * dt); c.boomPull = 0;
   }

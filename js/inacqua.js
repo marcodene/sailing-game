@@ -2,8 +2,8 @@
 // Una barca che cammina non si raggiunge: bisogna tornare a prenderlo. Nessun codice grafico, niente a caso.
 import { clamp, lerp, smooth, wrap } from './wind.js';
 import { FETTE, bordoY } from './physics.js';
-// m/s: scatto di pochi secondi e passo che si tiene (0,4-0,5 misurati in acqua fredda e vestiti, docs/FONTI.md; qui muta e pochi metri); riserva: secondi di scatto; presa: velocita' a cui si riesce ad afferrare lo scafo (3-3,5 nodi per una cima); molla: a cui le mani cedono; sale: a cui ci si tira su; tSale: secondi per salire (stima); tuffo: secondi prima di tornare a galla e capire dov'e' la barca
-export const NUOTO = { scatto: 1.0, passo: .6, riserva: 16, presa: 1.6, molla: 2.1, sale: 1.3, tSale: 3.2, tuffo: 1.1 };
+// m/s: scatto di pochi secondi e passo che si tiene (0,4-0,5 misurati in acqua fredda e vestiti, docs/FONTI.md; qui muta e pochi metri); riserva: secondi di scatto; presa: velocita' a cui si riesce ad afferrare lo scafo (3-3,5 nodi per una cima); molla: a cui le mani cedono; sale: a cui l'acqua tira giu' quanto le braccia tirano su, piu' piano si va prima si sale; tSale: secondi per salire (stima); tuffo: secondi prima di tornare a galla e capire dov'e' la barca
+export const NUOTO = { scatto: 1.0, passo: .6, riserva: 16, presa: 1.6, molla: 2.1, sale: 2.0, tSale: 3.2, tuffo: 1.1 };
 const _o = new Float64Array(8), _e = new Float64Array(4), CONTATTO = .62;
 // l'acqua in quel punto: quota, e quanto corre verso est e verso nord. Dentro un frangente corre con l'onda
 const acqua = (W, x, y, t, o) => { if (!W) { o.h = o.x = o.y = o.b = 0; return o; } W.fila(x, y, t, 0, 1, 1, 1, _o, _e); o.h = _o[0]; o.x = _o[4]; o.y = _o[3]; o.b = _e[1]; return o; }, _w = { h: 0, x: 0, y: 0, b: 0 };
@@ -38,6 +38,6 @@ function aggrappato(b, u, k, dt, waves, Q, corre, sp, cp, w) {
   { const ub = b.u - (w.x * sp + w.y * cp), vb = b.v - (w.x * cp - w.y * sp), V = Math.hypot(ub, vb), f = 50 * V * (1 - .8 * u.q), X = -f * ub, Y = -f * 2 * vb; Q.X += X; Q.Y += Y; Q.N += a * Y - l * X; Q.si = true; } // mezzo corpo in acqua, per il lungo: 0,10 m2
   u.molla = corre > NUOTO.molla ? u.molla + dt : 0; if (u.molla > .8 || b.mode !== 'sail') { u.st = 'nuota'; u.t = 0; u.q = 0; b[ab] = 0; return; }
   if (u.st === 'tiene') { if (u.t > .6 && Math.abs(vaX - u.gx) < .05 && corre < NUOTO.sale && Math.abs(b.sb) < .6) { u.st = 'sale'; u.t = 0; u.q = 0; } return; }
-  if (corre > NUOTO.sale * 1.4) { u.st = 'tiene'; u.t = 0; u.q = 0; b[ab] = 0; return; } u.q = Math.min(1, u.q + dt / NUOTO.tSale); b[ab] = smooth(.30, .85, u.q); b[posto] = u.lato ? u.lato * lerp(.92, .62, u.q) : clamp(u.gy, -.4, .4) * lerp(1, .5, u.q); b.cmd[posto] = b[posto]; const f = u.lato ? clamp((-.42 - u.gx) / .6, -1, 1) : 1; if (k === 'helm') b.aftH = u.lato ? 0 : 1; else b.aftC = f;
-  if (u.q >= 1) { b[ab] = 1; b.uomo[k] = null; b.ripresi = (b.ripresi || 0) + 1; b.ev.push(['ripreso', k, u.fuori]); }
+  u.q = clamp(u.q + dt / NUOTO.tSale * (1 - (corre / NUOTO.sale) ** 2), 0, 1); if (!u.q && u.t > .5) { u.st = 'tiene'; u.t = 0; b[ab] = 0; return; } b[ab] = smooth(.30, .85, u.q); b[posto] = u.lato ? u.lato * lerp(.92, .62, u.q) : clamp(u.gy, -.4, .4) * lerp(1, .5, u.q); b.cmd[posto] = b[posto]; const f = u.lato ? clamp((-.42 - u.gx) / .6, -1, 1) : 1; if (k === 'helm') b.aftH = u.lato ? 0 : 1; else b.aftC = f; // piu' la barca corre piu' l'acqua lo tira giu'
+  if (u.q >= 1) { b[ab] = 1; b.uomo[k] = null; b.ripreso(k, u.fuori); }
 }
