@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { clamp, lerp } from './wind.js';
 import { V, mastX, HOUNDS, BOOM } from './hull3d.js';
 import { SAILTOP, BATT } from './sails.js';
-import { Telo } from './telo.js';
+import { Telo, passi } from './telo.js';
 export const ROTTA = 2.36; // metri: appena sopra il rinforzo del vang, dove l'albero e' piu' piegato
 const CIMA = SAILTOP + .10, LUNGO = CIMA - ROTTA, G = 9.81, UP = V(0, 1, 0);
 
@@ -28,13 +28,13 @@ export class Caduto {
     const M = this.M, R = M.rig; this.attivo = true; this.monco.visible = this.pezzo.visible = true; this.t = 0; this.bagnato = false; this.s = b.dn.latoA || 1; this.teli = [];
     const o = { prima: M.prima, dt: M.prima ? dt : 0 }; this.main = new Telo(R.main, 9, 13, M4, { ...o, spinge: .16, stecche: BATT }); this.teli.push(this.main); this.jib = new Telo(R.jib, 6, 9, M4, { ...o, spinge: .12 }); this.teli.push(this.jib);
     for (const s of [R.main, R.jib]) { s.m.material.userData.str.value.y = 2; } R.slack.value = 1.25; R.ten.value.set(0, 0); R.guida.value.z = 0;
-    this.H.copy(this.perno).applyMatrix4(M4); this.punta.copy(this.perno).addScaledVector(this.asse, LUNGO).applyMatrix4(M4); this.prima.copy(this.punta); if (M.prima && dt > 0) this.prima.lerp(this.v.copy(this.perno).addScaledVector(this.asse, LUNGO).applyMatrix4(M.prima), Math.min(1, .012 / dt)); this.vento = V(b.w.tws * -Math.sin(b.w.twd), 0, b.w.tws * Math.cos(b.w.twd));
+    this.H.copy(this.perno).applyMatrix4(M4); this.punta.copy(this.perno).addScaledVector(this.asse, LUNGO).applyMatrix4(M4); this.prima.copy(this.punta); if (M.prima && dt > 0) { const era = this.v.copy(this.perno).addScaledVector(this.asse, LUNGO).applyMatrix4(M.prima), r = 1 / passi(dt); this.prima.copy(era).multiplyScalar(1 + r).addScaledVector(this.punta, -r); this.punta.copy(era); } this.vento = V(b.w.tws * -Math.sin(b.w.twd), 0, b.w.tws * Math.cos(b.w.twd));
     // parte con la velocita' della barca, e gia' dalla parte dove tiravano le vele
     const d = V(b.tela > .5 ? .8 : .15, 0, this.s).normalize().transformDirection(M4); this.prima.addScaledVector(d, -.022);
   }
   via() { const M = this.M; if (!this.attivo) return; this.attivo = false; M.mast.visible = true; this.monco.visible = this.pezzo.visible = false; M.rig.skirt.m.visible = true; M.vane.visible = true; M.strallo.visible = true; M.rig.alza = 0; }
   passo(b, dt, M4, inv) {
-    if (!this.attivo) this.inizio(b, M4, dt); this.t += dt; const M = this.M; for (const m of [M.mast, M.rig.skirt.m, M.vane, M.strallo]) m.visible = false; const F = { M: M4, inv, t: this.t, vento: this.vento, acqua: M.water }, n = clamp(Math.ceil(dt / .012), 1, 4), h = dt / n; this.vento.set(b.w.tws * -Math.sin(b.w.twd), 0, b.w.tws * Math.cos(b.w.twd));
+    if (!this.attivo) this.inizio(b, M4, dt); this.t += dt; const M = this.M; for (const m of [M.mast, M.rig.skirt.m, M.vane, M.strallo]) m.visible = false; const F = { M: M4, inv, t: this.t, vento: this.vento, acqua: M.water }, n = passi(dt), h = dt / n; this.vento.set(b.w.tws * -Math.sin(b.w.twd), 0, b.w.tws * Math.cos(b.w.twd));
     const R = M.rig; R.alza += (-.62 - R.alza) * Math.min(1, dt * 3.5); for (const T of this.teli) T.acqua(F); const loc = this.v; const pelo = M.water(this.punta.x, -this.punta.z);
     for (let k = 0; k < n; k++) {
       // il pezzo caduto e' un'asta appesa alla rottura: la punta affonda un poco, e l'acqua la trascina indietro
