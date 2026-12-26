@@ -8,13 +8,13 @@
   #stato { min-height: 24px; } small { display: block; opacity: .8; } iframe { position: fixed; inset: 0; width: 100vw; height: 100vh; border: 0; visibility: hidden; } iframe.su { visibility: visible; z-index: 5; } #sopra { position: fixed; z-index: 9; left: 12px; bottom: 12px; padding: 8px 14px; border-radius: 8px; background: #0d1a1fcc; color: #fff; }
 </style></head><body><main>
   <h1>Quanto costa l'acqua nuova</h1>
-  <p>Questa pagina apre il gioco due volte, con l'acqua di prima e con quella nuova, e misura le stesse scene a turno. Dura un paio di minuti. Attacca il portatile alla corrente, chiudi le altre schede e lascia questa in primo piano.</p>
+  <p>Questa pagina apre il gioco due volte, con l'acqua di prima e con quella nuova, e misura le stesse scene a turno. Dura quattro o cinque minuti. Attacca il portatile alla corrente, chiudi le altre schede e lascia questa in primo piano.</p>
   <p><button id="via">Avvia la misura</button></p><p id="stato" role="status"></p><div id="esito"></div>
 </main><script type="module">
 import { scena } from './acqua_scena.js';
 const $ = i => document.getElementById(i), dormi = ms => new Promise(r => setTimeout(r, ms)), giro = () => new Promise(r => requestAnimationFrame(r)), mediana = L => { const a = [...L].sort((x, y) => x - y); return a.length ? a[a.length >> 1] : NaN; }, f1 = x => (Number.isFinite(x) ? x.toFixed(1).replace('.', ',') : '–'), segno = x => (Math.abs(x) < .05 ? '0' : (x > 0 ? '+' : '−') + f1(Math.abs(x)));
 const P = new URLSearchParams(location.search), Q = P.get('q') || 'media', N = +(P.get('n') || 45), BLOCCHI = +(P.get('blocchi') || 4); // ?q=bassa|media|piena, ?n= fotogrammi per blocco
-const SCENE = [['planata', 'Planata, 18 nodi'], ['salto', 'Salto e atterraggio, 20 nodi'], ['sei', 'Sei barche vicine, 16 nodi']].filter(s => !P.get('scene') || P.get('scene').split(',').includes(s[0]));
+const SCENE = [['planata', 'Planata, 18 nodi'], ['salto', 'Salto e atterraggio, 20 nodi'], ['trapezio', 'Prodiere a mollo al trapezio, 15 nodi'], ['scuffia', 'Scuffia, tutti in acqua', 9.4], ['sei', 'Sei barche di bolina, 16 nodi'], ['poppa', 'Sei barche in planata col gennaker, 18 nodi']].filter(s => !P.get('scene') || P.get('scene').split(',').includes(s[0]));
 const dici = t => { $('stato').textContent = t; let s = $('sopra'); if (!s) { s = document.createElement('div'); s.id = 'sopra'; document.body.append(s); } s.textContent = t; };
 async function apri(acqua) {
   const f = document.createElement('iframe'); f.src = '../index.html?acqua=' + acqua; f.title = 'acqua ' + acqua; document.body.append(f); f.classList.add('su'); await new Promise(r => { f.onload = r; }); const w = f.contentWindow; w.__hold = 1;
@@ -30,8 +30,8 @@ async function raccogli(G, R) { const { g, x: X } = G; for (const q of R.code) {
 $('via').onclick = async () => {
   $('via').disabled = true; try {
     dici('Apro il gioco con l\'acqua di prima…'); const A = await apri('prima'); dici('Apro il gioco con l\'acqua nuova…'); const B = await apri('dopo'), G = [A, B], T = [];
-    for (const [k, nome] of SCENE) {
-      for (const o of G) { dici(nome + ': preparo la scena'); await dormi(30); if (k === 'sei') o.Z.sei(Q); else o.Z.via(k, Q); o.Z.fissa = null; o.v.C.fix = null; o.R = { cpu: [], tutto: [], gpu: [], code: [] }; }
+    for (const [k, nome, sec] of SCENE) {
+      for (const o of G) { dici(nome + ': preparo la scena'); await dormi(30); if (k === 'sei' || k === 'poppa') o.Z.sei(Q, k === 'poppa'); else o.Z.via(k, Q, sec); o.Z.fissa = null; o.v.C.fix = null; o.R = { cpu: [], tutto: [], gpu: [], code: [] }; }
       for (const o of G) { for (const z of G) z.f.classList.toggle('su', z === o); for (let i = 0; i < 40; i++) { await giro(); await fotogramma(o); } }
       for (let b = 0; b < BLOCCHI; b++) for (const o of b % 2 ? [B, A] : G) { for (const z of G) z.f.classList.toggle('su', z === o); dici(`${nome}: ${o === A ? 'acqua di prima' : 'acqua nuova'}, giro ${b + 1} di ${BLOCCHI}`); for (let i = 0; i < 6; i++) { await giro(); await fotogramma(o); } for (let i = 0; i < N; i++) { await giro(); await fotogramma(o, o.R); } await raccogli(o, o.R); }
       T.push({ nome, a: { cpu: mediana(A.R.cpu), tutto: mediana(A.R.tutto), gpu: mediana(A.R.gpu) }, b: { cpu: mediana(B.R.cpu), tutto: mediana(B.R.tutto), gpu: mediana(B.R.gpu) } }); }
