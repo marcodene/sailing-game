@@ -8,12 +8,13 @@ import { T } from './lingua.js';
 import { precedenza, incrocio } from './urti.js';
 import { scelte, PIEGA } from './aria.js';
 import { Recupero } from './recupero.js';
+import { franco } from './corpi.js';
 const G = 9.81;
-// onde: quanto sa leggere l'acqua; peso: secondi prima di muoversi avanti o indietro. aria: nell'aria sporca di un altro, quanti metri deve convenire una manovra, dopo quanti secondi se ne accorge, quanto gli importa di coprire chi sta davanti in poppa
+// tardi: chi e' al trapezio rientra quando la barca cade sopravvento di tanti gradi, dopo un tempo a caso fra due (secondi); poi quanti secondi ci mette il timoniere a tirarsi dentro, e quanti secondi prima si vede arrivare l'acqua sotto la schiena. onde: quanto sa leggere l'acqua; peso: secondi prima di muoversi avanti o indietro. aria: nell'aria sporca di un altro, quanti metri deve convenire una manovra, dopo quanti secondi se ne accorge, quanto gli importa di coprire chi sta davanti in poppa
 export const SKILL = {
-  principiante: { delay: .40, noise: 1.8, gain: .85, trim: .55, hmax: 10, pred: .45, gat: .9, gatP: .7, onde: .35, peso: 1.0, aria: { m: 3, s: 5, uso: 0 } },
-  buono:        { delay: .30, noise: 1.0, gain: 1.0, trim: 1.0, hmax: 8, pred: .7, gat: .55, gatP: .1, onde: .8, peso: .45, aria: { m: 1.2, s: 2.5, uso: .2 } },
-  esperto:      { delay: .20, noise: .45, gain: 1.1, trim: 1.5, hmax: 7, pred: .9, gat: .35, gatP: -.6, onde: 1, peso: .22, aria: { m: .5, s: 1.5, uso: .4 } },
+  principiante: { delay: .40, noise: 1.8, gain: .85, trim: .55, hmax: 10, pred: .45, gat: .9, gatP: .7, onde: .35, peso: 1.0, tardi: [-8, .5, 1.6, .6, 0], aria: { m: 3, s: 5, uso: 0 } },
+  buono:        { delay: .30, noise: 1.0, gain: 1.0, trim: 1.0, hmax: 8, pred: .7, gat: .55, gatP: .1, onde: .8, peso: .45, tardi: [-4.5, .2, .8, .2, .25], aria: { m: 1.2, s: 2.5, uso: .2 } },
+  esperto:      { delay: .20, noise: .45, gain: 1.1, trim: 1.5, hmax: 7, pred: .9, gat: .35, gatP: -.6, onde: 1, peso: .22, tardi: [30, 0, .15, .12, .5], aria: { m: .5, s: 1.5, uso: .4 } },
 };
 // come si timona sulle onde. p: gradi di ogni correzione, k: quanto costa allontanarsi dalla rotta migliore, s: quanto deve convenire per cambiare idea, v: gradi al secondo. Col gennaker poco e piano, senza si gira molto di piu'. Di bolina non rende niente: si tira dritto
 export const LEGGE = { giu: { p: 8, k: .03, s: .12, v: 20 }, gen: { p: 5, k: .15, s: .12, v: 14 } };
@@ -201,7 +202,7 @@ export class Computer {
     const b = this.b, h = POSTI[this.seat], cMax = b.abC < .5 ? 0 : b.trap > .3 || this.trapWant ? P.yTrap : .88, gen = b.hoist > .3, nom = this.goal.hold ? 0 : kn < 6 ? 0 : kn < (gen ? 10 : 8.5) ? 1 : 2, su = (cNow > cMax - .16 && nd - h > cMax + .10) || (this.seat < nom && this.ndF - h > (this.ks ?? .2)), giu = (cNow < -.20 && nd - h < -.30) || (this.seat === 3 && cNow < .95 && nd < POSTI[2] + .95);
     this.fretta = Math.max(0, (this.fretta || 0) - dt); const muovi = (n, u) => { this.seat = n; this.seatT = 0; this.outS = this.innS = 0; if (u) this.fretta = 1.2; };
     // la barca gli sta cadendo addosso, o sta per partire sottovento: si sposta subito, senza aspettare la chiamata
-    if (this.seat > 0 && nd - h < -.62 && (gen ? heel < -11 && cNow < (heel < -17 ? .6 : -.3) : heel < -5 || cNow < -.45)) { this.urg = (this.urg || 0) + dt; if (this.urg > .12) { let n = this.seat - 1; while (n > 0 && nd - POSTI[n] < -.35) n--; muovi(n, true); } return; }
+    if (this.seat > 0 && nd - h < -.62 && (gen ? heel < -11 && cNow < (heel < -17 ? .6 : -.3) : heel < -5 || cNow < -.45)) { this.urg = (this.urg || 0) + dt; if (this.urg > this.k.tardi[3]) { let n = this.seat - 1; while (n > 0 && nd - POSTI[n] < -.35) n--; muovi(n, true); } return; }
     if (this.sos !== null && heel < 16) { this.seat = this.sos; this.sos = null; this.seatT = 2; this.fretta = 1; return; } // la barca torna su: il timoniere rientra subito dov'era, altrimenti cade dall'altra parte
     if (this.seat < 3 && heel > 23 && -b.vsb * b.windSide / D > 3 && nd > h + .35) { this.sos = this.seat; muovi(3, true); return; }
     if (this.seat < 3 && nd - h > cMax + .45 && heel > 15) { this.urg = (this.urg || 0) + dt; if (this.urg > .3) muovi(this.seat + 1, true); return; } this.urg = 0;
@@ -260,13 +261,19 @@ export class Computer {
     } else if (crewAI) {
       const canTrap = this.trapWant && Math.sign(b.crewY || w) === w; c.trap = canTrap && (cw > .8 || b.trap > 0);
       if (b.trapPhase === 'in') c.crewY = hold(c.crewY, clamp(cw, -.88, .88) * w, .12);
-      const ext = clamp((cw - .85) / (P.yTrap - .85), .15, 1); c.trapExt = quiet && Math.abs(ext - c.trapExt) < .07 && ext < .97 ? c.trapExt : ext;
+      const ext = clamp((cw - .85) / (P.yTrap - .85), .15, 1); c.trapExt = quiet && Math.abs(ext - c.trapExt) < .07 && ext < .97 ? c.trapExt : ext; this.tardi(dt, c, heel); if (b.trap > .5 && k.tardi[4]) { if ((this.frT = (this.frT || 0) - dt) <= 0) { this.frT = .1; this.fr = franco(b, b.mare, k.tardi[4]); } if (this.fr < .12) c.trapExt = Math.min(c.trapExt, Math.max(.3, b.trap - .5)); } // la schiena sta per toccare, per una cresta o perche' la barca cade: si piegano le ginocchia prima
     }
     // il timoniere con la randa chiama il prodiere umano
     if (!crewAI && b.holder === 'helm' && this.ctl.rud) {
       if (settled && b.trapPhase === 'in' && nd > 1.45 && !b.genBusy) { this.say('timoniere', 'Trapezio!', 6); this.trapCall = true; }
       if (b.trap > .3 && nd < .6) { this.say('timoniere', 'Entra!', 3); this.trapCall = false; }
     }
+  }
+
+  // Rientrare e' la cosa che si fa sempre un attimo dopo, e chi impara se ne accorge quando la schiena tocca gia' l'acqua: da qui vengono le bustine. Quanti secondi dopo lo dice il livello (k.tardi), ogni volta un po' diverso
+  tardi(dt, c, heel) {
+    const b = this.b, q = this.k.tardi; if (b.trapPhase !== 'out' || b.trap < .35 || c.trap && c.trapExt > b.trap - .05) { if (this.lagT !== 0) { this.lagT = 0; this.sL = ((this.sL || this.seed) * 48271) % 2147483647; this.lag = lerp(q[1], q[2], this.sL / 2147483647); } return; }
+    if (heel < q[0] || !c.trap) this.lagT += dt; if (this.lagT < this.lag) { c.trap = true; c.trapExt = Math.max(c.trapExt, b.trap); }
   }
 
   // --- planata: con vento, velocita' e barca piatta si mandano i pesi indietro e chi ha la scotta da' una tirata. Parte da sola se tutto torna, nessuno la comanda
