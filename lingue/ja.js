@@ -770,6 +770,6 @@ export default {
 "Prudente: parte dopo gli altri e sta alla larga da tutti.": "慎重派。みんなの後にスタートし、誰にも近づかない。",
 "Ti sta addosso: copre e non cede un metro.": "ぴったり張りつく。風をかぶせ、1メートルも譲らない。",
 "Stringe più di tutti e scappa dall’aria sporca.": "誰よりも風上へ切り上がり、乱れた風からすぐ逃げる。",
-"Tutto a destra fino in fondo: o primo o ultimo.": "右の端まで突き進む。1位か最下位か。",
 "Poggia e corre. Il gennaker è su prima di quello di tutti.": "低く落として速さで勝負。ジェネカーは誰よりも先に上がる。",
+"Tutto a destra fino in fondo, qualunque vento faccia.": "風がどうであれ、右の端まで突き進む。",
 };

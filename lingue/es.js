@@ -770,6 +770,6 @@ export default {
 "Prudente: parte dopo gli altri e sta alla larga da tutti.": "Prudente: sale después de los demás y no se acerca a nadie.",
 "Ti sta addosso: copre e non cede un metro.": "Siempre encima: tapa el viento y no cede ni un metro.",
 "Stringe più di tutti e scappa dall’aria sporca.": "Ciñe más que nadie y huye del aire sucio.",
-"Tutto a destra fino in fondo: o primo o ultimo.": "Todo a la derecha hasta el fondo: o primero o último.",
 "Poggia e corre. Il gennaker è su prima di quello di tutti.": "Cae y corre. Su gennaker sube antes que el de nadie.",
+"Tutto a destra fino in fondo, qualunque vento faccia.": "Todo a la derecha hasta el fondo, haga el viento que haga.",
 };

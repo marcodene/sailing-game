@@ -2,7 +2,7 @@
 // Qui stanno la lista, i contatti fra due barche qualsiasi e chi ha torto. Nessun codice grafico.
 import { Boat, DT, DEG as D } from './physics.js';
 import { Computer, schiera, posti } from './ai.js';
-import { persona, scelti, indossa } from './personaggi.js';
+import { PERSONE, persona, scelti, indossa } from './personaggi.js';
 import { coppia, urto, ostacoli, precedenza, incrocio } from './urti.js';
 import { Scie } from './aria.js';
 import { clamp } from './wind.js';
@@ -18,14 +18,15 @@ export const LIVREE = [
   { num: '1207', gen: ['#ff8fb8', '#d9558a'], helm: '#26323a', crew: '#e06a9a', helmA: '#141c21', crewA: '#a43c68', segno: '#ff9dc2' },
   { num: '2045', gen: ['#3fa9f5', '#1b6fb3'], helm: '#e8ecef', crew: '#2f7fc0', helmA: '#8b959c', crewA: '#1c4f7d', segno: '#7cc8ff' },
 ];
+// da 0 a 5 le livree della rete, poi una per persona: ognuno ha la sua barca, sempre quella
+export const tinte = n => (n > 5 ? PERSONE[(n - 6) % PERSONE.length] : LIVREE[(n || 0) % LIVREE.length]);
 // secondi dopo i quali un computer rimasto senza timone si ritira: alla deriva non torna piu' in regata
 const SENZA = 25, NUDA = 9; // senza albero non c'e' da aspettare
 // Un'altra barca: b la fisica, e il concorrente (gambe, penalita'), ai il computer che la porta o null se arriva dalla rete
 export class Altra {
-  // k: posto fra i modelli in tre dimensioni, non cambia mai
+  // k: il suo posto in questa partita, da zero; livrea: di che colore e' la barca (tinte)
   constructor(o) { this.id = o.id; this.nome = o.nome || ''; this.b = o.b; this.e = o.e; this.ai = o.ai || null; this.k = o.k ?? 0; this.livrea = o.livrea ?? this.k; this.chi = o.chi || null; }
-  // colori: quelli della persona, o quelli del posto per chi arriva dalla rete
-  get colori() { return this.chi || LIVREE[this.livrea % LIVREE.length]; }
+  get colori() { return tinte(this.livrea); }
   muovi(dt, S) {
     const b = this.b, c = b.cmd; if (!this.ai) return; if ((b.noRud || b.dn.albero) && !this.ritirata && (this.senza = (this.senza || 0) + dt) > (b.dn.albero ? NUDA : SENZA)) S.flotta.ritira(this);
     if (this.ritirata) { c.rud = c.main = c.jib = c.gen = c.aft = c.helmY = c.crewY = c.boomPull = 0; c.gen_up = c.trap = false; } else this.ai.step(dt);
@@ -44,7 +45,7 @@ export class Flotta {
   computer(k, a, p = null, i = 1 + k % 5, n = 1) {
     const S = this.S, o = S.o, kn = o.wind?.mean ?? 12, [su, di] = schiera(i, kn, n), [x, y] = S.race.pt(su + (p?.c.avanti || 0), di), r = new Boat({ x, y, psi: (180 - 58) * D, u: .8 }); r.TWA = 58 * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.scie = this.scie; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.cmd.cun = r.cun = a.cun; r.inAttesa(S.b.w.tws); r.dn.on = o.danni !== false; r.dn.forza = .94 + .12 * (((o.seed * 104729 + k * 31) % 89) / 89);
     const ai = new Computer(r, S.field, { skill: o.rival, seed: o.seed * 29 + 11 + k * 1009, solo: true }); ai.lateStart = { principiante: -3, buono: -1, esperto: .5 }[o.rival] + [0, .9, -.6, 1.6, 2.4][k % 5]; if (p) indossa(ai, p, o.rival, kn);
-    const q = new Altra({ id: k + 1, nome: p?.nome || NOMI[(o.seed + k * 5) % NOMI.length], b: r, e: S.race.entrant(r), ai, k, chi: p }); q.e.rv = clamp(posti(n)[i][1], 6.5 - S.race.w, S.race.w - 6.5); this.altri.push(q); return q;
+    const q = new Altra({ id: k + 1, nome: p?.nome || NOMI[(o.seed + k * 5) % NOMI.length], b: r, e: S.race.entrant(r), ai, k, livrea: p ? 6 + PERSONE.indexOf(p) : k, chi: p }); q.e.rv = clamp(posti(n)[i][1], 6.5 - S.race.w, S.race.w - 6.5); this.altri.push(q); return q;
   }
   get tutti() { return [this.S.io, ...this.altri]; }
   // le altre barche che si muovono su questo computer: fuori rete tutte

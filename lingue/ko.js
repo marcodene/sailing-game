@@ -770,6 +770,6 @@ export default {
 "Prudente: parte dopo gli altri e sta alla larga da tutti.": "신중하다. 남들 다음에 출발하고 모두와 거리를 둔다.",
 "Ti sta addosso: copre e non cede un metro.": "늘 바짝 붙는다. 바람을 가리고 1미터도 양보하지 않는다.",
 "Stringe più di tutti e scappa dall’aria sporca.": "누구보다 바람에 바짝 붙고, 나쁜 바람은 바로 피한다.",
-"Tutto a destra fino in fondo: o primo o ultimo.": "오른쪽 끝까지 간다. 1등 아니면 꼴찌.",
 "Poggia e corre. Il gennaker è su prima di quello di tutti.": "낮게 빠르게 달린다. 제네커는 누구보다 먼저 올라간다.",
+"Tutto a destra fino in fondo, qualunque vento faccia.": "바람이 어떻든 오른쪽 끝까지 간다.",
 };

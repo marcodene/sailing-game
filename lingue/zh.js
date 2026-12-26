@@ -770,6 +770,6 @@ export default {
 "Prudente: parte dopo gli altri e sta alla larga da tutti.": "谨慎：比别人晚出发，离谁都远远的。",
 "Ti sta addosso: copre e non cede un metro.": "总贴着你：盖你的风，一米也不让。",
 "Stringe più di tutti e scappa dall’aria sporca.": "比谁都贴着风走，一有脏风就躲开。",
-"Tutto a destra fino in fondo: o primo o ultimo.": "一路走到最右边：不是第一就是最后。",
 "Poggia e corre. Il gennaker è su prima di quello di tutti.": "放低航向抢速度，球帆总比别人先升起来。",
+"Tutto a destra fino in fondo, qualunque vento faccia.": "不管风怎么变，一路走到最右边。",
 };

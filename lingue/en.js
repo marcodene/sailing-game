@@ -770,6 +770,6 @@ export default {
 "Prudente: parte dopo gli altri e sta alla larga da tutti.": "Careful: starts after the others and keeps clear of everyone.",
 "Ti sta addosso: copre e non cede un metro.": "Always on top of you: covers and won’t give an inch.",
 "Stringe più di tutti e scappa dall’aria sporca.": "Points higher than anyone and runs from dirty air.",
-"Tutto a destra fino in fondo: o primo o ultimo.": "All the way right: first or last.",
 "Poggia e corre. Il gennaker è su prima di quello di tutti.": "Low and fast. The kite is up before anyone else’s.",
+"Tutto a destra fino in fondo, qualunque vento faccia.": "All the way right, whatever the wind does.",
 };

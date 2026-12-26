@@ -1,38 +1,53 @@
-// Le altre barche in tre dimensioni. Da vicino sono il modello intero; da lontano lo stesso modello con molti meno triangoli, senza cime e pezzetti, e con vele ed equipaggio rifatti piu' di rado.
-// Chi e' fuori dall'inquadratura non costa quasi niente. Il modello vero (boat3d.js) non sa di essere guardato da lontano.
+// Le altre barche in tre dimensioni. Conta quanto sono lontane dalla CAMERA, non dalla mia barca. Le due piu' vicine sono il modello intero; tutte le altre la barca leggera (leggera.js): un disegno solo per scafo, alberatura e persone, piu' le vele.
+// Vele, pose e assetto sono gli stessi conti per tutte: chi e' lontano li rifa' piu' di rado, e chi e' fuori dall'inquadratura non costa quasi niente.
 import * as THREE from '../vendor/three.module.min.js';
 import { BoatModel } from './boat3d.js';
+import { Leggera } from './leggera.js';
+import { Sail } from './sails.js';
 import { Wake } from './fx.js';
-import { magra } from './magra.js';
-// da che distanza (metri) si passa al livello 1 e 2, e quando si torna indietro; ogni quanti fotogrammi si rifanno vele e persone; lato del cubetto per scafo e per persone; grezza: non si guarda da che parte e' girata la superficie, e i pezzi minuscoli spariscono
-const LIVELLI = [{ ogni: 1 }, { da: 26, torna: 23, ogni: 3, scafo: .13, gente: .062 }, { da: 60, torna: 54, ogni: 7, scafo: .22, gente: .11, grezza: true }];
-const sf = new THREE.Sphere(new THREE.Vector3(), 6.2), fr = new THREE.Frustum(), pm = new THREE.Matrix4(), MINUTI = /^(strap|cord|steel|grip)$/; // cinghie, cimette, ferramenta: da trenta metri non si vedono
+// modelli interi insieme, al massimo; entro quanti metri dalla camera si diventa interi e oltre quanti si torna leggeri; per la barca leggera da che distanza cambia la densita', quando si torna indietro, ogni quanti fotogrammi si rifanno vele e persone
+const PIENE = 2, ENTRA = 9, ESCE = 11, LIVELLI = [{ ogni: 2 }, { da: 32, torna: 29, ogni: 3 }, { da: 62, torna: 56, ogni: 7 }];
+const sf = new THREE.Sphere(new THREE.Vector3(), 6.2), fr = new THREE.Frustum(), pm = new THREE.Matrix4(), MINUTI = /^(strap|cord|steel|grip)$/, ombra = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }), niente = () => { }; let caldo = false;
 
 export class Lontana {
-  constructor(scene, world, o) { this.m = new BoatModel(scene, { ...o, noise: world.noise, big: false }); this.w = new Wake(scene, world); this.lod = 0; this.pezzi = null; this.acc = 0; this.n = 0; this.cieca = 0; this.vista = true; this.m.root.traverse(q => { if (q.isMesh && MINUTI.test(q.name)) q.castShadow = false; }); }
-  // si: questa barca c'e'. Chi esce dalla regata sparisce dal lago, scia compresa
-  reset(si) { this.viva = si; this.w.reset(); this.m.reset(); this.m.root.visible = this.w.m.visible = this.vista = si; this.acc = 0; this.cieca = 0; if (this.lod) this.livello(0); }
-  // scambia le geometrie: la prima volta le prepara, poi e' solo un cambio di riferimento
-  livello(lod) {
-    const m = this.m; this.lod = lod; if (!this.pezzi) { const via = new Set([m.ropes.m, m.rig.rb.m, m.gnav, m.ext, m.extG, m.vane, ...m.handles, ...m.rings]), gente = new Set([m.helm.mesh, m.crew.mesh]), vele = new Set([m.rig.main.m, m.rig.jib.m, m.rig.gen.m]); m.root.traverse(o => { if (o.isMesh && MINUTI.test(o.name)) via.add(o); }); this.via = [...via]; this.pezzi = []; m.root.traverse(o => { if (o.isMesh && o.geometry.index && o.geometry.index.count > 180 && !o.userData.muta && !via.has(o) && !vele.has(o) && o.parent !== m.vane) this.pezzi.push([o, o.geometry, gente.has(o) ? 'gente' : 'scafo']); }); }
-    this.magro(lod); for (const o of this.via) o.visible = !lod; for (const [o] of this.pezzi) o.visible = lod < 2 || o.geometry.index.count > 180; if (lod) m.lines = () => { }; else delete m.lines;
+  constructor(scene, world, o) {
+    const m = this.m = new BoatModel(scene, { ...o, noise: world.noise, big: false }), R = m.root, V = m.rig; this.world = world; this.w = new Wake(scene, world); this.k = 0; this.n = 0; this.acc = 0; this.cieca = 0; this.vista = true; this.piena = true; this.lod = 0; this.dc = 99; this.vuole = false;
+    this.intera = R.children; this.grandi = { main: V.main, skirt: V.skirt, jib: V.jib, gen: V.gen }; const p = (nu, nv, S) => { const q = new Sail(nu, nv, S.m.material); q.m.renderOrder = S.m.renderOrder; q.m.castShadow = false; q.m.parent = R; return q; }; this.piccole = { main: p(10, 14, V.main), skirt: p(2, 2, V.skirt), jib: p(6, 9, V.jib), gen: p(10, 10, V.gen) }; // da lontano le stesse vele su una griglia piu' larga
+    const l = this.l = new Leggera(m, o), vele = q => [q.gen.m, q.main.m, q.skirt.m, q.jib.m]; l.corpo.parent = R; this.leggere = [[l.corpo, ...vele(this.grandi), V.rb.m], [l.corpo, ...vele(this.piccole)]];
+    // l'ombra di una barca intera la fa la leggera, muta: un disegno invece di trenta
+    { const s = this.sagoma = new THREE.SkinnedMesh(l.corpo.geometry, ombra); s.bindMode = 'detached'; s.bind(l.sk, l.corpo.bindMatrix); s.frustumCulled = false; s.castShadow = s.userData.muta = true; s.customDepthMaterial = l.corpo.customDepthMaterial; s.layers.set(1); s.matrixAutoUpdate = false; R.traverse(q => { if (q.isMesh) q.castShadow = false; }); R.add(s); }
+    // le immagini che serviranno piu' avanti (gennaker, giubbini) vanno alla scheda grafica una per fotogramma, prima che servano: chi si avvicina non fa scattare niente
+    this.fredde = [m.helm, m.crew].flatMap(s => Object.values(s.mats).flatMap(q => [q.map, q.bumpMap])).concat(V.gen.m.material.map).filter(Boolean);
+    this.gente = [R.userData.gente, [l.corpo]]; R.children = [...this.intera, l.corpo, ...vele(this.piccole)]; // finche' non la disegna nessuno ci sono tutti i pezzi: l'avvio prepara gli shader di tutti
   }
-  magro(lod) { const L = LIVELLI[lod]; for (const p of this.pezzi || []) p[0].geometry = lod ? magra(p[1], L[p[2]], L.grezza) : p[1]; }
-  // nei riflessi sull'acqua mossa anche una barca vicina puo' essere quella magra
-  riflesso(si) { if (this.vista && this.d > 9) this.m.helm.mesh.visible = this.m.crew.mesh.visible = !si; if (!this.lod && this.vista) { // oltre nove metri le persone non si specchiano: nell'acqua mossa sono due macchie, e sono diciotto disegni a barca
-    if (!this.pezzi) { this.livello(1); this.livello(0); } this.magro(si ? 1 : 0); } }
-  // la luce fa ombra in un quadrato di quindici metri attorno alla mia barca: vele e persone, che three non scarta mai da solo, piu' in la' sarebbero disegnate per niente
-  ombre(si) { if (this.om === si) return; this.om = si; const m = this.m; for (const o of [m.helm.ombra, m.crew.ombra, m.rig.main.m, m.rig.jib.m, m.rig.gen.m, m.ropes.m]) o.castShadow = si; }
-  // b: la barca; mia: la mia, per sapere quanto e' lontana; svelta: grafica leggera, si passa prima alla versione magra. Torna true se e' vicina e si vede
-  disegna(b, mia, dt, cam, sole, svelta) {
-    const m = this.m, R = m.root, d = Math.hypot(b.x - mia.x, b.y - mia.y), k = svelta ? .6 : 1; this.d = d; this.n++; this.acc += dt; sf.center.set(b.x, 2.6, -b.y); const vede = fr.intersectsSphere(sf) || d < 13;
-    if (!vede) { this.cieca += dt; if (this.vista) { this.vista = R.visible = false; } if (this.n % 12 === 0) this.w.update(b); this.w.m.visible = d < 160; return false; }
+  // si: questa barca c'e'. Chi esce dalla regata sparisce dal lago, scia compresa
+  reset(si) { this.viva = si; this.w.reset(); this.m.reset(); this.m.root.visible = this.w.m.visible = this.vista = si; this.acc = 0; this.cieca = 0; this.fatta = this.vuole = false; }
+  // intera o leggera: cambiano solo gli elenchi, nessun pezzo si costruisce adesso
+  veste(piena, lod) {
+    const m = this.m, V = m.rig, S = !piena && lod ? this.piccole : this.grandi; this.piena = piena; this.lod = lod; this.fatta = false; for (const k in S) { S[k].m.visible = V[k].m.visible; V[k] = S[k]; } m.main = S.main; m.jib = S.jib; m.gen = S.gen; m.root.children = piena ? this.intera : this.leggere[lod ? 1 : 0]; m.root.userData.gente = this.gente[piena ? 0 : 1]; if (piena) delete m.lines; else m.lines = niente; if (piena || !lod) delete V.tells; else V.tells = niente; this.l.densita(piena ? 0 : lod); // le cime le ha solo l'intera, i filetti chi e' a meno di trenta metri
+  }
+  // nei riflessi e nell'ombra sull'acqua mossa anche una barca intera puo' essere quella leggera
+  riflesso(si) {
+    if (!this.vista) return; const R = this.m.root; this.l.riflesso(si); if (!this.piena) return; if (si) { R.children = this.leggere[0]; R.userData.gente = this.gente[1]; } else { R.children = this.intera; R.userData.gente = this.gente[0]; if (this.world.fatte) R.updateMatrixWorld(true); } // i pezzi interi non erano in scena mentre le matrici si aggiornavano
+  }
+  // la luce fa ombra in un quadrato di quindici metri attorno alla mia barca: piu' in la' l'ombra sarebbe disegnata per niente
+  ombre(si) { if (this.om === si) return; this.om = si; this.sagoma.castShadow = this.l.corpo.castShadow = si; for (const V of [this.grandi, this.piccole]) for (const k of ['main', 'jib', 'gen']) V[k].m.castShadow = si; }
+  // b: la barca; mia: la mia; i: il suo posto nell'elenco, perche' i conti pesanti non cadano tutti nello stesso fotogramma. Torna true se e' vicina alla mia e si vede
+  disegna(b, mia, dt, sole, i = 0) {
+    const m = this.m, R = m.root, d = Math.hypot(b.x - mia.x, b.y - mia.y), C = this.dc; this.n++; this.acc += dt; sf.center.set(b.x, 2.6 + (b.heave || 0), -b.y); const vede = fr.intersectsSphere(sf) || C < 13 || d < 13;
+    if (!vede) { this.cieca += dt; if (this.vista) this.vista = R.visible = false; if (this.n % 12 === 0) this.w.update(b); this.w.m.visible = C < 160; return false; }
+    if (caldo && this.fredde.length) { caldo = false; this.world.r.initTexture(this.fredde.pop()); }
     this.ombre(d < 13); if (!this.vista) { this.vista = R.visible = this.w.m.visible = true; if (this.cieca > .6 && b.mode === 'sail' && !b.gat && m.wasSail) m.reset(); this.cieca = 0; this.acc = Math.min(this.acc, .05); this.fatta = false; }
-    let lod = this.lod; while (lod < 2 && d > LIVELLI[lod + 1].da * k) lod++; while (lod > 0 && d < LIVELLI[lod].torna * k) lod--; if (lod !== this.lod) { this.livello(lod); this.fatta = false; } const ogni = lod ? LIVELLI[lod].ogni : d > 9 ? 2 : 1; // oltre nove metri vele e persone a fotogrammi alterni: la barca scorre lo stesso a ogni fotogramma
-    if (!this.fatta || ogni === 1 || (this.n + this.sfasa) % ogni === 0) { m.update(b, Math.min(this.acc, .12), sole); this.acc = 0; this.fatta = true; this.w.update(b); if (lod) { m.rig.rb.m.visible = false; } }
+    let lod = this.lod; while (lod < 2 && C > LIVELLI[lod + 1].da) lod++; while (lod > 0 && C < LIVELLI[lod].torna) lod--; if (this.vuole !== this.piena || lod !== this.lod || R.children.length > this.intera.length) this.veste(this.vuole, lod);
+    const ogni = this.piena ? C > 9 ? 2 : 1 : LIVELLI[lod].ogni;
+    if (!this.fatta || ogni === 1 || (this.n + i) % ogni === 0) { m.update(b, Math.min(this.acc, .12), sole); this.l.posa(b); this.acc = 0; this.fatta = true; this.w.update(b); }
     else { const as = m.as; R.position.set(b.x, b.heave + (as?.y || 0), -b.y); R.rotation.set(b.phi + (as?.r || 0), Math.PI / 2 - b.psi, (b.pitch + (as?.p || 0)) * Math.cos(b.phi)); } // fra un aggiornamento e l'altro la barca scorre comunque, e sale e scende con le onde
     return d < 45;
   }
-  get sfasa() { return this.k || 0; }
 }
-export const inquadra = cam => { pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); fr.setFromProjectionMatrix(pm); };
+// Una volta a fotogramma: che cosa vede la camera e quali barche sono intere. altre: [barca della fisica, Lontana]; svelta: grafica leggera, una intera sola e solo da molto vicino.
+// Chi ha perso l'albero o il bompresso e' sempre intero: i pezzi caduti la barca leggera non li ha
+export function inquadra(cam, altre = [], svelta = false) {
+  caldo = true; pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); fr.setFromProjectionMatrix(pm); const p = cam.position, k = svelta ? .6 : 1; let n = svelta ? 1 : PIENE;
+  for (const [b, f] of altre) f.dc = Math.hypot(b.x - p.x, -b.y - p.z, 1.5 + (b.heave || 0) - p.y); for (const [b, f] of [...altre].sort((x, y) => x[1].dc - (x[1].piena ? 2 : 0) - y[1].dc + (y[1].piena ? 2 : 0))) { const rotta = !!(b.dn.albero || b.dn.palo); f.vuole = rotta || (n > 0 && f.dc < (f.piena ? ESCE : ENTRA) * k); if (f.vuole && !rotta) n--; }
+}
