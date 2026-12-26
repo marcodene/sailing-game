@@ -71,6 +71,7 @@ How waves, weight and the boom work, with the numbers: [docs/ONDE.md](docs/ONDE.
 ```
 node test/physics.test.mjs    # speeds, angles, planing, capsize, balance of the boat
 node test/onde.test.mjs       # surfing, nosedives, jumps, weight fore and aft, weight of the boom
+node test/randa.test.mjs      # mainsail with the gennaker up: tell-tales, advice, the computer's rudder
 node test/session.test.mjs    # rules, messages
 node test/gioco.test.mjs      # whole games played by a simulated person
 node test/duo.test.mjs        # two people on one keyboard
