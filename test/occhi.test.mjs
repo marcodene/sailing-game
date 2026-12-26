@@ -52,7 +52,7 @@ const G = {
 console.log('L’occhio sta nella testa'); const R = {};
 for (const [n, [o, sec, inp, prima, tipo]] of Object.entries(G)) { const r = R[n] = corri(o, sec, inp, prima); r.tipo = tipo; T(n, r.max < .03 && !r.nan && r.acc < 12, `vista a ${(r.max * 100).toFixed(1)} cm al massimo dal punto fra gli occhi, fino a ${r.kn.toFixed(0)} nodi; scossa piu' forte ${r.acc.toFixed(1)} g${tipo === 'bagno' ? '; ' + [...r.stati].join(', ') : ''}`); }
 const tutti = Object.values(R), dritti = tutti.filter(r => r.tipo === 'dritto'), asciutti = Object.entries(R).filter(([, r]) => r.tipo !== 'bagno'), peggio = (k, f = Math.min) => { const v = f(...asciutti.map(([, r]) => r[k])); return [v, asciutti.find(([, r]) => r[k] === v)[0]]; };
-T('la burrasca ha fatto davvero il bagno a tutti e due', R['burrasca 40 nodi, onde di 5 metri, timoniere'].stati.has('nuota') && R['burrasca 40 nodi, onde di 5 metri, prodiere'].stati.has('nuota'));
+T('la burrasca ha fatto davvero il bagno a tutti e due: il timoniere a mollo al suo posto, il prodiere a nuoto', R['burrasca 40 nodi, onde di 5 metri, timoniere'].stati.has('posto') && R['burrasca 40 nodi, onde di 5 metri, prodiere'].stati.has('nuota'));
 
 console.log('La vista balla come una testa vera');
 T('mai piu’ di 145 gradi al secondo, nemmeno cadendo in acqua', Math.max(...tutti.map(r => r.wm)) < 145, `${Math.max(...tutti.map(r => r.wm)).toFixed(0)} gradi/s`);

@@ -1,5 +1,5 @@
 // Che cosa fanno le due persone quando la barca si corica: cadono, nuotano, si tengono, salgono sulla deriva, tirano,
-// scavalcano la falchetta, rientrano da poppa. Dove sono e quando lo decide la fisica (boat.mob); qui c'e' come si muovono.
+// scavalcano la falchetta, si fanno raccogliere stando al proprio posto, rientrano da poppa. Dove sono e quando lo decide la fisica (boat.mob); qui c'e' come si muovono.
 // Le pose stanno nel mondo (acqua) o nella barca (scafo), cosi' chi e' attaccato allo scafo gira con lui e nessuno lo attraversa.
 import { clamp, lerp, smooth } from './wind.js';
 import { V, deckY } from './hull3d.js';
@@ -13,7 +13,7 @@ const BRAC = [[0, .54, .07, .05], [.28, .54, .09, .07], [.52, .32, .42, .13], [.
 
 export class Mare {
   constructor(m) { this.m = m; this.schizzi = []; this.r = { helm: { s: m.helm, st: '', tb: 9, seed: 0 }, crew: { s: m.crew, st: '', tb: 9, seed: 2.1 } }; }
-  reset() { for (const k in this.r) Object.assign(this.r[k], { st: '', da: null, ul: null, loc: false }); this.corda = null; }
+  reset() { for (const k in this.r) Object.assign(this.r[k], { st: '', da: null, ul: null, loc: false }); this.corda = null; this.barra = null; }
   // chiamata quando si smette di navigare: si parte dalla posa che avevano a bordo
   inizio(k, P, s) { const q = this.r[k]; q.st = ''; q.da = null; q.loc = true; q.ul = { hip: P.hip.clone(), up: P.cu.clone(), pu: P.pu.clone(), face: P.cf.clone(), look: P.look.clone(), gL: .3, gR: .3 }; for (const n of N2) { q.ul['f' + n] = P.f[n].p.clone(); q.ul['t' + n] = P.f[n].toe.clone(); q.ul['u' + n] = P.f[n].up.clone(); q.ul['k' + n] = P.q.knee[n].clone().normalize(); q.ul['h' + n] = s.hands[n].clone(); } }
   // la posa finale, per ricominciare a navigare da li'
@@ -21,7 +21,7 @@ export class Mare {
   conv(p, M) { const o = {}; for (const k in p) { const v = p[k]; o[k] = v && v.isVector3 ? (DIR.has(k) ? v.clone().transformDirection(M) : v.clone().applyMatrix4(M)) : v; } return o; }
 
   update(b, dt, t, chi = ['helm', 'crew']) {
-    const R = this.m.root, M = this.M = R.matrixWorld, inv = this.m.inv; this.b = b; this.t = t; this.dt = dt; this.sd = b.capSide || Math.sign(b.phi) || 1; this.O = V().setFromMatrixPosition(M); this.fw = V(Math.sin(b.psi), 0, -Math.cos(b.psi)); this.st = V(Math.cos(b.psi), 0, Math.sin(b.psi)); this.deg = Math.abs(b.phi) / D; this.corda = null; this.schizzi.length = 0;
+    const R = this.m.root, M = this.M = R.matrixWorld, inv = this.m.inv; this.b = b; this.t = t; this.dt = dt; this.sd = b.capSide || Math.sign(b.phi) || 1; this.O = V().setFromMatrixPosition(M); this.fw = V(Math.sin(b.psi), 0, -Math.cos(b.psi)); this.st = V(Math.cos(b.psi), 0, Math.sin(b.psi)); this.deg = Math.abs(b.phi) / D; this.corda = this.barra = null; this.schizzi.length = 0;
     for (const k of chi) {
       const q = this.r[k], mob = b.mob ? b.mob[k] : null, gat = k === 'crew' && b.gat, st = gat ? 'gatto' : mob ? mob.st : 'bordo'; if (q.st !== st) { q.st = st; q.t0 = 0; q.tb = 0; q.da = null; } q.t0 += dt; q.tb += dt; q.tuffo = st === 'cade' ? q.tuffo : false;
       const [p, loc, Tb = .30] = this[st] ? this[st](q, mob || {}, k) : this.bordo(q, mob || {}, k); if (!q.da) q.da = q.ul ? (q.loc === loc ? q.ul : this.conv(q.ul, loc ? inv : M)) : p;
@@ -93,7 +93,9 @@ export class Mare {
   }
   // accosciato sul fondo, mani su falchetta e ginocchio
   accosciato(x, z, s, gira = 0) { const y = (a, c) => deckY(clamp(x + a, -1.9, .5), clamp(c, -.62, .62)), w = clamp(z * .62, -.50, .50), hip = V(x, y(0, w) + .44, clamp(z * .80, -.66, .66)), p = { hip, up: V(.42, .90, -s * .06).normalize(), pu: V(.10, .99, 0).normalize(), face: V(.95, -.22, -s * .35).normalize(), look: V(1, .02, gira).normalize(), gL: .5, gR: .5 }; for (const n of N2) { const r = n === 'R' ? 1 : -1; p['f' + n] = V(x + .12 + r * .05, 0, w + r * .15); p['f' + n].y = y(.12, w + r * .15) + .085; p['t' + n] = V(1, 0, r * .2).normalize(); p['u' + n] = UP.clone(); p['k' + n] = V(1, .5, r * .35).normalize(); const fuori = r === s; p['h' + n] = fuori ? V(x + .22, .50, s * .86) : V(x + .42, y(.4, w) + .44, w + r * .13); p['a' + n] = fuori ? V(1, 0, 0) : null; p['m' + n] = UP.clone().negate(); p['p' + n] = V(-.5, -.6, r * .45).normalize(); } return p; }
-  bordo(q, m, k) { const b = this.b, helm = k === 'helm', y = helm ? b.helmY : b.crewY, s = Math.sign(y) || 1, al = b.mob && b.mob.helm.st !== 'bordo' && !helm ? -.6 : 0; return [this.accosciato(helm ? -1.02 : -.38, y, s, al), true, .45]; }
+  bordo(q, m, k) { const b = this.b, helm = k === 'helm', y = helm ? b.helmY : b.crewY, s = Math.sign(y) || 1, al = b.mob && b.mob.helm.st !== 'bordo' && !helm ? -.6 : 0, p = this.accosciato(helm ? -1.02 : -.38, y, s, al), tip = helm && this.m.a?.tip;
+    if (tip) { const dz = tip.z - p.hip.z; if (!q.ms || Math.abs(dz) > .14) q.ms = dz < 0 ? 'L' : 'R'; const n = q.ms, r = n === 'R' ? 1 : -1, v = p.hip.clone().add(V(-.10, .12, r * .28)).sub(tip), L = v.length() || 1; p['h' + n] = tip.clone().addScaledVector(v, clamp(L, .30, 1) / L); p['a' + n] = v.divideScalar(L); p['m' + n] = null; p['p' + n] = V(-.4, -.7, r * .6).normalize(); p['g' + n] = .93; this.barra = { n, mano: q.s.hands[n], e: 0 }; } // la barra resta in mano, all'orza, finche' si riparte
+    return [p, true, .45]; }
   // aggrappati alla falchetta alta mentre la barca si corica
   appeso(q, m, k) { const s = -this.sd, x = k === 'helm' ? -.95 : -.25, iu = V(0, 1, 0).transformDirection(this.m.inv), G = V(x, .49, s * .87), hip = G.clone().addScaledVector(iu, -.66).add(V(0, .10, -s * .06)); hip.y = Math.max(hip.y, .52); const up = V().subVectors(G, hip).normalize().addScaledVector(iu, .4).normalize(), face = V(.15, -.55, s * .85).normalize(), w = this.t * 7 + q.seed, p = { hip, up, face, look: V(.2, .3, s).normalize(), gL: .95, gR: .95 }; for (const n of N2) { const r = n === 'R' ? 1 : -1; p['f' + n] = hip.clone().addScaledVector(iu, -.70 + .05 * Math.sin(w + r)).add(V(r * .13, .12 + .10 * Math.sin(w * .8 + r * 2), 0)); p['t' + n] = V(r * .2, .2, s).normalize(); p['k' + n] = V(r * .3, .8, s * .5).normalize(); p['h' + n] = G.clone().add(V(r * .17 * -s, 0, 0)); p['a' + n] = V(1, 0, 0); p['p' + n] = V(r * .5 * -s, .7, -s * .4).normalize(); } return [p, true, .22]; }
   // passo del gatto: a cavallo della falchetta alta mentre la barca si corica, giu' dall'altra parte, in piedi sulla deriva quando l'albero tocca
@@ -106,6 +108,17 @@ export class Mare {
   // il timoniere resta in piedi nel pozzetto coricato, sul fianco basso, e si lascia raccogliere
   dentro() {
     const sd = this.sd, k = smooth(35, 72, this.deg), x = -.95, iu = V(0, 1, 0).transformDirection(this.m.inv); iu.y = Math.max(iu.y, .10); iu.normalize(); const A = V(x, lerp(deckY(x, .3), .30, k), sd * lerp(.30, .70, k)), hip = A.clone().addScaledVector(iu, lerp(.50, .74, k)).add(V(0, .10 * k, 0)), face = V(.35, -.55 * k - .2, -sd * .55).normalize(), up = iu.clone().addScaledVector(face, .22).normalize(), p = { hip, up, face, look: V(.5, .2, -sd * .6).normalize(), gL: .9, gR: .9 }; const cl = this.acqua(A); if (cl > 0) p.hip.addScaledVector(iu, Math.min(.10, cl * .3)); for (const n of N2) { const r = n === 'R' ? 1 : -1; p['f' + n] = A.clone().add(V(r * .17 * -sd * -1, 0, 0)).addScaledVector(iu, .085); p['t' + n] = V(r * .15, -.45 * k, -sd * .9).normalize(); p['u' + n] = iu.clone(); p['k' + n] = face.clone().addScaledVector(V(1, 0, 0), r * .3).normalize(); p['h' + n] = r > 0 ? V(x + .34, .30, 0) : V(x - .20, .34, -sd * lerp(.30, .10, k)); p['a' + n] = V(1, 0, 0); } return [p, true, .30];
+  }
+  // Farsi raccogliere: seduto nell'acqua dove sta di solito, fra coperta e boma, rivolto alla barca, piedi sotto la cinghia bassa, una mano sullo stick e l'altra sulla scotta. Il giubbotto lo tiene su e lui non nuota.
+  // Quando la barca si alza, il fianco basso gli arriva sotto e lo porta su seduto. iu: l'alto vero; h: via dallo scafo, in orizzontale. Rispetto a questi due il busto resta fermo: e' la barca che gli gira sotto
+  posto(q, m) {
+    const sd = this.sd, a = this.deg * D, x = -.98, iu = V(0, Math.cos(a), -sd * Math.sin(a)), h = V(0, Math.sin(a), sd * Math.cos(a)), e = ez(m.t / 1.1), S = V(x, deckY(x, .66) + .10, sd * .66), A = V(x, .66, sd * .50), k = smooth(.05, .45, this.acqua(S)), on = Math.sin(this.t * 1.9 + q.seed), hip = A.clone().addScaledVector(h, .16 * (1 - e)); // S: dove siede; A: dove galleggia; k: 1 a mollo, 0 seduto
+    hip.addScaledVector(iu, clamp(this.acqua(hip) - .34 + .022 * on, -.40, .45)); hip.lerpVectors(S, hip, k); hip.y = Math.max(hip.y, deckY(x, clamp(Math.abs(hip.z), 0, .84)) + .10);
+    const r = lerp(-.06, .50, k), up = iu.clone().multiplyScalar(Math.cos(r)).addScaledVector(h, Math.sin(r)), face = h.clone().multiplyScalar(-Math.cos(r)).addScaledVector(iu, Math.sin(r)).add(V(.18, 0, 0)).normalize(), fu = V(1, 0, 0), pet = hip.clone().addScaledVector(up, .38), p = { hip, up, pu: up.clone().addScaledVector(h, .30 * k).normalize(), face, look: h.clone().multiplyScalar(-1).addScaledVector(iu, lerp(.05, .42, k)).add(V(lerp(.9, .30, k), 0, 0)).normalize() }, ank = q.s.ank ?? .08;
+    for (const n of N2) { const f = (n === 'R' ? 1 : -1) * sd, z = sd * .385, t = V(f > 0 ? .34 : .10, 0, -sd).normalize(), P = V(x + .06 + f * .15, 0, z); P.y = deckY(P.x + t.x * .07, z - sd * .07) + ank + .012; const giu = hip.clone().addScaledVector(iu, -.55).addScaledVector(h, -.10).add(V(f * .16, 0, 0)); p['f' + n] = giu.lerp(P, e); p['t' + n] = t; p['u' + n] = V(0, 1, sd * .10).normalize(); p['k' + n] = iu.clone().multiplyScalar(.9).addScaledVector(h, -.25).add(V(f * .30, 0, 0)).normalize();
+      if (f < 0) { p['h' + n] = pet.clone().addScaledVector(h, -.31).add(V(-.17, 0, 0)).addScaledVector(iu, -.04); const tip = this.m.a?.tip; if (tip) { const v = V().subVectors(p['h' + n], tip), L = v.length(); p['h' + n].copy(tip).addScaledVector(v, clamp(L, .30, 1.02) / (L || 1)); p['a' + n] = v.divideScalar(L || 1); } p['g' + n] = .93; this.barra = { n, mano: q.s.hands[n], e }; }
+      else { p['h' + n] = pet.clone().addScaledVector(h, -.25).add(V(.24, 0, 0)).addScaledVector(iu, -.10 + .02 * on); p['g' + n] = .9; this.scotta = q.s.hands[n]; } p['p' + n] = iu.clone().multiplyScalar(-.8).add(fu.clone().multiplyScalar(f * .6)).normalize(); }
+    return [p, true, .60];
   }
   acqua(p) { const w = p.clone().applyMatrix4(this.M); return this.livello(w) - w.y; }
   // rientro dall'acqua: mani sul bordo, sforbiciata e spinta, pancia sulla coperta, ginocchio, dentro. Da poppa (timoniere) o dal fianco
