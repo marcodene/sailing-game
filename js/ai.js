@@ -48,7 +48,7 @@ export class Computer {
     this.tec = 'auto'; this.tecNow = 'dritta'; this.onda = null; this.ondaT = 0; this.pr = 0; this.prN = 1; this.prU = 0; this.gatT = 0; this.dA = this.dAr = 0; // dA: radianti piu' larghi (sopra zero) o piu' stretti per uscire dall'aria sporca
   }
   rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647 * 2 - 1; }
-  say(who, id, gap = 4) { if (this.muto) return false; const t = this.b.t; if (t - (this.callT[id] ?? -99) < gap) return false; this.callT[id] = t; this.calls.push({ who, id, txt: T(id), t }); return true; }
+  say(who, id, gap = 4) { if (this.muto || this.b.manca) return false; const t = this.b.t; if (t - (this.callT[id] ?? -99) < gap) return false; this.callT[id] = t; this.calls.push({ who, id, txt: T(id), t }); return true; }
   corre() { const b = this.b, q = this.qb ||= {}; b.mare.lunga(b.x, b.y, b.t, q); return q.corre; }
   // cio' che vede e sente, in ritardo
   sense() {
@@ -68,6 +68,7 @@ export class Computer {
     const b = this.b, c = b.cmd, k = this.k, s = this.sense(), nz = this.nz; if (!this.solo) this.m.trap = this.ctl.crewY ? b.holder !== 'helm' || this.ctl.rud || !!this.compagno || this.trapCall === true || b.hoist > .5 && this.trapCall !== false : b.trapPhase !== 'in' || c.trap; this.m.step(b, dt);
     for (const q in nz) nz[q] += (-nz[q] * .5 * dt) + this.rnd() * Math.sqrt(dt) * k.noise;
     if (b.gatOpen && this.solo) { this.gatT += dt; if (this.gatT > (k.gat ?? .5)) { this.gatT = 0; if (this.rnd() > (k.gatP ?? 0)) b.startGatto(); } } else this.gatT = 0;
+    b.aspetta = this.solo && b.mode !== 'sail' && !!b.uomo.helm && this.twsS > 9 && Math.hypot(b.uomo.helm.x - b.x, b.uomo.helm.y - b.y) < 70; // col vento forte da soli non si riparte: la barca coricata scarroccia piano, e lui ci arriva a nuoto
     if (b.mode !== 'sail') { this.man = null; this.manReq = null; this.I = 0; this.ease = .4; this.trapWant = false; this.trapCall = null; this.hoistWant = false; this.upT = 0; this.manT = 0; this.seat = null; this.onda = null; this.cwF = undefined; c.vH = 0; return; }
     if (b.dn.albero) { this.man = null; this.manReq = null; this.turning = null; this.onda = null; this.I = 0; this.hoistWant = false; c.rud = 0; c.vH = 0; return; } // senza albero non c'e' piu' niente da regolare
     this.upT += dt; this.manT += dt;
@@ -75,8 +76,8 @@ export class Computer {
     this.oscilla = Math.max((this.oscilla || 0) * (1 - dt / 1.6), Math.abs(s.p)); // quanto sta dondolando, radianti al secondo
     this.kF = this.kF === undefined ? s.K : this.kF + (s.K - this.kF) * Math.min(1, dt / (.12 + (Math.abs(s.TWA) > 100 * D ? (this.kt ?? .9) * smooth(.25, .75, this.oscilla) : 0)));
     this.mosso = b.mare ? smooth(.05, .30, b.mare.H) * (1 - b.mare.lungo) : 0; // quanto e' mosso il lago: con l'onda si tengono le vele un filo piu' dentro e non si va al trapezio per ogni sbandata
-    this.consiglio(dt); if (this.ctl.rud && (b.manca || this.rec?.fase)) (this.rec ||= new Recupero(this)).step(dt); // uno e' in acqua: si torna a prenderlo
-    this.pressione(dt, s); this.guarda(dt, s); this.steer(dt, s, c); this.bodies(dt, s, c); this.planata(dt, s, c); this.lungo(dt, s, c); this.trims(dt, s, c); if (b.manca && this.ctl.rud) this.rec.porta(dt, s, c); this.watch(dt, s);
+    this.consiglio(dt); if (b.manca || this.rec?.fase) (this.rec ||= new Recupero(this)).step(dt); // uno e' in acqua: si torna a prenderlo
+    this.pressione(dt, s); this.guarda(dt, s); this.steer(dt, s, c); this.bodies(dt, s, c); this.planata(dt, s, c); this.lungo(dt, s, c); this.trims(dt, s, c); if (b.manca) this.rec.porta(dt, s, c); this.watch(dt, s);
   }
 
   // Dove vanno le scotte. Il punto giusto lo da' js/regola.js col vento di questi secondi; quello che cambia piu' in fretta, girando la prua o su un'onda, lo si sente subito dall'aria che arriva alle vele
@@ -392,7 +393,7 @@ export class Race {
   target(e) { return e.leg === 'bolina' ? this.windMark : e.leg === 'poppa' ? this.leeMark : this.pt(0, 0); }
   // clock: secondi dalla partenza (negativi prima del via)
   update(e, clock) {
-    const [a, r] = this.ar(e.b.x, e.b.y), q = e.pa; e.pa = [a, r]; if (!q || e.done) return null;
+    const [a, r] = this.ar(e.b.x, e.b.y), q = e.pa; e.pa = [a, r]; if (!q || e.done || e.b.manca) return null; // con uno in acqua boe e arrivo non valgono (regola 48.2)
     const crossUp = q[0] < 0 && a >= 0 && Math.abs(r) < this.w;
     if (e.leg === 'via') {
       if (clock < 0) { if (crossUp) { e.ocs = true; } if (q[0] >= 0 && a < 0) e.ocs = false; }

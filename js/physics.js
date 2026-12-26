@@ -557,7 +557,7 @@ export class Boat {
     else if (st === 'lontano') this[ab] = 0;
     else if (st === 'nuota') { this[ab] = 0; const v = q.v || (helm ? 1.0 : 1.55); q.s = Math.min(q.len, q.s + v * Math.min(1, q.t / .5) * dt); if (q.s >= q.len - 1e-3) { q.st = 'tiene'; q.t = 0; } }
     else if (st === 'tiene') { this[ab] = 0;
-      if (!helm && this.wantR && this.der < .9) this.der = Math.min(1, this.der + dt * .8), this.cmd.der = 1; else if (!helm && this.wantR && q.t > .15 && deg > 50) { q.st = 'sale'; q.t = 0; q.d = turt ? 3.1 : 2.3; } else if (!helm && deg < 40 && q.t > .3) { q.st = 'rimonta'; q.t = 0; q.d = 2.8; q.side = -s; } // la barca si e' raddrizzata da sola
+      if (!helm && this.wantR && this.der < .9) this.der = Math.min(1, this.der + dt * .8), this.cmd.der = 1; else if (!helm && this.wantR && !this.aspetta && q.t > .15 && deg > 50) { q.st = 'sale'; q.t = 0; q.d = turt ? 3.1 : 2.3; } else if (!helm && deg < 40 && q.t > .3) { q.st = 'rimonta'; q.t = 0; q.d = 2.8; q.side = -s; } // la barca si e' raddrizzata da sola
       if (helm && this.mob.crew.st === 'bordo' && deg < 26 && q.t > .2) { q.st = 'rimonta'; q.t = 0; q.d = 2.9; q.side = 0; } }
     else if (st === 'sale') { if (q.t >= q.d) { q.st = 'deriva'; q.t = 0; } else if (deg < 45) { q.st = 'tiene'; q.t = 0; } }
     else if (st === 'deriva') { if (deg < 64 && this.vsb * s < 0) { q.st = 'scavalca'; q.t = 0; q.q = 0; } }

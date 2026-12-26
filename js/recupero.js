@@ -12,7 +12,7 @@ export class Recupero {
   cambia(f) { if (this.fase !== f) { this.fase = f; this.t = 0; this.d1 = undefined; this.dV = 0; } return true; }
   // trenta volte al secondo, prima di timone e scotte. Torna falso quando non c'e' piu' niente da fare
   step(dt) {
-    const a = this.ai, b = a.b, u = this.chi(); if (!u) { if (this.fase) this.fine(); return false; } if (!this.fase) this.inizia(); this.t += dt; this.tot += dt; const g = a.goal; a.noGen = true; a.hoistWant = false; if (a.ctl.hoist && b.hoist > 0) b.cmd.gen_up = false;
+    const a = this.ai, b = a.b, u = this.chi(); if (!u) { if (this.fase) this.fine(); return false; } if (!this.fase) this.inizia(); this.t += dt; this.tot += dt; if (!a.ctl.rud) return this.umano(b, u); const g = a.goal; a.manReq = null; a.noGen = true; a.hoistWant = false; if (a.ctl.hoist && b.hoist > 0) b.cmd.gen_up = false;
     const twd = a.twdS ?? b.w.twd, ux = Math.sin(twd), uy = Math.cos(twd), dx = u.x - b.x, dy = u.y - b.y, d = Math.hypot(dx, dy), U = dx * ux + dy * uy, de = dx * uy - dy * ux, kn = (a.twsS ?? b.w.tws) / KN, w = b.windSide, V = Math.hypot(b.u, b.v), aW = Math.abs(b.TWA) / D; // U: quanti metri sta sopravvento a noi, de: quanti a dritta guardando il vento
     this.d = d; g.hold = g.frena = false; g.mode = 'libero'; g.side = w; if (a.man) { this.Vt = 3; return true; } // sta virando
     if (u.st === 'tiene' || u.st === 'sale') { this.cambia('ferma'); return this.ferma(g, kn); } // attaccato alla barca: fermi, vele in bando
@@ -29,6 +29,8 @@ export class Recupero {
     if (U > R * ca + 2) { g.mode = 'bolina'; g.twa = null; if (vira && puo) g.side = -w; return true; } // e' sopravvento: a bordi
     g.twa = lerp(112, 96, smooth(8, 16, kn)) * D; return true; // sottovento o troppo vicino per girare: si prende spazio
   }
+  // timona una persona: qui si decide solo quanta vela serve, se le scotte sono in automatico. Appena uno cade si molla tutto; poi si va finche' lui e' dietro, piano quando gli si va addosso, e in bando accanto a lui o con la prua al vento
+  umano(b, u) { const dx = u.x - b.x, dy = u.y - b.y, d = Math.hypot(dx, dy) + 1e-6, q = (dx * Math.sin(b.psi) + dy * Math.cos(b.psi)) / d; this.d = d; this.fase = 'umano'; this.Vt = this.tot < 2.5 || u.st === 'tiene' || u.st === 'sale' || Math.abs(b.TWA) < 46 * D ? 0 : q < -.35 ? 3.4 : Math.min(3.4, Math.sqrt(.6 * Math.max(0, d - 3))); return true; }
   // fermi: prua vicina al vento, tutto in bando
   ferma(g, kn) { g.twa = 36 * D; this.Vt = 0; return true; }
 
