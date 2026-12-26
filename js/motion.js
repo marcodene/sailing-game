@@ -17,7 +17,7 @@ class Foot { constructor() { this.p = V(); this.toe = V(1, 0, 0); this.up = V(0,
 class Hand { constructor() { this.id = ''; this.p = V(); this.ax = null; this.th = null; this.t = 1; this.d = .3; this.a = V(); this.grip = .3; this.g0 = .3; } }
 
 export class Crewman {
-  constructor(sailor, seed) { this.s = sailor; this.seed = seed; this.f = { L: new Foot(), R: new Foot() }; this.h = { L: new Hand(), R: new Hand() }; this.ok = false; this.y = 0; this.vy = 0; this.x = 0; this.hip = V(); this.hv = V(); this.pu = V(0, 1, 0); this.pf = V(1, 0, 0); this.cu = V(0, 1, 0); this.cf = V(1, 0, 0); this.look = V(1, 0, 0); this.steps = 0; this.chest = V(); this.sway = V(); this.swv = V(); this.glance = 0; this.still = 0; this.g2 = [V(), V(), V(), V()]; this.sc = V(); this.q = { foot: { L: {}, R: {} }, knee: { L: V(), R: V() }, hand: { L: {}, R: {} } }; }
+  constructor(sailor, seed) { this.s = sailor; this.seed = seed; this.f = { L: new Foot(), R: new Foot() }; this.h = { L: new Hand(), R: new Hand() }; this.ok = false; this.y = 0; this.vy = 0; this.x = 0; this.hip = V(); this.hv = V(); this.pu = V(0, 1, 0); this.pf = V(1, 0, 0); this.cu = V(0, 1, 0); this.cf = V(1, 0, 0); this.look = V(1, 0, 0); this.steps = 0; this.chest = V(); this.belly = V(); this.rt = V(0, 0, 1); this.kS = this.side = 1; this.sway = V(); this.swv = V(); this.glance = 0; this.still = 0; this.g2 = [V(), V(), V(), V()]; this.sc = V(); this.q = { foot: { L: {}, R: {} }, knee: { L: V(), R: V() }, hand: { L: {}, R: {} } }; }
   reset() { this.ok = false; this.sc?.set(0, 0, 0); }
   // o: y, x, trap, trapOn, stand, pull, duck, look, wu, aL (accelerazione di lato), t
   body(o, dt) { if (this.mod) o = this.mod(o);

@@ -4,6 +4,7 @@
 // Lo stesso nastro serve al replay (replay.js), e domani al fantasma del migliore, all'analisi dopo la regata e alla regata del giorno.
 import { Boat, DT, FETTE } from './physics.js';
 import { WindField, Waves, clamp, wrap } from './wind.js';
+import { fotoGente, mettiGente, traGente } from './corpi.js';
 
 export const VERSIONE = 1, OGNI = 4, RADE = 2, VICINO = 60; // un campione ogni quattro passi di fisica (30 al secondo); le barche lontane un campione su due; metri dalla mia barca entro cui una barca e' vicina
 const PI2 = 2 * Math.PI, GIRO = 65536 / PI2, NS = FETTE.n;
@@ -42,10 +43,9 @@ export const COPIE = {
 };
 const SANO = 4096; // firma di una barca appena nata: niente da fotografare
 // Chi striscia nell'acqua, chi e' appeso al cavo, chi nuota lontano dalla barca: lo sa js/corpi.js, che da' un oggetto semplice (o null quando i due sono al loro posto, cioe' quasi sempre) e sa rimetterlo e fare le vie di mezzo.
-// Sul nastro e' un pezzo in piu', lungo quanto serve, in coda al campione: solo i numeri in fila, il primo dice la forma. Le forme (nomi, parole, null, vero e falso) sono poche e stanno in un elenco. Se il file non c'e' non succede niente
-const GENTE = { foto: () => null, metti: () => { }, tra: a => a, c: null }, QUANTI = 64, F1 = new Float32Array(1), S1 = new Int16Array(F1.buffer);
-{ const nome = './corpi.js'; GENTE.c = import(nome).then(m => { if (m.fotoGente) Object.assign(GENTE, { foto: m.fotoGente, metti: m.mettiGente, tra: m.traGente }); }).catch(() => { }); }
-export const conGente = (o = GENTE) => { if (o !== GENTE) Object.assign(GENTE, o); return GENTE.c; }; // le prove aspettano che il file ci sia, o ne mettono uno finto
+// Sul nastro e' un pezzo in piu', lungo quanto serve, in coda al campione: solo i numeri in fila, il primo dice la forma. Le forme (nomi, parole, null, vero e falso) sono poche e stanno in un elenco.
+const GENTE = { foto: fotoGente, metti: mettiGente, tra: traGente }, QUANTI = 64, F1 = new Float32Array(1), S1 = new Int16Array(F1.buffer);
+export const conGente = o => { Object.assign(GENTE, o || { foto: fotoGente, metti: mettiGente, tra: traGente }); }; // le prove ne mettono uno finto
 
 const smonta = (o, N) => (typeof o === 'number' ? (N.push(o), 0) : Array.isArray(o) ? o.map(q => smonta(q, N)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, q]) => [k, smonta(q, N)])) : o ?? null);
 const rimonta = (f, N, i) => (f === 0 ? N[i.n++] : Array.isArray(f) ? f.map(q => rimonta(q, N, i)) : f && typeof f === 'object' ? Object.fromEntries(Object.entries(f).map(([k, q]) => [k, rimonta(q, N, i)])) : f);

@@ -14,7 +14,7 @@ const camera = m => ({ regia: T('Regia'), drone: T('Drone'), acqua: T('Pelo d’
 const FORTI = new Set(['scuffia', 'albero', 'mare']); // in corallo sulla linea del tempo
 
 export class Replay {
-  constructor(G) { this.G = G; this.R = G.registro; this.vera = null; this.prima = null; this.corre = false; this.t = 0; this.vel = 1; this.regia = null; this.suona = false; this.ev = []; this.clip = new Clip(this); }
+  constructor(G) { this.G = G; this.R = G.registro; this.vera = null; this.prima = null; this.corre = false; this.t = 0; this.vel = 1; this.regia = null; this.suona = false; this.ev = []; this.clip = new Clip(this); this.clip.puo(); }
   titolo(t) { return titolo(t); }
   // c'e' qualcosa da rivedere? Bastano pochi secondi di partita vera
   get pronto() { const R = this.R; return !!R.S && !R.S.demo && R.dura > 3; }
