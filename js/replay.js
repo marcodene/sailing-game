@@ -32,7 +32,7 @@ export class Replay {
     if (!this.attivo) return; const G = this.G, V = this.vera, c = this.camera0; this.annulla?.(); this.corre = false; this.regia.fissa(this.al); this.prepara(this.al, true); this.pulisci(); G.S = V; G.state = this.prima; this.vera = this.finta = null; for (const q of V.altri) { const f = G.flotta[q.k]; if (f?.viva) { f.fatta = false; f.m.update(q.b, DOPO, G.SUN); } } for (let i = 0; i < 2; i++) G.model.update(V.b, 1e-4, G.SUN);
     Object.assign(G.C, c.C, { fp: false }); G.C.init = !c.fp && c.C.init; Object.assign(G.orb, c.orb); G.fp = c.fp; G.occhi.mx = c.k[0]; G.occhi.my = c.k[1]; this.R.fermo = false; if (this.prima === 'pause') $('presume').focus(); else document.querySelector('#ebtn button, #due-pagella .pri')?.focus();
   }
-  pulisci() { const G = this.G; document.body.classList.remove('replay', 'fermo'); clearTimeout(this.tN); if (this.el) this.el.hidden = true; G.model.rig.mostra = this.rig; if (G.course && this.gara) G.course.race = this.gara; this.gara = null; G.fp = false; G.prua = false; this.suona = false; this.regia = null; G.snd.lento = 1; }
+  pulisci() { const G = this.G; document.body.classList.remove('replay', 'fermo'); clearTimeout(this.tN); if (this.el) this.el.hidden = true; G.model.rig.mostra = this.rig; if (G.course && this.gara) G.course.race = this.gara; this.gara = null; G.fp = false; G.prua = false; this.suona = false; this.regia?.sagome(true); G.world.wu.uTele.value = 1; this.regia = null; G.snd.lento = 1; }
 
   // ---------- il tempo ----------
   riempi(t) {
@@ -49,8 +49,8 @@ export class Replay {
   // un salto: scie, schiuma, schizzi e corpi hanno una storia, e si rifa' quella degli ultimi secondi. svelto: mentre si trascina la linea del tempo basta poco
   salta(t, svelto) { this.t = clamp(t, this.dal, this.al); this.regia.taglio(); this.prepara(this.t, false, svelto); this.stato(); }
   prepara(t, uscita, svelto) {
-    const G = this.G, { model: m, spray: s, world: w, flotta } = G; this.pronto_ = false; m.reset(); s.l.fill(0); for (let i = 0; i < s.n; i++) { s.p[i * 3 + 1] = -99; s.q[i * 4 + 1] = 0; } s.hits.length = s.viso.length = 0; s.botta = 0; s.aria = null; G.gocce.svuota(); w.field.reset(); this.riempi(t); this.camera(0); G.altre(0);
-    if (!svelto) for (const q of this.finta.altri) { const f = flotta[q.k]; if (!f?.viva) continue; f.reset(true); for (let x = Math.max(this.dal, t - 14); x < t - .05; x += .11) if (this.R.metti(q.k + 1, x, q.b, q.e)) f.w.update(q.b); }
+    const G = this.G, { model: m, spray: s, world: w, flotta } = G; this.pronto_ = false; m.reset(); s.l.fill(0); for (let i = 0; i < s.n; i++) { s.p[i * 3 + 1] = -99; s.q[i * 4 + 1] = 0; } s.hits.length = s.viso.length = 0; s.botta = 0; s.aria = null; G.gocce.svuota(); w.field.reset(); this.riempi(t); this.camera(0); for (const q of this.finta.altri) if (flotta[q.k]?.viva) flotta[q.k].reset(true); G.altre(0); // prima si cancellano le scie: hanno punti che per la barca di adesso devono ancora venire
+    if (!svelto) for (const q of this.finta.altri) { const f = flotta[q.k]; if (!f?.viva) continue; for (let x = Math.max(this.dal, t - 14); x < t - .05; x += .11) if (this.R.metti(q.k + 1, x, q.b, q.e)) f.w.update(q.b); }
     const b = this.finta.b, lungo = svelto ? .2 : b.dn.albero ? 4 : 1.5, n = Math.max(1, Math.round(Math.min(lungo, t - this.dal) / DOPO)), t0 = t - n * DOPO; this.riempi(t0); for (let i = 1; i <= n; i++) { this.passa(i === n ? t : t0 + i * DOPO, true); m.update(b, DOPO, G.SUN); G.altre(DOPO); G.effects(DOPO); if (i % 2 === 0 || i === n) w.update(b.t, b.x, b.y, G.cam, [m.root], this.scafi(), DOPO * 2, true); } this.regia.taglio();
   }
   scafi() { return this.G.scafi(); }

@@ -175,6 +175,8 @@ export class Registro {
     for (let i = 0; i < n; i++) { const t = Math.min(this.a, this.da + i * passo), m = this.coppia(k, t); if (!m) continue; vede[i] = 1; this.posa(k, t, q); for (const p in P) P[p][i] = q[p]; const z = m.pa + 1, y = (z + G.ns) * 2, w = y + G.nb; C.forEach((f, j) => { o[nomi[j]][i] = f.tipo === 'n' ? D[z + f.i] / f.scala : f.tipo === 'b' ? U[y + f.i] * f.scala / 255 : f.tipo === 'a' ? D[z + f.i] / GIRO : f.tipo === 's' ? (U[y + f.i] - 128) * f.scala / 127 : f.tipo === 'nome' ? U[y + f.i] : U[w + (f.i >> 3)] >> (f.i & 7) & 1; }); }
     return { ...P, ...o, vede, n, passo, da: this.da };
   }
+  // a che punto del percorso era: 'via', 'bolina', 'poppa', 'arrivo', 'fine'; null fuori dalla regata
+  gamba(k, t) { const m = this.coppia(k, t), { D, U, F } = this, j = F.g.findIndex(g => g.id === 'gara'); if (!m || j < 0) return null; const q = (D[m.pa] & 0x7fff) >> 4; if (!(q >> j & 1)) return null; let z = m.pa + 1; for (let i = 0; i < j; i++) if (q >> i & 1) z += F.g[i].lung; const G = F.g[j]; return this.nomi[U[(z + G.ns) * 2 + G.F.find(f => f.p === 'leg').i]]; }
   // la barca intera al tempo t dentro una marionetta (nuova()): dopo, chi disegna non vede differenze
   metti(k, t, b, e) {
     const m = this.coppia(k, t); if (!m) return false; if (!m.tutto) { this.apri(m.pa, m.A, m, 'mA', 'pA', 0); this.apri(m.pb, m.B, m, 'mB', 'pB', 0); m.gA = this.gente(m.pa); m.gB = this.gente(m.pb); m.tutto = true; } const { F } = this, h = m.tb - m.ta, s = h > 0 && !m.salto ? clamp((t - m.ta) / h, 0, 1) : 0, C = m.C ||= F.g.map(g => new Float64Array(g.F.length));
