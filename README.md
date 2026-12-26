@@ -64,7 +64,7 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 
 Names and comments in the code are in Italian.
 
-How waves, weight and the boom work, with the numbers: [docs/ONDE.md](docs/ONDE.md). What the sources say about the boat's controls: [docs/FONTI.md](docs/FONTI.md).
+How waves, weight and the boom work, with the numbers: [docs/ONDE.md](docs/ONDE.md). What the sources say about the boat's controls: [docs/FONTI.md](docs/FONTI.md). Movements of the sailors, gesture by gesture, and how to film references: [docs/manovre](docs/manovre).
 
 ## Tests
 
