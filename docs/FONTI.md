@@ -31,7 +31,7 @@ Che cosa dicono, in breve, le fonti lette per rendere la barca piu' vera. **29er
 - **29er** si rovescia in fretta, ma se uno viene raccolto e prende subito barra e randa non ricade (parere di un velista): <https://www.yachtsandyachting.com/Forum/forum_posts.asp?TID=2389&PID=67679&title=call-me-suicidal-but-please-help>. 14 piedi: chi si fa raccogliere tiene una mano sulla barra. <https://sites.google.com/a/washingtonyachtclub.org/beyondnovice/skiff-techniques/i14-tips>
 - Per tutte le barche a due e' il metodo insegnato («scoop»): uno raddrizza dalla deriva, l'altro si tiene dentro il pozzetto e viene su con la barca. <https://www.ussailing.org/news/seamanship-and-water-safety-capsize-recoveries/>
 - Nel gioco vale in tutti e due i casi: il timoniere galleggia col giubbotto fra coperta e boma, piedi sotto le cinghie, barra all'orza. Pesa sulla barca solo man mano che il fianco basso lo solleva (*stima*: fra 66 e 38 gradi). Se la barca si rovescia del tutto (oltre 112 gradi) esce di li', si tiene a poppa e torna al suo posto quando l'albero e' di nuovo a galla; il prodiere lo aspetta prima di alzarlo.
-- Misure (test/gioco.test.mjs): da una scuffia normale si riparte in 15-16 secondi, uno o due meno di quando il timoniere risaliva da poppa.
+- Misure (test/gioco.test.mjs): da una scuffia normale si riparte in 15-16 secondi, circa uno in meno di quando il timoniere risaliva da poppa.
 
 ## In prima persona
 - La testa di chi cammina, corre o salta gira poco: meno di 20 gradi e di 140 gradi al secondo, e tiene un piano fermo vicino all'orizzonte (Pozzo, Berthoz, Lefort 1990). <https://www.doi.org/10.1007/BF00230842>. Nel gioco la vista ha lo stesso limite e lascia passare solo una parte dello sbandamento e dei colpi.
