@@ -73,7 +73,7 @@ export class Forma {
     o.d = spessa(.5) * lerp(1.08, .95, v) * (.95 + .40 * la * (1 - (b.copJ || 0))) ; o.pos = .37; o.freccia = clamp(F.p[0] / 160, 0, 1) * (.055) + .015; o.js = js; return o;
   }
   // --- gennaker ---
-  // d: profondita' in parti di corda. Misure al vero su uno spinnaker (Bot e altri, Ocean Engineering 2016): 15-27% stretti, 18-31% larghi, e la parte alta sempre piu' aperta. Troppo cazzato e' piu' piatto, lascato e' piu' tondo
+  // d: profondita' in parti di corda. Misure al vero su uno spinnaker (Deparday e altri, Ocean Engineering 2016): 15-27% stretti, 18-31% larghi, e la parte alta sempre piu' aperta. Troppo cazzato e' piu' piatto, lascato e' piu' tondo
   gonfiaG(b, dt, vela, o, giu) {
     const F = this.gen, T = b.tt.gen, su = b.hoist > .02, e = F.ok ? 1 : 99; if (!su) { F.ok = false; F.pf = 0; return; } let p = 0, at = 0, V = 0; const A = AREE.gen, tot = A[0] + A[1] + A[2];
     for (let i = 0; i < 3; i++) { const q = this.uno(T[i], o); F.p[i] = q.p; p += q.p * A[i] / tot; V += (T[i].V || 0) * A[i] / tot; at += clamp(q.a * b.genSide, 0, 60) * A[i] / tot; F.c[i] += (b.curl[i] - F.c[i]) * Math.min(1, dt * 10 * e); F.ang[i] = T[i].ang ?? b.genSide * b.genA; } F.V = V; const c = (F.c[0] * A[0] + F.c[1] * A[1] + F.c[2] * A[2]) / tot, tg = Math.tanh((vela ? p + .5 * RA * b.AWS * b.AWS * .5 : 0) / 2.2) * (1 - .60 * c) * (1 - .85 * smooth(.08, .40, b.shade)) * (.30 + .70 * b.dn.intera('gen')); // coperto dalla randa, in poppa, pende: e' quello che dice «orza un po’, il gennaker non si gonfia»
