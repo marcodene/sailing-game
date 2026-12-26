@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { clamp, lerp, smooth, ONDE_GLSL } from './wind.js';
 import { FETTE } from './physics.js';
+import { mastX } from './hull3d.js';
 const N = 150;
 // mezza larghezza dello scafo al galleggiamento, f metri avanti: gli schizzi nascono fuori da li', non dentro la barca
 const fianco = f => { const q = clamp((f - FETTE.x0) / FETTE.d, 0, FETTE.n - 1.001), i = Math.floor(q); return lerp(FETTE.l[i], FETTE.l[i + 1], q - i); };
@@ -77,6 +78,18 @@ export class Spray {
       if (M && !b.demo) { const da = (f, sd) => addosso(f, sd * (fianco(f) + .06), (f > 0 ? yb : ym)[sd > 0 ? 1 : 0] + .12); n = cnt(78 * Math.pow(Math.max(0, picchia - .16), 1.4) + 130 * giu + 170 * salto); while (n--) da(1.8 - 1.2 * R(), R() < .75 ? su : -su); n = cnt(20 * Math.pow(Math.max(0, urti[0] + urti[1] - .40), 1.4)); while (n--) da((urti[0] > urti[1] ? .75 : -.45) + (R() - .5) * .8, su); n = cnt(64 * corsa * folata); while (n--) da(.9 - 1.1 * R(), su); } }
     // corpi e ala che toccano l'acqua
     if (model && model.touch) for (const [x, y, h, w] of model.touch) { n = cnt(620 * w * smooth(.8, 4, sp + 1)); while (n--) this.emit(x + (R() - .5) * .35, h, -y + (R() - .5) * .35, F[0] * sp * .55 + (R() - .5) * 2, .8 + R() * (1.2 + sp * .40), -(F[1] * sp * .55) + (R() - .5) * 2, .06 + .22 * R(), .6, .8, R() < .6 ? 0 : R() < .5 ? 1 : 2); n = cnt(130 * w * smooth(1.2, 4, sp)); while (n--) { this.emit(x + (R() - .5) * .4, h, -y + (R() - .5) * .4, F[0] * sp * .5 + (R() - .5) * 2.4, 1.8 + 3.0 * R(), -(F[1] * sp * .5) + (R() - .5) * 2.4, .035 + .12 * R() * R(), .7, .9 + .6 * R(), 1); this.k[this.i] = 1.2; } if (w > .2 && R() < dt * 20) this.hits.push([x, y, .30, .35 * w]); }
+  }
+  // L'attrezzatura che cade in acqua. Niente scatta con la scuffia: l'acqua salta dove e quando qualcosa la tocca davvero, forte quanto va veloce. Di ogni punto (albero ogni ottanta centimetri, balumina, varea, gennaker) si ricorda l'altezza sul pelo dell'acqua: quando passa da sopra a sotto, li' c'e' lo schizzo.
+  // La testa arriva per ultima ed e' la piu' veloce: lo schizzo corre lungo l'albero da solo. Conta solo lo stato della barca: vale per tutte, da ogni lato, per un albero rotto, per una barca che ricade, e nel replay
+  tonfo(m, b) {
+    const W = m.root.matrixWorld, M = W.elements, q = m.cadono ||= { s: new Float32Array(13).fill(9), t: -9, v: new THREE.Vector3() }, rotto = b.dn.albero && m.caduto?.attivo; if (!rotto && M[1] * .014 + M[5] * 6.5 + M[13] - b.wave.h > 4.2) { q.t = -9; return; } // in piedi: niente da guardare
+    const dt = b.t - q.t, segue = dt > 0 && dt < .2, v = q.v, R = Math.random, G = m.rig, l = Math.hypot(M[4], M[6]) || 1, ax = M[4] / l, az = M[6] / l; if (dt === 0) return; q.t = b.t;
+    for (let i = 0; i < 13; i++) {
+      if (i < 8) { const y = .9 + i * .8; if (rotto) m.caduto.su(y, 0, 0, v); else v.set(mastX(y), y, 0); } else if (i === 8) v.copy(m.onBoom(-2.26, 0)); else if (i < 11) G.main.at(1, i === 9 ? .35 : .68, v); else { const p = b.hoist > .5 && (i === 11 ? G.genHead : G.clew); if (!p) { q.s[i] = 9; continue; } v.copy(p); }
+      v.applyMatrix4(W); let d = v.y - b.wave.h; if (d < 1.6) d = v.y - this.water(v.x, -v.z); const era = q.s[i]; q.s[i] = d; if (!segue || era <= 0 || d > 0) continue; const giu = (era - d) / dt, k = 1.5 * smooth(.5, 7, giu); if (k < .05) continue; const x = v.x, z = v.z, h = v.y - d + .04; if (i > 7) { this.splash(x, -z, k * .5); continue; }
+      let n = Math.ceil(24 * k); while (n--) { const s = R() < .5 ? 1 : -1, e = (R() - .5) * .95, o = s * (.9 + 2.4 * R()) * (.45 + .4 * k), c = giu * .07 * R(); this.emit(x + ax * e, h, z + az * e, -az * o + ax * c, .7 + 2.3 * R() * Math.min(1.3, k), ax * o + az * c, .16 + .34 * R(), .24 + .26 * R(), .40 + .5 * R(), 2); }
+      n = Math.ceil(100 * k); while (n--) { const s = R() < .5 ? 1 : -1, e = (R() - .5) * 1.0, o = s * (.3 + 3.8 * R() * R()) * (.45 + .4 * k), c = giu * .10 * R(); this.emit(x + ax * e, h, z + az * e, -az * o + ax * c, .9 + 5.4 * R() * R() * Math.min(1.3, k), ax * o + az * c, .03 + .15 * R() * R(), .5 + .45 * R(), .7 + .9 * R(), R() < .5 ? 1 : 0); }
+      if (R() < k) this.emit(x, h + .3, z, -az * (R() - .5), .8 + R(), ax * (R() - .5), .5 + .6 * R(), .08, 1.1, 3); this.hits.push([x, -z, .42 + .32 * k, Math.min(1.5, 1.1 * k)]); }
   }
   spindrift(b, dt, U) { const k = smooth(8.4, 11.5, U); if (!k) return; // oltre i 24 nodi il vento strappa l'acqua dalle creste e la fa correre bassa sul lago
     { const R = Math.random, w = smooth(10.5, 18.5, U), dx = this.wind[0] / U, dy = this.wind[1] / U, r = 190 * w * dt; let m = Math.floor(r) + (R() < r % 1 ? 1 : 0); while (m--) { const l = 1.5 + 5 * R(), s = (R() - .5) * 4.2, x = b.x - dx * l - dy * s, y = b.y - dy * l + dx * s, v = .55 + .4 * R(); this.emit(x, this.water(x, y) + .25 + 2.1 * Math.pow(R(), 1.3), -y, this.wind[0] * v, .5 + 1.1 * R(), -this.wind[1] * v, .03 + .09 * R() * R(), .55, .8, 1); this.k[this.i] = 3; } }

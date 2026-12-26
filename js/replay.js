@@ -26,7 +26,8 @@ export class Replay {
   apri(fine) {
     const G = this.G, R = this.R; if (this.attivo || !this.pronto) return false; R.chiudi(); R.fermo = true; this.vera = G.S; this.prima = G.state; this.camera0 = { C: { ...G.C, look: G.C.look.clone() }, orb: { ...G.orb }, fp: G.fp, k: this.vista() }; this.ultimo = [this.vera.b.x, this.vera.b.y];
     G.S = this.finta = this.fingi(this.vera); G.state = 'replay'; G.input().enabled = false; G.input().k.clear(); this.rig = G.model.rig.mostra; G.model.rig.mostra = false; if (G.course) { this.gara = G.course.race; G.course.race = this.finta.race; } G.fp = false; this.vel = 1; this.dal = R.da; this.al = R.a; this.monta(); document.body.classList.add('replay');
-    this.riempi(this.al); this.regia = new Regia(G, R, this); this.disegnaSegni(); { const q = this.el.querySelector('[data-r=video]'); q.hidden = true; this.clip.puo().then(si => { q.hidden = !si; }); } this.corre = true; this.salta(this.regia.inizio(fine)); this.mostra(); return true;
+    // al rallentatore il tonfo si sente quando la vela batte sull'acqua, non quando la barca parte
+    this.riempi(this.al); this.regia = new Regia(G, R, this); this.E = R.ev.map(e => (e[2] === 'capsize' ? [this.regia.tocca(e[0]), ...e.slice(1)] : e)).sort((p, q) => p[0] - q[0]); this.disegnaSegni(); { const q = this.el.querySelector('[data-r=video]'); q.hidden = true; this.clip.puo().then(si => { q.hidden = !si; }); } this.corre = true; this.salta(this.regia.inizio(fine)); this.mostra(); return true;
   }
   vista() { const o = this.G.occhi; return [o.mx, o.my]; }
   // la partita finta: tutto quello che non si rimette qui viene da quella vera, in sola lettura
@@ -53,7 +54,7 @@ export class Replay {
   }
   ritmo(t) { return this.vel === 1 ? this.regia.ritmo(t) : this.vel; }
   // da adesso a t, con quello che e' successo in mezzo
-  passa(t, muto) { const a = this.t, E = this.R.ev, S = this.finta; if (this.iE === undefined || a !== this.tE) { let i = 0; while (i < E.length && E[i][0] <= a) i++; this.iE = i; } while (this.iE < E.length && E[this.iE][0] <= t) { const e = E[this.iE++]; if (!e[1]) S.ev.push(e.slice(2)); } this.riempi(t); this.tE = t; if (S.ev.length) this.G.esiti(muto); }
+  passa(t, muto) { const a = this.t, E = this.E, S = this.finta; if (this.iE === undefined || a !== this.tE) { let i = 0; while (i < E.length && E[i][0] <= a) i++; this.iE = i; } while (this.iE < E.length && E[this.iE][0] <= t) { const e = E[this.iE++]; if (!e[1]) S.ev.push(e.slice(2)); } this.riempi(t); this.tE = t; if (S.ev.length) this.G.esiti(muto); }
   // un salto: scie, schiuma, schizzi e corpi hanno una storia, e si rifa' quella degli ultimi secondi. svelto: mentre si trascina la linea del tempo basta poco
   salta(t, svelto) { this.t = clamp(t, this.dal, this.al); this.regia.taglio(); this.prepara(this.t, false, svelto); this.stato(); }
   prepara(t, uscita, svelto) {
