@@ -26,7 +26,7 @@ I video sono stati solo guardati su YouTube, non scaricati.
 ## Due cose da decidere
 **1. Il prodiere che corre avanti e indietro.** Nel gioco il computer usa il suo peso per tenere piatta la barca. In una virata gli fa attraversare la barca di solito 3-5 volte, in una strambata 4-9. Un prodiere vero passa una volta sola (**V** in tutti i video).
 
-- **Proposta: un passaggio solo.** Nella manovra il corpo passa una volta, insieme al boma. Gli altri spostamenti li mostra col bacino, col busto e con le ginocchia, senza correre. Per uno o due secondi il corpo puo' stare lontano dal punto in cui la fisica mette il peso, anche piu' di un metro. Finita la manovra torna esatto. La fisica non cambia. Se il peso lo muovi tu, il corpo ti segue sempre.
+- **Proposta: un passaggio solo.** Nella manovra il corpo passa una volta, insieme al boma. Gli altri spostamenti li mostra col bacino, col busto e con le ginocchia, senza correre. In quei momenti il disegno e il peso della fisica non coincidono: fino a circa 1 m. Oltre mezzo metro per circa 1 s in virata; in strambata per 5-6 s in tutto, divisi in 4-5 momenti. Finita la manovra coincidono di nuovo. La fisica non cambia. Se il peso lo muovi tu, il corpo ti segue sempre.
 - L'alternativa e' seguire la fisica alla lettera, con le corse che si vedono oggi.
 - La causa sta nel computer che manda i pesi (`js/ai.js`), non nella grafica: non lo tocco se non me lo chiedi.
 
