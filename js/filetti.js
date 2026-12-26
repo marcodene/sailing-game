@@ -3,6 +3,7 @@
 // Di bolina stretta comandano quelli del fiocco: si cerca la rotta coi due filetti paralleli. Altrove si guarda la randa.
 import { clamp, lerp, KN } from './wind.js';
 import { possibile } from './polare.js';
+import { striscia, spessa } from './forma.js';
 const D = Math.PI / 180, AR = [2.75, 2.55, 2.15, 1.45], TOT = 8.9;
 // un comando rispetto al suo verde: 1 va tirato, -1 va lascato, 0 va bene. prima: che cosa si diceva un attimo fa, per non cambiare idea sul filo
 export const lato = (k, v, m, prima = 0) => (!m?.lo ? 0 : v < m.lo[k] - (prima > 0 ? 0 : .02) ? 1 : v > m.hi[k] + (prima < 0 ? 0 : .02) ? -1 : 0);
@@ -37,7 +38,7 @@ const filo = (g, X, x, y, L, k, col, ph, lw, a, t, vel = 1) => { g.globalAlpha =
 export function drawTells(g, W, H, b, t) {
   const w = b.windSide, X = x => (w > 0 ? W - x : x), T = b.tt.main; g.clearRect(0, 0, W, H); const x0 = 22, top = 10, bot = H - 14, foot = W * .74, ch = v => foot * (1 - .42 * v - .30 * v ** 4) - x0 * .2;
   g.fillStyle = 'rgba(214,228,236,.20)'; g.strokeStyle = 'rgba(242,247,246,.75)'; g.lineWidth = 3; g.beginPath(); g.moveTo(X(x0), bot); g.lineTo(X(x0), top); for (let i = 0; i <= 12; i++) { const v = 1 - i / 12; g.lineTo(X(x0 + ch(v) * (v > .9 ? 1 - (v - .9) * 6 : 1)), bot + (top - bot) * v); } g.closePath(); g.fill(); g.stroke(); g.lineWidth = 6; g.strokeStyle = '#0d1417'; g.beginPath(); g.moveTo(X(x0), bot + 6); g.lineTo(X(x0), top - 4); g.stroke();
-  const zi = v => { const q = clamp(v * 3.2, 0, 2.999), i = q | 0, f = q - i, m = k => T[i][k] * (1 - f) + T[i + 1][k] * f; return { lu: m('lu'), st: m('st') }; }, cW = w > 0 ? '#2ee07c' : '#ff4257', cL = w > 0 ? '#ff4257' : '#2ee07c';
+  const zi = v => { const [i, j, f] = striscia(v), m = k => T[i][k] * (1 - f) + T[j][k] * f; return { lu: m('lu'), st: m('st') }; }, cW = w > 0 ? '#2ee07c' : '#ff4257', cL = w > 0 ? '#ff4257' : '#2ee07c';
   [.16, .46, .74].forEach((v, r) => { const y = bot + (top - bot) * v, q = zi(v), x = x0 + 12 + ch(v) * .10, L = 46; filo(g, X, x, y + 7, L, q.st, cL, r * 2 + 1, 4, .55, t); filo(g, X, x, y - 5, L, q.lu, cW, r * 2, 5, 1, t); }); [.30, .60, .88].forEach((v, r) => { const q = zi(Math.min(v, .93)); filo(g, X, x0 + ch(v), bot + (top - bot) * v, 26, clamp(q.st + q.lu * .3, 0, 1), '#f4ff2e', r + 7, 4, 1, t); });
 }
 // il fiocco da vicino: le due coppie che decidono la bolina. Pieno = sopravvento, trasparente = sottovento, visto attraverso il film
@@ -68,8 +69,8 @@ export function drawForma(g, W, H, b, m, t, k) {
     // il vento di questa altezza
     { const [ux, uy] = dir(w), L = clamp(W * .09 + T[i].V * W * .009, W * .11, W * .22), x1 = x0 - ux * 13, y1 = y0 - uy * 13; g.strokeStyle = g.fillStyle = '#ffd24a'; g.lineWidth = 5; g.beginPath(); g.moveTo(x1 - ux * L, y1 - uy * L); g.lineTo(x1 - ux * 12, y1 - uy * 12); g.stroke(); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - ux * 17 - uy * 8, y1 - uy * 17 + ux * 8); g.lineTo(x1 - ux * 17 + uy * 8, y1 - uy * 17 - ux * 8); g.fill(); }
     // tesabase e cunningham decidono anche quanto la vela e' grassa, una in basso e l'altro in alto: in verde, a puntini, la pancia giusta
-    if (k === 'out' && i < 2 || k === 'cun' && i > 1) { const [ux, uy] = dir(m.ora[i]), fr = (.045 + .085 * m.grassoV[i]) * c; g.strokeStyle = 'rgba(143,240,189,.75)'; g.lineWidth = 3; g.setLineDash([3, 8]); g.beginPath(); g.moveTo(x0, y0); for (let j = 1; j <= 14; j++) { const u = j / 14, h = fr * (u < .42 ? 1 - ((.42 - u) / .42) ** 2 : 1 - ((u - .42) / .58) ** 2); g.lineTo(x0 + ux * c * u - uy * h, y0 + uy * c * u + ux * h); } g.stroke(); g.setLineDash([]); }
+    if (k === 'out' && i < 2 || k === 'cun' && i > 1) { const [ux, uy] = dir(m.ora[i]), fr = spessa(m.grassoV[i]) * c; g.strokeStyle = 'rgba(143,240,189,.75)'; g.lineWidth = 3; g.setLineDash([3, 8]); g.beginPath(); g.moveTo(x0, y0); for (let j = 1; j <= 14; j++) { const u = j / 14, h = fr * (u < .42 ? 1 - ((.42 - u) / .42) ** 2 : 1 - ((u - .42) / .58) ** 2); g.lineTo(x0 + ux * c * u - uy * h, y0 + uy * c * u + ux * h); } g.stroke(); g.setLineDash([]); }
     // la vela: corda vera, grasso vero, e l'inferitura che sbatte quando prende aria dall'altra parte
-    { const [ux, uy] = dir(m.ora[i]), fr = (.045 + .085 * m.grasso[i]) * c, lu = clamp(T[i].lu, 0, 1); g.strokeStyle = e ? '#ffb04a' : '#fff'; g.lineWidth = 6; g.beginPath(); g.moveTo(x0, y0); for (let j = 1; j <= 14; j++) { const u = j / 14, av = Math.exp(-(((u - .16) / .16) ** 2)) * lu, h = fr * (u < .42 ? 1 - ((.42 - u) / .42) ** 2 : 1 - ((u - .42) / .58) ** 2) * (1 - .5 * lu) - av * fr * (1.1 + .7 * Math.sin(t * 13 + i * 2)); g.lineTo(x0 + ux * c * u - uy * h, y0 + uy * c * u + ux * h); } g.stroke(); }
+    { const [ux, uy] = dir(m.ora[i]), fr = spessa(m.grasso[i]) * c, lu = clamp(T[i].lu, 0, 1); g.strokeStyle = e ? '#ffb04a' : '#fff'; g.lineWidth = 6; g.beginPath(); g.moveTo(x0, y0); for (let j = 1; j <= 14; j++) { const u = j / 14, av = Math.exp(-(((u - .16) / .16) ** 2)) * lu, h = fr * (u < .42 ? 1 - ((.42 - u) / .42) ** 2 : 1 - ((u - .42) / .58) ** 2) * (1 - .5 * lu) - av * fr * (1.1 + .7 * Math.sin(t * 13 + i * 2)); g.lineTo(x0 + ux * c * u - uy * h, y0 + uy * c * u + ux * h); } g.stroke(); }
     g.fillStyle = '#0d1417'; g.beginPath(); g.arc(x0, y0, 7, 0, 7); g.fill(); g.strokeStyle = '#f2f7f6'; g.lineWidth = 2; g.stroke(); }
 }

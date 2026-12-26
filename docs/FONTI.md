@@ -100,6 +100,25 @@ Acqua piatta, vento fermo, danni spenti, rotta scelta dal computer (127-141 grad
 - Lo sbandamento si conta in gradi: quello medio, piu' e meno 5, perche' fra raffiche e onde si scosta dalla media di 4,7-5,4 gradi, da 12 a 20 nodi. Di bolina resta il margine di 280 Nm: toglierlo costa il 2,3-2,5% lungo il vento a 15 nodi. Quando la barca resta sbandata oltre gli 8,5 gradi si toglie il raddrizzamento che manca davvero: quello che lo scafo tiene a quella sbandata, meno quello che avanza nel conto con le vele di adesso (misurati 50-190 Nm). Senza, a 100-120 gradi dal vento il consiglio chiudeva troppo e si perdeva fino al 4%.
 - Il consiglio segue la velocita' in 0,8 secondi. Piu' svelto non rende: a 16 nodi, con onde di 45 cm, l'aria in testa d'albero gira di 14 gradi ogni secondo o poco meno, e inseguirla con la scotta non serve. Si seguono i cambi di 3-5 secondi: partenza in planata, raffica, buco.
 
+## La vela che si vede (js/forma.js, js/sails.js; prove in test/forma.test.mjs)
+La forma disegnata viene tutta dalla fisica, striscia per striscia: da che parte e' gonfia, quanto, con che angolo, se sbatte. `js/forma.js` legge la barca e non la cambia, `js/sails.js` disegna e basta. Lo stesso conto serve al rumore delle vele e al lato dell'aria disegnata.
+- **Da che parte.** La pancia sta dove preme l'aria di quella striscia: segno di sin(vento - vela). Prima decideva la forza di lato di tutta la vela, che in poppa e' quasi zero: con 20 nodi la randa era gonfia al contrario per il 57% del tempo.
+- **Quando sbatte.** Una striscia scarica, da sola, trema di 2-5 cm: stecche, balumina e strisce vicine la tengono. E' la bolla dietro il fiocco, e di bolina sopra i 15 nodi c'e' anche con la barca regolata bene. La vela scarica quasi tutta sbatte di 25 cm. Presa di piatto dal lato sbagliato (fiocco a collo) si gonfia al contrario e non sbatte. Prima, con 15 nodi di bolina, la randa sventolava per piu' di 5 cm il 58% del tempo con le vele a posto; ora lo 0,3%.
+- **Grasso e svergolamento** sono quelli di `js/regola.js` e della finestra: 4,5-13% della corda, meno col vento forte se si tirano vang e cunningham. Il tessuto non si allunga: piu' e' gonfio, piu' la balumina viene avanti.
+- **Base.** Fra la tela e il boma 7 cm tutta tirata, 21 mollata. La guida di classe dice 5-15 (due-sei pollici) secondo il vento. <https://29er.org.uk/29ermedia/docs/29er%20Best%20Practice%20Guide-v1.pdf>
+- **Gennaker.** Pancia 17-28% della corda: piu' piatto se e' troppo cazzato, l'inferitura che si chiude quando e' troppo lasco. Misure al vero sullo spinnaker di un J/80, lungo 8 metri: 15-27% con l'apparente a 64 gradi, 18-31% a 124, svergolato fino a 26 gradi. Deparday e altri, Ocean Engineering 2016. <https://sam.ensam.eu/bitstream/10985/11250/3/IRENAV_OE_BOT_2016.pdf> Di uno skiff non ho trovato misure.
+- **Onde e raffiche.** Beccheggio e rollio cambiano il vento in testa d'albero, e la penna si apre e si chiude. Quando la pressione sale di colpo la balumina cede, fino a 3,5 gradi, poi torna. La cima dell'albero dondola, e una botta sull'acqua la fa tremare.
+- **Poca aria.** Conta anche il peso della tela: sbandata sottovento la vela cade in forma, sbandata sopravvento si svuota.
+- *stima* Le ampiezze: tremolio, balumina che cede, molla dell'albero (due oscillazioni e mezza al secondo), forza delle pieghe.
+
+Le pieghe dicono che una regolazione non va col vento che c'e'. Escono nelle stesse occasioni in cui la finestra dice «Ancora» o «Troppo», e spariscono quando va bene:
+
+| Regolazione | Troppo molle col vento | Troppo tirata con poca aria |
+|---|---|---|
+| Cunningham | righe corte, orizzontali, dall'inferitura | un solco lungo l'albero |
+| Tesabase | righe che salgono dal boma, base fonda | una riga lungo il boma, base piatta |
+| Vang | la penna si apre, il boma sale | raggi dall'albero alla bugna |
+
 ## L'assistente (js/aiuto.js; prove in test/aiuto.test.mjs)
 - Parla solo di cio' che comanda chi gioca, una frase col suo tasto, finche' non e' fatta. Con una barca portata bene parla meno di una volta al minuto.
 - In raffica senza gennaker si orza fino a 94 gradi dal vento e si poggia oltre: provato nella fisica del gioco a mani ferme, 13 -> 20 nodi. A 75 gradi orzando 43 di sbandamento, poggiando scuffia; a 90 uguale; a 100 orzando 53, poggiando 30. Col gennaker si poggia o si lasca, mai orzare. In un buco, con la barca che cade sopravvento, conta solo rientrare col peso: cazzare fa guadagnare un secondo, poggiare la butta giu' prima.
