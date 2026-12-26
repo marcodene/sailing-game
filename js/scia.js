@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { clamp, lerp, smooth } from './wind.js';
 import { Pass } from './water.js';
-const G = 9.81, RW = 1000, HF = THREE.HalfFloatType, MAXO = 96, MAXS = 320, COL = new THREE.Color();
+const G = 9.81, RW = 1000, HF = THREE.HalfFloatType, MAXO = 224, MAXS = 480, COL = new THREE.Color();
 
 // Le onde in acqua profonda: la velocita' dipende dalla lunghezza, w^2 = g|k|. Il filtro qui sotto vale |k| volte la maglia: somma di tre prodotti di filtri corti, uno per riga e uno per colonna.
 // Sbaglia la velocita' di meno del 5% fra una lunghezza di 3 e una di 21 maglie. Coefficienti trovati ai minimi quadrati; le prove li controllano (test/contatto.test.mjs)
@@ -24,7 +24,7 @@ class Impronte {
 
 export class Scia {
   // schiuma: lato della griglia fine; onde: lato di quella larga (la fine deve esserne un multiplo); larga: lato della mappa della scia lontana; dx: metri coperti
-  constructor({ schiuma = 384, onde = 128, larga = 512, dx = 48, lontano = 180 } = {}) {
+  constructor({ schiuma = 384, onde = 128, larga = 1024, dx = 48, lontano = 300 } = {}) {
     this.n = schiuma; this.no = onde; this.nl = larga; this.size = dx; this.dx = dx / schiuma; this.passo = dx / onde; this.rap = schiuma / onde; this.lontano = lontano; this.c = [0, 0]; this.cl = [0, 0]; this.first = true; this.co = [0, 0]; this.spl = []; this.cadute = [];
     const mk = (n, f = THREE.LinearFilter, type = HF) => new THREE.WebGLRenderTarget(n, n, { type, depthBuffer: false, minFilter: f, magFilter: f }), N = THREE.NearestFilter; this.a = mk(schiuma); this.b = mk(schiuma); this.sa = mk(onde, N); this.sb = mk(onde, N); this.sx = mk(onde, N); this.sp = mk(onde, N); this.vista = mk(onde); this.larga = mk(larga, THREE.LinearFilter, THREE.UnsignedByteType);
     const D = this.passo, uW = this.uW = { value: new THREE.Vector3(0, 0, dx) }, uNoise = { value: null }, uT = { value: 0 };
@@ -37,25 +37,26 @@ export class Scia {
     // quota e pendenze lisce (superficie di spline), portate avanti fino all'istante del disegno: chi disegna l'acqua legge una volta sola
     this.liscia = new Pass(`uniform sampler2D uS; uniform float uTau; layout(location=0) out vec4 o; const int N=${onde}; float H(int x,int y){ vec4 f=texelFetch(uS,clamp(ivec2(gl_FragCoord.xy)+ivec2(x,y),ivec2(0),ivec2(N-1)),0); return f.x+f.y*uTau; }
       void main(){ float a=H(-1,-1),b=H(0,-1),c=H(1,-1),d=H(-1,0),e=H(0,0),f=H(1,0),g=H(-1,1),h=H(0,1),i=H(1,1); o=vec4((16.*e+4.*(b+d+f+h)+a+c+g+i)/36., vec2(c+4.*f+i-a-4.*d-g, g+4.*h+i-a-4.*b-c)/(12.*${D.toFixed(5)}), 1.); }`, { uS: { value: null }, uTau: { value: 0 } });
-    // ---- schiuma. x vuoto, y quanto l'acqua e' spianata e rimescolata, z schiuma, w bolle sotto il pelo
+    // ---- schiuma. x solchi stretti, troppo piccoli per la griglia delle onde: quota in metri; y quanto l'acqua e' spianata e rimescolata, z schiuma, w bolle sotto il pelo
     this.u = { uF: { value: null }, uNoise, uT, uO: { value: new THREE.Vector2() }, uW, uDt: { value: 0 }, uClr: { value: 1 } };
     this.pass = new Pass(`uniform sampler2D uF,uNoise; uniform vec2 uO; uniform vec3 uW; uniform float uT,uDt,uClr; layout(location=0) out vec4 o; const float N=${schiuma}.;
       float R(vec2 p){ return texture(uNoise,p*.13+vec2(uT*.011,-uT*.007)).r; }
       void main(){ vec2 px=vec2(1./N), p=uW.xy+(vU-.5)*uW.z, u=vU+uO*px; vec4 f=vec4(0.); if(uClr<.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.){
           vec4 c=texture(uF,u); if(c.y>.01){ float e=.35, a=R(p+vec2(e,0.)),b=R(p-vec2(e,0.)),q=R(p+vec2(0.,e)),g=R(p-vec2(0.,e)); u-=vec2(q-g,b-a)*4.5*min(c.y,1.)*uDt/uW.z; } // l'acqua rimescolata gira piano su se stessa: allunga la schiuma e la strappa
           f=texture(uF,u); vec4 l=texture(uF,u-vec2(px.x,0.)),r=texture(uF,u+vec2(px.x,0.)),d=texture(uF,u-vec2(0.,px.y)),t=texture(uF,u+vec2(0.,px.y)), m=(l+r+d+t)*.25; float nz=texture(uNoise,p*.35+uT*.02).r, k=uDt*60.;
-          f.z=mix(f.z,m.z,min(1.,k*(.012+.030*nz))); f.z*=exp(-uDt*(.10+.26*nz+.55*f.z*f.z)); f.w=mix(f.w,m.w,min(1.,k*.16))*exp(-uDt*.42); f.y=mix(f.y,m.y,min(1.,k*.05))*exp(-uDt*.16); }
-        o=vec4(0.,clamp(f.y,0.,1.4),clamp(f.z-.012*uDt,0.,1.6),clamp(f.w,0.,1.5)); }`, this.u);
-    // aD: mezza larghezza, forma (0 macchia tonda, 1 striscia, 2 getto a strie), seme. aE: spianata, schiuma, bolle, quanto e' sgranata
+          f.z=mix(f.z,m.z,min(1.,k*(.012+.030*nz))); f.z*=exp(-uDt*(.10+.26*nz+.55*f.z*f.z)); f.w=mix(f.w,m.w,min(1.,k*.16))*exp(-uDt*.42); f.y=mix(f.y,m.y,min(1.,k*.05))*exp(-uDt*.16); f.x=mix(f.x,m.x,min(1.,k*.09))*exp(-uDt*2.8); if(abs(f.x)<.0004) f.x=0.; }
+        o=vec4(clamp(f.x,-.25,.15),clamp(f.y,0.,1.4),clamp(f.z-.012*uDt,0.,1.6),clamp(f.w,0.,1.5)); }`, this.u);
+    // aD: mezza larghezza, forma (0 macchia tonda, 1 striscia, 2 getto a strie), seme, quanto e' fondo il solco (m). aE: spianata, schiuma, bolle, quanto e' sgranata
     this.timbra = new Impronte(MAXS, ['aD', 'aE'], 'out vec4 vD,vE; out vec2 vP; float mezza(){ return aD.x; } vec2 sposta(){ return vec2(0.); } void vv(vec2 p){ vD=aD; vE=aE; vP=p; }', `uniform sampler2D uNoise; uniform float uT; in vec4 vD,vE; in vec2 vP;
       void main(){ float k; if(vD.y<.5){ k=1.-smoothstep(.25,1.,length(vQ)); } else k=smoothstep(1.,.55,abs(vQ.y))*smoothstep(1.,.70,abs(vQ.x)); if(k<=0.) discard; float a=texture(uNoise,vP*.55).r, b=texture(uNoise,vP*1.9+vD.z).r, g=mix(1.,smoothstep(.36,.62,a*.5+b*.55)*1.9,vE.w); if(vD.y>1.5){ float r=vQ.y*vD.x; g*=.18+1.45*smoothstep(.40,.62,texture(uNoise,vec2(r*.52+.17,uT*.21)).r*.55+texture(uNoise,vec2(r*1.35+.4,uT*.52)).r*.50); } // strie: chiare e scure restano allineate con la corsa
-        o=vec4(0.,vE.x*k,vE.y*k*g,vE.z*k); }`, { uW, uNoise, uT });
+        float s=vD.y<.5?dot(vQ,vQ):vQ.y*vQ.y; // solco: fondo in mezzo, due labbra ai lati
+        o=vec4(vD.w*k*(2.6*s-1.)*exp(-2.2*s),vE.x*k,vE.y*k*g,vE.z*k); }`, { uW, uNoise, uT });
     // ---- scia lunga: un nastro per barca disegnato nella mappa larga. r schiuma, g spianata, b bolle
     this.uL = { value: new THREE.Vector3(0, 0, lontano) }; this.tracce = new Map(); this.sL = new THREE.Scene(); this.cL = new THREE.Camera();
     this.matL = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { uW: this.uL, uNoise }, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
       vertexShader: 'in vec4 aA; in vec4 aB; uniform vec3 uW; out vec4 vA,vB; out vec2 vP; void main(){ vA=aA; vB=aB; vP=position.xy; gl_Position=vec4((position.xy-uW.xy)/uW.z*2.,0.,1.); }',
-      // aA: distanza dalla mezzeria (m), eta' (s), schiuma del getto, schiuma delle ricadute; aB: dove cadono le lame (m), mezza larghezza, spianata, 0
-      fragmentShader: `precision highp float; uniform sampler2D uNoise; in vec4 vA,vB; in vec2 vP; layout(location=0) out vec4 o; void main(){ float y=vA.x, e=vA.y, n=texture(uNoise,vP*.09).r-.5, g=.42+.26*sqrt(e), dentro=smoothstep(.9,2.2,e);
+      // aA: distanza dalla mezzeria (m), eta' (s), schiuma del getto, schiuma delle ricadute; aB: dove cadono le lame (m), mezza larghezza, spianata, quanto il nastro fa da solo: per chi e' fuori dalla griglia fine, o non ha le lame disegnate, comincia subito dietro la poppa
+      fragmentShader: `precision highp float; uniform sampler2D uNoise; in vec4 vA,vB; in vec2 vP; layout(location=0) out vec4 o; void main(){ float y=vA.x, e=vA.y, n=texture(uNoise,vP*.09).r-.5, g=.42+.26*sqrt(e), dentro=mix(smoothstep(.9,2.2,e),smoothstep(0.,.12,e),vB.w);
         float getto=vA.z*exp(-pow((y+n*.5*min(e,3.))/g,2.))*exp(-e*.17), f=.16+.10*sqrt(e), rica=vA.w*exp(-pow((abs(y)-vB.x-.10*e+n*.6)/f,2.))*exp(-e*.21); float fine=smoothstep(1.,.80,abs(y)/vB.y);
         o=vec4(max(getto,rica)*dentro*fine/1.4, vB.z*smoothstep(1.,.45,abs(y)/vB.y)*exp(-e*.07), vA.z*.8*exp(-pow(y/(g*1.5),2.))*exp(-e*.20), 1.); }` });
   }
@@ -66,15 +67,15 @@ export class Scia {
   // schiuma dove ricade l'acqua lanciata: gocce (r piccolo) e lame. [x, y, mezzo lato lungo x, y, mezza larghezza, schiuma]
   caduta(x, y, ax, ay, w, k) { if (this.cadute.length < 200) this.cadute.push([x, y, ax, ay, w, k]); }
   reset() { this.first = true; this.spl.length = this.cadute.length = 0; for (const T of this.tracce.values()) T.azzera(); }
-  // contatti: [{ c: Contatto, b: barca, id, forza }] di questo fotogramma, la mia barca per prima. n: passi da un sessantesimo; resto: secondi gia' passati oltre l'ultimo passo
+  // contatti: [{ c: Contatto, b: barca, id, forza }] di questo fotogramma, la mia barca per prima. forza: 0 chi e' troppo lontano per muovere onde e schiuma, e lascia solo la scia lunga. n: passi da un sessantesimo; resto: secondi gia' passati oltre l'ultimo passo
   update(r, contatti, t, n, resto = 0) {
     n = clamp(n, 0, 4); const B = contatti[0]; if (!B) return; const dt = n / 60, b = B.b, D = this.passo, q = .22 * clamp(b.u / 4, 0, 1) * this.size, nx = Math.round((b.x - Math.sin(b.psi) * q) / D), ny = Math.round((b.y - Math.cos(b.psi) * q) / D), W = this.uW.value; this.u.uT.value = t % 1000;
     const nuovo = this.first || Math.hypot(nx - this.co[0], ny - this.co[1]) > this.no / 3; if (nuovo) { this.co = [nx, ny]; this.first = false; this.pulisci(r); W.set(nx * D, ny * D, this.size); }
     if (n) { // la finestra scorre di caselle intere: nessuna sfocatura
-      const ox = nx - this.co[0], oy = ny - this.co[1], P = this.preme, F = this.fy.u; P.n = 0; for (const q of contatti) this.spinte(q, dt); for (const [x, y, R, k] of this.spl) this.onda(x, y, 0, 0, R, .012 * k * (1 + k) / dt, 0, 0); P.manda();
+      const ox = nx - this.co[0], oy = ny - this.co[1], P = this.preme, F = this.fy.u; P.n = 0; for (const q of contatti) if (q.forza !== 0) this.spinte(q, dt); for (const [x, y, R, k] of this.spl) this.onda(x, y, 0, 0, R, .012 * k * (1 + k) / dt, 0, 0); P.manda();
       for (let s = 0; s < n; s++) { P.u.uTau.value = (n - 1 - s) / 60; P.disegna(r, this.sp, true); this.fx.u.uP.value = F.uP.value = this.sp.texture; this.fx.u.uS.value = F.uS.value = this.sa.texture; this.fx.run(r, this.sx); F.uX.value = this.sx.texture; F.uO.value.set(s ? 0 : ox, s ? 0 : oy); F.uK.value = G / D / 60; this.fy.run(r, this.sb);[this.sa, this.sb] = [this.sb, this.sa]; if (!s) { this.co = [nx, ny]; W.set(nx * D, ny * D, this.size); } }
       // la schiuma fa un passo solo a fotogramma, poi si timbra
-      const U = this.u, T = this.timbra; U.uO.value.set(ox * this.rap, oy * this.rap); U.uF.value = this.a.texture; U.uDt.value = dt; U.uClr.value = nuovo ? 1 : 0; this.pass.run(r, this.b);[this.a, this.b] = [this.b, this.a]; T.n = 0; for (const q of contatti) this.schiuma(q, dt, t);
+      const U = this.u, T = this.timbra; U.uO.value.set(ox * this.rap, oy * this.rap); U.uF.value = this.a.texture; U.uDt.value = dt; U.uClr.value = nuovo ? 1 : 0; this.pass.run(r, this.b);[this.a, this.b] = [this.b, this.a]; T.n = 0; for (const q of contatti) if (q.forza !== 0) { this.schiuma(q, dt, t); this.pezzi(q, dt); }
       for (const [x, y, R, k] of this.spl) { const g = Math.min(1, k); T.metti(x, y, R * 1.6, 0, R * 1.6, 0, x % 1, 0, .5 * g, 1.15 * g, .8 * k, .8); } for (const [x, y, ax, ay, w, k] of this.cadute) T.metti(x, y, ax, ay, w, 0, (x + y) % 1, 0, k * .15, k, k * .30, .35); this.spl.length = this.cadute.length = 0; T.manda(); T.disegna(r, this.a); }
     this.c[0] = this.co[0] * this.rap; this.c[1] = this.co[1] * this.rap; this.liscia.u.uS.value = this.sa.texture; this.liscia.u.uTau.value = resto; this.liscia.run(r, this.vista); if (nuovo || (this.giro = (this.giro || 0) + 1) % 2) this.lunga(r, contatti, t); // la scia lontana e' ferma nel mondo: basta rifarla a fotogrammi alterni
   }
@@ -82,7 +83,8 @@ export class Scia {
 
   // una spinta sull'acqua: vol metri cubi (newton / rho g) su una macchia liscia, mai piu' stretta di quello che la maglia sa portare. ax, ay: mezzo lato lungo; w: mezza larghezza
   onda(x, y, ax, ay, w, vol, vx, vy, tocca = 0, fondo = 0) { const m = this.passo * .85, l = Math.hypot(ax, ay), L = Math.max(l, m), S = Math.max(w, m), k = l > 1e-6 ? L * 3 / l : 0; this.preme.metti(x, y, k ? ax * k : L * 3, ay * k, S * 3, vol / (2 * Math.PI * L * S), vx, vy, tocca, fondo); }
-  spinte({ c, forza = 1 }, dt) { for (const q of c.scafo) { if (q.N > 0 || q.serbo > 0) this.onda(q.x, q.y, c.fx * q.lun * .5, c.fy * q.lun * .5, q.lar * .5, (q.N + q.serbo / dt) * forza / (RW * G), c.vx, c.vy, q.k * forza, -c.d[q.i]); q.serbo = 0; } }
+  spinte({ c, forza = 1 }, dt) { for (const q of c.scafo) { if (q.N > 0 || q.serbo > 0) this.onda(q.x, q.y, c.fx * q.lun * .5, c.fy * q.lun * .5, q.lar * .5, (q.N + q.serbo / dt) * forza / (RW * G), c.vx, c.vy, q.k * forza, -c.d[q.i]); q.serbo = 0; }
+    for (const z of c.vivi) if (z.N || z.serbo) { this.onda(z.x, z.y, z.ax, z.ay, z.w, clamp((z.N + z.serbo / dt) * forza / (RW * G), -.12, .5), z.vx, z.vy); z.serbo = 0; } }
 
   // Schiuma dal contatto. Ogni zona lascia sull'acqua che passa una quantita' che non dipende dai fotogrammi: per = quanta ne tocca a questo fotogramma
   schiuma({ c, b, forza = 1 }, dt) {
@@ -97,10 +99,21 @@ export class Scia {
     for (const q of c.pale) if (q.tipo === 'timone' && q.k > .1 && u > 3) { const L = .18, k = smooth(3.5, 8, u) * per(L); T.metti(q.x - c.fx * .25, q.y - c.fy * .25, c.fx * (L + via / 2), c.fy * (L + via / 2), .13, 1, .5, 0, 0, .30 * k, .25 * k, .5); }
   }
 
+  // Corpi, albero, vele e boma: una regola sola. Chi corre vicino al pelo apre un solco e lo sbianca, chi entra di colpo lascia una chiazza, una vela distesa sull'acqua spegne le increspature
+  pezzi({ c, forza = 1 }, dt) {
+    const T = this.timbra; for (const z of c.vivi) {
+      if (!(z.k > 0)) continue; const la = Math.hypot(z.ax, z.ay), ur = z.ur, via = ur * dt, dx = ur > .05 ? z.rx / ur : 0, dy = ur > .05 ? z.ry / ur : 0, alto = Math.exp(-Math.max(0, z.imm - 2 * z.r) / .22) * Math.min(1, z.k * 1.8) * forza, seme = (z.i * .37 + z.x) % 1;
+      if (z.tela) { T.metti(z.x, z.y, z.ax, z.ay, z.w, 1, 0, 0, 3 * dt * alto, 0, 0, 0); const f = z.ia <= 0 !== z.ib <= 0 ? z.ia / (z.ia - z.ib) : -1, v = Math.abs(z.cad); // f: dove il pelo dell'acqua taglia la tela. Li' corre un filo di schiuma
+        if (f >= 0 && v > .3) { const P = z.P, g = smooth(.3, 1.8, v) * Math.min(1, dt * 7) * forza; T.metti(P[0] + (P[3] - P[0]) * f, P[1] + (P[4] - P[1]) * f, c.M[1] * z.w, c.M[5] * z.w, .11 + .08 * v, 1, seme, 0, 0, 1.5 * g, .8 * g, .6); } }
+      else { const al = la > z.w ? Math.abs(z.ax * dx + z.ay * dy) / la : 1, ux = la > z.w ? z.ax / la : dx || 1, uy = la > z.w ? z.ay / la : dy, l = Math.max(la, z.w), e = l * al + z.w * (1 - al), per = via / (2 * e + via) * 1.18, su = Math.min(1, dt * 5) * smooth(1.2, 3.6, Math.abs(z.cad)), k = smooth(1.1, 4.4, ur) * per; // per: quanto ne tocca a questo fotogramma, perche' il segno lasciato non dipenda da quanti sono
+        if (k + su > .004) T.metti(z.x, z.y, ux * (l + via / 2 * al), uy * (l + via / 2 * al), z.w + .03 + via / 2 * (1 - al), 1, seme, Math.min(.14, .02 + .035 * ur) * smooth(.5, 2.5, ur) * per * alto, .35 * k * alto, (.80 * k + .5 * su) * alto, (.7 * k + .6 * su) * alto, .55); }
+      if (z.colpo > 0) { const B = Math.min(1, Math.sqrt(.5 * z.colpo * z.cad) / (z.tela ? 9 : 5)) * forza; if (B > .04) { const m = z.w + (z.tela ? 0 : .10 + .30 * B), l = la + m, ux = la > .02 ? z.ax / la : 1, uy = la > .02 ? z.ay / la : 0; T.metti(z.x, z.y, ux * l, uy * l, m, 0, seme, 0, .2 * B, (z.tela ? .22 : .55) * B, (z.tela ? .3 : .7) * B, .75); } } }
+  }
+
   // la scia lontana: un nastro per barca, dove la poppa e' passata. In aria il nastro si interrompe
   lunga(r, contatti, t) {
-    const b = contatti[0].b, d = this.lontano / this.nl, q = .30 * clamp(b.u / 4, 0, 1) * this.lontano; this.cl = [Math.round((b.x - Math.sin(b.psi) * q) / d), Math.round((b.y - Math.cos(b.psi) * q) / d)]; this.uL.value.set(this.cl[0] * d, this.cl[1] * d, this.lontano); let n = 0;
-    for (const q of contatti) { if (q.id !== 0) continue; let T = this.tracce.get(q.id); if (!T) { this.tracce.set(q.id, T = new Traccia(this.matL)); this.sL.add(T.m); } T.update(q.c, q.b); n += T.s.length; }
+    const b = contatti[0].b, d = this.lontano / this.nl, q = .08 * clamp(b.u / 4, 0, 1) * this.lontano; this.cl = [Math.round((b.x - Math.sin(b.psi) * q) / d), Math.round((b.y - Math.cos(b.psi) * q) / d)]; this.uL.value.set(this.cl[0] * d, this.cl[1] * d, this.lontano); let n = 0;
+    for (const q of contatti) { let T = this.tracce.get(q.id); if (!T) { this.tracce.set(q.id, T = new Traccia(this.matL)); this.sL.add(T.m); } T.update(q.c, q.b, q.lame === false ? 1 : 1 - (q.forza ?? 1)); T.viva = true; n += T.s.length; } for (const T of this.tracce.values()) { T.m.visible = !!T.viva; if (!T.viva && T.s.length) T.azzera(); T.viva = false; } // chi non c'e' piu' non lascia scia
     const o = r.getRenderTarget(), c = r.getClearColor(new THREE.Color()), a = r.getClearAlpha(); r.setClearColor(0, 0); r.setRenderTarget(this.larga); r.render(this.sL, this.cL); r.setRenderTarget(o); r.setClearColor(c, a);
   }
 }
@@ -109,15 +122,15 @@ const NT = 150, PASSO = .85; // 127 metri di scia
 class Traccia {
   constructor(mat) {
     const g = this.g = new THREE.BufferGeometry(), A = k => { const a = new THREE.BufferAttribute(new Float32Array(NT * 2 * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; }, idx = []; for (let i = 0; i < NT - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
-    g.setAttribute('position', this.p = A(3)); g.setAttribute('aA', this.a = A(4)); g.setAttribute('aB', this.b = A(4)); g.setIndex(idx); this.m = new THREE.Mesh(g, mat); this.m.frustumCulled = false; this.s = []; g.setDrawRange(0, 0);
+    g.setAttribute('position', this.p = A(3)); g.setAttribute('aA', this.a = A(4)); g.setAttribute('aB', this.b = A(4)); g.setIndex(idx); this.m = new THREE.Mesh(g, mat); this.m.frustumCulled = false; this.s = []; this.f = 0; g.setDrawRange(0, 0);
   }
   azzera() { this.s.length = 0; this.g.setDrawRange(0, 0); }
-  update(c, b) {
-    const S = this.s, F = c.F, x = b.x + c.fx * F.poppa, y = b.y + c.fy * F.poppa, l = S[1] || S[0]; if (l && Math.hypot(x - l.x, y - l.y) > 25) S.length = 0;
+  update(c, b, fuori = 0) {
+    const S = this.s; fuori = this.f = S.length ? lerp(this.f, fuori, .12) : fuori; const F = c.F, x = b.x + c.fx * F.poppa, y = b.y + c.fy * F.poppa, l = S[1] || S[0]; if (l && Math.hypot(x - l.x, y - l.y) > 25) S.length = 0;
     if (S.length < 2 || Math.hypot(x - S[1].x, y - S[1].y) > PASSO) { S.unshift({}); if (S.length > NT) S.pop(); }
     const u = Math.abs(c.u), pl = (b.plane || 0) * smooth(3.4, 7, u), vela = b.mode === 'sail', k = vela ? Math.max(c.scafo[0].k, c.scafo[1].k) : 0, v = Math.hypot(c.vx, c.vy) || 1; let r0 = 0, r1 = 0; if (vela) for (const q of c.scafo) if (q.lato < 0) r0 += q.din; else r1 += q.din;
     Object.assign(S[0], { x, y, t: b.t, dx: v > .3 ? c.vx / v : c.fx, dy: v > .3 ? c.vy / v : c.fy, g: k * lerp(.50 * smooth(1.8, 4.4, u), 1.25, pl), s: smooth(120, 900, r0) * smooth(4, 7, u), d: smooth(120, 900, r1) * smooth(4, 7, u), y0: .55 + .13 * u, sp: vela ? Math.min(1, c.bagnato * 1.5) * smooth(.8, 3, u) : 0 });
-    const P = this.p.array, A = this.a.array, B = this.b.array; for (let i = 0; i < S.length; i++) { const q = S[i], e = b.t - q.t, w = q.y0 + 1.0 + .16 * e; for (let j = 0; j < 2; j++) { const g = j ? 1 : -1, k3 = (i * 2 + j) * 3, k4 = (i * 2 + j) * 4; P[k3] = q.x + q.dy * w * g; P[k3 + 1] = q.y - q.dx * w * g; P[k3 + 2] = 0; A[k4] = w * g; A[k4 + 1] = e; A[k4 + 2] = q.g; A[k4 + 3] = j ? q.d : q.s; B[k4] = q.y0; B[k4 + 1] = w; B[k4 + 2] = q.sp; B[k4 + 3] = 0; } }
+    const P = this.p.array, A = this.a.array, B = this.b.array; for (let i = 0; i < S.length; i++) { const q = S[i], e = b.t - q.t, w = q.y0 + 1.0 + .16 * e; for (let j = 0; j < 2; j++) { const g = j ? 1 : -1, k3 = (i * 2 + j) * 3, k4 = (i * 2 + j) * 4; P[k3] = q.x + q.dy * w * g; P[k3 + 1] = q.y - q.dx * w * g; P[k3 + 2] = 0; A[k4] = w * g; A[k4 + 1] = e; A[k4 + 2] = q.g; A[k4 + 3] = j ? q.d : q.s; B[k4] = q.y0; B[k4 + 1] = w; B[k4 + 2] = q.sp; B[k4 + 3] = fuori; } }
     this.g.setDrawRange(0, Math.max(0, S.length - 1) * 6); this.p.needsUpdate = this.a.needsUpdate = this.b.needsUpdate = true;
   }
 }

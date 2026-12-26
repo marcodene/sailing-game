@@ -133,7 +133,7 @@ export class World {
           vec2 d=(a1.xy*.80+vec2(-a2.y,a2.x)*.0+a2.yx*.32)*mA*n1+(b1.xy*.72+b2.xy*.52)*mB*n2;
           vec2 qd=vec2(0.,uT); vec3 r2=texture2D(uRip,q/1.9-qd*.33+.37).xyz-.5, r4=texture2D(uRip,q/.71-qd*.80+.11).xyz-.5; float mic=clamp(.018+.0085*uU,.03,.13); d+=(r2.xy*1.5*n2+r4.xy*1.7*n4)*mic*mC*1.5; d=bx*d.x+uDrift*d.y;
           #ifdef VIVA
-          d+=clamp(LO.yz,-1.1,1.1)*(1.-smoothstep(45.,110.,dist)); if(piana>.02&&dist<70.) d+=(texture2D(uRip,p*.17+vec2(uT*.031,-uT*.022)).xy-.5)*.42*piana*(1.-dist/70.); // dove e' passato lo scafo l'acqua e' liscia ma ribolle piano
+          d+=clamp(LO.yz,-1.1,1.1)*(1.-smoothstep(45.,110.,dist)); if(abs(LF.x)>.0012&&dist<40.){ vec2 u=(p-uLC)/uLS+.5; float t=1.3/float(textureSize(tL,0).x); d+=clamp(vec2(textureLod(tL,u+vec2(t,0.),0.).x,textureLod(tL,u+vec2(0.,t),0.).x)-LF.x,-.09,.09)/(t*uLS)*(1.-dist/40.); } // LF.x: solchi stretti di gambe e piedi if(piana>.02&&dist<70.) d+=(texture2D(uRip,p*.17+vec2(uT*.031,-uT*.022)).xy-.5)*.42*piana*(1.-dist/70.); // dove e' passato lo scafo l'acqua e' liscia ma ribolle piano
           #else
           { float e=uLS/384.*1.5; float x0=local(p-vec2(e,0.)).x,x1=local(p+vec2(e,0.)).x,y0=local(p-vec2(0.,e)).x,y1=local(p+vec2(0.,e)).x; d+=clamp(vec2(x1-x0,y1-y0)/(2.*e),-1.1,1.1)*(1.-smoothstep(30.,80.,dist)); }
           #endif
