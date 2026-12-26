@@ -24,7 +24,7 @@ export class Lontana {
     this.gente = [R.userData.gente, [l.corpo]]; R.children = [...this.intera, l.corpo, ...vele(this.piccole)]; // finche' non la disegna nessuno ci sono tutti i pezzi: l'avvio prepara gli shader di tutti
   }
   // si: questa barca c'e'. Chi esce dalla regata sparisce dal lago, scia compresa
-  reset(si) { this.viva = si; this.w.reset(); this.m.reset(); this.m.root.visible = this.w.m.visible = this.vista = si; this.acc = 0; this.cieca = 0; this.fatta = this.vuole = false; }
+  reset(si) { this.viva = si; this.w.reset(); this.m.reset(); this.m.root.visible = this.w.m.visible = this.vista = si; this.acc = 0; this.cieca = 0; this.fatta = this.vuole = false; if (si && this.piena) this.veste(false, 0); } // chi nasce fuori dall'inquadratura e' leggero da subito
   // intera o leggera: cambiano solo gli elenchi, nessun pezzo si costruisce adesso
   veste(piena, lod) {
     const m = this.m, V = m.rig, S = !piena && lod ? this.piccole : this.grandi; this.piena = piena; this.lod = lod; this.fatta = false; for (const k in S) { S[k].m.visible = V[k].m.visible; V[k] = S[k]; } m.main = S.main; m.jib = S.jib; m.gen = S.gen; m.root.children = piena ? this.intera : this.leggere[lod ? 1 : 0]; m.root.userData.gente = this.gente[piena ? 0 : 1]; if (piena) delete m.lines; else m.lines = niente; if (piena || !lod) delete V.tells; else V.tells = niente; this.l.densita(piena ? 0 : lod); // le cime le ha solo l'intera, i filetti chi e' a meno di trenta metri
