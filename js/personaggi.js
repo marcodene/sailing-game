@@ -1,5 +1,5 @@
 // Gli avversari: dieci persone, sempre le stesse da una regata all'altra. Chi sono (nome, nazione, numero, colori), una riga su di loro, e i numeri che cambiano come navigano.
-// Il carattere non tocca la fisica: dice al marinaio al computer (js/ai.js) che cosa preferisce e dove sbaglia. Quanto costa ogni sbaglio e' misurato (docs/FLOTTA.md). Nessun codice grafico, niente a caso.
+// Il carattere non tocca la fisica: dice al marinaio al computer (js/ai.js) che cosa preferisce e dove sbaglia. Quanto costa ogni sbaglio e' misurato (docs/FONTI.md). Nessun codice grafico, niente a caso.
 import { clamp, lerp } from './wind.js';
 import { SKILL } from './ai.js';
 // via: secondi di anticipo (sopra zero rischia, sotto e' prudente); posto: dove vuole partire, -1 boa, 0 in mezzo, 1 comitato; avanti: metri piu' su o piu' giu' della fila

@@ -26,7 +26,6 @@ const SENZA = 25, NUDA = 9; // senza albero non c'e' da aspettare
 export class Altra {
   // k: il suo posto in questa partita, da zero; livrea: di che colore e' la barca (tinte)
   constructor(o) { this.id = o.id; this.nome = o.nome || ''; this.b = o.b; this.e = o.e; this.ai = o.ai || null; this.k = o.k ?? 0; this.livrea = o.livrea ?? this.k; this.chi = o.chi || null; }
-  get colori() { return tinte(this.livrea); }
   muovi(dt, S) {
     const b = this.b, c = b.cmd; if (!this.ai) return; if ((b.noRud || b.dn.albero) && !this.ritirata && (this.senza = (this.senza || 0) + dt) > (b.dn.albero ? NUDA : SENZA)) S.flotta.ritira(this);
     if (this.ritirata) { c.rud = c.main = c.jib = c.gen = c.aft = c.helmY = c.crewY = c.boomPull = 0; c.gen_up = c.trap = false; } else this.ai.step(dt);
@@ -96,7 +95,7 @@ export class Flotta {
   arriva(q) { const S = this.S; if (!S.me.done && this.arrivati.length < 2) S.say(this.altri.length > 1 ? T('{0}: arrivo', q.nome) : T('Il rivale è arrivato'), 2, 2.5); } // con tante barche si dice solo del primo
   get arrivati() { return this.altri.filter(q => q.e.done); }
 }
-const riga = (F, q) => ({ io: q === F.S.io, nome: q.nome, colore: q.colori?.segno, t: q.e.done ? q.e.time : null, via: !!q.ritirata, s: F.strada(q.e) }), inOrdine = L => L.sort((p, q) => (p.t ?? 1e7) + (p.via ? 1e8 : 0) - (q.t ?? 1e7) - (q.via ? 1e8 : 0) || q.s - p.s);
+const riga = (F, q) => ({ io: q === F.S.io, nome: q.nome, colore: tinte(q.livrea).segno, t: q.e.done ? q.e.time : null, via: !!q.ritirata, s: F.strada(q.e) }), inOrdine = L => L.sort((p, q) => (p.t ?? 1e7) + (p.via ? 1e8 : 0) - (q.t ?? 1e7) - (q.via ? 1e8 : 0) || q.s - p.s);
 
 // Una copia di oggetti che si tengono fra loro, con le loro classi; gia: quello che non si copia, si tiene in comune
 export function copia(o, gia = new Map()) {

@@ -2,7 +2,8 @@
 // Vele, pose e assetto sono gli stessi conti per tutte: chi e' lontano li rifa' piu' di rado, e chi e' fuori dall'inquadratura non costa quasi niente.
 import * as THREE from '../vendor/three.module.min.js';
 import { BoatModel } from './boat3d.js';
-import { Leggera } from './leggera.js';
+import { Leggera, forma } from './leggera.js';
+import { magra } from './magra.js';
 import { Sail } from './sails.js';
 import { Wake } from './fx.js';
 // modelli interi insieme, al massimo; entro quanti metri dalla camera si diventa interi e oltre quanti si torna leggeri; per la barca leggera da che distanza cambia la densita', quando si torna indietro, ogni quanti fotogrammi si rifanno vele e persone
@@ -12,10 +13,12 @@ const sf = new THREE.Sphere(new THREE.Vector3(), 6.2), fr = new THREE.Frustum(),
 export class Lontana {
   constructor(scene, world, o) {
     const m = this.m = new BoatModel(scene, { ...o, noise: world.noise, big: false }), R = m.root, V = m.rig; this.world = world; this.w = new Wake(scene, world); this.k = 0; this.n = 0; this.acc = 0; this.cieca = 0; this.vista = true; this.piena = true; this.lod = 0; this.dc = 99; this.vuole = false;
+    // anche da tre metri un centimetro non si vede: persone e ferramenta delle altre barche hanno un terzo dei triangoli in meno di quelle della mia
+    R.traverse(q => { if (q.isMesh && !q.userData.muta && (q.isSkinnedMesh || /^(black|strap|steel|alu|grip|cord)$/.test(q.name) && q.geometry.index.count > 1200 && !q.geometry.morphAttributes.position)) q.geometry = magra(q.geometry, .010); });
     this.intera = R.children; this.grandi = { main: V.main, skirt: V.skirt, jib: V.jib, gen: V.gen }; const p = (nu, nv, S) => { const q = new Sail(nu, nv, S.m.material); q.m.renderOrder = S.m.renderOrder; q.m.castShadow = false; q.m.parent = R; return q; }; this.piccole = { main: p(10, 14, V.main), skirt: p(2, 2, V.skirt), jib: p(6, 9, V.jib), gen: p(10, 10, V.gen) }; // da lontano le stesse vele su una griglia piu' larga
     const l = this.l = new Leggera(m, o), vele = q => [q.gen.m, q.main.m, q.skirt.m, q.jib.m]; l.corpo.parent = R; this.leggere = [[l.corpo, ...vele(this.grandi), V.rb.m], [l.corpo, ...vele(this.piccole)]];
     // l'ombra di una barca intera la fa la leggera, muta: un disegno invece di trenta
-    { const s = this.sagoma = new THREE.SkinnedMesh(l.corpo.geometry, ombra); s.bindMode = 'detached'; s.bind(l.sk, l.corpo.bindMatrix); s.frustumCulled = false; s.castShadow = s.userData.muta = true; s.customDepthMaterial = l.corpo.customDepthMaterial; s.layers.set(1); s.matrixAutoUpdate = false; R.traverse(q => { if (q.isMesh) q.castShadow = false; }); R.add(s); }
+    { const s = this.sagoma = new THREE.SkinnedMesh(forma(1), ombra); s.bindMode = 'detached'; s.bind(l.sk, l.corpo.bindMatrix); s.frustumCulled = false; s.castShadow = s.userData.muta = true; s.customDepthMaterial = l.corpo.customDepthMaterial; s.layers.set(1); s.matrixAutoUpdate = false; R.traverse(q => { if (q.isMesh) q.castShadow = false; }); R.add(s); }
     // le immagini che serviranno piu' avanti (gennaker, giubbini) vanno alla scheda grafica una per fotogramma, prima che servano: chi si avvicina non fa scattare niente
     this.fredde = [m.helm, m.crew].flatMap(s => Object.values(s.mats).flatMap(q => [q.map, q.bumpMap])).concat(V.gen.m.material.map).filter(Boolean);
     this.gente = [R.userData.gente, [l.corpo]]; R.children = [...this.intera, l.corpo, ...vele(this.piccole)]; // finche' non la disegna nessuno ci sono tutti i pezzi: l'avvio prepara gli shader di tutti

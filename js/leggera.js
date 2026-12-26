@@ -105,7 +105,8 @@ export class Leggera {
     const giu = g.copy(m.wu).negate(), cM = clamp(q.load.main / 260, 0, 1), cG = clamp(q.load.gen / 320, 0, 1); this.curva(O.scotta, A.mid, vela && S.main ? S.main[0] : a.set(-.75, .20, .1), .012 + (1 - cM) * .10, giu); this.tratto(O.briglia, a.set(-1.58, .455, .010), m.onBoom(-1.86, -.072, .010)); this.tratto(O.briglia2, a.set(-1.58, .455, -.010), m.onBoom(-1.92, -.03, -.010));
     if (q.hoist > .70 && R.clew) this.curva(O.scottaG, R.clew, SHOULDER(m.ls), .01 + (1 - cG) * .14, giu); else for (let i = 0; i < 3; i++) this.via(O.scottaG + i);
     // trapezio: il filo va dalla testa delle sartie al gancio di chi e' fuori, oppure pende vicino alla sartia
-    const lato = Math.sign(q.crewY) || 1, fuori = m.wired = vela && !q.gat && (q.trap > .02 || q.trapPhase === 'hook'); [-1, 1].forEach((s, i) => { const T = A.top(s), on = fuori && s === lato, f = on ? m.crew.waist : a.set(-.20, .80, s * .80); b.subVectors(T, f).normalize(); const h = on && S.onHandle ? m.crew.hands[S.onHandle] : f.clone().addScaledVector(b, on ? .47 : .20); this.tratto(i ? O.filoR : O.filoL, f, T); const H = P[i ? O.manigliaR : O.manigliaL]; H.position.copy(h); H.quaternion.setFromUnitVectors(UP, b); H.rotateY(Math.PI / 2); H.matrixWorld.compose(H.position, H.quaternion, H.scale); });
+    const lato = Math.sign(q.crewY) || 1, fuori = m.wired = vela && !q.gat && (q.trap > .02 || q.trapPhase === 'hook' || !!q.cavo), mano = q.cavo ? m.mare.r?.crew?.mano : S.onHandle; // cavo: ha perso i piedi e pende dal filo
+    [-1, 1].forEach((s, i) => { const T = A.top(s), on = fuori && s === lato, f = on ? m.crew.waist : a.set(-.20, .80, s * .80); b.subVectors(T, f).normalize(); const h = on && mano ? m.crew.hands[mano] : f.clone().addScaledVector(b, on ? .47 : .20); this.tratto(i ? O.filoR : O.filoL, f, T); const H = P[i ? O.manigliaR : O.manigliaL]; H.position.copy(h); H.quaternion.setFromUnitVectors(UP, b); H.rotateY(Math.PI / 2); H.matrixWorld.compose(H.position, H.quaternion, H.scale); });
   }
 }
-export const triangoli = () => (G || []).map(g => g.index.count / 3);
+export const forma = k => G[k], triangoli = () => (G || []).map(g => g.index.count / 3);
