@@ -2,7 +2,7 @@
 
 A sailing game that runs in the browser. You sail a 29er skiff on the northern end of Lake Garda, as helm or as crew. The computer does the other job, or a friend does it on the same keyboard. Races are against up to ten named opponents, each with their own way of sailing. Online, up to six boats race or just sail together, and two friends can sail the same boat from two computers.
 
-The physics is a real model: sail forces with their true centres, heel, leeway, planing, capsize and righting, wind shadow, gusts, waves. Hulls dent and break, sails rip. On the trapeze you can drop into the water, lose your feet and end up swimming: the boat has to come back for you.
+The physics is a real model: sail forces with their true centres, heel, leeway, planing, capsize and righting, wind shadow, gusts, waves. Hulls dent and break, sails rip. On the trapeze you can drop into the water, lose your feet and end up swimming: the boat has to come back for you. Capsize with the gennaker up and it stays in the water until one of you pulls it in: only then does the boat come up.
 
 Any game can be watched again with cameras that pick themselves, and saved as a video.
 
@@ -62,7 +62,7 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | `js/registro.js`, `regia.js`, `replay.js`, `clip.js`, `mp4.js` | Recorder, camera direction, replay, video |
 | `js/duo.js`, `duoui.js` | Two people on one keyboard |
 | `js/rete/`, `server/` | Online races: messages, rooms, referee, screens; the service for Cloudflare and for Node |
-| `js/world.js`, `water.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `sailor3d.js`, `motion.js`, `lontane.js`, `leggera.js`, `mare.js`, `fx.js`, `post.js` | Everything you see |
+| `js/world.js`, `water.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `sailor3d.js`, `motion.js`, `lontane.js`, `leggera.js`, `mare.js`, `telo.js`, `fx.js`, `post.js` | Everything you see |
 | `js/ui.js`, `input.js`, `audio.js`, `lingua.js`, `lingue/` | Interface, controls, sound, languages |
 | `data/` | Boat, crew and terrain, made by the scripts in `tools/` |
 | `vendor/` | three.js |
@@ -89,7 +89,7 @@ node test/registro.test.mjs   # the recorder gives back the same game
 npm run prove-rete            # rooms, referee, whole online races
 ```
 
-`test/scenes.py` with `test/play.py` takes pictures of the real page. `test/occhi.py` does the same through the eyes of the sailors. It needs Python, Playwright and Chrome.
+`test/scenes.py` with `test/play.py` takes pictures of the real page. `test/occhi.py` does the same through the eyes of the sailors. `test/scuffia.py` capsizes in nine ways and watches every frame, live and in the replay. It needs Python, Playwright and Chrome.
 
 ## Credits
 

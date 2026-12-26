@@ -55,9 +55,9 @@ export class Spray {
     for (let i = 0; i < 200 * k; i++) { const a = R() * 6.283, r = R() * .8, v = 2.2 * R(); this.emit(x + Math.cos(a) * r, w, -y + Math.sin(a) * r, Math.cos(a) * v, 1.5 + R() * R() * 5.2 * Math.min(1.3, k), Math.sin(a) * v, .035 + R() * R() * .16, .55 + .45 * R(), .8 + R() * .8, R() < .5 ? 1 : 0); }
     for (let i = 0; i < 6 * k; i++) this.emit(x + (R() - .5) * 1.6, w + .5, -y + (R() - .5) * 1.6, (R() - .5) * 1.5, 1.0 + R(), (R() - .5) * 1.5, .7 + .7 * R(), .10, 1.2, 3); this.pelo = -99; this.hits.push([x, y, .55 + .5 * k, Math.min(1.6, 1.0 * k)]); }
   // bracciate, calci, chi esce dall'acqua: soprattutto gocce, poche e piccole, niente nuvole. Si guarda anche da due metri
-  zampillo(x, y, k) {
+  zampillo(x, y, k, piatto) {
     const R = Math.random, w = this.water(x, y); this.pelo = w; for (let i = 0; i < 150 * k; i++) { const a = R() * 6.283, r = .22 * Math.sqrt(R()), v = .3 + 1.5 * R(), u = R(); this.emit(x + Math.cos(a) * r, w + .02, -y + Math.sin(a) * r, Math.cos(a) * v, .5 + 2.9 * u * u * Math.min(1.2, .5 + k), Math.sin(a) * v, .02 + .075 * R() * R(), .5 + .4 * R(), .35 + .5 * R(), R() < .7 ? 1 : 0); }
-    for (let i = 0; i < 16 * k; i++) { const a = R() * 6.283, v = .5 + 1.1 * R(); this.emit(x + Math.cos(a) * .12, w + .03, -y + Math.sin(a) * .12, Math.cos(a) * v, .5 + 1.3 * R(), Math.sin(a) * v, .07 + .12 * R(), .30, .25 + .25 * R(), 2); } this.pelo = -99; this.hits.push([x, y, .20 + .35 * k, .30 + .5 * k]);
+    for (let i = 0; i < 16 * k; i++) { const a = R() * 6.283, v = .5 + 1.1 * R(); this.emit(x + Math.cos(a) * .12, w + .03, -y + Math.sin(a) * .12, Math.cos(a) * v, .5 + 1.3 * R(), Math.sin(a) * v, .07 + .12 * R(), .30, .25 + .25 * R(), 2); } this.pelo = -99; if (!piatto) this.hits.push([x, y, .20 + .35 * k, .30 + .5 * k]);
   }
   boat(b, dt, model) {
     const R = Math.random, F = [Math.sin(b.psi), Math.cos(b.psi)], S = [F[1], -F[0]], W = this.water, at = (f, s) => W(b.x + F[0] * f + S[0] * s, b.y + F[1] * f + S[1] * s), P = (f, s, h, vf, vs, vu, size, a, life, kind) => this.emit(b.x + F[0] * f + S[0] * s, h, -(b.y + F[1] * f + S[1] * s), F[0] * vf + S[0] * vs, vu, -(F[1] * vf + S[1] * vs), size, a, life, kind), cnt = r => { const v = Math.max(0, r * dt); return Math.floor(v) + (R() < v % 1 ? 1 : 0); };
@@ -91,6 +91,7 @@ export class Spray {
   // L'attrezzatura che cade in acqua. Niente scatta con la scuffia: l'acqua salta dove e quando qualcosa la tocca davvero, forte quanto va veloce. Di ogni punto (albero ogni ottanta centimetri, balumina, varea, gennaker) si ricorda l'altezza sul pelo dell'acqua: quando passa da sopra a sotto, li' c'e' lo schizzo.
   // La testa arriva per ultima ed e' la piu' veloce: lo schizzo corre lungo l'albero da solo. Conta solo lo stato della barca: vale per tutte, da ogni lato, per un albero rotto, per una barca che ricade, e nel replay
   tonfo(m, b) {
+    if (m.tocchi?.length) { const T = m.tocchi; for (let i = 0; i < T.length; i += 3) this.zampillo(T[i], T[i + 1], clamp(T[i + 2] * .045, .05, .22), true); T.length = 0; } // la tela che si posa schizza appena
     const W = m.root.matrixWorld, M = W.elements, q = m.cadono ||= { s: new Float32Array(13).fill(9), t: -9, v: new THREE.Vector3() }, rotto = b.dn.albero && m.caduto?.attivo; if (!rotto && M[1] * .014 + M[5] * 6.5 + M[13] - b.wave.h > 4.2) { q.t = -9; return; } // in piedi: niente da guardare
     const dt = b.t - q.t, segue = dt > 0 && dt < .2, v = q.v, R = Math.random, G = m.rig, l = Math.hypot(M[4], M[6]) || 1, ax = M[4] / l, az = M[6] / l; if (dt === 0) return; q.t = b.t;
     for (let i = 0; i < 13; i++) {

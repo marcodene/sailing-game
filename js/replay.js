@@ -60,7 +60,7 @@ export class Replay {
   prepara(t, uscita, svelto) {
     const G = this.G, { model: m, spray: s, world: w, flotta } = G; this.pronto_ = false; m.reset(); s.l.fill(0); for (let i = 0; i < s.n; i++) { s.p[i * 3 + 1] = -99; s.q[i * 4 + 1] = 0; } s.hits.length = s.viso.length = 0; s.botta = 0; s.aria = null; G.gocce.svuota(); w.field.reset(); this.riempi(t); this.camera(0); for (const q of this.finta.altri) if (flotta[q.k]?.viva) flotta[q.k].reset(true); G.altre(0); // prima si cancellano le scie: hanno punti che per la barca di adesso devono ancora venire
     if (!svelto) for (const q of this.finta.altri) { const f = flotta[q.k]; if (!f?.viva) continue; for (let x = Math.max(this.dal, t - 14); x < t - .05; x += .11) if (this.R.metti(q.k + 1, x, q.b, q.e)) f.w.update(q.b); }
-    const b = this.finta.b, lungo = svelto ? .2 : b.dn.albero ? 4 : 1.5, n = Math.max(1, Math.round(Math.min(lungo, t - this.dal) / DOPO)), t0 = t - n * DOPO; this.riempi(t0); for (let i = 1; i <= n; i++) { this.passa(i === n ? t : t0 + i * DOPO, true); m.update(b, DOPO, G.SUN); G.altre(DOPO); G.effects(DOPO); if (i % 2 === 0 || i === n) w.update(b.t, b.x, b.y, G.cam, [m.root], this.scafi(), DOPO * 2, true); } this.regia.taglio();
+    const b = this.finta.b, lungo = svelto ? .2 : b.dn.albero || b.tela > .01 && b.mode !== 'sail' ? 4 : 1.5, n = Math.max(1, Math.round(Math.min(lungo, t - this.dal) / DOPO)), t0 = t - n * DOPO; this.riempi(t0); for (let i = 1; i <= n; i++) { this.passa(i === n ? t : t0 + i * DOPO, true); m.update(b, DOPO, G.SUN); G.altre(DOPO); G.effects(DOPO); if (i % 2 === 0 || i === n) w.update(b.t, b.x, b.y, G.cam, [m.root], this.scafi(), DOPO * 2, true); } this.regia.taglio();
   }
   scafi() { return this.G.scafi(); }
 

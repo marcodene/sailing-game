@@ -46,8 +46,10 @@ export class Field { // superficie locale: altezza, velocita', schiuma, bolle so
             float vk=smoothstep(1.6,3.4,v), nn=n1*.55+n2*.55; f.z+=(cr*.55+ar*.42)*ls*vk*smoothstep(.40,.66,nn)*.16; // la cresta che si rompe
             float filo=smoothstep(.085,.0,abs(e-.015))*smoothstep(-2.25,-2.0,a.x)*smoothstep(2.25,1.9,a.x); f.z=max(f.z,filo*(.16+.62*smoothstep(.7,2.8,v))*smoothstep(.30,.62,nn)); f.w+=(filo*.10+cr*.12+hp*.20)*vk; }
           float st=smoothstep(-1.85,-2.1,a.x)*smoothstep(-3.0,-2.3,a.x)*smoothstep(.62,.30,abs(a.y)); float jet=.55+.75*smoothstep(.40,.62,texture(uNoise,vec2(a.y*.42+uT*.35,uT*.9)).r); f.z+=st*(.02+.40*k)*smoothstep(.34,.70,n1*.5+n2*.55)*jet; f.y+=st*(n2-.5)*.026*k; f.w+=(st*.42+bow*.16)*k; }
-        for(int i=0;i<12;i++){ if(i>=uXn) break; vec2 d=p-uX[i].xy; float g=exp(-dot(d,d)/(uX[i].z*uX[i].z)); f.y-=g*uX[i].w*.05*(.6+.8*n2); f.z+=g*clamp(uX[i].w,0.,1.)*(.35+smoothstep(.35,.6,n1*.5+n2*.55))*1.25; f.w+=g*uX[i].w*.8; }
-        float ed=smoothstep(0.,.05,vU.x)*smoothstep(0.,.05,vU.y)*smoothstep(1.,.95,vU.x)*smoothstep(1.,.95,vU.y); f.xy*=mix(.90,1.,ed); f.x=clamp(f.x,-.6,.6); f.y=clamp(f.y,-.2,.2); f.z=clamp(f.z,0.,1.6); f.w=clamp(f.w,0.,1.5); o=f; }`, this.u);
+        { // qualcosa che cade in acqua. L'acqua spostata non sparisce: quella che scende al centro si alza attorno, e molti colpi vicini non scavano ognuno piu' giu' dell'altro. Prima si sommavano: sotto una scuffia si apriva una buca di sessanta centimetri larga dieci metri
+          float im=0., sc=0.; for(int i=0;i<12;i++){ if(i>=uXn) break; vec2 d=p-uX[i].xy; float q=dot(d,d)/(uX[i].z*uX[i].z), g=exp(-q), k=uX[i].w; im+=g*(1.-q)*k; sc+=g*min(k,1.); f.w+=g*k*.8; }
+          float I=clamp(im,-.8,1.2)*.016*(.6+.8*n2); float z=f.x+f.y*5.; f.y-=I>0.?I*smoothstep(-.17,-.03,z):I*smoothstep(.14,.03,z); f.z+=min(sc,1.2)*(.35+smoothstep(.35,.6,n1*.5+n2*.55))*1.05*(1.-.55*clamp(f.z,0.,1.)); }
+        float ed=smoothstep(0.,.05,vU.x)*smoothstep(0.,.05,vU.y)*smoothstep(1.,.95,vU.x)*smoothstep(1.,.95,vU.y); f.xy*=mix(.90,1.,ed); f.x=clamp(f.x,-.34,.42); f.y=clamp(f.y,-.12,.12); f.z=clamp(f.z,0.,1.6); f.w=clamp(f.w,0.,1.5); o=f; }`, this.u);
   }
   splash(x, y, r, k) { if (this.spl.length < 12) this.spl.push([x, y, r, k]); }
   reset() { this.first = true; this.prev = []; this.spl.length = 0; }
