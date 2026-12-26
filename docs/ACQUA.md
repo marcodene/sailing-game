@@ -68,7 +68,7 @@ Se serve tempo, si toglie in quest'ordine: lame delle altre barche, spruzzi dell
 - `index.html?acqua=prima` rimette l'acqua di prima. Serve solo ai confronti: quando quella nuova sara' approvata si toglie, insieme alla classe `Field`, ai nastri `Wake` e agli schizzi a copione.
 - `test/misura.html` apre le due versioni, le misura a turno su sei scene e dice i millisecondi. Va aperta da un servitore locale (`python3 -m http.server 8000`, poi `http://localhost:8000/test/misura.html`).
 - `test/acqua_foto.py` fa foto e filmati prima e dopo, dalla stessa inquadratura.
-- `test/acqua_scena.js` tiene le scene ripetibili: planata, salto, bolina, trapezio, scuffia, sei barche di bolina e in poppa.
+- `test/acqua_scena.js` tiene le scene ripetibili: planata, salto, bolina, trapezio, uomo in mare, scuffia, sei barche di bolina e in poppa.
 
 ## Che cosa manca
 - Lo scafo sul fianco muove l'acqua ma non ha un filo di schiuma attorno.

@@ -1,7 +1,7 @@
 # l'acqua di prima e quella nuova, stessa scena, stesso istante, stessa inquadratura
 #   python3 test/acqua_foto.py foto uscita.jpg salto 14.05,14.45 quarto,lato
 #   python3 test/acqua_foto.py film uscita.mp4 planata 14.5 19 gioco [rallenta]
-#   python3 test/acqua_foto.py film uscita.mp4 scuffia 9 26 cade   (scene: planata salto bolina trapezio scuffia sei poppa)
+#   python3 test/acqua_foto.py film uscita.mp4 scuffia 9 26 cade   (scene: planata salto bolina trapezio mare scuffia sei poppa)
 # Serve il gioco su http://localhost:8125 (o PORTA=...). SOLO=dopo fa soltanto l'acqua nuova. Scene e inquadrature: test/acqua_scena.js
 import asyncio, base64, os, subprocess, sys
 import cv2, numpy as np
