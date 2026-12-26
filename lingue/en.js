@@ -713,7 +713,7 @@ export default {
 "Dai la randa al timoniere": "Give the main to the helm",
 "Aspetta che il timoniere poggi": "Wait for the helm to bear away",
 "Invio": "Enter",
-"Rivedi i comandi": "Controls again",
+"Ripassa i comandi": "Controls again",
 "Adesso tocca a te": "Now it's all yours",
 "Salta tutto": "Skip all",
 "Chiedi al timoniere di girare, da una parte e dall’altra": "Ask the helm to turn, one way and then the other",

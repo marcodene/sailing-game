@@ -713,7 +713,7 @@ export default {
 "Dai la randa al timoniere": "Gib das Groß dem Steuermann",
 "Aspetta che il timoniere poggi": "Warte, bis der Steuermann abfällt",
 "Invio": "Enter",
-"Rivedi i comandi": "Steuerung nochmal zeigen",
+"Ripassa i comandi": "Steuerung nochmal zeigen",
 "Adesso tocca a te": "Jetzt bist du dran",
 "Salta tutto": "Alles überspringen",
 "Chiedi al timoniere di girare, da una parte e dall’altra": "Lass den Steuermann drehen, erst zur einen, dann zur anderen Seite",

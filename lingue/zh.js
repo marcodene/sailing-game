@@ -713,7 +713,7 @@ export default {
 "Dai la randa al timoniere": "把主帆缭绳交给舵手",
 "Aspetta che il timoniere poggi": "等舵手顺风偏",
 "Invio": "回车",
-"Rivedi i comandi": "重看操作",
+"Ripassa i comandi": "重看操作",
 "Adesso tocca a te": "现在轮到你了",
 "Salta tutto": "全部跳过",
 "Chiedi al timoniere di girare, da una parte e dall’altra": "让舵手转向，先一边再另一边",

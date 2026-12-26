@@ -713,7 +713,7 @@ export default {
 "Dai la randa al timoniere": "Donne la grand-voile au barreur",
 "Aspetta che il timoniere poggi": "Attends que le barreur abatte",
 "Invio": "Entrée",
-"Rivedi i comandi": "Revoir les commandes",
+"Ripassa i comandi": "Revoir les commandes",
 "Adesso tocca a te": "À toi de jouer",
 "Salta tutto": "Tout passer",
 "Chiedi al timoniere di girare, da una parte e dall’altra": "Demande au barreur de tourner, d’un côté puis de l’autre",

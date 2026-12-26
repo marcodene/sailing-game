@@ -713,7 +713,7 @@ export default {
 "Dai la randa al timoniere": "メインをスキッパーに渡す",
 "Aspetta che il timoniere poggi": "スキッパーがベアするのを待つ",
 "Invio": "Enter",
-"Rivedi i comandi": "操作をもう一度",
+"Ripassa i comandi": "操作をもう一度",
 "Adesso tocca a te": "ここからはあなたの番",
 "Salta tutto": "すべてスキップ",
 "Chiedi al timoniere di girare, da una parte e dall’altra": "スキッパーに曲がってもらう、片側ずつ",

@@ -713,7 +713,7 @@ export default {
 "Dai la randa al timoniere": "Da la mayor al timonel",
 "Aspetta che il timoniere poggi": "Espera a que el timonel caiga",
 "Invio": "Intro",
-"Rivedi i comandi": "Repasar los controles",
+"Ripassa i comandi": "Repasar los controles",
 "Adesso tocca a te": "Ahora te toca a ti",
 "Salta tutto": "Saltar todo",
 "Chiedi al timoniere di girare, da una parte e dall’altra": "Pide al timonel que gire, a un lado y al otro",
