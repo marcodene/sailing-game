@@ -222,6 +222,8 @@ export class Regia {
   prendi(b) { const c = this.G.cam.position, dx = c.x - b.x, dy = -c.z - b.y, dz = c.y - (b.heave + 1.6), r = Math.hypot(dx, dy, dz); this.libera = { az: wrap(Math.atan2(dx, dy) - fra(this.T.dir, this.T.i(b.t))), el: Math.asin(clamp(dz / r, -1, 1)), r: clamp(r, 5, 60), vaz: 0, vel: 0 }; this.modo = 'libera'; this.ora = null; }
   muovi(dx, dy, zoom) { const l = this.libera; l.az += dx * .006; l.el = clamp(l.el + dy * .004, -.05, 1.35); l.r = clamp(l.r * (1 + zoom), 4.5, 120); }
   camera(t, dt, b) { this.inquadra(t, dt, b); this.sagome(); }
+  // attorno a chi l'acqua dev'essere fitta: a chi nuota, se si guarda lui
+  fuoco(t) { const s = this.modo === 'regia' && this.ora; if (!s || (s.set !== 'gente' && s.set !== 'due')) return null; const m = this.centro(s, t); return m && { x: m[0], y: m[1] }; }
   inquadra(t, dt, b) {
     const G = this.G, cam = G.cam, L = G.input().look, z = G.input().zoom; G.input().zoom = 0; this.aspetto = cam.aspect;
     const mano = Math.abs(L.x) + Math.abs(L.y) > 2 || z; if (this.modo === 'libera') { this.muovi(L.x, L.y, z); L.x = L.y = 0; this.gira(t, b); return; }
