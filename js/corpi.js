@@ -63,6 +63,7 @@ export function corpi(b, dt, waves) {
   { let t = -1e9; const A = b.A, n = FETTE.n; for (let i = 0; i < n; i++) t = Math.max(t, A[i * 8] + 2.6 * Math.abs(A[i * 8 + 2]) + .5 * b.mo[i * 4 + 1]); Q.tetto = t + 1.6 * corta(waves); } // l'acqua non puo' essere piu' alta di cosi' attorno alla barca: chi sta piu' su e' asciutto, senza altri conti
   B.helm = b.abH > .5 && Math.abs(b.helmY) > .55 ? posto(b, pezziSeduto(Math.abs(b.helmY), 0), xTim(b.aftH), Math.sign(b.helmY), waves, Q) : 0; if (b.abH > .5) bordo(b, dt, Q, 'helm', b.helmY, xTim(b.aftH));
   if (b.abC > .5) { const c = Math.abs(b.crewY), s = Math.sign(b.crewY) || 1, x = xPro(b.aftC, b.trap, b.sv); if (b.trap > .05) { B.crew = posto(b, pezziTrap(b.trap, altoTrap(b), x), x, s, waves, Q, b.cede); tiene(b, dt, Q, s, x); } else { B.crew = c > .55 ? posto(b, pezziSeduto(c, x), x, s, waves, Q) : 0; b.cede = b.cedeV = 0; bordo(b, dt, Q, 'crew', b.crewY, x); } } else { B.crew = 0; b.cede = b.cedeV = 0; }
+  { const q = Math.max(B.crew, B.helm); if (q > .03 && !b.schiena) { b.schiena = true; b.ev.push(['bagno', clamp(Math.hypot(b.u, b.v) / 9 + q * .4, .1, 1)]); } else if (q < .004) b.schiena = false; } // si sente: la schiena ha preso l'acqua
   return Q.si ? Q : null;
 }
 
