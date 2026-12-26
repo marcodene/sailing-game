@@ -52,7 +52,7 @@ export class Caduto {
   // un punto dell'albero a quota y, dovunque sia adesso
   su(y, dx = 0, dz = 0, o = V()) { o.set(mastX(y) + dx, y, dz); return y <= ROTTA ? o : o.sub(this.perno).applyQuaternion(this.pezzo.quaternion).add(this.perno); }
   inizio(b, M4) {
-    const M = this.M, R = M.rig; this.attivo = true; this.monco.visible = this.pezzo.visible = true; this.t = 0; this.bagnato = this.tuffo = false; this.s = b.dn.latoA || 1; this.teli = [];
+    const M = this.M, R = M.rig; this.attivo = true; this.monco.visible = this.pezzo.visible = true; this.t = 0; this.bagnato = false; this.s = b.dn.latoA || 1; this.teli = [];
     this.main = new Telo(R.main, 9, 13, M4); this.teli.push(this.main); this.jib = new Telo(R.jib, 6, 9, M4); this.teli.push(this.jib); this.gen = null; if (R.gen.m.visible && M.issato) { this.gen = new Telo(R.gen, 8, 9, M4); this.teli.push(this.gen); } else R.gen.m.visible = false;
     for (const s of [R.main, R.jib, R.gen]) { s.m.material.userData.str.value.y = 2; } R.slack.value = 1.25; R.ten.value.set(0, 0); R.guida.value.z = 0;
     this.H.copy(this.perno).applyMatrix4(M4); this.punta.copy(this.perno).addScaledVector(this.asse, LUNGO).applyMatrix4(M4); this.prima.copy(this.punta); this.vento = V(b.w.tws * -Math.sin(b.w.twd), 0, b.w.tws * Math.cos(b.w.twd));
@@ -65,7 +65,7 @@ export class Caduto {
     const R = M.rig; R.alza += (-.62 - R.alza) * Math.min(1, dt * 3.5); for (const T of this.teli) T.acqua(F); const loc = this.v; const pelo = M.water(this.punta.x, -this.punta.z);
     for (let k = 0; k < n; k++) {
       // il pezzo caduto e' un'asta appesa alla rottura: la punta affonda un poco, e l'acqua la trascina indietro
-      const q = this.punta, o = this.prima, vx = q.x - o.x, vy = q.y - o.y, vz = q.z - o.z, giu = pelo - .10 - q.y, u = giu > 0, _ = u && !this.bagnato && (this.bagnato = this.tuffo = true), a = u ? Math.exp(-3.2 * h) : Math.exp(-.12 * h), V2 = Math.hypot(this.vento.x, this.vento.z), W = u ? 0 : Math.min(9, .045 * V2 * V2) / Math.max(1, V2); o.copy(q); q.x += vx * a + this.vento.x * W * h * h; q.z += vz * a + this.vento.z * W * h * h; q.y += vy * (u ? Math.exp(-7 * h) : a) + (u ? Math.min(14, giu * 34) : -1.5 * G) * h * h;
+      const q = this.punta, o = this.prima, vx = q.x - o.x, vy = q.y - o.y, vz = q.z - o.z, giu = pelo - .10 - q.y, u = giu > 0, _ = u && !this.bagnato && (this.bagnato = true), a = u ? Math.exp(-3.2 * h) : Math.exp(-.12 * h), V2 = Math.hypot(this.vento.x, this.vento.z), W = u ? 0 : Math.min(9, .045 * V2 * V2) / Math.max(1, V2); o.copy(q); q.x += vx * a + this.vento.x * W * h * h; q.z += vz * a + this.vento.z * W * h * h; q.y += vy * (u ? Math.exp(-7 * h) : a) + (u ? Math.min(14, giu * 34) : -1.5 * G) * h * h;
       this.H.copy(this.perno).applyMatrix4(M4); loc.subVectors(q, this.H).normalize().multiplyScalar(LUNGO).add(this.H); q.copy(loc).applyMatrix4(inv); // sta sempre fuori dallo scafo, dalla parte dove e' caduto, e le sartie non lo lasciano andare ne' troppo a prua ne' troppo a poppa
       const lz = q.z * this.s, min = q.y < 2.0 ? 1.55 : lerp(1.55, 0, clamp((q.y - 2.0) / 3.2, 0, 1)); if (lz < min) q.z += (min - lz) * this.s * .35; q.x = clamp(q.x, -2.4, 2.9); this.dir.subVectors(q, this.perno).normalize(); q.copy(this.perno).addScaledVector(this.dir, LUNGO).applyMatrix4(M4); this.pezzo.position.copy(this.perno); this.pezzo.quaternion.setFromUnitVectors(this.asse, this.dir);
       this.lega(b, M4); for (const T of this.teli) T.passo(h, F);
