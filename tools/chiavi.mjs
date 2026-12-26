@@ -19,6 +19,7 @@ export async function chiavi() {
     // tutto il resto: frasi negli elenchi, cause di scuffia, chiamate
     if (/\/(ai|aiuto|lezione|physics|filetti|main|ui|session|wind|flotta|danni|urti|duo\w*|schermi|rete|automatici)\.js$/.test(f)) for (const l of s.matchAll(lit)) { const t = puli(l[1] ?? l[2]); if (testo(t)) add(t, f); }
   }
+  for (const m of fs.readFileSync(path.join(R, 'js/personaggi.js'), 'utf8').matchAll(/\briga: '((?:[^'\\\n]|\\.)*)'/g)) add(puli(m[1]), 'js/personaggi.js'); // degli avversari si traduce la riga che li racconta: nomi e nazioni no
   const h = fs.readFileSync(R + '/index.html', 'utf8'); for (const m of h.matchAll(/data-t[^>]*>([^<]+)</g)) add(m[1], 'index.html'); for (const m of h.matchAll(/(?:aria-label|title)="([^"]+)"/g)) add(m[1], 'index.html');
   for (const [t, d] of [...K]) { const v = touchy(t); if (v !== t && !K.has(v)) K.set(v, new Set([...d, 'tocco'])); } return K;
 }
