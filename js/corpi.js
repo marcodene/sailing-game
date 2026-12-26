@@ -65,6 +65,13 @@ export function corpi(b, dt, waves) {
   return Q.si ? Q : null;
 }
 
+// Quanti metri mancano perche' chi e' al trapezio tocchi l'acqua: il pezzo piu' basso del corpo contro l'acqua che ha sotto. T: fra quanti secondi, se la barca continua a sbandare cosi' in fretta e va avanti cosi'; fuori: quanto e' steso (da 0 a 1), di suo quello che e' adesso
+const _z = new Float64Array(NP * 3);
+export function franco(b, waves, T = 0, fuori = b.trap, vr = b.vsb) {
+  const s = Math.sign(b.crewY) || 1, x = xPro(b.aftC, fuori, b.sv), Z = pezziTrap(fuori, altoTrap(b), x, _z), fi = b.phi + clamp(vr * T, -.6, .6), c = Math.cos(fi), n = Math.sin(fi), sp = Math.sin(b.psi), cp = Math.cos(b.psi), dx = (b.u * sp + b.v * cp) * T, dy = (b.u * cp - b.v * sp) * T; let dh = 0, m = 9; if (waves && T) { dh = waves.at(b.x + dx, b.y + dy, b.t + T, S0).h - b.A[24]; } // la barca sale e scende con l'onda che avra' sotto
+  for (let i = 1; i < NP; i++) { const y = s * Z[i * 3], z = Z[i * 3 + 1], l = y * c + z * n, h = z * c - y * n, w = waves ? waves.at(b.x + dx + x * sp + l * cp, b.y + dy + x * cp - l * sp, b.t + T, S0).h : 0; m = Math.min(m, b.heave + dh + h + x * b.pitch - PEZZI[i].r - w); } return m;
+}
+
 // Quanto tengono i piedi. Il filo parte dall'albero e tira anche verso il centro della barca: e' quello che preme le gambe sul bordo. A barca piatta preme con un quarto di quintale; quando la barca cade sopravvento il filo diventa verticale e a ventidue gradi non preme piu' niente.
 // L'acqua che prende il corpo toglie peso al filo, quindi anche presa. Se tira piu' di quanto si tiene, il corpo gira indietro attorno ai piedi; il filo, inclinato, lo richiama; oltre PIEDI.via i piedi si staccano
 function tiene(b, dt, Q, s, x) {
