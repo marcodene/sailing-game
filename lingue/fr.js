@@ -763,5 +763,9 @@ export default {
 "Corrono dritti: aprila un filo per tenere la barca piatta": "Ils filent droit : ouvre-la un poil pour garder le bateau plat",
 "Corrono dritti, ma un filo più aperta spinge meglio": "Ils filent droit, mais un poil plus ouverte elle pousse mieux",
 "Non plana: randa un filo più dentro e la barca parte": "Pas de planing : grand-voile un poil plus bordée et le bateau part",
-"Vela giusta, ma non plana: orza un filo e la barca parte": "Voile bien réglée, mais pas de planing : lofe un peu et le bateau part"
+"Vela giusta, ma non plana: orza un filo e la barca parte": "Voile bien réglée, mais pas de planing : lofe un peu et le bateau part",
+"C’è più forza di quella che reggete": "Plus de puissance que vous ne pouvez tenir",
+"Aprila un filo per tenere la barca piatta": "Ouvre-la un poil pour garder le bateau plat",
+"Un filo più aperta spinge meglio": "Un poil plus ouverte, elle pousse mieux",
+"Balla un po’ in alto: con questo vento è giusto così": "Ça danse un peu en haut : normal avec ce vent"
 };

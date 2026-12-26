@@ -763,5 +763,9 @@ export default {
 "Corrono dritti: aprila un filo per tenere la barca piatta": "气流线平直：稍微松一点，保持船身放平",
 "Corrono dritti, ma un filo più aperta spinge meglio": "气流线平直，但再松一点推力更好",
 "Non plana: randa un filo più dentro e la barca parte": "没有滑行：主帆稍微收一点，船就会滑起来",
-"Vela giusta, ma non plana: orza un filo e la barca parte": "帆调得对，但没有滑行：稍微迎风偏，船就会滑起来"
+"Vela giusta, ma non plana: orza un filo e la barca parte": "帆调得对，但没有滑行：稍微迎风偏，船就会滑起来",
+"C’è più forza di quella che reggete": "力量超过你们俩能压住的",
+"Aprila un filo per tenere la barca piatta": "稍微松一点，保持船身放平",
+"Un filo più aperta spinge meglio": "再松一点推力更好",
+"Balla un po’ in alto: con questo vento è giusto così": "上部有点跳：这样的风里是正常的"
 };

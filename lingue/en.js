@@ -763,5 +763,9 @@ export default {
 "Corrono dritti: aprila un filo per tenere la barca piatta": "They stream straight: ease it a touch to keep the boat flat",
 "Corrono dritti, ma un filo più aperta spinge meglio": "They stream straight, but a touch more open drives better",
 "Non plana: randa un filo più dentro e la barca parte": "Not planing: bring the main in a touch and the boat takes off",
-"Vela giusta, ma non plana: orza un filo e la barca parte": "Sail is right, but not planing: head up a touch and the boat takes off"
+"Vela giusta, ma non plana: orza un filo e la barca parte": "Sail is right, but not planing: head up a touch and the boat takes off",
+"C’è più forza di quella che reggete": "More power than you two can hold",
+"Aprila un filo per tenere la barca piatta": "Ease it a touch to keep the boat flat",
+"Un filo più aperta spinge meglio": "A touch more open drives better",
+"Balla un po’ in alto: con questo vento è giusto così": "A little flutter up high: right for this much wind"
 };
