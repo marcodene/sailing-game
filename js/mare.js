@@ -3,36 +3,63 @@
 // Le pose stanno nel mondo (acqua) o nella barca (scafo), cosi' chi e' attaccato allo scafo gira con lui e nessuno lo attraversa.
 // Anche navigando: chi ha perso i piedi al trapezio (boat.cavo, js/cavo.js) e chi e' in acqua per conto suo (boat.uomo, js/inacqua.js).
 import { clamp, lerp, smooth } from './wind.js';
+import * as THREE from '../vendor/three.module.min.js';
 import { V, deckY, mastX, HOUNDS } from './hull3d.js';
 const D = Math.PI / 180, UP = V(0, 1, 0), DIR = new Set(['up', 'face', 'look', 'pu', 'tL', 'tR', 'uL', 'uR', 'kL', 'kR', 'aL', 'aR', 'pL', 'pR', 'dL', 'dR', 'mL', 'mR']), N2 = ['L', 'R'];
 const ez = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-const mixP = (a, b, t) => { const o = {}; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { const p = a[k], q = b[k]; if (p === undefined || p === null) o[k] = q; else if (q === undefined || q === null) o[k] = t < .5 ? p : q; else if (typeof p === 'number') o[k] = lerp(p, q, t); else if (!p.isVector3) o[k] = q; else { o[k] = p.clone().lerp(q, t); if (DIR.has(k)) { if (o[k].lengthSq() < 1e-6) o[k].copy(q); o[k].normalize(); } } } return o; };
+// Una posa dice sempre tutto: bacino e dorso del piede, se chi la scrive li tace, vengono da busto, gamba e ginocchio (il piede gira sulla cerniera del ginocchio). Prima mancavano in certe pose e nel mescolarle saltavano
+const intera = p => { if (!p.pu) p.pu = p.up.clone().addScaledVector(V().addVectors(p.fL, p.fR).multiplyScalar(.5).sub(p.hip).normalize(), -.40).normalize(); for (const n of N2) if (!p['u' + n]) { const U = V().subVectors(p.hip, p['f' + n]).normalize(), K = p['k' + n], T = p['t' + n], u = U.clone().multiplyScalar(K.dot(T)).addScaledVector(K, -U.dot(T)); p['u' + n] = u.lengthSq() > 1e-4 ? u.normalize() : K.clone(); } return p; };
+// Due direzioni insieme fanno un orientamento (busto, bacino, piedi): si gira tutto insieme per l'arco piu' corto. Mescolate una alla volta, due direzioni opposte si scambiavano in un passo solo
+const COPPIE = [['up', 'face'], ['pu', 'face'], ['tL', 'uL'], ['tR', 'uR']], SOLE = ['look', 'kL', 'kR'], POS = ['hip', 'fL', 'fR', 'hL', 'hR'];
+const base = (u, f) => { const y = u.clone().normalize(), z = f.clone().addScaledVector(y, -f.dot(y)); if (z.lengthSq() < 1e-6) z.set(y.y, y.z, y.x).addScaledVector(y, -(y.x * y.y + y.y * y.z + y.z * y.x)); z.normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(y, z), y, z)); };
+const arco = (p, q, t) => p.clone().applyQuaternion(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(p, q), t)).normalize();
+const mixP = (a, b, t) => {
+  intera(a); intera(b); const o = {}; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { const p = a[k], q = b[k]; if (p === undefined || p === null || q === undefined || q === null) o[k] = t < .5 ? p : q; else if (typeof p === 'number') o[k] = lerp(p, q, t); else if (!p.isVector3) o[k] = q; else o[k] = DIR.has(k) ? arco(p, q, t) : p.clone().lerp(q, t); }
+  for (const [u, f] of COPPIE) { const Q = base(a[u], a[f]).slerp(base(b[u], b[f]), t); o[u] = V(0, 1, 0).applyQuaternion(Q); if (u !== 'pu') o[f] = V(0, 0, 1).applyQuaternion(Q); } return o;
+};
 // passa per le pose chiave senza fermarsi a ogni chiave (Catmull-Rom sulle posizioni)
 const chiavi = (K, q) => { let i = 0; while (i < K.length - 2 && K[i + 1][0] <= q) i++; const [q0, A] = K[i], [q1, B] = K[i + 1], u = clamp((q - q0) / (q1 - q0), 0, 1), P = K[i - 1], N = K[i + 2], o = mixP(A, B, u); for (const k in o) { if (!(o[k] && o[k].isVector3) || DIR.has(k) || !A[k] || !B[k]) continue; const h = q1 - q0, m0 = P && P[1][k] ? B[k].clone().sub(P[1][k]).multiplyScalar(h / (q1 - P[0])) : V(), m1 = N && N[1][k] ? N[1][k].clone().sub(A[k]).multiplyScalar(h / (N[0] - q0)) : V(), u2 = u * u, u3 = u2 * u; o[k].copy(A[k]).multiplyScalar(2 * u3 - 3 * u2 + 1).addScaledVector(m0, u3 - 2 * u2 + u).addScaledVector(B[k], -2 * u3 + 3 * u2).addScaledVector(m1, u3 - u2); } return o; };
 const curva = (K, u) => { let i = 0; while (i < K.length - 2 && K[i + 1][0] <= u) i++; const [a, ...p] = K[i], [b, ...q] = K[i + 1], t = ez((u - a) / (b - a)); return p.map((v, j) => lerp(v, q[j], t)); };
-const BRAC = [[0, .54, .07, .05], [.28, .54, .09, .07], [.52, .32, .42, .13], [.70, .12, .24, .27], [.84, .20, .07, .16], [1, .54, .07, .05]], GAMB = [[0, .80, .09, 0], [.42, .80, .09, 0], [.72, .36, .20, .10], [.86, .58, .38, .02], [1, .80, .11, 0]];
+const BRAC = [[0, .54, .07, .05], [.28, .54, .09, .07], [.52, .32, .42, .13], [.70, .12, .24, .27], [.84, .20, .07, .16], [1, .54, .07, .05]], GAMB = [[0, .80, .09, 0], [.42, .80, .09, 0], [.72, .36, .20, .10], [.86, .58, .38, .02], [1, .80, .09, 0]];
+
+// una rotazione come asse e angolo, dalla parte piu' corta
+const giro = Q => { if (Q.w < 0) Q.set(-Q.x, -Q.y, -Q.z, -Q.w); const s = Math.hypot(Q.x, Q.y, Q.z), an = 2 * Math.atan2(s, Q.w); return [s > 1e-6 ? V(Q.x / s, Q.y / s, Q.z / s) : V(0, 1, 0), an]; };
 
 export class Mare {
   constructor(m) { this.m = m; this.schizzi = []; this.r = { helm: { s: m.helm, st: '', tb: 9, seed: 0 }, crew: { s: m.crew, st: '', tb: 9, seed: 2.1 } }; }
-  reset() { for (const k in this.r) Object.assign(this.r[k], { st: '', da: null, ul: null, loc: false }); this.corda = null; }
+  reset() { for (const k in this.r) Object.assign(this.r[k], { st: '', ul: null, loc: false, sc: null, s0: null, s1: null, F: null }); this.corda = null; }
   // chiamata quando si smette di navigare: si parte dalla posa che avevano a bordo
-  inizio(k, P, s) { const q = this.r[k]; q.st = ''; q.da = null; q.loc = true; q.ul = { hip: P.hip.clone(), up: P.cu.clone(), pu: P.pu.clone(), face: P.cf.clone(), look: P.look.clone(), gL: .3, gR: .3 }; for (const n of N2) { q.ul['f' + n] = P.f[n].p.clone(); q.ul['t' + n] = P.f[n].toe.clone(); q.ul['u' + n] = P.f[n].up.clone(); q.ul['k' + n] = P.q.knee[n].clone().normalize(); q.ul['h' + n] = s.hands[n].clone(); } }
+  inizio(k, P, s) { const q = this.r[k]; q.st = ''; q.sc = q.s0 = q.s1 = q.F = null; q.loc = true; q.ul = { hip: P.hip.clone(), up: P.cu.clone(), pu: P.pu.clone(), face: P.cf.clone(), look: P.look.clone(), gL: .3, gR: .3 }; for (const n of N2) { q.ul['f' + n] = P.f[n].p.clone(); q.ul['t' + n] = P.f[n].toe.clone(); q.ul['u' + n] = P.f[n].up.clone(); q.ul['k' + n] = P.q.knee[n].clone().normalize(); q.ul['h' + n] = s.hands[n].clone(); } }
   // la posa finale, per ricominciare a navigare da li'
-  fine(k) { const p = this.r[k].ul; if (!p) return null; const o = this.r[k].loc ? p : this.conv(p, this.m.inv); return { hip: o.hip, up: o.up, face: o.face, footL: o.fL, footR: o.fR, toe: o.tL }; }
+  fine(k) { const p = this.r[k].ul; if (!p) return null; const o = this.r[k].loc ? p : this.conv(p, this.m.inv); return { hip: o.hip, up: o.up, pu: o.pu, face: o.face, look: o.look, footL: o.fL, footR: o.fR, toeL: o.tL, toeR: o.tR, upL: o.uL, upR: o.uR }; }
   conv(p, M) { const o = {}; for (const k in p) { const v = p[k]; o[k] = v && v.isVector3 ? (DIR.has(k) ? v.clone().transformDirection(M) : v.clone().applyMatrix4(M)) : v; } return o; }
 
   update(b, dt, t, chi = ['helm', 'crew']) {
     const R = this.m.root, M = this.M = R.matrixWorld, inv = this.m.inv; this.b = b; this.t = t; this.dt = dt; this.sd = b.capSide || Math.sign(b.phi) || 1; this.O = V().setFromMatrixPosition(M); this.fw = V(Math.sin(b.psi), 0, -Math.cos(b.psi)); this.st = V(Math.cos(b.psi), 0, Math.sin(b.psi)); this.deg = Math.abs(b.phi) / D; this.corda = null; this.schizzi.length = 0;
     for (const k of chi) {
-      const q = this.r[k], mob = b.mob ? b.mob[k] : null, gat = k === 'crew' && b.gat, filo = k === 'crew' && b.mode === 'sail' && b.cavo, u = b.uomo && b.uomo[k], st = gat ? 'gatto' : filo ? 'filo' : u ? 'lago' : mob ? mob.st : 'bordo', chiave = u && st === 'lago' ? st + u.st + (u.st === 'nuota' && u.v > .8 ? 2 : '') : st; if (q.st !== chiave) { q.st = chiave; q.t0 = 0; q.tb = 0; q.da = null; } q.t0 += dt; q.tb += dt; q.tuffo = st === 'cade' ? q.tuffo : false;
-      const [p, loc, Tb = .30] = filo ? this.filo(q, b.cavo) : st === 'lago' ? this.lago(q, u, k) : this[st] ? this[st](q, mob || {}, k) : this.bordo(q, mob || {}, k); if (!q.da) q.da = q.ul ? (q.loc === loc ? q.ul : this.conv(q.ul, loc ? inv : M)) : p;
-      const a = ez(q.tb / Tb), o = a < 1 ? mixP(q.da, p, a) : p; q.ul = o; q.loc = loc; const l = loc ? o : this.conv(o, inv); this.posa(q.s, l, dt); q.s.p = null;
+      const q = this.r[k], mob = b.mob ? b.mob[k] : null, gat = k === 'crew' && b.gat, filo = k === 'crew' && b.mode === 'sail' && b.cavo, u = b.uomo && b.uomo[k], st = gat ? 'gatto' : filo ? 'filo' : u ? 'lago' : mob ? mob.st : 'bordo', chiave = u && st === 'lago' ? st + u.st + (u.st === 'nuota' && u.v > .8 ? 2 : '') : st; if (q.st !== chiave) { q.st = chiave; q.t0 = 0; q.nuovo = true; } q.t0 += dt; q.tuffo = st === 'cade' ? q.tuffo : false;
+      const [p, loc, Tb = .30] = filo ? this.filo(q, b.cavo) : st === 'lago' ? this.lago(q, u, k) : this[st] ? this[st](q, mob || {}, k) : this.bordo(q, mob || {}, k);
+      const o = this.segue(q, intera(p), loc, Tb, dt), l = loc ? o : this.conv(o, inv); q.ul = o; q.loc = loc; if (dt > 0) { const w = {}, d = {}; for (const n of POS) { w[n] = loc ? o[n].clone().applyMatrix4(M) : o[n]; d[n] = l[n]; } q.s0 = q.s1; q.s1 = { w, d, dt }; } this.posa(q.s, l, dt); q.s.p = null;
     }
   }
+  // Da uno stato all'altro: la posa nuova comanda subito, e quello che la separa dalla posa che si aveva si spegne da solo, partendo dalla velocita' che il corpo aveva (molla senza rimbalzo). Cosi' nessuno salta e nessuno si ferma di colpo.
+  // Lo stesso quando dentro uno stato cambia un appiglio: basta dire q.nuovo = true
+  segue(q, p, loc, Tb, dt) {
+    if (q.nuovo) {
+      q.nuovo = false; q.sc = null; if (!q.ul) return p; const a = q.loc === loc ? q.ul : this.conv(q.ul, loc ? this.m.inv : this.M), S = loc ? 'd' : 'w', c = q.sc = { f: 1, v: 0, w: 4.5 / Tb, x: {}, g: [a.gL - p.gL, a.gR - p.gR], ax: [], prima: true };
+      for (const k of POS) { const v = q.s1 && q.s0 ? q.s1[S][k].clone().sub(q.s0[S][k]).divideScalar(q.s1.dt).clampLength(0, 8) : V(); c.x[k] = [(q.s1 ? q.s1[S][k] : a[k]).clone().addScaledVector(v, dt).sub(p[k]), v, p[k].clone()]; }
+      for (const [u, f] of COPPIE) c.ax.push(giro(base(a[u], a[f]).multiply(base(p[u], p[f]).invert()))); for (const k of SOLE) c.ax.push(giro(new THREE.Quaternion().setFromUnitVectors(p[k], a[k])));
+    } else if (q.sc && dt > 0) {
+      const c = q.sc, w = c.w, e = Math.exp(-w * dt); if (c.prima) { c.prima = false; for (const k of POS) { const x = c.x[k]; x[1].addScaledVector(V().subVectors(p[k], x[2]), -1 / dt).clampLength(0, 8); } } for (const k of POS) { const [x, v] = c.x[k], j = v.clone().addScaledVector(x, w); x.addScaledVector(j, dt).multiplyScalar(e); v.addScaledVector(j, -w * dt).multiplyScalar(e); } const j = c.v + w * c.f; c.f = (c.f + j * dt) * e; c.v = (c.v - w * j * dt) * e; if (c.f < .002 && POS.every(k => c.x[k][0].lengthSq() < 1e-7 && c.x[k][1].lengthSq() < 1e-5)) q.sc = null;
+    }
+    const c = q.sc; if (!c) return p; const o = { ...p, gL: p.gL + c.g[0] * c.f, gR: p.gR + c.g[1] * c.f }; for (const k of POS) o[k] = p[k].clone().add(c.x[k][0]); COPPIE.forEach(([u, f], i) => { const [ax, an] = c.ax[i]; o[u] = p[u].clone().applyAxisAngle(ax, an * c.f); if (u !== 'pu') o[f] = p[f].clone().applyAxisAngle(ax, an * c.f); }); SOLE.forEach((k, i) => { const [ax, an] = c.ax[COPPIE.length + i]; o[k] = p[k].clone().applyAxisAngle(ax, an * c.f); }); return o;
+  }
+  // una direzione sull'acqua che ne insegue un'altra girando, mai passando per il mezzo: un corpo in acqua si gira, non si capovolge
+  verso(q, F, r = 5, mx = 5) { if (!q.F) return q.F = F.clone(); const an = Math.atan2(q.F.z * F.x - q.F.x * F.z, q.F.x * F.x + q.F.z * F.z); q.F.applyAxisAngle(UP, clamp(an * (1 - Math.exp(-this.dt * r)), -mx * this.dt, mx * this.dt)).normalize(); return q.F; }
   posa(s, p, dt) {
     const via = (h, E) => { const d = V().subVectors(h, E), l = d.length(); return l < .24 && l > 1e-3 ? h.addScaledVector(d, .24 / l - 1) : h; }; // nemmeno cadendo le mani passano attraverso il viso
-    const th = V().addVectors(p.fL, p.fR).multiplyScalar(.5).sub(p.hip).normalize(), pu = p.pu || p.up.clone().addScaledVector(th, -.40).normalize(), foot = n => { const toe = p['t' + n].clone().normalize(); let up = p['u' + n]; if (!up) { up = V().subVectors(p.hip, p['f' + n]).normalize(); if (Math.abs(up.dot(toe)) > .94) up = p.face.clone(); } return { p: p['f' + n].clone(), toe, up: up.clone(), bend: 0 }; }, E = s.eye, hand = n => ({ p: via(p['h' + n].clone(), E), grip: p['g' + n] ?? .3, ax: p['a' + n] || null, th: p['a' + n] || null, pole: p['p' + n] || null, dir: p['d' + n] || null, palm: p['m' + n] || null });
-    s.liscio({ hip: p.hip.clone(), pu, pf: p.face, cu: p.up, cf: p.face, look: p.look || p.face, foot: { L: foot('L'), R: foot('R') }, knee: { L: p.kL.clone(), R: p.kR.clone() }, hand: { L: hand('L'), R: hand('R') }, dt });
+    const foot = n => ({ p: p['f' + n].clone(), toe: p['t' + n].clone().normalize(), up: p['u' + n].clone(), bend: 0 }), E = s.eye, hand = n => ({ p: via(p['h' + n].clone(), E), grip: p['g' + n] ?? .3, ax: p['a' + n] || null, th: p['a' + n] || null, pole: p['p' + n] || null, dir: p['d' + n] || null, palm: p['m' + n] || null });
+    s.liscio({ hip: p.hip.clone(), pu: p.pu, pf: p.face, cu: p.up, cf: p.face, look: p.look || p.face, foot: { L: foot('L'), R: foot('R') }, knee: { L: p.kL.clone(), R: p.kR.clone() }, hand: { L: hand('L'), R: hand('R') }, dt });
   }
   // --- riferimenti
   W(x, s, y = 0) { return this.O.clone().addScaledVector(this.fw, x).addScaledVector(this.st, s).setY(y); } // punto del lago accanto alla barca
