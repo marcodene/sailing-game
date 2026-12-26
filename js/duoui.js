@@ -30,7 +30,7 @@ export class DueUI {
   }
   get inGioco() { return this.a.stato() === 'play' && !!this.a.S()?.duo; }
   get topo() { return !!this.a.cfg.duo.mouse; }
-  get attivo() { return this.inGioco || !this.carta_.hidden || !this.pag.hidden; }
+  get attivo() { return this.a.stato() !== 'replay' && (this.inGioco || !this.carta_.hidden || !this.pag.hidden); }
   ruolo(l) { return this.tast.ruolo[l]; }
   // --- lettere vere della tastiera ---
   async disposizione() { try { const m = await navigator.keyboard.getLayoutMap(); for (const [k, v] of m) if (v && v.length === 1) this.let.set(k, v.toUpperCase()); this.sicure = true; } catch { } this.scriviTasti(); }
@@ -132,7 +132,8 @@ export class DueUI {
     const kd = id + ':' + c.last, q = this.duelli[kd] || (this.duelli[kd] = {}), val = o.time; if (val) q[tim] = Math.min(q[tim] || 1e9, val); const due = q.sx && q.dx, f = mmss, chi = due && Math.abs(q.sx - q.dx) > .5 ? (q.sx < q.dx ? 'sx' : 'dx') : null;
     const col = l => { const p = P.chi[l], x = p.ruolo === 'timoniere'; return `<div class="chi ${l} ${x ? 'tim' : ''}"><h3>${T(NOME[p.ruolo])}</h3><b>${p.premio.titolo}</b><p>${p.premio.motivo}</p>${p.colpe && !p.premio.scuffie ? `<p class="colpa">${p.colpe > 1 ? T('{0} scuffie per colpa sua', p.colpe) : T('Una scuffia per colpa sua')}</p>` : ''}</div>`; };
     this.pag.innerHTML = `<div><header><h2>${P.giudizio}</h2><p>${esito}</p></header><div class="tre">${col('sx')}<table>${P.materie.map(m => `<tr><th>${m.nome}</th><td>${m.voto === null ? '–' : num(m.voto, m.voto % 1 ? 1 : 0)}</td><td>${m.nota}</td></tr>`).join('')}</table>${col('dx')}</div><p class="piu">${[P.migliore && T('Virata migliore: la numero {0}, persi {1} m', P.migliore.n, P.migliore.persi), due && T('Stesso vento, timone a sinistra {0}, a destra {1}', f(q.sx), f(q.dx)), chi && T(chi === 'sx' ? 'Meglio chi sta a sinistra' : 'Meglio chi sta a destra')].filter(Boolean).join(' · ')}</p><div class="btns"><button type="button" class="pri"><kbd class="sx">${ico('mai', 18)}<small>shift</small></kbd>${T('Rivincita a ruoli scambiati')}<kbd class="dx">${ico('mai', 18)}<small>shift</small></kbd></button><button type="button">${T('Rifatela uguale')}</button><button type="button">${T('Vento nuovo')}</button><button type="button">${T('Menu')}</button></div></div>`;
-    const b = this.pag.querySelectorAll('.btns button'); b[0].onclick = () => this.rivincita(true); b[1].onclick = () => this.rivincita(false); b[2].onclick = () => { this.pag.hidden = true; this.a.begin(); }; b[3].onclick = () => { this.pag.hidden = true; this.a.toMenu(); }; this.pag.hidden = false; $('end').hidden = true; this.tast.libera(); this.a.store();
+    if (this.a.puoRivedere) { const r = el('button', '', T('Rivedi')); r.type = 'button'; r.onclick = () => this.a.rivedi(); this.pag.querySelector('.btns').lastElementChild.before(r); }
+    const b = this.pag.querySelectorAll('.btns button'); b[0].onclick = () => this.rivincita(true); b[1].onclick = () => this.rivincita(false); b[2].onclick = () => { this.pag.hidden = true; this.a.begin(); }; b[b.length - 1].onclick = () => { this.pag.hidden = true; this.a.toMenu(); }; this.pag.hidden = false; $('end').hidden = true; this.tast.libera(); this.a.store();
   }
   rivincita(scambio) { this.pag.hidden = true; const c = this.a.cfg; this.tast.ruolo = { ...c.duo.ruolo }; if (scambio) { this.tast.scambia(); c.duo.ruolo = { ...this.tast.ruolo }; } this.a.store(); this.a.begin(true); }
   padFine() { this.perPad((g, l, st) => { const d = (g.buttons[0]?.value || 0) > .5; if (d && !st[0]) this.pronto(l); st[0] = d; }); }

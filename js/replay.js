@@ -1,17 +1,21 @@
 // Rivedere la partita. Al posto di quella vera c'e' una partita finta con barche-marionetta riempite dal nastro (registro.js): acqua, vele, persone, schizzi e suoni li fa il codice di sempre. La fisica non gira e la partita vera non si tocca: uscendo si e' esattamente dov'era.
 // Quale telecamera, che ritmo e quali momenti contano lo decide la regia (regia.js); il video lo fa clip.js. Qui lo stato, i comandi e la striscia in basso. Tutto il DOM nasce qui.
 import { Registro } from './registro.js';
-import { Regia, CAMERE, NOMI } from './regia.js';
+import { Regia, CAMERE } from './regia.js';
 import { Clip } from './clip.js';
 import { T } from './lingua.js';
 import { clamp, lerp } from './wind.js';
 const $ = i => document.getElementById(i), DOPO = 1 / 30, VELOCITA = [1, .5, .25, 2], SCRITTE = { 1: '1×', .5: '½', .25: '¼', 2: '2×' };
 const ICONE = { via: 'M8 5.2v13.6L19 12z', ferma: 'M7 5h3.7v14H7zM13.3 5H17v14h-3.7z', prima: 'M5.5 5.5H8v13H5.5zM19 5.5v13L9.4 12z', dopo: 'M16 5.5h2.5v13H16zM5 5.5v13l9.6-6.5z', meno: 'M12 6.2v11.6L3.6 12zM20.6 6.2v11.6L12.2 12z', piu: 'M12 6.2v11.6l8.4-5.8zM3.4 6.2v11.6l8.4-5.8z', esci: 'M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4z' };
 export const icona = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONE[n]}"/></svg>`;
+// i nomi dei momenti e delle camere, nella lingua di chi guarda
+export const titolo = t => ({ scuffia: T('Scuffia'), albero: T('Albero rotto'), salto: T('Salto'), ingavonata: T('Prua sotto'), onda: T('Onda presa'), velocita: T('Velocità massima'), boa: T('Boa'), contatto: T('Contatto'), mare: T('In acqua'), via: T('Partenza'), arrivo: T('Arrivo'), vela: T('Vela strappata') })[t];
+const camera = m => ({ regia: T('Regia'), drone: T('Drone'), acqua: T('Pelo d’acqua'), prua: T('Prua'), timoniere: T('Timoniere'), prodiere: T('Prodiere'), costa: T('Costa'), giro: T('Giro') })[m] || T('Libera');
 const FORTI = new Set(['scuffia', 'albero', 'mare']); // in corallo sulla linea del tempo
 
 export class Replay {
   constructor(G) { this.G = G; this.R = G.registro; this.vera = null; this.prima = null; this.corre = false; this.t = 0; this.vel = 1; this.regia = null; this.suona = false; this.ev = []; this.clip = new Clip(this); }
+  titolo(t) { return titolo(t); }
   // c'e' qualcosa da rivedere? Bastano pochi secondi di partita vera
   get pronto() { const R = this.R; return !!R.S && !R.S.demo && R.dura > 3; }
   get bagna() { return this.attivo && !!this.regia?.bagna; } // schizzi sulla lente
@@ -71,11 +75,11 @@ export class Replay {
   // al momento prima o dopo di adesso: qualche secondo prima che succeda
   momento(v) { const M = this.regia.momenti; let m = null; if (v > 0) m = M.find(q => q.t - q.prima > this.t + .4); else for (const q of M) if (q.t - q.prima < this.t - 1.6) m = q; if (m) { this.corre = true; this.salta(m.t - m.prima); } else if (v < 0) this.salta(this.dal); }
   velocita() { this.vel = VELOCITA[(VELOCITA.indexOf(this.vel) + 1) % VELOCITA.length]; this.stato(); }
-  giraCamera(v = 1) { const i = CAMERE.findIndex(c => c[0] === this.regia.modo); this.regia.scegli(CAMERE[(i + v + CAMERE.length) % CAMERE.length][0]); this.stato(); }
+  giraCamera(v = 1) { const i = CAMERE.indexOf(this.regia.modo); this.regia.scegli(CAMERE[(i + v + CAMERE.length) % CAMERE.length]); this.stato(); }
   // ---------- la striscia in basso ----------
   monta() {
-    this.el?.remove(); const b = (n, t, x = '') => `<button type="button" data-r="${n}" aria-label="${T(t)}" title="${T(t)}">${x || icona(n)}</button>`, e = this.el = document.createElement('div'); e.id = 'rep';
-    e.innerHTML = `<div class="r">${b('prima', 'Momento prima')}${b('meno', 'Cinque secondi indietro')}${b('batti', 'Pausa', icona('ferma'))}${b('piu', 'Cinque secondi avanti')}${b('dopo', 'Momento dopo')}<div class="l" role="slider" tabindex="0" aria-label="${T('Tempo')}" aria-valuemin="0"><u></u><s></s><i></i></div><span class="a">${b('vel', 'Velocità', '1×')}${b('cam', 'Telecamera', ' ')}${b('video', 'Salva il video', T('Salva il video'))}</span>${b('esci', 'Esci')}</div>`;
+    this.el?.remove(); const b = (n, t, x = '') => `<button type="button" data-r="${n}" aria-label="${t}" title="${t}">${x || icona(n)}</button>`, e = this.el = document.createElement('div'); e.id = 'rep';
+    e.innerHTML = `<div class="r">${b('prima', T('Momento prima'))}${b('meno', T('Cinque secondi indietro'))}${b('batti', T('Pausa'), icona('ferma'))}${b('piu', T('Cinque secondi avanti'))}${b('dopo', T('Momento dopo'))}<div class="l" role="slider" tabindex="0" aria-label="${T('Tempo')}" aria-valuemin="0"><u></u><s></s><i></i></div><span class="a">${b('vel', T('Velocità'), '1×')}${b('cam', T('Telecamera'), ' ')}${b('video', T('Salva il video'), T('Salva il video'))}</span>${b('esci', T('Esci'))}</div>`;
     document.body.append(e); this.linea = e.querySelector('.l'); this.tV = [this.dal, this.al]; this.xL = -1;
     e.addEventListener('click', q => { const n = q.target.closest('[data-r]')?.dataset.r; if (!n) return; ({ prima: () => this.momento(-1), dopo: () => this.momento(1), meno: () => this.indietro(-5), piu: () => this.indietro(5), batti: () => this.batti(), vel: () => this.velocita(), cam: () => this.giraCamera(), video: () => this.clip.apri(), esci: () => this.esci() })[n]?.(); if (q.detail) document.activeElement?.blur(); this.mostra(); });
     const L = this.linea, dove = q => { const r = L.getBoundingClientRect(); return lerp(...this.tV, clamp((q.clientX - r.left) / r.width, 0, 1)); }; L.addEventListener('pointerdown', q => { if (q.button) return; q.preventDefault(); L.setPointerCapture(q.pointerId); const m = q.target.closest('b'); this.presa = { id: q.pointerId, corre: this.corre, m: m && this.regia.momenti[+m.dataset.m], x: q.clientX, t: dove(q) }; this.mostra(); });
@@ -93,9 +97,9 @@ export class Replay {
     if (this.attivo && this.clip.fase === 'fa' && q.key !== 'Escape' && !q.target.closest?.('#rep')) { q.stopImmediatePropagation(); return; } if (!this.attivo || q.ctrlKey || q.metaKey || q.altKey) return; const k = q.key, su = q.target.matches?.('#rep button:focus-visible'), f = k === ' ' && !su ? () => this.batti() : k === 'ArrowLeft' ? () => (q.shiftKey ? this.momento(-1) : this.indietro(-5)) : k === 'ArrowRight' ? () => (q.shiftKey ? this.momento(1) : this.indietro(5)) : /^v$/i.test(k) ? () => this.giraCamera(q.shiftKey ? -1 : 1) : k === 'Escape' ? () => this.esci() : /^i$/i.test(k) ? () => this.G.act('full') : /^m$/i.test(k) ? () => this.G.act('mute') : null; q.stopImmediatePropagation(); if (!f) return; q.preventDefault(); if (q.repeat && k === ' ') return; f(); this.mostra();
   }
   // i momenti sulla linea del tempo
-  disegnaSegni() { const [a, b] = this.tV, L = this.linea; L.querySelectorAll('b').forEach(q => q.remove()); this.regia.momenti.forEach((m, i) => { if (m.t < a || m.t > b) return; const e = document.createElement('b'); e.dataset.m = i; e.title = T(NOMI[m.tipo]); if (FORTI.has(m.tipo)) e.className = 'f'; e.style.left = ((m.t - a) / (b - a) * 100).toFixed(2) + '%'; L.append(e); }); L.setAttribute('aria-valuemax', Math.round(b - a)); this.xL = -1; }
+  disegnaSegni() { const [a, b] = this.tV, L = this.linea; L.querySelectorAll('b').forEach(q => q.remove()); this.regia.momenti.forEach((m, i) => { if (m.t < a || m.t > b) return; const e = document.createElement('b'); e.dataset.m = i; e.title = titolo(m.tipo); if (FORTI.has(m.tipo)) e.className = 'f'; e.style.left = ((m.t - a) / (b - a) * 100).toFixed(2) + '%'; L.append(e); }); L.setAttribute('aria-valuemax', Math.round(b - a)); this.xL = -1; }
   segna() { const [a, b] = this.tV, x = clamp(((this.presa ? this.presa.t : this.t) - a) / (b - a || 1), 0, 1); if (Math.abs(x - this.xL) < .0004) return; this.xL = x; this.linea.style.setProperty('--x', x.toFixed(4)); const s = Math.round(x * (b - a)); if (s !== this.sL) { this.sL = s; this.linea.setAttribute('aria-valuenow', s); this.linea.setAttribute('aria-valuetext', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); } }
-  stato() { if (!this.el) return; const b = n => this.el.querySelector(`[data-r="${n}"]`), t = T(this.corre ? 'Pausa' : 'Riprendi'), c = CAMERE.find(q => q[0] === this.regia?.modo); { const q = b('batti'); if (q.title !== t) { q.innerHTML = icona(this.corre ? 'ferma' : 'via'); q.title = t; q.setAttribute('aria-label', t); } } b('vel').textContent = SCRITTE[this.vel]; { const q = T(c ? c[1] : 'Libera'); b('cam').textContent = q; b('cam').setAttribute('aria-label', T('Telecamera') + ': ' + q); } this.segna(); }
+  stato() { if (!this.el) return; const b = n => this.el.querySelector(`[data-r="${n}"]`), t = this.corre ? T('Pausa') : T('Riprendi'); { const q = b('batti'); if (q.title !== t) { q.innerHTML = icona(this.corre ? 'ferma' : 'via'); q.title = t; q.setAttribute('aria-label', t); } } b('vel').textContent = SCRITTE[this.vel]; { const q = camera(this.regia?.modo); b('cam').textContent = q; b('cam').setAttribute('aria-label', T('Telecamera') + ': ' + q); } this.segna(); }
   mostra() { if (!this.attivo) return; document.body.classList.remove('fermo'); clearTimeout(this.tN); this.tN = setTimeout(() => { if (this.presa || this.clip.fase === 'fa' || this.el.matches(':hover') || this.el.querySelector(':focus-visible')) this.mostra(); else this.nascondi(); }, 2400); }
   nascondi() { if (this.attivo && this.clip.fase !== 'fa') document.body.classList.add('fermo'); }
 }

@@ -2,7 +2,6 @@
 // Dove il codificatore non c'e' si registra dal vivo, alla velocita' che viene. Niente esce da questa pagina se non lo decide chi guarda.
 import { mp4, campione } from './mp4.js';
 import { T } from './lingua.js';
-import { NOMI } from './regia.js';
 import { clamp } from './wind.js';
 const LUNGO = 45, CORTO = 2, HZ = 48000; // secondi di partita, al massimo e al minimo
 const respiro = () => new Promise(f => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); f(); }; c.port2.postMessage(0); }); // lascia passare un clic; non rallenta quando la pagina non si vede, come farebbe setTimeout
@@ -49,7 +48,7 @@ export class Clip {
     try { this.t0 = performance.now(); blob = window.VideoEncoder && !this.provaVivo ? await this.aPezzi(p, d) : null; if (!blob && !this.basta && vivo()) blob = await this.dalVivo(p, d); if (blob) this.tempo = (performance.now() - this.t0) / 1000; } catch (e) { console.error(e); }
     if (this.R.S !== sono || !P.attivo) { P.video = false; if (q0) G.qualita(q0); G.misura(null); return; } // nel frattempo e' cominciata un'altra partita
     if (q0) G.qualita(q0); P.video = false; P.suona = false; G.snd.lento = 1; this.progresso(null);
-    if (blob) { const m = P.regia.momenti.find(m => m.t > p && m.t < d && m.peso >= Math.max(...P.regia.momenti.filter(q => q.t > p && q.t < d).map(q => q.peso))), n = m ? T(NOMI[m.tipo]).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : ''; this.file = new File([blob], `29er-${n || 'video'}.${/mp4/.test(blob.type) ? 'mp4' : 'webm'}`, { type: blob.type.split(';')[0] }); this.fase = 'fatto'; try { this.condividibile = !this.claude && !!navigator.canShare?.({ files: [this.file] }); } catch { this.condividibile = false; } } else { this.fase = 'scegli'; this.guasto = !this.basta; }
+    if (blob) { const m = P.regia.momenti.find(m => m.t > p && m.t < d && m.peso >= Math.max(...P.regia.momenti.filter(q => q.t > p && q.t < d).map(q => q.peso))), n = m ? this.P.titolo(m.tipo).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : ''; this.file = new File([blob], `29er-${n || 'video'}.${/mp4/.test(blob.type) ? 'mp4' : 'webm'}`, { type: blob.type.split(';')[0] }); this.fase = 'fatto'; try { this.condividibile = !this.claude && !!navigator.canShare?.({ files: [this.file] }); } catch { this.condividibile = false; } } else { this.fase = 'scegli'; this.guasto = !this.basta; }
     this.misura(); this.scritte(); P.corre = true; P.salta(p); P.mostra(); if (this.fase === 'fatto' && !this.claude && !G.touch) this.scarica();
   }
   progresso(x) { const l = this.P.linea; if (x === null) { l.style.removeProperty('--f'); return; } l.style.setProperty('--f', x.toFixed(4)); l.setAttribute('aria-valuetext', Math.round(x * 100) + '%'); }

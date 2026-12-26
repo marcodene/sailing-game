@@ -6,8 +6,7 @@ import { height } from './terra.js';
 import { Registro } from './registro.js';
 const D = Math.PI / 180, PA = .1, SOLE = 238 * D;
 // le camere che si scelgono a mano, nell'ordine del tasto V
-export const CAMERE = [['regia', 'Regia'], ['drone', 'Drone'], ['acqua', 'Pelo d’acqua'], ['prua', 'Prua'], ['timoniere', 'Timoniere'], ['prodiere', 'Prodiere'], ['costa', 'Costa'], ['giro', 'Giro']];
-export const NOMI = { scuffia: 'Scuffia', albero: 'Albero rotto', salto: 'Salto', ingavonata: 'Prua sotto', onda: 'Onda presa', velocita: 'Velocità massima', boa: 'Boa', contatto: 'Contatto', mare: 'In acqua', via: 'Partenza', arrivo: 'Arrivo', vela: 'Vela strappata' };
+export const CAMERE = ['regia', 'drone', 'acqua', 'prua', 'timoniere', 'prodiere', 'costa', 'giro'];
 // quanto prima di un momento si comincia a guardare, e quanto dopo si finisce (secondi di partita)
 const ATTORNO = { scuffia: [4.2, 6], albero: [3, 6], salto: [2.8, 3], ingavonata: [3, 4], onda: [2, 6.5], velocita: [4, 5], boa: [4, 5], contatto: [3.2, 4.5], mare: [3, 6.5], via: [5, 6], arrivo: [5, 3.5], vela: [2.5, 5] };
 
