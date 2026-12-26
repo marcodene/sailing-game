@@ -147,7 +147,7 @@ export class Computer {
       const up = Math.abs(s.TWA) < 100 * D && Math.abs(s.TWA) + twa < 185 * D; this.man = { type: up ? 'virata' : 'strambata', ph: 0, t: 0, from: Math.sign(s.TWA) || 1 };
       this.say('timoniere', up ? 'Viro!' : 'Strambo!', 1); return;
     }
-    const e = wrap(want - s.psi) + this.nz.st * .008, kv = clamp(3.6 / Math.max(1, Math.abs(s.u)), .45, 2.0);
+    const e = wrap(want - s.psi) + this.nz.st * .008, kv = clamp(3.6 / Math.max(1, Math.abs(s.u)), .3, 2.0); // piu' si va forte, meno barra: la pala morde col quadrato della velocita'. Col minimo a 0,45 sopra i sedici nodi la barra era troppa e la barca serpeggiava: su acqua piatta 13-21 gradi al secondo di imbardata, con 0,3 meno di uno (test/randa.test.mjs)
     this.I = clamp(this.I + e * dt * .5, -.22, .22);
     const lim = heel > 22 && Math.abs(s.TWA) > 80 * D ? .5 : lerp((Math.abs(e) > .5 ? .38 : .26) * clamp(5 / Math.max(3, s.u), .4, 1), .5, grandi ? smooth(.22, .7, Math.abs(e)) : 0); // sta partendo all'orza: tutta la barra che c'e'
    
