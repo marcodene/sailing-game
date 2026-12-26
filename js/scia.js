@@ -55,7 +55,7 @@ export class Scia {
     this.uL = { value: new THREE.Vector3(0, 0, lontano) }; this.tracce = new Map(); this.sL = new THREE.Scene(); this.cL = new THREE.Camera();
     this.matL = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { uW: this.uL, uNoise }, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
       vertexShader: 'in vec4 aA; in vec4 aB; uniform vec3 uW; out vec4 vA,vB; out vec2 vP; void main(){ vA=aA; vB=aB; vP=position.xy; gl_Position=vec4((position.xy-uW.xy)/uW.z*2.,0.,1.); }',
-      // aA: distanza dalla mezzeria (m), eta' (s), schiuma del getto, schiuma delle ricadute; aB: dove cadono le lame (m), mezza larghezza, spianata, quanto il nastro fa da solo: per chi e' fuori dalla griglia fine, o non ha le lame disegnate, comincia subito dietro la poppa
+      // aA: distanza dalla mezzeria (m), eta' (s), schiuma del getto, schiuma delle ricadute; aB: dove cadono le lame (m), mezza larghezza, spianata, 1 per le altre barche: il loro nastro comincia subito dietro la poppa, il mio dove la schiuma fine si dirada
       fragmentShader: `precision highp float; uniform sampler2D uNoise; in vec4 vA,vB; in vec2 vP; layout(location=0) out vec4 o; void main(){ float y=vA.x, e=vA.y, n=texture(uNoise,vP*.09).r-.5, g=.42+.26*sqrt(e), dentro=mix(smoothstep(.9,2.2,e),smoothstep(0.,.12,e),vB.w);
         float getto=vA.z*exp(-pow((y+n*.5*min(e,3.))/g,2.))*exp(-e*.17), f=.16+.10*sqrt(e), rica=vA.w*exp(-pow((abs(y)-vB.x-.10*e+n*.6)/f,2.))*exp(-e*.21); float fine=smoothstep(1.,.80,abs(y)/vB.y);
         o=vec4(max(getto,rica)*dentro*fine/1.4, vB.z*smoothstep(1.,.45,abs(y)/vB.y)*exp(-e*.07), vA.z*.8*exp(-pow(y/(g*1.5),2.))*exp(-e*.20), 1.); }` });
@@ -106,14 +106,14 @@ export class Scia {
       if (z.tela) { T.metti(z.x, z.y, z.ax, z.ay, z.w, 1, 0, 0, 3 * dt * alto, 0, 0, 0); const f = z.ia <= 0 !== z.ib <= 0 ? z.ia / (z.ia - z.ib) : -1, v = Math.abs(z.cad); // f: dove il pelo dell'acqua taglia la tela. Li' corre un filo di schiuma
         if (f >= 0 && v > .3) { const P = z.P, g = smooth(.3, 1.8, v) * Math.min(1, dt * 7) * forza; T.metti(P[0] + (P[3] - P[0]) * f, P[1] + (P[4] - P[1]) * f, c.M[1] * z.w, c.M[5] * z.w, .11 + .08 * v, 1, seme, 0, 0, 1.5 * g, .8 * g, .6); } }
       else { const al = la > z.w ? Math.abs(z.ax * dx + z.ay * dy) / la : 1, ux = la > z.w ? z.ax / la : dx || 1, uy = la > z.w ? z.ay / la : dy, l = Math.max(la, z.w), e = l * al + z.w * (1 - al), per = via / (2 * e + via) * 1.18, su = Math.min(1, dt * 5) * smooth(1.2, 3.6, Math.abs(z.cad)), k = smooth(1.1, 4.4, ur) * per; // per: quanto ne tocca a questo fotogramma, perche' il segno lasciato non dipenda da quanti sono
-        if (k + su > .004) T.metti(z.x, z.y, ux * (l + via / 2 * al), uy * (l + via / 2 * al), z.w + .03 + via / 2 * (1 - al), 1, seme, Math.min(.14, .02 + .035 * ur) * smooth(.5, 2.5, ur) * per * alto, .35 * k * alto, (.80 * k + .5 * su) * alto, (.7 * k + .6 * su) * alto, .55); }
-      if (z.colpo > 0) { const B = Math.min(1, Math.sqrt(.5 * z.colpo * z.cad) / (z.tela ? 9 : 5)) * forza; if (B > .04) { const m = z.w + (z.tela ? 0 : .10 + .30 * B), l = la + m, ux = la > .02 ? z.ax / la : 1, uy = la > .02 ? z.ay / la : 0; T.metti(z.x, z.y, ux * l, uy * l, m, 0, seme, 0, .2 * B, (z.tela ? .22 : .55) * B, (z.tela ? .3 : .7) * B, .75); } } }
+        if (k + su > .004) T.metti(z.x, z.y, ux * (l + via / 2 * al), uy * (l + via / 2 * al), z.w + .03 + via / 2 * (1 - al), 1, seme, Math.min(.14, .02 + .035 * ur) * smooth(.5, 2.5, ur) * per * alto, .35 * k * alto, (.36 * k + .42 * su) * alto, (.45 * k + .5 * su) * alto, .85); }
+      if (z.colpo > 0) { const J = .5 * z.colpo * z.cad, B = Math.min(1, Math.sqrt(J) / (z.tela ? 9 : 5)) * forza, C = z.tela ? .22 * B : Math.min(.55, J / 60) * forza; if (B > .04) { const m = /* C: quanta schiuma, in proporzione all'energia: chi entra piano a ogni onda non fa un tappeto */ z.w + (z.tela ? 0 : .10 + .30 * B), l = la + m, ux = la > .02 ? z.ax / la : 1, uy = la > .02 ? z.ay / la : 0; T.metti(z.x, z.y, ux * l, uy * l, m, 0, seme, 0, .2 * B, C, 1.35 * C, .75); } } }
   }
 
   // la scia lontana: un nastro per barca, dove la poppa e' passata. In aria il nastro si interrompe
   lunga(r, contatti, t) {
     const b = contatti[0].b, d = this.lontano / this.nl, q = .08 * clamp(b.u / 4, 0, 1) * this.lontano; this.cl = [Math.round((b.x - Math.sin(b.psi) * q) / d), Math.round((b.y - Math.cos(b.psi) * q) / d)]; this.uL.value.set(this.cl[0] * d, this.cl[1] * d, this.lontano); let n = 0;
-    for (const q of contatti) { let T = this.tracce.get(q.id); if (!T) { this.tracce.set(q.id, T = new Traccia(this.matL)); this.sL.add(T.m); } T.update(q.c, q.b, q.lame === false ? 1 : 1 - (q.forza ?? 1)); T.viva = true; n += T.s.length; } for (const T of this.tracce.values()) { T.m.visible = !!T.viva; if (!T.viva && T.s.length) T.azzera(); T.viva = false; } // chi non c'e' piu' non lascia scia
+    for (const q of contatti) { let T = this.tracce.get(q.id); if (!T) { this.tracce.set(q.id, T = new Traccia(this.matL)); this.sL.add(T.m); } T.update(q.c, q.b, q === contatti[0] ? 0 : 1); T.viva = true; n += T.s.length; } for (const T of this.tracce.values()) { T.m.visible = !!T.viva; if (!T.viva && T.s.length) T.azzera(); T.viva = false; } // chi non c'e' piu' non lascia scia
     const o = r.getRenderTarget(), c = r.getClearColor(new THREE.Color()), a = r.getClearAlpha(); r.setClearColor(0, 0); r.setRenderTarget(this.larga); r.render(this.sL, this.cL); r.setRenderTarget(o); r.setClearColor(c, a);
   }
 }
@@ -122,15 +122,15 @@ const NT = 150, PASSO = .85; // 127 metri di scia
 class Traccia {
   constructor(mat) {
     const g = this.g = new THREE.BufferGeometry(), A = k => { const a = new THREE.BufferAttribute(new Float32Array(NT * 2 * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; }, idx = []; for (let i = 0; i < NT - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
-    g.setAttribute('position', this.p = A(3)); g.setAttribute('aA', this.a = A(4)); g.setAttribute('aB', this.b = A(4)); g.setIndex(idx); this.m = new THREE.Mesh(g, mat); this.m.frustumCulled = false; this.s = []; this.f = 0; g.setDrawRange(0, 0);
+    g.setAttribute('position', this.p = A(3)); g.setAttribute('aA', this.a = A(4)); g.setAttribute('aB', this.b = A(4)); g.setIndex(idx); this.m = new THREE.Mesh(g, mat); this.m.frustumCulled = false; this.s = []; g.setDrawRange(0, 0);
   }
   azzera() { this.s.length = 0; this.g.setDrawRange(0, 0); }
-  update(c, b, fuori = 0) {
-    const S = this.s; fuori = this.f = S.length ? lerp(this.f, fuori, .12) : fuori; const F = c.F, x = b.x + c.fx * F.poppa, y = b.y + c.fy * F.poppa, l = S[1] || S[0]; if (l && Math.hypot(x - l.x, y - l.y) > 25) S.length = 0;
+  update(c, b, altra = 0) {
+    const S = this.s, F = c.F, x = b.x + c.fx * F.poppa, y = b.y + c.fy * F.poppa, l = S[1] || S[0]; if (l && Math.hypot(x - l.x, y - l.y) > 25) S.length = 0;
     if (S.length < 2 || Math.hypot(x - S[1].x, y - S[1].y) > PASSO) { S.unshift({}); if (S.length > NT) S.pop(); }
     const u = Math.abs(c.u), pl = (b.plane || 0) * smooth(3.4, 7, u), vela = b.mode === 'sail', k = vela ? Math.max(c.scafo[0].k, c.scafo[1].k) : 0, v = Math.hypot(c.vx, c.vy) || 1; let r0 = 0, r1 = 0; if (vela) for (const q of c.scafo) if (q.lato < 0) r0 += q.din; else r1 += q.din;
     Object.assign(S[0], { x, y, t: b.t, dx: v > .3 ? c.vx / v : c.fx, dy: v > .3 ? c.vy / v : c.fy, g: k * lerp(.50 * smooth(1.8, 4.4, u), 1.25, pl), s: smooth(120, 900, r0) * smooth(4, 7, u), d: smooth(120, 900, r1) * smooth(4, 7, u), y0: .55 + .13 * u, sp: vela ? Math.min(1, c.bagnato * 1.5) * smooth(.8, 3, u) : 0 });
-    const P = this.p.array, A = this.a.array, B = this.b.array; for (let i = 0; i < S.length; i++) { const q = S[i], e = b.t - q.t, w = q.y0 + 1.0 + .16 * e; for (let j = 0; j < 2; j++) { const g = j ? 1 : -1, k3 = (i * 2 + j) * 3, k4 = (i * 2 + j) * 4; P[k3] = q.x + q.dy * w * g; P[k3 + 1] = q.y - q.dx * w * g; P[k3 + 2] = 0; A[k4] = w * g; A[k4 + 1] = e; A[k4 + 2] = q.g; A[k4 + 3] = j ? q.d : q.s; B[k4] = q.y0; B[k4 + 1] = w; B[k4 + 2] = q.sp; B[k4 + 3] = fuori; } }
+    const P = this.p.array, A = this.a.array, B = this.b.array; for (let i = 0; i < S.length; i++) { const q = S[i], e = b.t - q.t, w = q.y0 + 1.0 + .16 * e; for (let j = 0; j < 2; j++) { const g = j ? 1 : -1, k3 = (i * 2 + j) * 3, k4 = (i * 2 + j) * 4; P[k3] = q.x + q.dy * w * g; P[k3 + 1] = q.y - q.dx * w * g; P[k3 + 2] = 0; A[k4] = w * g; A[k4 + 1] = e; A[k4 + 2] = q.g; A[k4 + 3] = j ? q.d : q.s; B[k4] = q.y0; B[k4 + 1] = w; B[k4 + 2] = q.sp; B[k4 + 3] = altra; } }
     this.g.setDrawRange(0, Math.max(0, S.length - 1) * 6); this.p.needsUpdate = this.a.needsUpdate = this.b.needsUpdate = true;
   }
 }

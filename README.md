@@ -77,7 +77,7 @@ node test/gioco.test.mjs      # whole games played by a simulated person
 node test/duo.test.mjs        # two people on one keyboard
 node test/lingue.test.mjs     # every text in every language
 node test/occhi.test.mjs      # first person: the eye stays in the head, nothing cuts through the face, water on the lens
-node test/contatto.test.mjs   # what touches the water: weight, heel, jumps, landings; the physics is never touched
+node test/contatto.test.mjs   # what touches the water: weight, heel, jumps, landings, bodies, capsizes; reading it never changes the physics
 node test/race.mjs            # races at 8, 12 and 16 knots
 npm run prove-rete            # rooms, referee, whole online races
 ```

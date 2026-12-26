@@ -42,7 +42,7 @@ Stesso contatto della mia, con meno cose man mano che sono lontane:
 | fino a 42 m | lame d'acqua, solo le piu' vicine: tre su computer, una su telefono |
 | fino a 190 m | scia lunga |
 
-Chi non ha le lame disegnate lascia la schiuma dove ricadrebbero.
+La scia lunga comincia subito dietro la loro poppa e porta anche la schiuma dove le lame ricadrebbero, disegnate o no.
 
 ## Qualita'
 
