@@ -2,6 +2,8 @@
 
 Servono due cose diverse: video in acqua per l'ordine dei gesti e i tempi, video a terra per ricavare il movimento.
 
+**Aggiornamento.** Ordine e tempi di tutte le manovre ci sono gia': vengono da video pubblici, vedi le [schede](schede.md). Le tue riprese servono a sostituire i movimenti fatti a mano. Le piu' utili sono quattro, perche' nessun archivio libero le ha: trapezio, cinghie, scotte, drizza.
+
 ## Per la prova: uscita al trapezio
 ### A terra, barca ferma (per il movimento)
 Barca armata sul carrello e legata a terra. Una o due persone tengono il lato opposto per tutta la prova: il prodiere fuori al trapezio la rovescia.
