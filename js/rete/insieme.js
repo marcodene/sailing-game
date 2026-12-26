@@ -27,13 +27,13 @@ export class Compagno {
 
   // --- chi comanda che cosa: del computer resta solo quello che nessuno dei due ha toccato ---
   sync() {
-    const S = this.S, a = S.ai, c = a.ctl, m = S.manual, due = this.due; a.compagno = due; if (this.F.porto && !due) { a.muto = false; a.suoi = null; return false; }
+    const S = this.S, a = S.ai, c = a.ctl, m = S.manual, due = this.due; a.compagno = due; if (this.F.porto && (!due || S.b.manca)) { a.muto = false; a.suoi = null; return false; }
     a.muto = true; a.umanoPro = true; a.rete = null; a.suoi = null; a.noTrap = false; for (const k in c) c[k] = false; if (!this.F.porto) return true;
     const M = this.M.mie; c.helmY = !m.helmY; c.out = !m.out; c.vang = !m.vang; c.cun = !M.cun; c.der = !M.deriva; c.crewY = !M.corpo; c.jib = !M.fiocco; c.gen = !M.gennaker; c.main = S.b.holder === 'helm' ? !m.main : !M.randa; c.aft = !(m.aft && M.lungo); a.suoi = [!!m.aft, M.lungo]; if (c.main) a.rete = S.help.rete; return true;
   }
   // ad ogni passo, dopo i comandi di chi gioca su questa pagina
   comandi() {
-    if (!this.F.porto) { if (this.S.role === 'prodiere') this.mia(); return; } if (this.S.role !== 'timoniere') return; const due = this.due; this.presenza(due); const b = this.b, c = b.cmd; if (this.gt > 0 && (this.gt--, b.startGatto())) this.gt = 0; if (!due || b.mode !== 'sail') return;
+    if (!this.F.porto) { if (this.S.role === 'prodiere') this.mia(); return; } if (this.S.role !== 'timoniere') return; const due = this.due; this.presenza(due); const b = this.b, c = b.cmd; if (this.gt > 0 && (this.gt--, b.startGatto())) this.gt = 0; if (!due || b.mode !== 'sail') return; { const u = b.uomo.crew, m = this.M; if (u) { u.gira = m.mie.corpo ? clamp(m.c.crewY / .88, -1, 1) : 0; u.forza = m.mie.corpo ? Math.round(m.c.trapExt * 2 - 1) : 0; } if (b.manca || b.cavo) return; } // chi nuota manda i suoi tasti al posto del corpo
     const { mie, c: q, issa } = this.M; if (mie.corpo) { c.crewY = q.crewY; c.trap = q.trap; c.trapExt = q.trapExt; } if (mie.fiocco) c.jib = q.jib; if (mie.gennaker) c.gen = q.gen; if (mie.randa && b.holder === 'crew') c.main = q.main; if (mie.lungo) c.aftC = q.aftC; if (mie.cun) c.cun = q.cun; if (mie.deriva) c.der = q.der; if (issa) c.gen_up = q.gen_up; if (this.M.apre) c.farf = q.farf; // farfalla
   }
   // il prodiere se n'e' andato, o e' tornato. Il computer continua da dov'era lui; si dice una volta sola
@@ -49,14 +49,14 @@ export class Compagno {
   voce(c) { this.F.filo.manda({ t: 'dice', c }); }
   sente(c) { if (VOCI[c]) this.S.say(T(VOCI[c]), 5, 2.2, this.S.role === 'timoniere' ? 'prodiere' : 'timoniere'); if (c === 'orza' || c === 'poggia' || c === 'trapezio' || c === 'entra') this.S.ev.push(['call', c === 'poggia' || c === 'trapezio']); }
   mia() {
-    const S = this.S, b = this.b, c = b.cmd, m = S.manual, F = this.F, P = F.passo - 1, L = this.L, f = this.fin, G = P + GRAZIA, v = b.mode === 'sail', d = k => Math.abs(c[k] - L[k]) > 1e-5, lungi = (x, y) => Math.abs(x - y) > .012;
+    const S = this.S, b = this.b, c = b.cmd, m = S.manual, F = this.F, P = F.passo - 1, L = this.L, f = this.fin, G = P + GRAZIA, v = b.mode === 'sail' && !b.manca && !b.cavo, d = k => Math.abs(c[k] - L[k]) > 1e-5, lungi = (x, y) => Math.abs(x - y) > .012;
     const mie = { corpo: v && !!m.crewY, fiocco: v && !!m.jib, gennaker: v && !!m.gen, randa: v && !!m.main && b.holder === 'crew', lungo: v && !!m.aft, cun: v && !!m.cun, deriva: v && !!m.der };
     if (mie.corpo && (d('crewY') || d('trapExt') || c.trap !== L.trap || b.trapPhase === 'hook' || b.trapPhase === 'unhook' || (b.trapPhase === 'in' ? lungi(b.crewY, clamp(c.crewY, b.aftC < -1 ? -.6 : -.88, b.aftC < -1 ? .6 : .88)) : lungi(b.trap, c.trap ? Math.max(.12, c.trapExt) : 0)))) f.corpo = G;
     if (mie.fiocco && (d('jib') || lungi(b.sJib, c.jib))) f.fiocco = G; if (mie.gennaker && (d('gen') || (b.handsFree && lungi(b.sGen, c.gen)))) f.gennaker = G; if (mie.randa && (d('main') || (b.passT <= 0 && lungi(b.sMain, c.main)))) f.randa = G; if (mie.lungo && (d('aftC') || lungi(b.aftC, c.aftC))) f.lungo = G; if (mie.cun && (d('cun') || lungi(b.cun, c.cun))) f.cun = G; if (mie.deriva && (d('der') || lungi(b.der, c.der))) f.deriva = G;
     if (!v) for (const g of GRUPPI) f[g] = -1e9; else { if (!!c.farf !== !!L.farf) f.apre = G + 60; if (c.gen_up !== L.gen_up || (f.issa > P && b.genBusy)) f.issa = G; if (b.passT > 0 && f.passa > P) f.passa = Math.max(f.passa, G); }
     const h = this.H[P & (ANELLO - 1)] ||= { b: {}, c: {} }; h.q = P; for (const k of BARCA) h.b[k] = b[k]; for (const k of MANI) h.c[k] = c[k]; for (const k of MANI) L[k] = c[k];
-    if (F.assente || !F.filo.su) return; while (this.az.length && P - this.az[0].p > SECONDO) this.az.shift(); const q = v => Math.round(v * 120), k = [mie.corpo, mie.fiocco, mie.gennaker, mie.randa, mie.lungo, mie.cun, mie.deriva, f.issa > P, f.apre > P, c.farf, q(c.cun), q(c.der), c.trap, c.gen_up, q(c.crewY), q(c.trapExt), q(c.aftC), q(c.jib), q(c.gen), q(c.main), this.num].join(), t = P - this.inviato;
-    if (t >= VIVA || (t >= SVELTA && k !== this.chiave)) if (F.filo.manda(scriviMano({ n: S.io.id, passo: P, vita: this.vita, mie, issa: f.issa > P, apre: f.apre > P, c, az: this.az.map(a => [a.n, a.q]) }))) { this.inviato = P; this.chiave = k; }
+    if (F.assente || !F.filo.su) return; const u = b.uomo.crew, io = u && (u.gira || u.forza) ? { ...c, crewY: u.gira * .88, trapExt: (u.forza + 1) / 2 } : c; if (io !== c) mie.corpo = true; while (this.az.length && P - this.az[0].p > SECONDO) this.az.shift(); const q = v => Math.round(v * 120), k = [mie.corpo, mie.fiocco, mie.gennaker, mie.randa, mie.lungo, mie.cun, mie.deriva, f.issa > P, f.apre > P, c.farf, q(c.cun), q(c.der), c.trap, c.gen_up, q(io.crewY), q(io.trapExt), q(c.aftC), q(c.jib), q(c.gen), q(c.main), this.num].join(), t = P - this.inviato;
+    if (t >= VIVA || (t >= SVELTA && k !== this.chiave)) if (F.filo.manda(scriviMano({ n: S.io.id, passo: P, vita: this.vita, mie, issa: f.issa > P, apre: f.apre > P, c: io, az: this.az.map(a => [a.n, a.q]) }))) { this.inviato = P; this.chiave = k; }
   }
   // --- la mano del prodiere, ricevuta. I colpi viaggiano per un secondo in ogni spedizione: contano una volta sola ---
   mano(u) {

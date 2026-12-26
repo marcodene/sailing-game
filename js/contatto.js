@@ -33,7 +33,7 @@ function carico29(i, d, V, ur, u, o) {
   const L = Math.max(-B, c * V); o.B = B; o.L = L; o.q = q; return o;
 }
 
-const FERMO = { y: 0, p: 0, r: 0 }, O = { B: 0, L: 0, q: 0 }, W0 = { h: 0, sx: 0, sy: 0 };
+const FERMO = { y: 0, p: 0, r: 0 }, O = { B: 0, L: 0, q: 0 }, W0 = { h: 0, sx: 0, sy: 0 }, W8 = new Float64Array(8), W4 = new Float64Array(4);
 // La parte di una sezione che sta sotto il pelo dell'acqua, a qualunque sbandamento. h: quota dell'acqua rispetto al centro della sezione, sy: sua pendenza di lato. Scrive in o: area, da dove (a) a dove (b) l'acqua la taglia, quanto e' profonda
 const PO = new Float64Array(12);
 function taglia(F, zs, i, sf, cf, ct, h, sy, o) {
@@ -56,7 +56,7 @@ const tocco = (tipo, i, lato) => ({
 // r: raggio; m: chili d'acqua che mette in moto per metro (per le vele: metri d'acqua sotto la tela); v: metri cubi per metro; w: mezza larghezza. tela: conta solo il moto di piatto
 const pezzo = (tipo, i, r, m, v, w = r, tela = false) => ({
   ...tocco(tipo, i, 0), r, m, v, w, tela, ax: 0, ay: 0, z: 0, // mezza lunghezza della parte bagnata; quota del pezzo
-  vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, ia: 0, ib: 0, umido: 0, q0: 0, V: 0, ha: 0, hb: 0, vera: false, P: new Float64Array(6) // velocita' nel mondo e rispetto all'acqua; immersione dei due capi; quanto e' ancora bagnato; capi
+  vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, ia: 0, ib: 0, umido: 0, calcio: 0, q0: 0, V: 0, ha: 0, hb: 0, vera: false, P: new Float64Array(6) // velocita' nel mondo e rispetto all'acqua; immersione dei due capi; quanto e' ancora bagnato; watt che butta in su chi sale svelto appena sotto il pelo dell'acqua e lo rompe da sotto; capi
 });
 const SVELTO = 14; // m/s: oltre non e' un moto, e' una posa cambiata di colpo
 
@@ -66,11 +66,11 @@ export function bagna(z, xa, ya, za, xb, yb, zb, ha, hb, dt, ux, uy, vel, n) {
   const pa = Math.max(0, ia), pb = Math.max(0, ib), lun = s1 - s0, im = (pa + pb) / 2, s = lun > 0 ? s0 + lun * (pa + 2 * pb) / (3 * (pa + pb)) : ia > ib ? 0 : 1, q = z.tela ? lun : lun * Math.min(1, im / (2 * r)), f = 1 - s; // s: il centro della parte bagnata, o il capo piu' vicino all'acqua
   let vx = 0, vy = 0, vz = 0, giu = 0; if (prima) { const g = 1 / dt; if (vel) { vx = vel[0] * f + vel[3] * s; vy = vel[1] * f + vel[4] * s; vz = vel[2] * f + vel[5] * s; } else { vx = ((xa - P[0]) * f + (xb - P[3]) * s) * g; vy = ((ya - P[1]) * f + (yb - P[4]) * s) * g; vz = ((za - P[2]) * f + (zb - P[5]) * s) * g; } giu = ((ha - z.ha) * f + (hb - z.hb) * s) * g - vz; if (vx * vx + vy * vy + vz * vz > SVELTO * SVELTO) { vx = vy = vz = giu = 0; prima = false; } }
   P[0] = xa; P[1] = ya; P[2] = za; P[3] = xb; P[4] = yb; P[5] = zb; z.ia = ia; z.ib = ib; z.ha = ha; z.hb = hb; z.vera = true; z.x = xa * f + xb * s; z.y = ya * f + yb * s; z.z = za * f + zb * s; z.q = ha * f + hb * s; z.vx = vx; z.vy = vy; z.vz = vz;
-  const rx = z.rx = vx - ux, ry = z.ry = vy - uy, ur = z.ur = Math.hypot(rx, ry), m = lun > 0 ? lun / 2 : .5; z.ax = (xb - xa) * m; z.ay = (yb - ya) * m; z.lun = L * lun; z.lar = 2 * z.w; z.imm = im; z.k = q; z.N = z.din = z.colpo = 0; z.botta *= Math.exp(-dt / .11);
+  const rx = z.rx = vx - ux, ry = z.ry = vy - uy, ur = z.ur = Math.hypot(rx, ry), m = lun > 0 ? lun / 2 : .5; z.ax = (xb - xa) * m; z.ay = (yb - ya) * m; z.lun = L * lun; z.lar = 2 * z.w; z.imm = im; z.k = q; z.N = z.din = z.colpo = z.calcio = 0; z.botta *= Math.exp(-dt / .11);
   const sopra = Math.exp(-Math.max(0, im - 2 * r) / .35); // quello che si muove in profondita' non arriva in superficie
   if (z.tela) { const vn = rx * n[0] + ry * n[1] - giu * n[2], c = z.cad = -vn * n[2], S = 2 * z.w * L * lun, dS = 2 * z.w * L * (q - z.q0); if (prima) { if (dS > 0 && c > .2) z.colpo = RW * z.m * dS * c; z.N = q > 0 ? clamp(600 * S * Math.abs(vn) * c, -900 * S, 1800 * S) * sopra : 0; z.din = Math.abs(z.N); } }
   else { z.cad = giu; const V1 = z.v * L * q; z.V = prima ? z.V + (V1 - z.V) * (1 - Math.exp(-dt / .7)) : V1; // chi galleggia fermo non scava una buca: conta solo l'acqua che sposta muovendosi
-    if (q > 0 && prima) { if (q > z.q0 && giu > .3) z.colpo = z.m * L * (q - z.q0) * giu; const c = ur > .05 && L > .01 ? Math.abs((xb - xa) * rx + (yb - ya) * ry) / (L * ur) : 0, S = 2 * r * L * q; z.din = 500 * ur * ur * (S * Math.sqrt(Math.max(0, 1 - c * c)) + 3.1 * r * r * q * c); z.N = (RW * G * (V1 - z.V) + 120 * S * Math.min(ur * ur, 40) + 550 * S * giu * Math.abs(giu)) * sopra; } }
+    if (q > 0 && prima) { if (q > z.q0 && giu > .3) z.colpo = z.m * L * (q - z.q0) * giu; if (giu < -.6 && q > .9) z.calcio = 1000 * r * L * Math.min(60, -giu * giu * giu) * Math.exp(-Math.max(0, im - 2 * r) / .10); const c = ur > .05 && L > .01 ? Math.abs((xb - xa) * rx + (yb - ya) * ry) / (L * ur) : 0, S = 2 * r * L * q; z.din = 500 * ur * ur * (S * Math.sqrt(Math.max(0, 1 - c * c)) + 3.1 * r * r * q * c); z.N = (RW * G * (V1 - z.V) + 120 * S * Math.min(ur * ur, 40) + 550 * S * giu * Math.abs(giu)) * sopra; } }
   if (z.colpo > 0) { z.serbo += z.colpo; z.botta = Math.max(z.botta, z.cad); } z.q0 = q; z.umido = q > .02 ? Math.max(z.umido * Math.exp(-dt / 9), Math.min(1, z.tela ? lun : q * 3)) : z.umido * Math.exp(-dt / (z.tela ? 3.6 : 2.8)); return z;
 }
 // i dodici pezzi di un corpo, fra i quindici punti che da' sailor3d.js (punti): bacino, collo, testa, spalle, gomiti, mani, ginocchia, caviglie, punte dei piedi. Insieme fanno settantacinque chili
@@ -85,7 +85,7 @@ export class Contatto {
     this.armo = [...this.albero, ...this.vele, ...this.boma, ...this.bordi, this.lama]; this.tutti = [...this.corpi[0], ...this.corpi[1], ...this.armo]; this.vivi = []; this.M = new Float64Array(12); this.bp = new Float64Array(F.n); this.po = new Float64Array(48); this.taglio = { S: 0, e: 0, a: 0, b: 0, giu: 0 }; this.azzera();
   }
   azzera() { this.Q.fill(1); this.t = null; for (const z of this.tutti) this.spegni(z); this.vivi.length = 0; this.bp.fill(0); this.zO = null; this.vO = 0; this.tonfo = this.tira = 0; for (const c of this.lista) c.k = c.N = c.din = c.colpo = c.serbo = c.botta = 0; this.bagnato = 1; this.peso = this.din = this.colpo = 0; this.stacco = this.F.prua; this.coda = this.F.poppa; this.aria = 0; this.vx = this.vy = this.u = 0; this.fx = 0; this.fy = 1; }
-  spegni(z) { z.vera = false; z.k = z.N = z.din = z.colpo = z.serbo = z.botta = z.umido = z.q0 = z.V = z.ur = 0; }
+  spegni(z) { z.vera = false; z.k = z.N = z.din = z.colpo = z.calcio = z.serbo = z.botta = z.umido = z.q0 = z.V = z.ur = 0; }
   // b: una barca della fisica; waves: le sue onde. posa: di quanto la barca disegnata si scosta da quella della fisica (boat3d: assetto). pelo(x, y): quota in piu' delle increspature disegnate
   leggi(b, waves, posa, pelo) {
     this.vivi.length = 0; this.tonfo = this.tira = 0; const F = this.F, n = F.n, A = this.A, E = this.E, P = posa || FERMO, dt = this.t === null ? 0 : clamp(b.t - this.t, 0, .1); if (this.t !== null && (b.t < this.t - 1e-6 || b.t - this.t > .5)) { this.azzera(); return this.leggi(b, waves, posa, pelo); } this.t = b.t; this.waves = waves; this.b = b; this.dt = dt;
@@ -152,9 +152,9 @@ export class Contatto {
   // tonfo: energia degli urti di questo fotogramma (J); tira: quanta fatica fanno i corpi trascinati (W). Li legge il suono
   // P: i quindici punti di ogni persona a bordo o in acqua (est, nord, quota), come stanno nel disegno. quota(x, y, chi): il pelo dell'acqua. dt: secondi dall'ultima volta, che per le barche lontane possono essere piu' fotogrammi
   persone(P, dt, quota) {
-    const k = 3 * 8, ux = this.A[k + 3] * this.fx + this.A[k + 4] * this.fy, uy = this.A[k + 3] * this.fy - this.A[k + 4] * this.fx; for (let c = 0; c < P.length; c++) { const p = P[c]; if (!p) continue; const h = (this.hq ||= [new Float64Array(15), new Float64Array(15)])[c]; let su = 9; for (let i = 0; i < 45; i += 3) { h[i / 3] = quota(p[i], p[i + 1], c); su = Math.min(su, p[i + 2] - h[i / 3]); }
-      const L = this.corpi[c], vivo = su < .3 || L.umidi; if (!vivo) { if (L.acceso) { for (const z of L) this.spegni(z); L.acceso = false; } continue; } L.acceso = true; L.umidi = false; // su: quanto sta sopra l'acqua il punto piu' basso
-      MEMBRA.forEach(([a, e], i) => { const z = L[i], j = a * 3, q = e * 3; bagna(z, p[j], p[j + 1], p[j + 2], p[q], p[q + 1], p[q + 2], h[a], h[e], dt, ux, uy); if (z.umido > .03) L.umidi = true; if (z.k > 0 || z.umido > .03) this.vivi.push(z); this.tonfo += .5 * z.colpo * z.cad; this.tira += z.din * z.ur; }); }
+    for (let c = 0; c < P.length; c++) { const p = P[c]; if (!p) continue; const h = (this.hq ||= [new Float64Array(15), new Float64Array(15)])[c]; let su = 9; for (let i = 0; i < 45; i += 3) { h[i / 3] = quota(p[i], p[i + 1], c); su = Math.min(su, p[i + 2] - h[i / 3]); }
+      const L = this.corpi[c], vivo = su < .3 || L.umidi; if (!vivo) { if (L.acceso) { for (const z of L) this.spegni(z); L.acceso = false; } continue; } L.acceso = true; L.umidi = false; let ux = 0, uy = 0; if (this.waves) { this.waves.fila(p[0], p[1], this.b.t, 0, 1, 1, 1, W8, W4); ux = W8[4]; uy = W8[3]; } // su: quanto sta sopra l'acqua il punto piu' basso; ux, uy: come corre l'acqua li', che per chi nuota lontano non e' quella della barca
+      MEMBRA.forEach(([a, e], i) => { const z = L[i], j = a * 3, q = e * 3; bagna(z, p[j], p[j + 1], p[j + 2], p[q], p[q + 1], p[q + 2], h[a], h[e], dt, ux, uy); if (z.umido > .03) L.umidi = true; if (z.k > 0 || z.umido > .03) this.vivi.push(z); this.tonfo += .5 * z.colpo * z.cad + z.calcio * dt; this.tira += z.din * z.ur; }); }
   }
   // lo stesso bordo bagnato, ma in un punto qualunque della barca: s da 0 (dove lo scafo incontra l'acqua) a 1 (dove la lascia, a poppa). Scrive in o; o.k = 0 se li' non tocca
   bordo(lato, s, o) {

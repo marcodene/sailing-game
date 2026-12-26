@@ -12,6 +12,7 @@ Scafo in planata, salti, corpi, scuffia, vele e altre barche muovono l'acqua con
 | `js/fx.js` | Le gocce sciolte e quelle che colano. Quelle che ricadono sull'acqua lasciano schiuma |
 | `js/sailor3d.js` | `punti`: quindici punti di ogni corpo, dalla posa che si disegna |
 | `js/audio.js` | Il fruscio segue quanto scafo tocca, le lame e i corpi trascinati; il tonfo segue l'energia di chi cade |
+| `js/main.js` | `contatti`: chi c'e' in questo fotogramma. `asciuga`: partita nuova o salto nel tempo, si ricomincia da capo |
 
 ## Contatto
 **Scafo.** I carichi per sezione sono quelli di `galleggia()` in `physics.js`, rifatti da fuori con le stesse formule. Di bolina a 8-12 nodi la somma e' il peso della barca entro il 2%. In aria e' zero.
@@ -22,11 +23,14 @@ Se `physics.js` cambia le formule del galleggiamento va cambiata anche `carico29
 
 **Tutto il resto** e' fatto di pezzi: segmenti con uno spessore. Dodici per corpo, cinque di albero, nove strisce di vela, due di boma, due di bordo, uno di deriva. Una funzione sola (`bagna`) dice quanto ognuno e' sotto e che colpo da' entrando. Un corpo che cade a 4 m/s da' all'acqua circa il suo peso per la sua velocita'; chi galleggia fermo non la muove.
 
+**I corpi, dovunque siano.** I dodici pezzi vengono dalla posa che si disegna, quindi valgono per chi e' al trapezio, appeso al filo, attaccato allo scafo, a nuoto nel lago o seduto al suo posto durante la scuffia: non serve un caso per ognuno. L'acqua che corre attorno a un corpo si chiede dove sta lui: a trenta metri dalla barca, su onde alte, la differenza arriva a 1 m/s. Un piede che sale svelto appena sotto il pelo dell'acqua lo rompe (`calcio`, in watt): da li' vengono gli spruzzi di chi nuota.
+
 **Una barca nuova** e' una riga in `SCAFI`: sezioni, pale, peso, attrezzatura, posizione di poppa e prua, e la funzione che dice quanto regge ogni sezione. Il resto non cambia.
 
 ## Onde
 Griglia di 128 caselle da 37,5 cm attorno alla barca. Ogni lunghezza d'onda corre alla sua velocita' (acqua profonda, `w^2 = g k`), con un errore sotto il 5% fra 1,2 e 8 metri. Il filtro e' la somma di tre prodotti di filtri corti: 34 letture per casella in due passaggi, senza letture dalla scheda grafica.
 A spingere e' il peso di ogni sezione, in metri d'acqua. Da qui vengono da soli il solco, la V, le onde trasversali, l'anello dell'atterraggio e quello di chi cade. Dove lo scafo tocca, l'acqua non scende mai sotto il suo fondo.
+Se chi gioca e' rimasto nel lago la griglia lo segue: scorre verso di lui e lo tiene entro 14 metri dal centro, senza cancellare niente.
 Gambe e piedi sono troppo stretti per questa griglia: il loro solco sta in quella della schiuma, da 12,5 cm, e si vede solo come pendenza.
 
 ## Schiuma
@@ -43,6 +47,9 @@ Stesso contatto della mia, con meno cose man mano che sono lontane:
 | fino a 190 m | scia lunga |
 
 La scia lunga comincia subito dietro la loro poppa e porta anche la schiuma dove le lame ricadrebbero, disegnate o no.
+
+## Replay
+Il replay passa dallo stesso contatto: lo legge dalla barca rifatta dal nastro (`registro.js`) e le prove controllano che sia uguale a quello della partita. Quando si salta nel tempo l'acqua ricomincia da capo, la scia lunga degli ultimi quattordici secondi si rifa' un punto alla volta (`ricorda`) e l'ultimo secondo e mezzo si simula davvero.
 
 ## Qualita'
 
@@ -67,3 +74,4 @@ Se serve tempo, si toglie in quest'ordine: lame delle altre barche, spruzzi dell
 - Lo scafo sul fianco muove l'acqua ma non ha un filo di schiuma attorno.
 - Il gennaker in acqua e' tre strisce: basta per la schiuma, non per la tela che si riempie.
 - L'acqua che resta in coperta e scorre via dallo specchio non c'e'.
+- Un albero spezzato che cade usa ancora gli schizzi di `fx.js` (`tonfo`): i pezzi rotti non sono nel contatto.

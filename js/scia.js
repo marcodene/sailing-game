@@ -62,14 +62,18 @@ export class Scia {
   }
   get tex() { return this.a.texture; }
   get passList() { return [this.fx, this.fy, this.liscia, this.pass].map(p => [p.s, p.c]).concat([[this.preme.s, this.preme.c], [this.timbra.s, this.timbra.c]]); }
+  // un pezzo di scia lunga lasciato nel passato: lo rifa' il replay quando salta nel tempo
+  ricorda(id, c, b) { this.traccia(id).update(c, b, id ? 1 : 0); }
+  traccia(id) { let T = this.tracce.get(id); if (!T) { this.tracce.set(id, T = new Traccia(this.matL)); this.sL.add(T.m); } return T; }
   // un corpo che cade in acqua, dove non c'e' ancora un contatto descritto: r raggio, k forza (0..1,6)
   splash(x, y, r, k) { if (this.spl.length < 24) this.spl.push([x, y, r, k]); }
   // schiuma dove ricade l'acqua lanciata: gocce (r piccolo) e lame. [x, y, mezzo lato lungo x, y, mezza larghezza, schiuma]
   caduta(x, y, ax, ay, w, k) { if (this.cadute.length < 200) this.cadute.push([x, y, ax, ay, w, k]); }
   reset() { this.first = true; this.spl.length = this.cadute.length = 0; for (const T of this.tracce.values()) T.azzera(); }
-  // contatti: [{ c: Contatto, b: barca, id, forza }] di questo fotogramma, la mia barca per prima. forza: 0 chi e' troppo lontano per muovere onde e schiuma, e lascia solo la scia lunga. n: passi da un sessantesimo; resto: secondi gia' passati oltre l'ultimo passo
-  update(r, contatti, t, n, resto = 0) {
-    n = clamp(n, 0, 4); const B = contatti[0]; if (!B) return; const dt = n / 60, b = B.b, D = this.passo, q = .22 * clamp(b.u / 4, 0, 1) * this.size, nx = Math.round((b.x - Math.sin(b.psi) * q) / D), ny = Math.round((b.y - Math.cos(b.psi) * q) / D), W = this.uW.value; this.u.uT.value = t % 1000;
+  // contatti: [{ c: Contatto, b: barca, id, forza }] di questo fotogramma, la mia barca per prima. forza: 0 chi e' troppo lontano per muovere onde e schiuma, e lascia solo la scia lunga. n: passi da un sessantesimo; resto: secondi gia' passati oltre l'ultimo passo.
+  // fuoco: chi si guarda da vicino quando non e' la barca, per esempio chi e' rimasto indietro nel lago. La finestra gli resta attorno (entro quattordici metri dal centro) e ci arriva scorrendo, senza cancellare niente
+  update(r, contatti, t, n, resto = 0, fuoco = null) {
+    n = clamp(n, 0, 4); const B = contatti[0]; if (!B) return; const dt = n / 60, b = B.b, D = this.passo, q = .22 * clamp(b.u / 4, 0, 1) * this.size; let X = b.x - Math.sin(b.psi) * q, Y = b.y - Math.cos(b.psi) * q; if (fuoco) { const dx = fuoco.x - X, dy = fuoco.y - Y, k = Math.max(0, 1 - 14 / (Math.hypot(dx, dy) || 1)); X += dx * k; Y += dy * k; } const nx = Math.round(X / D), ny = Math.round(Y / D), W = this.uW.value; this.u.uT.value = t % 1000;
     const nuovo = this.first || Math.hypot(nx - this.co[0], ny - this.co[1]) > this.no / 3; if (nuovo) { this.co = [nx, ny]; this.first = false; this.pulisci(r); W.set(nx * D, ny * D, this.size); }
     if (n) { // la finestra scorre di caselle intere: nessuna sfocatura
       const ox = nx - this.co[0], oy = ny - this.co[1], P = this.preme, F = this.fy.u; P.n = 0; for (const q of contatti) if (q.forza !== 0) this.spinte(q, dt); for (const [x, y, R, k] of this.spl) this.onda(x, y, 0, 0, R, .012 * k * (1 + k) / dt, 0, 0); P.manda();
@@ -105,15 +109,15 @@ export class Scia {
       if (!(z.k > 0)) continue; const la = Math.hypot(z.ax, z.ay), ur = z.ur, via = ur * dt, dx = ur > .05 ? z.rx / ur : 0, dy = ur > .05 ? z.ry / ur : 0, alto = Math.exp(-Math.max(0, z.imm - 2 * z.r) / .22) * Math.min(1, z.k * 1.8) * forza, seme = (z.i * .37 + z.x) % 1;
       if (z.tela) { T.metti(z.x, z.y, z.ax, z.ay, z.w, 1, 0, 0, 3 * dt * alto, 0, 0, 0); const f = z.ia <= 0 !== z.ib <= 0 ? z.ia / (z.ia - z.ib) : -1, v = Math.abs(z.cad); // f: dove il pelo dell'acqua taglia la tela. Li' corre un filo di schiuma
         if (f >= 0 && v > .3) { const P = z.P, g = smooth(.3, 1.8, v) * Math.min(1, dt * 7) * forza; T.metti(P[0] + (P[3] - P[0]) * f, P[1] + (P[4] - P[1]) * f, c.M[1] * z.w, c.M[5] * z.w, .11 + .08 * v, 1, seme, 0, 0, 1.5 * g, .8 * g, .6); } }
-      else { const al = la > z.w ? Math.abs(z.ax * dx + z.ay * dy) / la : 1, ux = la > z.w ? z.ax / la : dx || 1, uy = la > z.w ? z.ay / la : dy, l = Math.max(la, z.w), e = l * al + z.w * (1 - al), per = via / (2 * e + via) * 1.18, su = Math.min(1, dt * 5) * smooth(1.2, 3.6, Math.abs(z.cad)), k = smooth(1.1, 4.4, ur) * per; // per: quanto ne tocca a questo fotogramma, perche' il segno lasciato non dipenda da quanti sono
+      else { const al = la > z.w ? Math.abs(z.ax * dx + z.ay * dy) / la : 1, ux = la > z.w ? z.ax / la : dx || 1, uy = la > z.w ? z.ay / la : dy, l = Math.max(la, z.w), e = l * al + z.w * (1 - al), per = via / (2 * e + via) * 1.18, su = Math.min(1, dt * 5) * smooth(1.2, 3.6, Math.abs(z.cad)) + Math.min(1, dt * 14) * smooth(1.5, 26, z.calcio) / (alto + .1), k = smooth(1.1, 4.4, ur) * per; // per: quanto ne tocca a questo fotogramma, perche' il segno lasciato non dipenda da quanti sono
         if (k + su > .004) T.metti(z.x, z.y, ux * (l + via / 2 * al), uy * (l + via / 2 * al), z.w + .03 + via / 2 * (1 - al), 1, seme, Math.min(.14, .02 + .035 * ur) * smooth(.5, 2.5, ur) * per * alto, .35 * k * alto, (.36 * k + .42 * su) * alto, (.45 * k + .5 * su) * alto, .85); }
-      if (z.colpo > 0) { const J = .5 * z.colpo * z.cad, B = Math.min(1, Math.sqrt(J) / (z.tela ? 9 : 5)) * forza, C = z.tela ? .22 * B : Math.min(.55, J / 60) * forza; if (B > .04) { const m = /* C: quanta schiuma, in proporzione all'energia: chi entra piano a ogni onda non fa un tappeto */ z.w + (z.tela ? 0 : .10 + .30 * B), l = la + m, ux = la > .02 ? z.ax / la : 1, uy = la > .02 ? z.ay / la : 0; T.metti(z.x, z.y, ux * l, uy * l, m, 0, seme, 0, .2 * B, C, 1.35 * C, .75); } } }
+      if (z.colpo > 0) { const J = .5 * z.colpo * z.cad, B = Math.min(1, Math.sqrt(J) / (z.tela ? 9 : 5)) * forza, C = z.tela ? .22 * B : Math.min(.55, J / 60 + (z.i > 1 && z.i < 6 ? .11 * Math.sqrt(Math.min(J, 4)) : 0)) * forza; /* una mano che entra lascia il suo segno anche con poca forza */ if (B > .04) { const m = /* C: quanta schiuma, in proporzione all'energia: chi entra piano a ogni onda non fa un tappeto */ z.w + (z.tela ? 0 : .10 + .30 * B), l = la + m, ux = la > .02 ? z.ax / la : 1, uy = la > .02 ? z.ay / la : 0; T.metti(z.x, z.y, ux * l, uy * l, m, 0, seme, 0, .2 * B, C, 1.35 * C, .75); } } }
   }
 
   // la scia lontana: un nastro per barca, dove la poppa e' passata. In aria il nastro si interrompe
   lunga(r, contatti, t) {
     const b = contatti[0].b, d = this.lontano / this.nl, q = .08 * clamp(b.u / 4, 0, 1) * this.lontano; this.cl = [Math.round((b.x - Math.sin(b.psi) * q) / d), Math.round((b.y - Math.cos(b.psi) * q) / d)]; this.uL.value.set(this.cl[0] * d, this.cl[1] * d, this.lontano); let n = 0;
-    for (const q of contatti) { let T = this.tracce.get(q.id); if (!T) { this.tracce.set(q.id, T = new Traccia(this.matL)); this.sL.add(T.m); } T.update(q.c, q.b, q === contatti[0] ? 0 : 1); T.viva = true; n += T.s.length; } for (const T of this.tracce.values()) { T.m.visible = !!T.viva; if (!T.viva && T.s.length) T.azzera(); T.viva = false; } // chi non c'e' piu' non lascia scia
+    for (const q of contatti) { const T = this.traccia(q.id); T.update(q.c, q.b, q === contatti[0] ? 0 : 1); T.viva = true; n += T.s.length; } for (const T of this.tracce.values()) { T.m.visible = !!T.viva; if (!T.viva && T.s.length) T.azzera(); T.viva = false; } // chi non c'e' piu' non lascia scia
     const o = r.getRenderTarget(), c = r.getClearColor(new THREE.Color()), a = r.getClearAlpha(); r.setClearColor(0, 0); r.setRenderTarget(this.larga); r.render(this.sL, this.cL); r.setRenderTarget(o); r.setClearColor(c, a);
   }
 }

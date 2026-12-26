@@ -34,7 +34,7 @@ async def film(uscita,scena,da,a,vista,rallenta=1): # prima sopra, dopo sotto, 3
     async with async_playwright() as p:
         for acqua in QUALI:
             f=f'{uscita}.{acqua}.mp4'; b,g=await apri(p,acqua,scena,da); await fino(g,da,vista); await grande(g,True); ff=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','mjpeg','-r','30','-i','-','-c:v','libx264','-crf','14','-preset','veryfast','-pix_fmt','yuv420p',f],stdin=subprocess.PIPE)
-            for i in range(n): s=await g.evaluate(f"()=>{{ for(let i=0;i<{tic};i++) Z.tic(); __v.eventi?.(); __v.S.ev.length=0; Z.disegna({tic/120}); return __v.R.domElement.toDataURL('image/jpeg',.95); }}"); ff.stdin.write(base64.b64decode(s.split(',')[1]))
+            for i in range(n): s=await g.evaluate(f"()=>{{ for(let i=0;i<{tic};i++) Z.tic(); __v.esiti?.(); __v.S.ev.length=0; Z.disegna({tic/120}); return __v.R.domElement.toDataURL('image/jpeg',.95); }}"); ff.stdin.write(base64.b64decode(s.split(',')[1]))
             ff.stdin.close(); ff.wait(); await b.close(); parti.append(f); print(acqua,n,'immagini',flush=True)
     if len(parti)==1: subprocess.run(['ffmpeg','-y','-loglevel','error','-i',parti[0],'-c:v','libx264','-crf','20','-preset','slow','-pix_fmt','yuv420p','-movflags','+faststart',uscita],check=True); os.remove(parti[0]); return
     subprocess.run(['ffmpeg','-y','-loglevel','error','-i',parti[0],'-i',parti[1],'-filter_complex','[0]pad=iw:ih+8:0:0:white[a];[a][1]vstack','-c:v','libx264','-crf','20','-preset','slow','-pix_fmt','yuv420p','-movflags','+faststart',uscita],check=True); [os.remove(f) for f in parti]
