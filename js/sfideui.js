@@ -12,6 +12,9 @@ const VELE = 'M33.5 11C41 22 45 33 45.5 43.5H33.5zM30.5 17C26 26 22 35 20.5 43.5
 export const disco = (n, px = 34) => { const m = METALLI[n], s = `<svg class="disco" viewBox="0 0 64 64" width="${px}" height="${px}" role="img" aria-label="${m ? T(NOMI[n]) : ''}">`; if (!m) return s.replace('role="img" aria-label=""', 'aria-hidden="true"') + `<circle cx="32" cy="32" r="28.5" fill="none" stroke="currentColor" stroke-width="2.5" opacity=".28"/><path d="${VELE}" fill="currentColor" opacity=".16"/></svg>`; const a = 'dm' + ++nid, b = a + 'b';
   return s + `<defs><linearGradient id="${a}" x1=".15" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="${m[0]}"/><stop offset=".45" stop-color="${m[1]}"/><stop offset="1" stop-color="${m[2]}"/></linearGradient><linearGradient id="${b}" x1=".85" y1="1" x2=".15" y2="0"><stop offset="0" stop-color="${m[0]}"/><stop offset=".55" stop-color="${m[1]}"/><stop offset="1" stop-color="${m[2]}"/></linearGradient></defs><circle cx="32" cy="32" r="31" fill="url(#${b})"/><circle cx="32" cy="32" r="26.5" fill="url(#${a})"/><path d="${VELE}" fill="${m[0]}" opacity=".75" transform="translate(-.9 -.9)"/><path d="${VELE}" fill="${m[3]}"/></svg>`; };
 
+// una soglia e' un numero tondo: 1:20 e non 1:20,0
+const tondo = (id, v) => scrivi(id, v).replace(/[.,]0(?!\d)/, '');
+
 // ---------- le boe nel lago: quelle della regata, una per volta ----------
 export class Campo {
   constructor(scene, S) {
@@ -37,11 +40,11 @@ export class SfideUI {
 
   elenco(M) {
     const duo = this.a.inDue(), L = possibili(duo), io = this.sel, modo = this.modo; if (duo) L.sort((p, q) => !!q.due - !!p.due); const l = E('div', 'sfide'); l.setAttribute('role', 'radiogroup'); l.setAttribute('aria-label', T('Sfide'));
-    for (const q of L) { const f = this.fatta(q.id, modo), b = E('button'); b.type = 'button'; b.dataset.v = q.id; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(q === io)); b.innerHTML = disco(f?.[1] || 0); const t = E('span'); t.append(E('b', null, T(q.nome)), E('small', null, T(q.riga))); b.append(t, E('em', null, f ? scrivi(q.id, f[0]) : '')); b.onclick = () => { this.a.cfg.sfide.sel = q.id; this.a.store(); this.a.refresh(); }; l.append(b); }
-    M.replaceChildren(l);
+    for (const q of L) { const f = this.fatta(q.id, modo), b = E('button'); b.type = 'button'; b.dataset.v = q.id; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(q === io)); b.innerHTML = disco(f?.[1] || 0); const t = E('span'); t.append(E('b', null, T(q.nome))); if (f) t.append(E('em', null, scrivi(q.id, f[0]))); b.append(t); b.onclick = () => { this.a.cfg.sfide.sel = q.id; this.a.store(); this.a.refresh(); }; l.append(b); }
+    M.replaceChildren(l, E('p', 'riga', T(io.riga)));
   }
   // sotto a «Salpa»: che cosa ci vuole per la prossima medaglia
-  mira() { const q = this.sel, f = this.fatta(q.id), p = this.prossima(q, f?.[1] || 0, this.modo); return p ? T(NOMI[p[0]]) + ': ' + scrivi(q.id, p[1]) : ''; }
+  mira() { const q = this.sel, f = this.fatta(q.id), p = this.prossima(q, f?.[1] || 0, this.modo); return p ? T(NOMI[p[0]]) + ': ' + tondo(q.id, p[1]) : ''; }
   // si parte. La riga che spiega si dice finche' non la si e' fatta una volta; i tasti in basso solo al primo tentativo
   parte(S, ui) { const id = S.sfida.id, n = this.volte[id] = (this.volte[id] || 0) + 1; this.ultima = id; if (n < 3 && !this.fatta(id, S.sfida.modo)) S.say(T(S.sfida.d.riga), 5, 3.6); if (n > 1) ui.keysT = 0; }
 
@@ -51,7 +54,7 @@ export class SfideUI {
     const m = $('emed') || (() => { const x = E('div'); x.id = 'emed'; $('etit').before(x); return x; })(); m.innerHTML = disco(e.medaglia, 132); m.className = e.medaglia ? 'm' + e.medaglia : ''; m.hidden = false; $('end').classList.add('sfida'); $('eclas').replaceChildren(); $('estat').replaceChildren();
     $('etit').textContent = ok ? scrivi(e.id, e.valore) : T(e.perche || 'Tempo scaduto'); const r = [T(q.nome)]; if (ok && e.perche) r.push(T(e.perche)); if (e.err) r.push('+' + T('{0} s', e.err * (q.costa || 5))); $('etxt').textContent = r.join(' · ');
     const p = this.prossima(q, n, e.modo), st = []; if (rec && f) st.push([T('Record'), T('prima {0}', scrivi(e.id, f[0]))]); else if (rec) st.push([T('Record'), T('il primo')]); else if (f) st.push([T('Record'), scrivi(e.id, f[0])]);
-    if (p) st.push([T(NOMI[p[0]]), scrivi(e.id, p[1]) + (ok && e.medaglia < p[0] ? '  (' + this.manca(q, e.valore, p[1]) + ')' : '')]);
+    if (p) st.push([T(NOMI[p[0]]), tondo(e.id, p[1]) + (ok && e.medaglia < p[0] ? '  (' + this.manca(q, e.valore, p[1]) + ')' : '')]);
     if (e.mosse?.length) for (const [k, t] of [['insieme', 'Insieme'], ['momento', 'Al momento giusto'], ['piatta', 'Barca piatta'], ['veloce', 'Velocità tenuta']]) st.push([T(t), Math.round(100 * e.mosse.reduce((a, x) => a + (x.voti?.[k] || 0), 0) / e.mosse.length)]);
     $('estat').innerHTML = st.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); const t0 = performance.now(), B = (t, g, pri) => { const b = E('button', pri ? 'pri' : '', T(t)); b.type = 'button'; b.onclick = () => { if (performance.now() - t0 > 350) g(); }; return b; }; // un tasto ancora premuto dalla sfida non deve farla ripartire
     this.riprova = () => { if (S.duo) this.a.due.vai = true; this.a.begin(true); }; const bt = [B('Riprova', this.riprova, 1), B('Prossima', () => { const L = possibili(e.modo === 'due'); c.sel = L[(L.indexOf(q) + 1) % L.length].id; this.a.store(); this.riprova(); })]; if (this.a.puoRivedere) bt.push(B('Rivedi', () => this.a.rivedi())); bt.push(B('Menu', () => this.a.toMenu())); $('ebtn').replaceChildren(...bt); $('end').hidden = false; bt[0].focus(); this.S = S;

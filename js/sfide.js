@@ -74,17 +74,19 @@ export const SFIDE = [
   { id: 'slalom', nome: 'Slalom', riga: 'Arancio a sinistra, gialle a destra', misura: 'tempo', meno: true, sec: 180,
     o: { mode: 'libera', wind: { mean: 13, gust: .16, gustFreq: .45, lull: .12, lullFreq: .3, shift: 3, waves: .35 }, seed: 7, start: 'lasco', holder: 'helm' },
     soglie: { timoniere: [95, 80, 70], prodiere: [95, 80, 70], due: [95, 80, 70] },
-    twa: 102, boe: 10, passo_: 36, largo: 9, prima: 50, costa: 5, // rotta della fila rispetto al vento; quante boe, ogni quanti metri, di quanto sono sfalsate; metri prima della prima; secondi per ogni boa saltata o toccata
+    twa: 102, boe: 10, passo_: 36, largo: 3.5, prima: 50, costa: 5, // rotta della fila rispetto al vento; quante boe, ogni quanti metri, di quanto sono sfalsate; metri prima della prima; secondi per ogni boa saltata o toccata
     prepara(Z, S) {
       const q = this, g = 180 - q.twa, [ux, uy] = verso(g), [lx, ly] = verso(g - 90), x0 = -200, y0 = -150; Z.asse = [ux, uy, lx, ly, x0, y0]; // u: avanti lungo la fila; l: a sinistra
-      Z.boe = Array.from({ length: q.boe }, (_, i) => { const lato = i % 2 ? 1 : -1, a = q.prima + i * q.passo_, l = -lato * q.largo; return { x: x0 + ux * a + lx * l, y: y0 + uy * a + ly * l, a, l, lato, id: 'b' + i, fatta: 0 }; }); // lato: -1 si lascia a sinistra, 1 a destra
+      Z.boe = Array.from({ length: q.boe }, (_, i) => { const lato = i % 2 ? 1 : -1, a = q.prima + i * q.passo_, l = lato * q.largo; return { x: x0 + ux * a + lx * l, y: y0 + uy * a + ly * l, a, l, lato, id: 'b' + i, fatta: 0 }; }); // lato: -1 si lascia a sinistra, 1 a destra
       Z.metti(x0, y0, q.twa); S.ai.noGen = true; Z.k = 0; Z.err = 0; }, // noGen: il prodiere non issa di testa sua. Se glielo si chiede, si'
     dove(Z, b) { const [ux, uy, lx, ly, x0, y0] = Z.asse, dx = b.x - x0, dy = b.y - y0; return [dx * ux + dy * uy, dx * lx + dy * ly]; },
     passo(Z, dt, S, b) {
       const q = this, [a, l] = q.dove(Z, b), B = Z.boe[Z.k]; Z.tocca(dt, B2 => { if (B2.toccata) return; B2.toccata = true; Z.err++; S.dice(T('Boa toccata: +{0} s', q.costa), 5, 1.8); S.ev.push(['tocco']); });
       if (a > B.a && b.mode === 'sail') { const bene = (l - B.l) * B.lato > 0; B.fatta = bene ? 1 : -1; if (!bene) { Z.err++; S.dice(T('Boa saltata: +{0} s', q.costa), 5, 1.8); S.ev.push(['blocked']); } else S.ev.push(['mark']); Z.k++; }
       if (Z.k >= q.boe) { Z.chiudi(Z.t + Z.err * q.costa); return; } if (Z.t > q.sec) Z.chiudi(null, 'Tempo scaduto'); const M = Z.boe[Z.k], [,, lx, ly] = Z.asse; Z.meta = { x: M.x + lx * M.lato * 3.4, y: M.y + ly * M.lato * 3.4, h: 1.2 }; }, // il segno sta sull'acqua dove si passa, non sulla boa
-    rotta(Z, S, ai, b) { ai.noGen = true; const q = this, [ux, uy, lx, ly] = Z.asse, [a, l] = q.dove(Z, b), B = Z.boe[Z.k]; if (!B) return; const N = Z.boe[Z.k + 1], M = B.a - a, fuori = 3.4, lp = B.l + B.lato * fuori, dopo = N ? N.l + N.lato * fuori : lp, k = smooth(14, 2, M), da = Math.max(6, lerp(M, M + q.passo_ * .55, k)), dl = lerp(lp, lerp(lp, dopo, .55), k) - l, x = ux * da + lx * dl, y = uy * da + ly * dl; Z.vaiA(ai, Math.atan2(x, y)); },
+    // la strada buona: una curva morbida che passa a tre metri da ogni boa, dalla parte giusta. a: metri lungo la fila; torna metri di lato
+    traccia(Z, a, fuori = 3.2) { const q = this, L = Z.boe, i = clamp(Math.floor((a - q.prima) / q.passo_), -1, L.length - 1), p = k => (L[k] ? L[k].l + L[k].lato * fuori : k < 0 ? 0 : L[L.length - 1].l + L[L.length - 1].lato * fuori), s = clamp((a - q.prima - i * q.passo_) / q.passo_, 0, 1); return lerp(p(i), p(i + 1), (1 - Math.cos(Math.PI * s)) / 2); },
+    rotta(Z, S, ai, b) { ai.noGen = true; const [ux, uy, lx, ly] = Z.asse, [a, l] = this.dove(Z, b), da = 7 + b.u * .9, dl = this.traccia(Z, a + da) - l; Z.vaiA(ai, Math.atan2(ux * da + lx * dl, uy * da + ly * dl)); },
     ora: Z => Z.t, stato: Z => T('Boa {0} di {1}', Math.min(Z.k + 1, Z.boe.length), Z.boe.length) + (Z.err ? ' · +' + T('{0} s', Z.err * 5) : '') },
 
   { id: 'strambate', nome: 'Dieci strambate', riga: 'Il più in fretta possibile. Chi scuffia ha finito', misura: 'tempo', meno: true, sec: 180,
