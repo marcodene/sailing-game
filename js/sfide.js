@@ -158,13 +158,13 @@ export const SFIDE = [
     ora(Z) { return this.sec - Z.t; }, stato(Z) { const F = Z.fatte; return T(!F.issata ? 'Issata' : !F.strambata ? 'Strambata' : !F.ammainata ? 'Ammainata' : 'Orzata') + ultima(Z); } },
 
   { id: 'piatti', nome: 'Barca piatta', riga: 'Raffiche forti: tenetela piatta, e veloce', due: true, misura: 'punti', sec: 90,
-    o: { mode: 'libera', wind: { mean: 13, gust: .45, gustFreq: 1, lull: .35, lullFreq: .8, shift: 6, waves: .40 }, seed: 6, holder: 'crew', dove: [250, 400] },
+    o: { mode: 'libera', wind: { mean: 14, gust: .45, gustFreq: 1, lull: .30, lullFreq: .7, shift: 5, waves: .40 }, seed: 38, holder: 'crew', dove: [0, 400] },
     soglie: { due: [50, 66, 80] },
-    passoBuono: 4.6, // nodi verso il vento di una coppia brava, con questo vento: chi va piu' piano perde punti in proporzione, cosi' stare fermi con le vele al vento non rende
+    passoBuono: 4.3, // nodi verso il vento di una coppia brava, con questo vento: chi va piu' piano perde punti in proporzione, cosi' stare fermi con le vele al vento non rende
     prepara(Z, S, b) { Z.coppia = new Coppia(S); Z.mosse = []; Z.pi = Z.ti = 0; Z.y0 = S.race.ar(b.x, b.y)[0]; },
-    passo(Z, dt, S, b) { const C = Z.coppia; C.passo(dt); for (const m of C.pronte()) if (m.tipo === 'raffica') Z.mosse.push(m); const h = b.heelLee / D; Z.ti += dt; if (b.mode === 'sail') Z.pi += dt * piatta(h - 3, 5, 24); if (Z.t >= this.sec) Z.chiudi(this.punti(Z, S, b)); },
-    // sei decimi la barca piatta, quattro come avete risposto alle raffiche; tutto in proporzione alla strada fatta verso il vento
-    punti(Z, S, b) { const nodi = (S.race.ar(b.x, b.y)[0] - Z.y0) / Math.max(1, Z.t) / KN, R = Z.mosse.length ? Z.mosse.reduce((a, m) => a + m.punti, 0) / Z.mosse.length : 100 * Z.pi / Math.max(.1, Z.ti); return (60 * Z.pi / Math.max(.1, Z.ti) + .4 * R) * clamp(nodi / this.passoBuono, 0, 1); },
+    passo(Z, dt, S, b) { const C = Z.coppia; C.passo(dt); for (const m of C.pronte()) if (m.tipo === 'raffica') Z.mosse.push(m); const h = b.heelLee / D; Z.ti += dt; if (b.mode === 'sail') Z.pi += dt * piatta(h - 3, 4, 16); if (Z.t >= this.sec) Z.chiudi(this.punti(Z, S, b)); },
+    // la barca piatta (la guida di Bethwaite: cinque gradi, dieci appena tollerabili), per come avete risposto insieme alle raffiche, per la strada fatta verso il vento: ne manca una e il conto crolla
+    punti(Z, S, b) { const nodi = (S.race.ar(b.x, b.y)[0] - Z.y0) / Math.max(1, Z.t) / KN, R = Z.mosse.length ? media(Z.mosse, Z.mosse.length) / 100 : 0; return 100 * Z.pi / Math.max(.1, Z.ti) * R * clamp(nodi / this.passoBuono, 0, 1); },
     ora(Z) { return this.sec - Z.t; }, stato(Z, S) { return T('piatta {0}%', Math.round(100 * Z.pi / Math.max(.1, Z.ti))); } },
 ];
 export const sfida = id => SFIDE.find(q => q.id === id) || null;
