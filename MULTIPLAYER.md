@@ -101,6 +101,7 @@ The host picks **Races**, 1 to 8. One race is as before. From two up the room ke
 | The host drops | Someone else commands until he is back. If he leaves on purpose, for good |
 | Nobody left, long break | The room waits three hours |
 | Service restarted, even in mid-race | Same race, same table |
+| A line hangs and lets go when the next race has begun | The old news is thrown away: every message carries the start it belongs to, and a position more than 3 s ahead of the clock is from another race |
 
 At most 12 crews in one series, counting those who left. The page works out the table by itself: the service sends only crews and finishing orders, and only when they change. Tokens never leave the service.
 
