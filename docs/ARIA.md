@@ -33,16 +33,16 @@ Metres lost in one minute against clean air, measured in the game with real boat
 
 | You are | Stay | Tack or gybe | Bear away for 8 s | Head up for 8 s |
 |---|---|---|---|---|
-| Upwind 8 knots, middle | 8.6 | **5.7** | 7.1 | 11.1 |
-| Upwind 10 knots, middle | 11.4 | **5.9** | 7.0 | 13.8 |
-| Upwind 10 knots, windward edge | 12.7 | **5.9** | 9.7 | 10.7 |
-| Upwind 18 knots, middle | 7.1 | 8.6 | **4.5** | 6.6 |
-| Gennaker 9 knots | 30.0 | **9.8** | 28.6 | 39.7 |
-| Gennaker 16 knots | 12.0 | 14.6 | **9.1** | 15.1 |
+| Upwind 8 knots, middle | 9.4 | **2.0** | 7.0 | 11.6 |
+| Upwind 10 knots, middle | 13.2 | **2.6** | 6.8 | 14.4 |
+| Upwind 10 knots, windward edge | 13.1 | **2.7** | 10.1 | 11.3 |
+| Upwind 18 knots, middle | 5.3 | 4.5 | 6.7 | **4.1** |
+| Gennaker 9 knots | 30.7 | **15.2** | 26.5 | 35.0 |
+| Gennaker 16 knots | 11.3 | 8.8 | **7.8** | 16.3 |
 
 - Light or medium wind, upwind: tack to a clear lane. If you cannot tack, bear away and go through fast.
 - On the windward edge (another boat ahead and to leeward): tack or pinch. Do not bear away into it.
-- Strong wind, upwind: do not tack, a tack costs more than the dirty air. Bear away a little.
+- Strong wind, upwind: it hardly matters. The dirty air is short and weak, a tack costs a few metres, and every choice ends within 3 metres of the others.
 - Gennaker near the planing limit (8 to 11 knots): gybe at once.
 - Gennaker in strong wind: go lower for a few seconds.
 

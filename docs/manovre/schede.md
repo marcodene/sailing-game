@@ -9,8 +9,8 @@ I video sono stati solo guardati su YouTube, non scaricati.
 | | Manovra | Parte per primo | Nei video | Gioco |
 |---|---|---|---|---|
 | 1 | [Rientro dal trapezio](#1-rientro-dal-trapezio) | le ginocchia | 1,4-1,7 s | 1,0 s |
-| 2 | [Virata](#2-virata) | il prodiere | 6,1 s da appeso ad appeso | circa 8 s |
-| 3 | [Strambata col gennaker](#3-strambata-col-gennaker) | il prodiere | 5,6 s | 11 s |
+| 2 | [Virata](#2-virata) | il prodiere | 6,1 s da appeso ad appeso | circa 6 s |
+| 3 | [Strambata col gennaker](#3-strambata-col-gennaker) | il prodiere | 5,6 s, boma a 2,9 | boma a 3,1 s, poi fuori quando la vela tira |
 | 4 | [Cinghie](#4-cinghie) | il bacino | 0,5-1 s per sporgersi | segue il peso |
 | 5 | [Scotte](#5-scotte) | la mano di prua | 1,0-1,2 s a bracciata | segue la cima |
 | 6 | [Passaggio della randa](#6-passaggio-della-randa) | chi la cede | 0,4 e 1,3 s | 1,0 s |
@@ -23,14 +23,25 @@ I video sono stati solo guardati su YouTube, non scaricati.
 | 13 | [Raddrizzata](#13-raddrizzata) | le mani alla scotta | 5-8 s | 5,5 s |
 | 14 | [Risalita](#14-risalita) | le mani | 5-6,5 s | 2,3-2,9 s |
 
-## Due cose da decidere
-**1. Il prodiere che corre avanti e indietro.** Nel gioco il computer usa il suo peso per tenere piatta la barca. In una virata gli fa attraversare la barca di solito 3-5 volte, in una strambata 4-9. Un prodiere vero passa una volta sola (**V** in tutti i video).
+## Deciso: un passaggio solo
+Corpo e peso restano sempre assieme, e in una virata o in una strambata ognuno attraversa la barca una volta sola. L'ha deciso Marco. Ho cambiato il computer che manda i pesi (`js/ai.js`); la fisica e' la stessa di prima.
 
-- **Proposta: un passaggio solo.** Nella manovra il corpo passa una volta, insieme al boma. Gli altri spostamenti li mostra col bacino, col busto e con le ginocchia, senza correre. In quei momenti il disegno e il peso della fisica non coincidono: fino a circa 1 m. Oltre mezzo metro per circa 1 s in virata; in strambata per 5-6 s in tutto, divisi in 4-5 momenti. Finita la manovra coincidono di nuovo. La fisica non cambia. Se il peso lo muovi tu, il corpo ti segue sempre.
-- L'alternativa e' seguire la fisica alla lettera, con le corse che si vedono oggi.
-- La causa sta nel computer che manda i pesi (`js/ai.js`), non nella grafica: non lo tocco se non me lo chiedi.
+| Passaggi del prodiere | Prima | Adesso |
+|---|---|---|
+| Virata, timone al computer (196 prove) | 3-5 | 1 (2 in due prove, a 4 nodi) |
+| Strambata, timone al computer (112 prove) | 4-9 | 1, mai di piu' |
+| Virata, timone a chi gioca da tastiera (96 prove) | 3-5 | 1 (3 in una prova) |
+| Strambata, timone a chi gioca da tastiera (36 prove) | 4-7 | 1 fino a 10 nodi, di solito 1-3 a 14 (una volta 5) |
 
-**2. Movimenti catturati come base.** Le tue riprese non ci sono ancora. L'archivio della [Carnegie Mellon](http://mocap.cs.cmu.edu) ha movimenti veri, liberi anche per prodotti commerciali. Ne ho guardati quindici e questi servono:
+- Il timoniere passa una volta sola in tutte le prove. Nessuna scuffia.
+- Come ci si riesce: la prua gira al passo dei pesi, il prodiere passa per primo e il timoniere subito dopo, le vele tengono piatta la barca. Appena di la' ci si ferma, e si va fuori solo quando le vele tirano.
+- Anche la barca ci guadagna: una virata costa da 2 a 5 metri invece che da 4 a 7, una strambata col gennaker al massimo 27 invece di 38.
+- Il bacino disegnato sta di solito a 2 cm dal suo peso, quasi sempre entro 7. Appena sganciato dal trapezio puo' arrivare per un attimo a 27. Prima stava di solito a 10 cm, e nei passaggi a 24.
+- Se timona una persona e gira male, il prodiere puo' ancora tornare indietro: succede quando la barca gli sta cadendo addosso.
+- Lo controlla `test/passaggi.test.mjs`.
+
+## Da decidere: movimenti catturati come base
+Le tue riprese non ci sono ancora. L'archivio della [Carnegie Mellon](http://mocap.cs.cmu.edu) ha movimenti veri, liberi anche per prodotti commerciali. Ne ho guardati quindici e questi servono:
 
 | Gesto | Clip |
 |---|---|
@@ -90,7 +101,7 @@ Video: [Ovington #4, 0:23-0:31](https://www.youtube.com/watch?v=tAiA_BStIuo&t=23
 | Lato nuovo | 3,0-4,5 | fermi, larghi 40 cm | stick ancora nella mano vecchia, dietro la schiena | si siede | appoggiato fuori |
 | Cambia mano | 4,5-4,9 | fermi | l'altra mano prende lo stick **dietro la schiena**, poi la vecchia va alla randa | seduto | si gira verso il centro |
 
-- Gioco a 13 nodi: rientro 0-1,0; boma 2,6; di nuovo seduti 4,0-5,5; aggancio a 6,0; fuori fra 7,5 e 8,3.
+- Gioco a 13 nodi: rientro 0-1,0; il prodiere passa fra 1,4 e 2,3, il timoniere fra 1,9 e 2,7; boma a 2,0; aggancio a 3,3; tutto fuori a 5,8, man mano che le vele tirano.
 - Cambio di mano: in un video 1 s dopo il passaggio, nell'altro 1,5. Nel gioco appena arrivato sul lato nuovo.
 - Con poco vento, senza trapezio: 3,5 s da seduto a seduto. Sul lato nuovo il timoniere sta in piedi per un secondo, poi si siede (**V** 29er Tacking, 1:25-1:28).
 - Non si vede: il piede di poppa del prodiere mentre passa sotto la randa. Lo prendo dal video a terra.
@@ -119,7 +130,7 @@ Video: [Ovington #5, 0:50-0:55](https://www.youtube.com/watch?v=FV-vw4wbwj4&t=50
 | Si alza e cambia mano | 3,4-4,6 | larghi 40 cm | cambio dietro la schiena, 1,4 s dopo il boma | alto, poi si siede | si gira verso il centro |
 
 - Con poco vento restano in piedi tutti e due tre o quattro secondi, e il prodiere accompagna il gennaker con le mani guardando in alto (**V** 2niner, 0:29-0:34).
-- Gioco a 13 nodi: boma a 4,5 s, di nuovo al trapezio a circa 11. Nei secondi in piu' restano in piedi o seduti sul lato nuovo.
+- Gioco a 13 nodi: il prodiere passa fra 1,3 e 2,4, il timoniere fra 1,7 e 3,4; boma a 3,1. Poi restano fermi sul lato nuovo finche' la vela tira: il prodiere va sul bordo verso 6-7 s e si aggancia a circa 10, con piu' vento prima.
 - Non si vede: in quale mano finisce la scotta vecchia dopo il passaggio, e dove guarda il prodiere in planata. Metto che la lascia quando la nuova e' in tiro, e che guarda la vela.
 
 ## 4. Cinghie

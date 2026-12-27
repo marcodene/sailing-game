@@ -77,6 +77,7 @@ node test/duo.test.mjs        # two people on one keyboard
 node test/lingue.test.mjs     # every text in every language
 node test/occhi.test.mjs      # first person: the eye stays in the head, nothing cuts through the face, water on the lens
 node test/trapezio.test.mjs   # the crew on the trapeze: feet, hands, wire and weight, measured on the real body
+node test/passaggi.test.mjs   # tacks and gybes: each sailor crosses the boat once, and the body stays on its weight
 node test/race.mjs            # races at 8, 12 and 16 knots
 npm run prove-rete            # rooms, referee, whole online races
 ```

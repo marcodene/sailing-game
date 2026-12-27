@@ -12,11 +12,12 @@ export class Finta {
   comanda(dt) {
     const S = this.S, b = S.b, a = this.a, q = this.b.cmd, c = b.cmd, i = {}; this.t += dt; if (b.mode !== 'sail') { if (b.capT > 1.5 && !b.wantR && this.ogni('r', 1)) S.righting(); for (let n = 0; n < 2; n++) a.step(1 / 120); return i; }
     const h = S.role === 'timoniere'; if (!h) { if (this.e.leg !== S.me.leg || this.e.lap !== S.me.lap) this.e.wp = 0; Object.assign(this.e, { leg: S.me.leg, lap: S.me.lap, pen: S.me.pen }); } if (this.ogni('meta', .1)) S.race.steer(this.e, a, S.clock, S.flotta.vicini(S.io)); for (let n = Math.max(1, Math.round(dt * 120)); n > 0; n--) a.step(1 / 120); a.calls.length = 0;
+    const va = a.pas || a.dopo > 0 && a.lato > 0, X = va ? a.corpi.X : q.helmY, Y = va ? a.corpi.Y : q.crewY; // in virata e in strambata il comando e' un passetto alla volta: il dito guarda dove si vuole arrivare
     if (h) {
-      const mx = lerp(.66, .36, smooth(3.2, 8, Math.abs(b.u))); i.rudAbs = clamp(q.rud / mx, -1, 1); if (Math.abs(i.rudAbs) < .04) i.rudAbs = .04 * (Math.sign(i.rudAbs) || 1); i.body = segno(q.helmY - b.helmY, this.k.b ? .06 : .16); this.k.b = i.body; if (b.holder === 'helm') i.sheet = segno(q.main - c.main, .05);
+      const mx = lerp(.66, .36, smooth(3.2, 8, Math.abs(b.u))); i.rudAbs = clamp(q.rud / mx, -1, 1); if (Math.abs(i.rudAbs) < .04) i.rudAbs = .04 * (Math.sign(i.rudAbs) || 1); i.body = segno(X - b.helmY, this.k.b ? .06 : .16); this.k.b = i.body; if (b.holder === 'helm') i.sheet = segno(q.main - c.main, .05);
       if (this.chiesta && this.t > this.chiesta) { this.chiesta = 0; if (S.meHolds) S.pass(); } return i;
     }
-    if (q.trap !== c.trap && this.ogni('trap', .5)) S.trapKey(); if (b.trapPhase === 'in' && !c.trap) { i.body = segno(q.crewY - b.crewY, this.k.b ? .05 : .16); this.k.b = i.body; } else if (b.trapPhase === 'out' && c.trap) i.body = segno(q.trapExt - b.trap, .12) * (Math.sign(b.crewY) || 1);
+    if (q.trap !== c.trap && this.ogni('trap', .5)) S.trapKey(); if (b.trapPhase === 'in' && !c.trap) { i.body = segno(Y - b.crewY, this.k.b ? .05 : .16); this.k.b = i.body; } else if (b.trapPhase === 'out' && c.trap) i.body = segno(q.trapExt - b.trap, .12) * (Math.sign(b.crewY) || 1);
     if (this.o.fiocco && b.hoist < .5) i.jib = segno(q.jib - c.jib, .05); if (b.hoist > .5) i.sheet = segno(q.gen - c.gen, .04); else if (b.holder === 'crew') i.sheet = segno(q.main - c.main, .05);
     const vuole = a.hoistWant && S.me.leg === 'poppa' && Math.abs(b.TWA) > 95 * D; if (vuole !== c.gen_up && b.passT <= 0) { if (vuole && b.holder === 'crew') { if (this.ogni('pass', 1.6)) S.pass(); } else if (this.ogni('hoist', 1.2)) S.hoistKey(); } else if (!vuole && b.hoist < .01 && b.holder === 'helm' && Math.abs(b.TWA) < 65 * D && this.ogni('pass', 3)) S.pass();
     return i;
