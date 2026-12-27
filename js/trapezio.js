@@ -1,6 +1,7 @@
 // Il prodiere al trapezio: aggancio, uscita, posizione fuori e rientro.
 // La fisica da' il tempo (fase, trap) e dice dove sta il peso; qui si decide come ci arriva il corpo. Le pose chiave vengono dalla scheda docs/manovre/uscita-trapezio.md.
 // Sopra le pose lavora la geometria: il cavo non si allunga, i piedi restano dove poggiano, le gambe cedono quando la barca rolla.
+import { Quaternion, Matrix4 } from '../vendor/three.module.min.js';
 import { clamp, lerp, smooth } from './wind.js';
 import { V, deckY } from './hull3d.js';
 import { bordoY } from './physics.js';
@@ -45,7 +46,7 @@ const bordo = x => { const z = Math.min(W, bordoY(x) + .033); return { z, y: dec
 export class Appeso {
   constructor(c) { this.c = c; this.via(); }
   serve(o) { return o.trap > 0 || o.fase === 'hook' || o.fase === 'out' || o.fase === 'unhook'; }
-  via() { this.on = false; this.fi = this.sd = this.vs = 0; this.a0 = this.sc = null; this.sh = this.vh = 0; }
+  via() { this.on = false; this.su = 0; this.fi = this.sd = this.vs = 0; this.a0 = this.sc = null; this.sh = this.vh = 0; }
 
   // Il tempo della clip insegue la fisica: prende la sua velocita' e recupera piano quello che manca, senza saltare nemmeno se lo stato arriva a strappi dalla rete.
   // Quello che conta e' dove sta il peso: chi si aggancia prima di essere arrivato sul bordo ci arriva scivolando (sh), e solo da li' esce.
@@ -62,28 +63,34 @@ export class Appeso {
   // dove sta il gancio del trapezio con il bacino in h
   gancio(h, pu, pf) { const s = this.c.s, q = s.cinta, k = s.hc; return h.clone().addScaledVector(pu, q.y - k.y).addScaledVector(pf, q.z - k.z); }
 
+  // acc: accovacciato sul bordo mentre rientra: le punte guardano dentro la barca, non in alto
   // piede che preme sul bordo in c: la suola segue lo stinco, con la caviglia piegata quanto riesce una caviglia. Di lato la suola resta piatta sul bordo: li' cede la caviglia
   appoggio(c, n, prua, hip, polo) {
-    const S = this.c.s, s = this.s, j = this.c.jointOf(n, hip), dito = V(prua ? .25 : .10, 1, -s * .45), up = V(0, .9, .43 * s).normalize(), toe = V(), p = V();
-    for (let i = 0; i < 5; i++) { toe.copy(dito).addScaledVector(up, -dito.dot(up)).normalize(); p.copy(c).addScaledVector(up, S.ank).addScaledVector(toe, -PIA); const l = Math.min(S.leg * .998, j.distanceTo(p)), fl = Math.PI - Math.acos(clamp((S.len.th ** 2 + S.len.sh ** 2 - l * l) / (2 * S.len.th * S.len.sh), -1, 1)), st = S.ik(j, p.clone(), S.len.th, S.len.sh, polo).m.sub(p).normalize(); st.x *= .30; st.normalize(); const d = lerp(2, 17, smooth(20, 110, fl / D)) * D, t0 = dito.clone().addScaledVector(st, -dito.dot(st)).normalize(); up.copy(st).multiplyScalar(Math.cos(d)).addScaledVector(t0, -Math.sin(d)).normalize(); }
+    const S = this.c.s, s = this.s, j = this.c.jointOf(n, hip), acc = this.acc || 0, dito = V(prua ? lerp(.25, .34, acc) : lerp(.10, .14, acc), lerp(1, .25, acc), -s * lerp(.45, 1, acc)), up = V(0, .9, .43 * s).normalize(), toe = V(), p = V();
+    for (let i = 0; i < 5; i++) { toe.copy(dito).addScaledVector(up, -dito.dot(up)).normalize(); p.copy(c).addScaledVector(up, S.ank).addScaledVector(toe, -PIA); const l = Math.min(S.leg * .998, j.distanceTo(p)), fl = Math.PI - Math.acos(clamp((S.len.th ** 2 + S.len.sh ** 2 - l * l) / (2 * S.len.th * S.len.sh), -1, 1)), st = S.ik(j, p.clone(), S.len.th, S.len.sh, polo).m.sub(p).normalize(); st.x *= .30; st.normalize(); if (st.z * s < -.24) { st.z = -.24 * s; st.normalize(); } /* accucciato la suola resta sul bordo: e' la caviglia che si piega */ const d = lerp(2, 17, smooth(20, 110, fl / D)) * D, t0 = dito.clone().addScaledVector(st, -dito.dot(st)).normalize(); up.copy(st).multiplyScalar(Math.cos(d)).addScaledVector(t0, -Math.sin(d)).normalize(); }
     toe.copy(dito).addScaledVector(up, -dito.dot(up)).normalize(); p.copy(c).addScaledVector(up, S.ank).addScaledVector(toe, -PIA); return { p, toe, up };
   }
+  // il piede che preme si gira alla velocita' di una caviglia
+  lento(F, q, dt) { const B = (t, u) => new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(V().crossVectors(u, t), u, t)), a = B(F.toe, F.up), b = B(q.toe, q.up), mx = 7 * dt; if (!(dt > 0) || a.angleTo(b) <= mx) return q; a.rotateTowards(b, mx); q.toe = V(0, 0, 1).applyQuaternion(a); q.up = V(0, 1, 0).applyQuaternion(a); q.p.copy(F.c).addScaledVector(q.up, this.c.s.ank).addScaledVector(q.toe, -PIA); return q; }
   fondo(x, prua) { const s = this.s, S = this.c.s, fx = x + (prua ? .165 : -.165), toe = V(prua ? .34 : .10, 0, -s).normalize(); return { p: V(fx, deckY(fx + toe.x * .07, .325) + S.ank + .012, s * .395), toe, up: V(0, 1, s * .10).normalize() }; }
 
   corpo(o, dt) {
     const c = this.c, S = c.s, first = !c.ok, nuovo = !this.on, s = this.s = nuovo ? (o.y < 0 ? -1 : 1) : this.s, t = o.t; this.on = true; this.tempo(o, dt, first || (nuovo && o.fase !== 'hook' && o.fase !== 'out')); const fi = this.fi, esce = this.esce = o.out !== false && o.fase !== 'unhook';
-    c.x = first ? o.x : c.x + (o.x - c.x) * (1 - Math.exp(-dt * 3.2)); const x = c.x, B = bordo(x), L = c => this.leggi(c), dz = L(CH.z) + this.sh, pu = V(), pf = V(), cu = V(), cf = V(), P = CH.p.map(L), C = CH.c.map(L);
+    c.x = first ? o.x : c.x + (o.x - c.x) * (1 - Math.exp(-dt * 3.2)); const x = c.x, B = bordo(x), L = c => this.leggi(c), dz = L(CH.z) + this.sh, _acc = this.acc = nuovo ? 0 : (this.acc || 0) + ((esce ? 0 : smooth(1.10, .70, fi)) - (this.acc || 0)) * (1 - Math.exp(-dt * 14)), su = this.su = nuovo ? 0 : clamp(this.su + ((!esce && (o.passa || 0) > .5 && fi < .95 && (c.f.L.edge || c.f.R.edge) ? 1 : 0) > this.su ? dt / .16 : -dt / .3), 0, 1), pu = V(), pf = V(), cu = V(), cf = V(), P = CH.p.map(L), C = CH.c.map(L);
     // il bordo scende, il corpo per inerzia resta: le gambe cedono; il bordo sale: si stendono. Il busto arriva un attimo dopo
     { const u = (o.phi || 0) * s; if (nuovo) { this.r = this.r2 = u; this.rv = 0; } else { const w = 6.5, q = Math.max(1, Math.ceil(dt / .012)), h = dt / q; for (let i = 0; i < q; i++) { this.rv += (w * w * (u - this.r) - 1.2 * w * this.rv) * h; this.r += this.rv * h; } } const m = clamp((u - this.r) * 1.5, -.06, .15); this.r2 = nuovo ? 0 : this.r2 + (m - this.r2) * (1 - Math.exp(-dt * 7)); this.sente = smooth(.72, 1.05, fi); this.cede = this.sente * Math.max(lerp(-.06, -.02, smooth(1, 1.4, fi)), m + .010 + .008 * Math.sin(t * 1.9 + c.seed)); }
     // disteso fuori del tutto sta basso quanto dice js/corpi.js (al: gradi delle gambe sopra l'orizzonte): quello che la fisica fa toccare all'acqua e' quello che si vede toccare. ce: metri di cui l'acqua gli porta indietro il corpo, che gira attorno ai piedi
     const giu = smooth(0, 1, this.sd), al = o.al ?? 12, ce = clamp(o.cede || 0, -.8 * LEVA, .8 * LEVA), gi = -s * Math.asin(ce / LEVA); P[0] = lerp(P[0], 12 + al, giu); C[0] = lerp(C[0], 21 + al * 1.15, giu);
-    P[0] += this.cede * 40; C[0] += this.r2 * 70 * this.sente; axes(P, s, pu, pf); axes(C, s, cu, cf); if (ce) for (const v of [pu, pf, cu, cf]) v.applyAxisAngle(Y, gi); this.gi = gi; { const l = (1 - smooth(AGG, .75, fi)) * .72; cu.addScaledVector(V().subVectors(o.wu, Y), l).normalize(); pu.addScaledVector(V().subVectors(o.wu, Y), l * .5).normalize(); } // finche' e' seduto sta dritto rispetto al mondo, poi rispetto al cavo
+    // rientra per attraversare: non si siede, resta accovacciato in piedi sul bordo tenendosi alla maniglia; il cavo si allenta e l'anello cade da solo
+    const alto = ease(su) * smooth(.95, .45, fi); if (alto) { [88, 56, 16].forEach((v, i) => { P[i] = lerp(P[i], v, alto); }); [87, 40, 40].forEach((v, i) => { C[i] = lerp(C[i], v, alto); }); }
+    P[0] += this.cede * 40; C[0] += this.r2 * 70 * this.sente + (c.bu || 0) * .7; axes(P, s, pu, pf); axes(C, s, cu, cf); if (ce) for (const v of [pu, pf, cu, cf]) v.applyAxisAngle(Y, gi); this.gi = gi; { const l = (1 - smooth(AGG, .75, fi)) * .72; cu.addScaledVector(V().subVectors(o.wu, Y), l).normalize(); pu.addScaledVector(V().subVectors(o.wu, Y), l * .5).normalize(); } // finche' e' seduto sta dritto rispetto al mondo, poi rispetto al cavo
     pf.addScaledVector(pu, -pf.dot(pu)).normalize(); cf.addScaledVector(cu, -cf.dot(cu)).normalize();
     if (o.push) { c.swv.addScaledVector(o.push, dt).addScaledVector(c.sway, -46 * dt).multiplyScalar(Math.exp(-8 * dt)); c.sway.addScaledVector(c.swv, dt); c.sway.clampLength(0, .22); }
     const hip = V(x + L(CH.dx) + c.sway.x * .22 * smooth(.7, 1.3, fi) - ce, B.y + .094, s * (B.z + (dz - this.cede) * Math.cos(gi)));
     // il cavo: regolato per agganciarsi da seduto a quella distanza dall'albero, in forza non si allunga e non si accorcia. Il gancio sta su una sfera attorno all'attacco in testa
     if (o.top) { const g = this.gancio(V(), pu, pf), T = o.top; { const a = V(), b = V(); axes(CLIP[2].p, s, a, b); this.L = this.gancio(V(x, B.y + .094, s * (B.z + CLIP[2].z)), a, b).distanceTo(T) - .028; } const dx = T.x - hip.x - g.x, dl = T.z - hip.z - g.z, k = smooth(.30, .52, fi); hip.y = lerp(hip.y, T.y - Math.sqrt(Math.max(1, this.L ** 2 - dx * dx - dl * dl)) - g.y, k); hip.y = lerp(hip.y, B.y - .008 + LEVA * Math.sin(al * D) + this.cede * .5, giu);
       const A = c.f.L, Z = c.f.R; if (giu > 0 && A.edge && Z.edge && A.on && Z.on) { const e = S.leg * .95 - this.cede, dy = hip.y - (A.p.y + Z.p.y) / 2, dx = hip.x - (A.p.x + Z.p.x) / 2, z = (A.p.z + Z.p.z) / 2 + s * Math.sqrt(Math.max(.1, e * e - dy * dy - dx * dx)); hip.z = lerp(hip.z, z, giu); } } // gambe quasi distese // per scendere allenta il paranchino fra maniglia e anello: il cavo resta lungo uguale
+    if (alto) { hip.y = lerp(hip.y, B.y + .36, alto); hip.z = lerp(hip.z, s * (B.z + .02), alto); }
     cu.addScaledVector(c.sway, .8).normalize(); cf.addScaledVector(cu, -cf.dot(cu)).normalize(); const look = o.svelto ? o.look.clone().normalize() : V(...CH.g.map(L)).multiply(V(1, 1, s)).normalize().lerp(o.look.clone().normalize(), smooth(.80, 1.30, fi)).normalize();
     // si parte dalla posa in cui si era: la differenza si scioglie in tre decimi
     const io = [hip, pu, pf, cu, cf], ora = [c.hip, c.pu, c.pf, c.cu, c.cf]; if (first) this.sc = null; else { if (nuovo) this.sc = io.map((v, i) => ({ x: V().subVectors(ora[i], v), v: i ? V() : c.hv.clone() })); if (this.sc) { const w = 13, e = Math.exp(-w * dt); let m = 0; this.sc.forEach((q, i) => { const j = q.v.clone().addScaledVector(q.x, w); q.x.addScaledVector(j, dt).multiplyScalar(e); q.v.addScaledVector(j, -w * dt).multiplyScalar(e); io[i].add(q.x); m = Math.max(m, q.x.lengthSq()); }); for (const v of [pu, pf, cu, cf]) v.normalize(); if (m < 1e-7) this.sc = null; } }
@@ -92,7 +99,7 @@ export class Appeso {
     c.side = s; c.kS = 1; c.pq = c.via = c.ab = 0; c.y = c.ys = o.y; c.vy = c.vx = 0; c.rg = 6; c.go = false; c.xo = o.x; c.still = 0; this.piedi(o, dt, first, nuovo, esce);
 
     // le gambe non si allungano: se serve e' il bacino che cede
-    const q = c.q; q.hip = c.hip.clone(); for (let i = 0; i < 2; i++) for (const n of S2) { const F = c.f[n], d = V().subVectors(c.jointOf(n, q.hip), F.p), L = d.length(), m = morbida(L, S.leg * .998, .014); if (m < L) q.hip.addScaledVector(d, (m - L) / L * (F.on ? 1 : .5)); }
+    const q = c.q; q.hip = c.hip.clone(); for (let i = 0; i < 2; i++) for (const n of S2) { const F = c.f[n], d = V().subVectors(c.jointOf(n, q.hip), F.p), L = d.length(), m = morbida(L, S.leg * .998, .014); if (m < L) q.hip.addScaledVector(d, (m - L) / L * (F.on ? 1 : .5)); else if (F.on && L < .205) q.hip.addScaledVector(d, (.205 - L) / (L || 1)); } // ne' il ginocchio si chiude oltre quello che puo'
     q.pu = c.pu; q.pf = c.pf; q.cu = c.cu; q.cf = c.cf; q.look = c.look; for (const n of S2) { const F = c.f[n], g = q.foot[n]; g.p = F.p; g.toe = F.toe; g.up = F.up; g.bend = F.bend; q.knee[n].copy(this.polo(n)); }
     c.chest.copy(q.hip).addScaledVector(c.pu, .20).addScaledVector(c.cu, .27); c.belly = q.hip.clone().addScaledVector(c.pu, .12).addScaledVector(c.cu, .06); c.rt = V().crossVectors(c.cf, c.cu).normalize(); c.home ||= {}; c.ok = true;
   }
@@ -103,15 +110,15 @@ export class Appeso {
     const c = this.c, S = c.s, s = this.s, fi = this.fi, x = c.x, nP = s > 0 ? 'R' : 'L', nA = s > 0 ? 'L' : 'R', A = c.f[nA], Q = c.f[nP], su = xc => { const b = bordo(xc); return V(xc, b.y, s * (b.z + .004)); };
     this.vx = nuovo ? 0 : this.vx + (clamp((x - this.x0) / Math.max(dt, .002), -2, 2) - this.vx) * (1 - Math.exp(-dt * 10)); this.x0 = x; const av = this.vx * .22, casa = { [nP]: x + av + .17, [nA]: x + av - .135 }, vuole = o.ext ?? 1; // quanto si vuole stare fuori: col corpo appena oltre il bordo i piedi restano dentro
     if (first) for (const n of S2) { const F = c.f[n], prua = n === nP; F.on = true; F.bend = 0; F.age = 9; F.edge = fi > (prua ? .45 : .80); if (F.edge) { F.c = su(casa[n]); Object.assign(F, this.appoggio(F.c, n, prua, c.hip, this.polo(n))); } else Object.assign(F, this.fondo(x, prua)); }
-    if (nuovo) for (const n of S2) { const F = c.f[n]; F.f0 = null; F.r = 0; F.da = F.edge; F.xc = x; F.piega = 0; if (!F.on) F.be = false; } // un passo cominciato in barca si finisce in barca
+    if (nuovo) for (const n of S2) { const F = c.f[n]; F.f0 = null; F.r = 0; F.da = F.edge; F.xc = x; F.piega = 0; if (!F.on) { F.be = F.da = false; F.a = F.p.clone(); F.at = F.toe.clone(); F.au = F.up.clone(); F.d = Math.max(.15, F.d * (1 - F.t)); F.t = 0; F.lift = .03; } } // un passo cominciato in barca si finisce in barca, da dove il piede si trova
     for (const [n, prua] of [[nP, true], [nA, false]]) { const F = c.f[n], G = prua ? A : Q; F.age += dt;
       if (!F.on) { if (F.be && !F.da && (!esce || vuole < .24) && F.t < .75) { this.stacca(F, false, .20, .03); F.xc = x; } continue; } // si cambia idea a meta' passo: il piede torna giu'
       if (!G.on) continue; const fuori = F.edge, lontano = (f, x) => (f.edge ? Math.abs(x - f.c.x) : Math.hypot(x - f.p.x, Math.max(0, f.p.z * s - .42))), passo = lontano(F, casa[n]), altro = lontano(G, casa[prua ? nA : nP]), tocca = passo > .11 && passo >= altro - .002 && G.age > .04; // chi e' rimasto piu' indietro si muove per primo
       if (!fuori && esce && (prua ? fi > PASSI.prua[0] && vuole > .27 : fi > PASSI.poppa[0] && Q.edge && Q.age > .03)) { const [t0, t1, su1] = prua ? PASSI.prua : PASSI.poppa; this.stacca(F, true, t1 - t0, su1); F.xc = casa[n]; }
-      else if (fuori && (!esce && (prua ? !A.edge && fi < .95 : fi < 1.00) || vuole < .24 && fi < .62 && (!prua || !A.edge))) { this.stacca(F, false, .24, .10); F.xc = x + av; }
+      else if (fuori && (!esce && (prua ? !A.edge && A.on && fi < .60 && !((o.passa || 0) > .3) : fi < (this.su > .5 ? .20 : .90)) || vuole < .24 && fi < .62 && (!prua || !A.edge))) { this.stacca(F, false, esce ? .24 : .21, .10); F.xc = x + av; }
       else if (tocca) { this.stacca(F, fuori, .22, .05); F.xc = fuori ? casa[n] : x + av; } } // lungo il bordo, e sul fondo, ci si sposta a passi
     for (const [n, prua] of [[nP, true], [nA, false]]) { const F = c.f[n];
-      if (F.on) { if (F.edge) { const q = this.appoggio(F.c, n, prua, c.hip, this.polo(n)); F.p.copy(q.p); F.toe.copy(q.toe); F.up.copy(q.up); F.bend = 0; } else { F.f0 ||= { p: F.p.clone(), toe: F.toe.clone(), up: F.up.clone() }; const q = this.tallone(F.f0, n, F.r); F.p.copy(q.p); F.toe.copy(q.toe); F.up.copy(q.up); F.r = q.r; F.bend = 0; } continue; }
+      if (F.on) { if (F.edge) { const q = this.lento(F, this.appoggio(F.c, n, prua, c.hip, this.polo(n)), dt); F.p.copy(q.p); F.toe.copy(q.toe); F.up.copy(q.up); F.bend = 0; } else { F.f0 ||= { p: F.p.clone(), toe: F.toe.clone(), up: F.up.clone() }; const q = this.tallone(F.f0, n, F.r); F.p.copy(q.p); F.toe.copy(q.toe); F.up.copy(q.up); F.r = q.r; F.bend = 0; } continue; }
       F.t = Math.min(1, F.t + dt / F.d); const u = F.t, e = ease(u); if (F.be) { F.c = su(F.xc); const q = this.appoggio(F.c, n, prua, c.hip, this.polo(n)); F.b.copy(q.p); F.bt.copy(q.toe); F.bu.copy(q.up); } else { F.f1 = this.fondo(F.xc, prua); const q = this.tallone(F.f1, n, F.r); F.r = q.r; F.b.copy(q.p); F.bt.copy(q.toe); F.bu.copy(q.up); }
       const sale = F.be && !F.da, scende = !F.be && F.da, ey = sale ? ease(clamp(u * 1.30, 0, 1)) : scende ? ease(clamp(u * 1.30 - .30, 0, 1)) : e, ez = sale ? ease(clamp(u * 1.12 - .12, 0, 1)) : scende ? ease(clamp(u * 1.12, 0, 1)) : e; // verso il bordo prima si alza e poi esce, verso il fondo prima entra e poi scende
       F.p.set(lerp(F.a.x, F.b.x, e), lerp(F.a.y, F.b.y, ey) + F.lift * Math.sin(Math.PI * u) ** 1.2, lerp(F.a.z, F.b.z, ez)); { const g = F.be && !F.da ? ease(clamp(u * 1.7, 0, 1)) : e; F.up.lerpVectors(F.au, F.bu, g).normalize(); F.toe.lerpVectors(F.at, F.bt, g).addScaledVector(F.up, .45 * Math.sin(Math.PI * clamp(u * 1.1, 0, 1))).normalize(); } // uscendo la punta si alza subito e la suola guarda dentro la barca
@@ -124,7 +131,7 @@ export class Appeso {
     const C = Math.cos(d), Z = Math.sin(d), t = F.toe.clone(); F.toe.multiplyScalar(C).addScaledVector(F.up, -Z).normalize(); F.up.multiplyScalar(C).addScaledVector(t, Z).normalize();
   }
   // un passo: da dov'e' il piede adesso al bordo (be) o al fondo, in d secondi
-  stacca(F, be, d, lift) { F.da = F.edge; F.on = false; F.t = 0; F.d = d; F.a = F.p.clone(); F.at = F.toe.clone(); F.au = F.up.clone(); F.b = F.p.clone(); F.bt = F.toe.clone(); F.bu = F.up.clone(); F.be = be; F.lift = lift; F.piega = F.bend || 0; }
+  stacca(F, be, d, lift) { F.da = F.edge; F.on = false; F.t = 0; F.d = d; F.a = F.p.clone(); F.at = F.toe.clone(); F.au = F.up.clone(); F.b = F.p.clone(); F.bt = F.toe.clone(); F.bu = F.up.clone(); F.be = be; F.lift = lift; F.piega = F.bend || 0; F.pr = 'radente'; F.pr0 = false; }
   // piede sul fondo con il corpo che va fuori: quando la caviglia non si apre piu' la punta si alza e si resta sul tallone, che non si muove. f: come starebbe piatto
   tallone(f, n, r = 0) {
     const c = this.c, S = c.s, j = c.jointOf(n), po = this.polo(n), b = f.p.clone().addScaledVector(f.toe, -TALLO).addScaledVector(f.up, -S.ank), p = V(), toe = V(), up = V();
@@ -132,7 +139,7 @@ export class Appeso {
   }
 
   // che cosa fanno le mani adesso. impegnata: la mano di poppa tiene gia' una scotta, e ad agganciare e' quella di prua
-  mani(esce, impegnata) { const f = this.ora, m = f < LASCIA.prua || !esce; return { prua: impegnata && f < (esce ? .31 : .40) ? 'gancio' : m ? 'maniglia' : null, poppa: !impegnata && f < (esce ? LASCIA.poppa : .75) ? 'gancio' : null }; }
+  mani(esce, impegnata) { const f = this.ora, m = f < LASCIA.prua || !esce; return { prua: impegnata && f < (esce ? .31 : .40) ? 'gancio' : m ? 'maniglia' : null, poppa: !impegnata && f < (esce ? LASCIA.poppa : .75) && !(this.su > .3) ? 'gancio' : null }; }
 }
 
 // Anello e maniglia, uno per lato. A riposo l'elastico li tiene bassi accanto alla sartia; la mano porta l'anello sotto il gancio, poi il cavo va in forza. La distanza fra i due non cambia mai. so: di quanto la mano tiene la maniglia fuori dalla linea del cavo

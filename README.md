@@ -62,7 +62,7 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | `js/registro.js`, `regia.js`, `replay.js`, `clip.js`, `mp4.js` | Recorder, camera direction, replay, video |
 | `js/duo.js`, `duoui.js` | Two people on one keyboard |
 | `js/rete/`, `server/` | Online races: messages, rooms, referee, screens; the service for Cloudflare and for Node |
-| `js/world.js`, `water.js`, `scafo.js`, `lame.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `sailor3d.js`, `motion.js`, `trapezio.js`, `lontane.js`, `leggera.js`, `mare.js`, `telo.js`, `fx.js`, `post.js` | Everything you see |
+| `js/world.js`, `water.js`, `scafo.js`, `lame.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `sailor3d.js`, `motion.js`, `mosse.js`, `trapezio.js`, `ingombri.js`, `mare.js`, `lontane.js`, `leggera.js`, `telo.js`, `fx.js`, `post.js` | Everything you see |
 | `js/ui.js`, `input.js`, `audio.js`, `lingua.js`, `lingue/` | Interface, controls, sound, languages |
 | `data/` | Boat, crew and terrain, made by the scripts in `tools/` |
 | `data/barche/` | Three more boats, 49er, ILCA 7 and Optimist: 3D models and measures, not used by the game yet |
