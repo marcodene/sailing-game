@@ -1,9 +1,9 @@
 // Quello che viaggia fra pagina e servitore. Lo stato di una barca sta in 113 byte: 1 mm, 0,01 gradi, 1 mm/s. Nessuna dipendenza dal browser.
 // Il tempo e' in passi di fisica (1/120 s) contati dal via: negativi prima della partenza, uguali per tutti.
 // Una spedizione binaria: [tipo][quante barche][barca][barca]... Tipo 1: stati. Tipo 2: la mano del prodiere, quando le due persone di una barca stanno su due computer.
-export const PROTOCOLLO = 12, BYTE = 113, TIPO_STATO = 1, TIPO_MANO = 2, TESTA = 2;
+export const PROTOCOLLO = 13, BYTE = 113, TIPO_STATO = 1, TIPO_MANO = 2, TESTA = 2;
 export const COMPUTER = 200; // da qui in su i numeri delle barche portate dal computer di chi comanda la stanza
-const PI = Math.PI, FASI = ['in', 'hook', 'out', 'unhook'], GAMBE = ['via', 'bolina', 'poppa', 'arrivo', 'fine'], GENTE = ['cade', 'nuota', 'tiene', 'sale', 'deriva', 'scavalca', 'bordo', 'dentro', 'appeso', 'gatto'], VELE = [['main', 4], ['jib', 2], ['gen', 3]], LAGO = ['', 'tuffo', 'galla', 'nuota', 'tiene', 'sale'], CAVO = ['vola', 'traino', 'risale'];
+const PI = Math.PI, FASI = ['in', 'hook', 'out', 'unhook'], GAMBE = ['via', 'bolina', 'poppa', 'arrivo', 'fine'], GENTE = ['cade', 'nuota', 'tiene', 'sale', 'deriva', 'scavalca', 'bordo', 'dentro', 'appeso', 'gatto', 'posto'], VELE = [['main', 4], ['jib', 2], ['gen', 3]], LAGO = ['', 'tuffo', 'galla', 'nuota', 'tiene', 'sale'], CAVO = ['vola', 'traino', 'risale'];
 const lim = (v, a, b) => (v < a ? a : v > b ? b : v), i16 = v => lim(Math.round(v), -32767, 32767), i8 = v => lim(Math.round(v), -127, 127), u8 = v => lim(Math.round(v), 0, 255);
 export const giro = a => { a = (a + PI) % (2 * PI); if (a < 0) a += 2 * PI; return a - PI; };
 export const spedizione = quante => { const u = new Uint8Array(TESTA + quante * BYTE); u[0] = TIPO_STATO; u[1] = quante; return u; };

@@ -110,5 +110,11 @@ export class Sailor {
     }
     this.waist.copy(this.d.bones.hips[0]).add(V(0, .10, .135)).applyMatrix4(mh);
   }
+  // I quindici punti del corpo nel mondo (est, nord, quota), per chi deve sapere che cosa tocca l'acqua (contatto.js: MEMBRA). M: la barca
+  punti(M, o) {
+    const B = this.d.bones, v = this._v || (this._v = V()); let k = 0; const metti = () => { v.applyMatrix4(M); o[k++] = v.x; o[k++] = -v.z; o[k++] = v.y; }, osso = (p, n) => { v.copy(p).applyMatrix4(this.M(n)); metti(); };
+    osso(this.hc, 'hips'); osso(B.neck[0], 'chest'); v.copy(B.head[0]); v.y += .10; v.z += .03; v.applyMatrix4(this.M('head')); metti(); for (const s of ['L', 'R']) osso(B['uarm' + s][0], 'uarm' + s); for (const s of ['L', 'R']) { v.copy(this.elbows[s]); metti(); } for (const s of ['L', 'R']) { v.copy(this.hands[s]); metti(); }
+    for (const s of ['L', 'R']) { v.copy(this.knees[s]); metti(); } for (const s of ['L', 'R']) osso(B['foot' + s][0], 'foot' + s); for (const s of ['L', 'R']) osso(B['toe' + s][1], 'toe' + s); return o;
+  }
 }
 export { V };

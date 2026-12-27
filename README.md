@@ -64,6 +64,7 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | `js/rete/`, `server/` | Online races: messages, rooms, referee, screens; the service for Cloudflare and for Node |
 | `js/forma.js` | The shape of the sails at this instant, read from the physics. No graphics: `sails.js` only draws it |
 | `js/world.js`, `water.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `sailor3d.js`, `motion.js`, `lontane.js`, `leggera.js`, `mare.js`, `telo.js`, `fx.js`, `post.js` | Everything you see |
+| `js/contatto.js`, `scia.js`, `lame.js` | What touches the water, and how the water answers: waves, foam, sheets of spray |
 | `js/ui.js`, `input.js`, `audio.js`, `lingua.js`, `lingue/` | Interface, controls, sound, languages |
 | `data/` | Boat, crew and terrain, made by the scripts in `tools/` |
 | `vendor/` | three.js |
@@ -71,7 +72,7 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 
 Names and comments in the code are in Italian.
 
-How waves, weight and the boom work, with the numbers: [docs/ONDE.md](docs/ONDE.md). What the sources say about the boat's controls: [docs/FONTI.md](docs/FONTI.md).
+How waves, weight and the boom work, with the numbers: [docs/ONDE.md](docs/ONDE.md). How the water answers the boat: [docs/ACQUA.md](docs/ACQUA.md). What the sources say about the boat's controls: [docs/FONTI.md](docs/FONTI.md).
 
 ## Tests
 
@@ -85,6 +86,7 @@ node test/gioco.test.mjs      # whole games played by a simulated person
 node test/duo.test.mjs        # two people on one keyboard
 node test/lingue.test.mjs     # every text in every language
 node test/occhi.test.mjs      # first person: the eye stays in the head, nothing cuts through the face, water on the lens
+node test/contatto.test.mjs   # what touches the water: weight, heel, jumps, landings, bodies, capsizes; reading it never changes the physics
 node test/race.mjs            # races at 8, 12 and 16 knots
 node test/personaggi.test.mjs # ten opponents: who they are, starts, marks, ranking
 node test/bustine.test.mjs    # bodies in the water: forces, wire, swimming, recovery
@@ -92,7 +94,7 @@ node test/registro.test.mjs   # the recorder gives back the same game
 npm run prove-rete            # rooms, referee, whole online races
 ```
 
-`test/scenes.py` with `test/play.py` takes pictures of the real page. `test/occhi.py` does the same through the eyes of the sailors. `test/scuffia.py` capsizes in nine ways and watches every frame, live and in the replay. It needs Python, Playwright and Chrome.
+`test/scenes.py` with `test/play.py` takes pictures of the real page. `test/occhi.py` does the same through the eyes of the sailors, `test/acqua_foto.py` takes pictures and films of the water in repeatable scenes, `test/scuffia.py` capsizes in nine ways and watches every frame, live and in the replay. They need Python, Playwright and Chrome. `test/misura.html` measures the cost of a frame on your own machine; both can put another copy of the game beside this one.
 
 ## Credits
 

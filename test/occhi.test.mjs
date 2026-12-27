@@ -1,7 +1,7 @@
 // La prima persona senza browser: l'occhio sta nella testa vera del corpo, la vista balla come una testa vera, niente attraversa la faccia, e l'acqua arriva sulla lente quando deve.
 // node test/occhi.test.mjs        (circa un minuto)
 import { Scena, THREE, KN } from './finta.mjs';
-import { Occhi, COLLO, anticipa } from '../js/occhi.js'; import { Gocce } from '../js/gocce.js'; import { Spray } from '../js/fx.js';
+import { Occhi, COLLO, anticipa } from '../js/occhi.js'; import { Gocce } from '../js/gocce.js'; import { Spray } from '../js/fx.js'; import { Contatto } from '../js/contatto.js';
 const D = Math.PI / 180, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), FR = 1 / 60;
 let ok = 0, bad = 0; const T = (n, p, i = '') => { p ? ok++ : bad++; console.log((p ? '  ok   ' : '  FAIL ') + n + (i !== '' ? '  →  ' + i : '')); };
 let seme = 12345; Math.random = () => (seme = (seme * 16807) % 2147483647) / 2147483647; // gli schizzi sono a caso: qui sempre lo stesso caso
@@ -21,14 +21,14 @@ function vicino(s, lista, E) { const g = s.d.g.attributes, P = g.position.array,
 const segm = (E, a, b) => { const u = b.clone().sub(a), t = Math.max(0, Math.min(1, E.clone().sub(a).dot(u) / u.lengthSq())); return a.clone().addScaledVector(u, t).distanceTo(E); };
 
 function corri(o, sec, inp, prima) {
-  const s = new Scena({ help: 'normale', ...o }), S = s.S, m = s.m, O = new Occhi(), pro = o.role === 'prodiere', io = pro ? m.crew : m.helm, altro = pro ? m.helm : m.crew, mieV = verts(io, true), suoV = verts(altro, false), sp = new Spray(new THREE.Scene(), 3600); if (prima) prima(S); sp.water = (x, y) => s.pelo(x, y);
+  const s = new Scena({ help: 'normale', ...o }), S = s.S, m = s.m, O = new Occhi(), pro = o.role === 'prodiere', io = pro ? m.crew : m.helm, altro = pro ? m.helm : m.crew, mieV = verts(io, true), suoV = verts(altro, false), sp = new Spray(new THREE.Scene(), 3600), tocca = new Contatto(); if (prima) prima(S); sp.water = (x, y) => s.pelo(x, y);
   const R = { max: 0, w: [], wB: [], roll: [], acc: 0, corpo: 9, comp: 9, boma: 9, albero: 9, colpi: 0, vela: 0, kn: 0, stati: new Set(), nan: false }; let e0 = null, v0 = null, q0 = null, b0 = null;
   for (let i = 0; i < sec * 60; i++) {
     s.passo(FR, inp); m.people.occhio = O.io; O.passo(S.b, m, pro, FR, {}); const b = S.b, f = S.field, E = io.eye.clone().applyMatrix4(m.root.matrixWorld), d = E.distanceTo(O.p); if (!Number.isFinite(d + O.q.w)) R.nan = true; if (d > R.max) { R.max = d; R.dove = `${(i * FR).toFixed(1)} s`; } R.kn = Math.max(R.kn, b.speedKn); R.stati.add(b.mode === 'sail' ? 'vela' : (b.mob ? (pro ? b.mob.crew.st : b.mob.helm.st) : b.mode));
     const p = O.p.clone(), v = e0 ? p.clone().sub(e0).divideScalar(FR) : null; if (v && v0 && i > 20) R.acc = Math.max(R.acc, v.clone().sub(v0).divideScalar(FR).length() / 9.81); e0 = p; v0 = v;
     const q = O.q.clone(), B = new THREE.Quaternion().setFromRotationMatrix(m.root.matrixWorld); if (q0 && i > 6) { R.w.push(q0.angleTo(q) / FR / D); R.wB.push(b0.angleTo(B) / FR / D); } q0 = q; b0 = B; R.roll.push(Math.abs(Math.asin(Math.max(-1, Math.min(1, V(1, 0, 0).applyQuaternion(q).y)))) / D);
     if (i % 12 === 0 && b.mode === 'sail') { const L = O.e; R.corpo = Math.min(R.corpo, vicino(io, mieV, L)); R.comp = Math.min(R.comp, vicino(altro, suoV, L)); R.boma = Math.min(R.boma, segm(L, m.onBoom(0, 0), m.onBoom(-2.35, 0)) - .035); R.albero = Math.min(R.albero, segm(L, V(.300, .28, 0), V(.09, 4.75, 0)) - .035); }
-    sp.wind = [(f.ax ?? 0) * b.w.tws, (f.ay ?? 1) * b.w.tws]; sp.boat(b, FR, m); sp.spindrift(b, FR, b.w.tws); sp.occhio = i > 120 ? O.p : null; sp.step(FR); sp.hits.length = 0; if (b.mode === 'sail') { R.vela += FR; R.colpi += sp.viso.filter(x => x[8] !== 3).length; } sp.viso.length = 0;
+    sp.wind = [(f.ax ?? 0) * b.w.tws, (f.ay ?? 1) * b.w.tws]; sp.boat(b, FR, m, tocca.leggi(b, S.waves, m.as)); sp.spindrift(b, FR, b.w.tws); sp.occhio = i > 120 ? O.p : null; sp.step(FR); sp.hits.length = 0; if (b.mode === 'sail') { R.vela += FR; R.colpi += sp.viso.filter(x => x[8] !== 3).length; } sp.viso.length = 0;
   }
   R.w99 = pc(R.w, .99); R.wm = Math.max(...R.w); R.wr = rms(R.w); R.wBr = rms(R.wB); R.roll99 = pc(R.roll, .99); R.alSec = R.colpi / (R.vela || 1); return R;
 }
@@ -52,7 +52,7 @@ const G = {
 console.log('L’occhio sta nella testa'); const R = {};
 for (const [n, [o, sec, inp, prima, tipo]] of Object.entries(G)) { const r = R[n] = corri(o, sec, inp, prima); r.tipo = tipo; T(n, r.max < .03 && !r.nan && r.acc < 12, `vista a ${(r.max * 100).toFixed(1)} cm al massimo dal punto fra gli occhi, fino a ${r.kn.toFixed(0)} nodi; scossa piu' forte ${r.acc.toFixed(1)} g${tipo === 'bagno' ? '; ' + [...r.stati].join(', ') : ''}`); }
 const tutti = Object.values(R), dritti = tutti.filter(r => r.tipo === 'dritto'), asciutti = Object.entries(R).filter(([, r]) => r.tipo !== 'bagno'), peggio = (k, f = Math.min) => { const v = f(...asciutti.map(([, r]) => r[k])); return [v, asciutti.find(([, r]) => r[k] === v)[0]]; };
-T('la burrasca ha fatto davvero il bagno a tutti e due', R['burrasca 40 nodi, onde di 5 metri, timoniere'].stati.has('nuota') && R['burrasca 40 nodi, onde di 5 metri, prodiere'].stati.has('nuota'));
+T('la burrasca ha fatto davvero il bagno a tutti e due: il timoniere a mollo al suo posto, il prodiere a nuoto', R['burrasca 40 nodi, onde di 5 metri, timoniere'].stati.has('posto') && R['burrasca 40 nodi, onde di 5 metri, prodiere'].stati.has('nuota'));
 
 console.log('La vista balla come una testa vera');
 T('mai piu’ di 145 gradi al secondo, nemmeno cadendo in acqua', Math.max(...tutti.map(r => r.wm)) < 145, `${Math.max(...tutti.map(r => r.wm)).toFixed(0)} gradi/s`);

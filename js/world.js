@@ -1,7 +1,8 @@
 // Lago di Garda nel pomeriggio: cielo, montagne, paese, acqua. Solo grafica.
 import * as THREE from '../vendor/three.module.min.js';
 import { clamp, lerp, smooth, KN, ONDE_GLSL, TUTTE } from './wind.js';
-import { Cascade, Field, Foam, foamTexture } from './water.js';
+import { Cascade, Foam, foamTexture } from './water.js';
+import { Scia } from './scia.js';
 import { ACQUA } from './hull3d.js';
 import { Terra } from './terra.js';
 
@@ -47,7 +48,7 @@ export class World {
   }
   // una tappa alla volta, lasciando respirare la pagina; ready(scena) aspetta che gli shader siano pronti senza bloccare
   async build(tick, ready) { await tick(.05); this.sky(); this.terra = await new Terra(this.scene, this.shared, { SKY, HAZEF }, (this.q.land || 420) < 420).build(k => tick(.05 + .40 * k)); this.terra.cielo(this.skyM); this.lights(); await tick(.5); await ready(this.scene, .5, .75); this.envMap(); await tick(.85); this.water(); await tick(1); }
-  get passList() { return [this.cA.pass, this.cB.pass, this.foam.p, this.field.pass].map(p => [p.s, p.c]).concat([[this.windScene, this.windCam]]); }
+  get passList() { return [this.cA.pass, this.cB.pass, this.foam.p].map(p => [p.s, p.c]).concat(this.field.passList, [[this.windScene, this.windCam]]); }
   sky() {
     const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: this.shared, vertexShader: 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
       fragmentShader: SKY + 'varying vec3 vD; void main(){ vec3 d=normalize(vD); vec3 c=skyFull(d); c+=vec3(1.,.93,.8)*smoothstep(.99965,.9999,dot(d,uSun))*18.; gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }' });
@@ -75,7 +76,7 @@ export class World {
   water() {
     // griglia polare che segue la barca: maglie di 20-25 cm vicino, larghe lontano
     const B0 = this.q.rings, g = this.maglia(B0, j => { const t = j / B0; return .21 * j + 9000 * t ** 8.5 + 26 * t ** 3; });
-    this.cA = new Cascade(27, 9, 22, 4711, 256); this.cB = new Cascade(6.1, 2, 17, 991, 256); this.foam = new Foam(this.cA); this.field = new Field(this.q.field || 384, 48); this.field.u.uNoise.value = this.noise;
+    this.cA = new Cascade(27, 9, 22, 4711, 256); this.cB = new Cascade(6.1, 2, 17, 991, 256); this.foam = new Foam(this.cA); this.field = new Scia(this.q.scia); this.field.u.uNoise.value = this.noise;
     // mappa del vento disegnata dalla lista delle chiazze
     this.windRT = new THREE.WebGLRenderTarget(256, 256, { type: THREE.HalfFloatType, depthBuffer: false }); this.patches = new Float32Array(32 * 6); this.windSize = 760;
     this.windU = { uA: { value: Array.from({ length: 32 }, () => new THREE.Vector4()) }, uB: { value: Array.from({ length: 32 }, () => new THREE.Vector2()) }, uN: { value: 0 }, uC: { value: new THREE.Vector2() }, uS: { value: this.windSize }, uAx: { value: new THREE.Vector4() } };
@@ -86,18 +87,23 @@ export class World {
     { this.mirRT = new THREE.WebGLRenderTarget(this.q.mirror, this.q.mirror >> 1, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, samples: 0 }); this.mirCam = new THREE.PerspectiveCamera(); this.shRT = new THREE.WebGLRenderTarget(512, 512); this.shCam = new THREE.OrthographicCamera(-9, 9, 9, -9, 1, 80); }
     const U = this.wu = { ...this.shared, uT: { value: 0 }, uW: { value: Array.from({ length: TUTTE }, () => new THREE.Vector4()) }, uP: { value: new Float32Array(TUTTE) }, uOn: { value: new THREE.Vector4(0, 1, 0, 0) }, uGr: { value: 0 }, uMirK: { value: 1 }, uRip: { value: this.ripple }, uEnv: { value: this.envRT.texture }, uWind: { value: this.windRT.texture }, uWC: { value: new THREE.Vector2() }, uWS: { value: this.windSize }, uDrift: { value: new THREE.Vector2(0, 1) }, uU: { value: 6 }, uH: { value: .4 }, uHS: { value: 0 }, uRp: { value: 1 }, uVF: { value: new THREE.Vector2(120, 420) },
       tA: { value: this.cA.rt.textures[0] }, tAs: { value: this.cA.rt.textures[1] }, tBs: { value: this.cB.rt.textures[1] }, tF: { value: null }, tL: { value: null }, uLC: { value: new THREE.Vector2() }, uLS: { value: this.field.size }, uLA: { value: this.cA.L }, uLB: { value: this.cB.L }, tBub: { value: this.bub }, uSec: { value: null }, uB1: { value: new THREE.Matrix4() }, uB2: { value: new THREE.Matrix4() }, uBon: { value: new THREE.Vector2() }, uHull: { value: new THREE.Vector4() }, uHull2: { value: new THREE.Vector4() },
-      uMir: { value: this.mirRT ? this.mirRT.texture : null }, uMM: { value: new THREE.Matrix4() }, uSh: { value: this.shRT ? this.shRT.texture : null }, uSM: { value: new THREE.Matrix4() }, uLod: { value: Math.log2(this.q.env) }, uVedo: { value: new THREE.Vector3(.25, 2.6, .80) },
+      uMir: { value: this.mirRT ? this.mirRT.texture : null }, uMM: { value: new THREE.Matrix4() }, uSh: { value: this.shRT ? this.shRT.texture : null }, uSM: { value: new THREE.Matrix4() }, uLod: { value: Math.log2(this.q.env) }, uVedo: { value: new THREE.Vector3(.25, 2.6, .80) }, tO: { value: null }, tG: { value: null }, uGC: { value: new THREE.Vector3(0, 0, 1) },
       uTele: { value: 1 } }; // il replay guarda anche col teleobiettivo: i dettagli dell'acqua spariscono con la distanza che si vede, non con quella vera. 1 nel gioco
     // le onde alte calano prima della riva, che e' oltre il limite dove si naviga: cento-duecento metri piu' in la'. A sud il lago e' aperto
     const FN = /* glsl */`uniform float uGr; float costa(vec2 p){ return mix(1.,smoothstep(-925.,-800.,p.x)*(1.-smoothstep(910.,1130.,p.x))*(1.-smoothstep(1185.,1335.,p.y)),uGr); }
       uniform vec4 uHull,uHull2; uniform vec2 uLC; uniform float uLS; uniform sampler2D tL;
       float inHull(vec2 p, vec4 h){ vec2 d=p-h.xy; float s=sin(h.z),c=cos(h.z); vec2 l=vec2(d.x*s+d.y*c,d.x*c-d.y*s); float t=clamp((l.x+.2)/2.5,0.,1.); float w=.60*(1.-pow(t,2.2))+.02; return h.w*smoothstep(-2.45,-2.1,l.x)*smoothstep(2.35,2.1,l.x)*smoothstep(w+.18,w-.05,abs(l.y)); }
       float hullE(vec2 p, vec4 h){ vec2 d=p-h.xy; float s=sin(h.z),c=cos(h.z); vec2 l=vec2(d.x*s+d.y*c,d.x*c-d.y*s); float t=clamp((l.x+.2)/2.45,0.,1.); vec2 q=vec2(max(max(l.x-2.2,-2.12-l.x),0.),max(abs(l.y)-.52*(1.-pow(t,2.3)),0.)); return length(q); } // metri dal bordo dello scafo sul pelo dell'acqua
-      vec4 local(vec2 p){ vec2 u=(p-uLC)/uLS+.5; vec2 e=smoothstep(vec2(0.),vec2(.05),u)*smoothstep(vec2(0.),vec2(.05),1.-u); return texture2D(tL,u)*e.x*e.y; }`;
+      uniform sampler2D tO,tG; uniform vec3 uGC; // tO: quota e pendenza delle onde mosse da chi tocca l'acqua; tG: scia lontana
+      float dentroW(vec2 u,float m){ vec2 e=min(u,1.-u); return e.x>0.&&e.y>0.?clamp(e.x*m,0.,1.)*clamp(e.y*m,0.,1.):0.; } // quanto si e' dentro la finestra, sfumato al bordo
+      vec4 mossa(vec2 p){ vec2 u=(p-uLC)/uLS+.5; float e=dentroW(u,20.); return e>0.?textureLod(tO,u,0.)*e:vec4(0.); }
+      `;
     this.waterMat = new THREE.ShaderMaterial({ uniforms: U, defines: { MIRROR: 1 }, vertexShader: /* glsl */`uniform float uT,uLA,uH; uniform sampler2D uNoise; uniform vec2 uVF; ${ONDE_GLSL} uniform sampler2D tA; uniform vec2 uDrift; varying vec3 vP; varying vec2 vQ; varying float vF; ${FN}
       void main(){ vec4 w=modelMatrix*vec4(position,1.); float r=length(position.xz); vec2 p=vec2(w.x,-w.z); vF=(1.-smoothstep(uVF.x,uVF.y,r))*costa(p); vQ=p; float h=onda(p,uT).x;
         vec2 bx=vec2(uDrift.y,-uDrift.x); vec2 q=vec2(dot(p,bx),dot(p,uDrift)); float n=1.-smoothstep(35.,95.,r), hm=max(inHull(p,uHull),inHull(p,uHull2)); vec4 a=texture2DLodEXT(tA,q/uLA,0.); float k=n*(1.-.55*hm); float ro=rotta(matura())*uGr; if(ro>0.) h+=ro*(1.-hm)*smoothstep(1.5,11.,length(p-uHull.xy))*uH*.075*(textureLod(uNoise,p*.021-uDrift*uT*.10,0.).r*1.3+textureLod(uNoise,p*.083+vec2(uT*.06,.3),0.).r*.9-.8); // il frangente e' un ammasso che ribolle
-        vec2 d=(bx*a.x+uDrift*a.y)*1.15*k; vec4 L=local(p); w.xz+=vec2(d.x,-d.y); w.y+=h*vF+a.z*n+L.x*n*(1.-hm*.35); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`.replace(/texture2DLodEXT/g, 'textureLod'),
+        vec2 d=(bx*a.x+uDrift*a.y)*1.15*k;
+        vec4 L=mossa(p);
+        w.xz+=vec2(d.x,-d.y); w.y+=h*vF+a.z*n+L.x*n*(1.-hm*.35); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`.replace(/texture2DLodEXT/g, 'textureLod'),
       fragmentShader: SKY + HAZEF + /* glsl */`uniform float uT,uWS,uU,uH,uRp,uLod,uLA,uLB,uTele; ${ONDE_GLSL} uniform sampler2D uRip,uWind,tAs,tBs,tF,tBub; uniform samplerCube uEnv; uniform vec2 uWC,uDrift; uniform vec3 uVedo; varying vec3 vP; varying vec2 vQ; varying float vF; ${FN}
         #ifdef MIRROR
         uniform float uMirK; uniform sampler2D uMir,uSh; uniform mat4 uMM,uSM; uniform float uHS;
@@ -110,13 +116,16 @@ export class World {
           // raffiche: bordi irregolari, come le zampe di gatto; buchi: acqua liscia
           float cat=texture2D(uNoise,p*.021-uDrift*uT*.05).r, cat2=texture2D(uNoise,p*.09-uDrift*uT*.10).r; float gv=g*(.72+.75*(cat-.5)+.55*(cat2-.5)+.28);
           float U=uU*(1.+gv); vec3 on=onda(vQ,uT); vec2 s=on.yz*vF; float h=on.x; float rm=0.,ro=0.,fs=0.; if(uGr>0.){ rm=matura()*vF; if(rm>0.){ ro=rotta(rm)*vF; fs=atan(-oC,oS); } } // rm: quanto si rompe quest'onda; ro: l'acqua bianca che c'e' qui adesso; fs: zero in cresta, sotto zero dietro
-          vec2 bx=vec2(uDrift.y,-uDrift.x), q=vec2(dot(vQ,bx),dot(vQ,uDrift)); vec4 LF=local(p); float calm=1.-.55*clamp(LF.w,0.,1.);
+          vec2 bx=vec2(uDrift.y,-uDrift.x), q=vec2(dot(vQ,bx),dot(vQ,uDrift)); 
+          vec4 LF=vec4(0.),LO=LF,LG=LF; float calm; { vec2 u=(p-uGC.xy)/uGC.z+.5; float e=dentroW(u,25.); if(e>0.){ LG=textureLod(tG,u,0.)*e; u=(p-uLC)/uLS+.5; e=dentroW(u,20.); if(e>0.){ LF=textureLod(tL,u,0.)*e; LO=textureLod(tO,u,0.)*e; } } } float piana=clamp(max(LF.y,LG.y),0.,1.), gru=.5; LF.z=max(LF.z,LG.x*1.4); LF.w=max(LF.w,LG.z*.8); if(LF.z>.02){ gru=smoothstep(.30,.70,texture2D(uNoise,p*.61+.17).r*.55+texture2D(uNoise,p*1.7+.4).r*.45); LF.z=min(LF.z*(.66+.70*gru),.86+.42*gru); } calm=(1.-.55*clamp(LF.w,0.,1.))*(1.-.62*piana); // la schiuma non e' mai un tappeto: grumi e buchi
           float mA=clamp(1.+gv*1.1,.45,1.7), mB=clamp(1.+gv*2.4,.16,2.3)*calm, mC=clamp(1.+gv*3.0,.10,2.7)*calm;
           vec4 a1=texture2D(tAs,q/uLA), a2=texture2D(tAs,q.yx*vec2(1.,-1.)/(uLA*2.63)+.31), b1=texture2D(tBs,q/uLB), b2=uLow>.5?b1.yxzw:texture2D(tBs,vec2(q.x*.83+q.y*.56,q.y*.83-q.x*.56)/(uLB*1.71)+.4);
           float n1=1.-smoothstep(260.,1500.,vista), n2=1.-smoothstep(50.,420.,vista), n4=1.-smoothstep(8.,70.,vista);
           vec2 d=(a1.xy*.80+vec2(-a2.y,a2.x)*.0+a2.yx*.32)*mA*n1+(b1.xy*.72+b2.xy*.52)*mB*n2;
           vec2 qd=vec2(0.,uT); vec3 r2=texture2D(uRip,q/1.9-qd*.33+.37).xyz-.5, r4=texture2D(uRip,q/.71-qd*.80+.11).xyz-.5; float mic=clamp(.018+.0085*uU,.03,.13); d+=(r2.xy*1.5*n2+r4.xy*1.7*n4)*mic*mC*1.5; d=bx*d.x+uDrift*d.y;
-          { float e=uLS/384.*1.5; float x0=local(p-vec2(e,0.)).x,x1=local(p+vec2(e,0.)).x,y0=local(p-vec2(0.,e)).x,y1=local(p+vec2(0.,e)).x; d+=clamp(vec2(x1-x0,y1-y0)/(2.*e),-1.1,1.1)*(1.-smoothstep(30.,80.,vista)); }
+          d+=clamp(LO.yz,-1.1,1.1)*(1.-smoothstep(45.,110.,vista));
+          if(abs(LF.x)>.0012&&vista<40.){ vec2 u=(p-uLC)/uLS+.5; float t=1.3/float(textureSize(tL,0).x); d+=clamp(vec2(textureLod(tL,u+vec2(t,0.),0.).x,textureLod(tL,u+vec2(0.,t),0.).x)-LF.x,-.09,.09)/(t*uLS)*(1.-vista/40.); } // LF.x: solchi stretti di gambe e piedi
+          if(piana>.02&&vista<70.) d+=(texture2D(uRip,p*.17+vec2(uT*.031,-uT*.022)).xy-.5)*.42*piana*(1.-vista/70.); // dove e' passato lo scafo l'acqua e' liscia ma ribolle piano
           if(ro>.01){ vec2 e=vec2(.006,0.),pn=p*.055-uDrift*uT*.16,pm=p*.0137-uDrift*uT*.05; d+=(vec2(texture2D(uNoise,pn+e).r-texture2D(uNoise,pn-e).r,texture2D(uNoise,pn+e.yx).r-texture2D(uNoise,pn-e.yx).r)*7.+vec2(texture2D(uNoise,pm+e).r-texture2D(uNoise,pm-e).r,texture2D(uNoise,pm+e.yx).r-texture2D(uNoise,pm-e.yx).r)*8.)*ro; } vec2 sl=s+d; vec3 N=normalize(vec3(-sl.x,1.,sl.y)); float lost=(1.-n1)*.0135*uU*mA+(1.-n2)*(.03+.0105*uU)*mB*.9+(1.-n4)*mic*mC*.8; float sg=clamp(.018+lost,.02,.34);
           float nv=max(dot(N,V),.012); float F=.02+.98*pow(1.-nv,5.*exp(-2.69*sg))/(1.+22.7*pow(sg,1.5));
           vec3 R=reflect(-V,normalize(vec3(N.x*.85,N.y+smoothstep(100.,900.,dist)*.5,N.z*.85))); R.y=abs(R.y)+.012; vec3 refl=textureLod(uEnv,R,clamp(1.5+sg*20.,0.,uLod-3.)).rgb; refl=mix(refl,skyBase(normalize(R+vec3(0.,sg*1.1,0.))),clamp(sg*2.0,0.,.75));
@@ -141,7 +150,9 @@ export class World {
           float nr=1.-smoothstep(22.,110.,vista); float b3=texture2D(tBub,p*3.1+.6+sl*.04).r, b4=texture2D(uNoise,p*1.13).r; wc=min(wc,1.05)*(.35+1.25*smoothstep(.25,.75,b4*.6+bn*.5)); float cov=max(wc*.95,LF.z); float bi=0.; if(rm>.005){ // l'onda che si rompe: davanti un muro bianco che ribolle, dietro la schiuma stesa che si apre e sparisce in una decina di secondi
             // gobbe al sole e buche in ombra
             float g1=texture2D(uNoise,p*.031-uDrift*uT*.03).r,g2=texture2D(uNoise,p*.13-uDrift*uT*.09).r,g3=texture2D(uNoise,vec2(q.x*.095,q.y*.016)).r; float die=rm*exp(min(0.,fs)*1.15)*smoothstep(.30,-.12,fs)*smoothstep(-3.1,-2.4,fs), g4=texture2D(uNoise,vec2(q.x*.041,q.y*.011+uT*.02)).r; float g5=texture2D(uNoise,vec2(q.x*.13+g1*.2,q.y*.013+uT*.03)).r; bi=smoothstep(.0,.30,ro*1.35-.52+(g1-.5)*1.3+(g4-.5)*1.1+(g5-.5)*.9+(g2-.5)*.5)*smoothstep(.0,.12,ro); cov=max(cov,max(bi*1.25,die*1.15*smoothstep(.30,.66,g1*.45+g3*.65+die*.25))); } float net=bu*.50+bn*.26+mix(.5,b3,nr)*.18+b4*.16; float fo=smoothstep(1.06-cov*.86,1.30-cov*.62,net)*smoothstep(.02,.14,cov); fo=max(fo*.92,smoothstep(1.0,1.5,cov+(b4-.5)*.8)*.95); fo=max(fo,bi*(.80+.20*b4)); float bs=1.; if(bi>.01){ float lo=.022+min(.04,dist*.00012); vec2 su=uSun.xz*vec2(-1.,1.)*lo; float ga=texture2D(uNoise,p*.031-uDrift*uT*.03+su).r-texture2D(uNoise,p*.031-uDrift*uT*.03).r,gc=texture2D(uNoise,p*.11-uDrift*uT*.08+su).r-texture2D(uNoise,p*.11-uDrift*uT*.08).r,gd=texture2D(uNoise,p*.0137-uDrift*uT*.03+su).r-texture2D(uNoise,p*.0137-uDrift*uT*.03).r; bs=mix(1.,clamp(1.12-ga*2.8-gc*1.9*nr-gd*2.2,.46,1.42),bi); }
-          float rel=(texture2D(tBub,p*1.37+.3+uSun.xz*vec2(.045,-.045)).r-texture2D(tBub,p*1.37+.3-uSun.xz*vec2(.045,-.045)).r)*.55+(texture2D(uNoise,p*1.13+uSun.xz*vec2(.03,-.03)).r-b4)*1.7; vec3 fc=vec3(.50,.60,.66)*(.52+.30*N.y)+sunC*(.50+.50*sunN)*shadow*(.62-rel*1.1*nr); fc*=.70+.36*mix(.6,b3,nr)+.14*bn; fc*=bs*mix(vec3(1.),mix(vec3(.86,.95,1.),vec3(1.),clamp(bs,0.,1.)),bi); fc=mix(vec3(.10,.30,.30)+fc*.45,fc,smoothstep(.10,.70,fo)); tr*=1.-clamp(fo*1.15,0.,1.); col-=body*(1.-F)*tr*.92; col=mix(col,fc,clamp(fo,0.,1.)*.95);
+          float rel=(texture2D(tBub,p*1.37+.3+uSun.xz*vec2(.045,-.045)).r-texture2D(tBub,p*1.37+.3-uSun.xz*vec2(.045,-.045)).r)*.55+(texture2D(uNoise,p*1.13+uSun.xz*vec2(.03,-.03)).r-b4)*1.7; vec3 fc=vec3(.50,.60,.66)*(.52+.30*N.y)+sunC*(.50+.50*sunN)*shadow*(.62-rel*1.1*nr); fc*=.70+.36*mix(.6,b3,nr)+.14*bn; fc*=bs*mix(vec3(1.),mix(vec3(.86,.95,1.),vec3(1.),clamp(bs,0.,1.)),bi); 
+          { float v=smoothstep(.55,1.1,LF.z)*(1.-smoothstep(25.,90.,vista)); if(v>0.) fc*=mix(vec3(1.),mix(vec3(.66,.76,.80),vec3(1.05),smoothstep(.22,.62,texture2D(uNoise,p*3.3+.7).r*.55+gru*.45)),v); } // la schiuma fitta ha gobbe chiare e conche piu' scure
+          fc=mix(vec3(.10,.30,.30)+fc*.45,fc,smoothstep(.10,.70,fo)); tr*=1.-clamp(fo*1.15,0.,1.); col-=body*(1.-F)*tr*.92; col=mix(col,fc,clamp(fo,0.,1.)*.95);
           col=haze(max(col,vec3(0.)),-V,dist*1.15); gl_FragColor=vec4(col,tr);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -159,10 +170,10 @@ export class World {
   // quota dell'acqua che si vede: le onde della fisica piu' le increspature sotto i tre metri, che nella fisica non ci sono. corte = solo la seconda parte
   corte(x, y, t) { const U = this.wu.uDrift.value, o = this._o || (this._o = [0, 0, 0]), A = this.cA; let a = x * U.y - y * U.x, c = x * U.x + y * U.y; A.punto(a, c, t, o); return A.punto(a - 1.15 * o[0], c - 1.15 * o[1], t, o)[2]; }
   pelo(x, y, t) { return this.waves.at(x, y, t, this._w || (this._w = { h: 0, sx: 0, sy: 0 })).h + this.corte(x, y, t); }
-  // boats: scafi vicini; dt per far avanzare campo e schiuma
+  // boats: gli scafi dentro cui l'acqua non si disegna, il mio e il piu' vicino; contatti: chi la tocca (scia.js: update); dt per far avanzare onde e schiuma
   // fuoco: dove l'acqua dev'essere piu' fitta, quando non e' la mia barca: chi nuota lontano, visto da vicino
-  update(t, x, y, cam, casters, boats, dt, only) {
-    const U = this.wu; U.uT.value = t; if (dt > 0 || !U.tF.value) { if (!only || !U.tF.value) { this.cA.update(this.r, t); this.cB.update(this.r, t); this.foam.update(this.r, Math.max(dt, .004), this.foamTh); } if (boats) { this.acc = Math.min(.05, (this.acc || 0) + dt); const n = Math.floor(this.acc * 60 + .02); this.acc -= n / 60; this.field.update(this.r, boats, t, n); } U.tF.value = this.foam.tex; U.tL.value = this.field.tex; U.uLC.value.set(this.field.c[0] * this.field.dx, this.field.c[1] * this.field.dx); }
+  update(t, x, y, cam, casters, boats, dt, only, contatti) {
+    const U = this.wu; U.uT.value = t; if (dt > 0 || !U.tF.value) { if (!only || !U.tF.value) { this.cA.update(this.r, t); this.cB.update(this.r, t); this.foam.update(this.r, Math.max(dt, .004), this.foamTh); } if (contatti) { this.acc = Math.min(.05, (this.acc || 0) + dt); const n = Math.floor(this.acc * 60 + .02); this.acc -= n / 60; this.field.update(this.r, contatti, t, n, Math.max(0, this.acc), this.fuoco); } U.tF.value = this.foam.tex; U.tL.value = this.field.tex; U.tO.value = this.field.vista.texture; U.tG.value = this.field.larga.texture; U.uGC.value.copy(this.field.uL.value); U.uLC.value.set(this.field.c[0] * this.field.dx, this.field.c[1] * this.field.dx); }
     if (boats) { const h = (v, b) => (b ? v.set(b.x, b.y, b.psi, b.mask ?? 1) : v.set(0, 0, 0, 0)); h(U.uHull.value, boats[0]); h(U.uHull2.value, boats[1]); U.uBon.value.set(boats[0]?.inv ? 1 : 0, boats[1]?.inv ? 1 : 0); { const cap = boats[0] && !boats[0].mask, v = U.uVedo.value; v.y += ((cap ? 8.5 : 2.6) - v.y) * .05; } if (boats[0]?.inv) U.uB1.value.copy(boats[0].inv); if (boats[1]?.inv) U.uB2.value.copy(boats[1].inv); } { const f = this.fuoco, cx = f ? f.x : x, cy = f ? f.y : y; this.waterM.position.set(Math.round(cx * 2) / 2, 0, Math.round(-cy * 2) / 2); this.fondo.position.set(cx, -2.6 - Math.max(0, this.waves.H - 1) * .8, -cy); }
     if (only) return; { const W = this.waves; U.uMirK.value = W.lungo > .1 ? 1 - smooth(.10, .30, Math.abs(W.lunga(x, y, t, this._q || (this._q = {})).pend)) : 1; } // su una faccia ripida lo specchio piano non vale piu'
     if (this.wf.list) { const n = this.wf.list(x, y, t, this.windSize * .62, 32, this.patches), P = this.patches, W = this.windU; for (let i = 0; i < n; i++) { W.uA.value[i].set(P[i * 6], P[i * 6 + 1], P[i * 6 + 2], P[i * 6 + 3]); W.uB.value[i].set(P[i * 6 + 4], P[i * 6 + 5]); } W.uN.value = n; W.uC.value.set(x, y); U.uWC.value.set(x, y); const o = this.r.getRenderTarget(); this.r.setRenderTarget(this.windRT); this.r.render(this.windScene, this.windCam); this.r.setRenderTarget(o); }
