@@ -23,8 +23,7 @@ export function sail(a, camber, AR, kInd, T, mem = a) { // mem: angolo a cui il 
   // la pancia fa portanza anche con la corda quasi in filo al vento. Quando l'inferitura comincia a sbattere (fill) il resto della vela, tenuto dalle stecche, tira ancora: la forza se ne va piano, non di colpo
   const a0 = T.a0 + T.a0c * camber, tiene = smooth(T.dac * camber + T.da, T.ac * camber + T.a, a);
   const att = clM * Math.sin(Math.PI / 2 * Math.min((a + a0) / (aMax + a0), 1)) * tiene;
-  const s = smooth(aMax + 2, aMax + T.st, a), r = Math.min(a, 180) * D;
-  const st = 1.12 * Math.sin(2 * r), dst = T.dst * Math.sin(r) ** 2;
+  let s = 0, st = 0, dst = 0; if (a > aMax + 2) { const r = Math.min(a, 180) * D; s = smooth(aMax + 2, aMax + T.st, a); st = 1.12 * Math.sin(2 * r); dst = T.dst * Math.sin(r) ** 2; } // fino a li' il flusso e' attaccato
   S.cl = att * (1 - s) + st * s;
   // ogni pancia ha la sua portanza giusta: quella con cui l'aria entra in filo all'inferitura. Una vela grassa che deve spingere poco, perche' c'e' troppo vento, lavora con un angolo troppo piccolo: dietro all'albero l'aria si stacca e frena (Marchaj, lamine curve; Milgram 1971). E' per questo che col vento forte si smagrisce
   const piena = T.piena ? Math.max(0, .55 + .95 * camber - att) : 0;
@@ -39,10 +38,12 @@ export const giuBoma = (scotta, vang) => Math.max(vang, smooth(.72, .98, scotta)
 // Quelle che dipendono dalla barca, fatte dalla sua scheda (R: scheda.randa). qA: pressione del vento, in pascal. Col vento il tessuto cede e la vela si gonfia da sola: quello che non si tira diventa pancia
 export function formaRanda(R) {
   const [t0, t1, t2, t3, t4, t5] = R.sverg, [c0, c1, c2] = R.piegaC, [B, A] = R.pancia, [m, k, e] = R.scotta;
+  // giu(d, vang): quanto e' tirato giu' il boma a d gradi, con la scotta che lo tiene li'. Oltre largo la scotta non lo tira giu' per niente
+  const limScotta = d => clamp(1 - Math.pow(clamp((d - m) / k, 0, 1), 1 / e), 0, 1), largo = m + k * Math.pow(.28, e) + 1;
   return {
     svergV: (giu, qA) => (t0 + t1 * (1 - giu) * (t2 + t3 * smooth(t4, t5, qA))) * D, svergC: (cun, qA) => c0 * D * cun * smooth(c1, c2, qA),
     // i: quale striscia, dal basso; 0 piatta .. 1 grassa
     grasso: (i, out, vang, cun, qA = 0) => { const p = smooth(18, 95, qA); return clamp(i < R.basse ? B[0] - B[1] * out - B[2] * vang - B[3] * cun + B[4] * p * (1 - out) * (1 - B[5] * vang) : A[0] - A[1] * out - A[2] * vang - A[3] * cun + A[4] * p * (1 - cun) * (1 - A[5] * vang), 0, 1.25); },
-    limBoma: scotta => (m + k * Math.pow(1 - scotta, e)) * D, limScotta: d => clamp(1 - Math.pow(clamp((d - m) / k, 0, 1), 1 / e), 0, 1),
+    limBoma: scotta => (m + k * Math.pow(1 - scotta, e)) * D, limScotta, giu: (d, vang) => (d > largo ? Math.max(vang, 0) : giuBoma(limScotta(d), vang)),
   };
 }

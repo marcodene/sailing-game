@@ -32,7 +32,7 @@ function foil(a, slope, AR, tardi = 0) { // a in rad con segno. tardi: pinna cor
   return F;
 }
 // Avanti e indietro coi tasti. Tenendo premuto il prodiere si ferma un attimo alla sartia, poi passa davanti all'albero, e ancora avanti fino in punta; indietro lo stesso. Fra la sartia e l'albero non ci si ferma. o: memoria di chi preme
-export const versoPrua = (b, c, f, nuovo, dt = 0, o = {}) => { const a = b.aftC, q = c.aftC, L = b.scheda.lungo; if (nuovo) o.t = 0; const passa = () => nuovo || (o.t = (o.t || 0) + dt) > .40;
+export const versoPrua = (b, c, f, nuovo, dt = 0, o = {}) => { const a = b.aftC, q = c.aftC, L = (b.scheda || S29).lungo; if (nuovo) o.t = 0; const passa = () => nuovo || (o.t = (o.t || 0) + dt) > .40;
   if (a < -1.01 || q < -1.01) return f > 0 ? (a > -1.97 ? Math.min(q, -2) : clamp(a - .3, L.C[0], -2)) : a < -2.03 ? Math.min(-2, a + .3) : a <= -1.97 && q !== -1 && !passa() ? -2 : -1;
   return f > 0 && a < -.97 ? (passa() ? -2 : -1) : clamp(a - f * .3, -1, L.C[1]); };
 // tasto lasciato: ci si ferma dove si e', tranne che a meta' fra sartia e albero
@@ -170,7 +170,7 @@ export class Boat {
     let tq = 0, fx = 0, fy = 0, mz = 0, ma = 0, al = 0, fl = 0, gi = 0, gu = 0; const nm = K.nm, aR = RN.area;
     for (let i = 0; i < nm; i++) {
       const s = P.main[i], g = K.hm[i], ang = this.boom + bs * (twV * s.f + apre * s.f * s.f);
-      const cp0 = .40 - .035 * cu + .13 * this.tt.main[i].st, cx = P.alb(s.z) - cp0 * s.c * Math.cos(ang), cy = cp0 * s.c * Math.sin(ang); // centro di spinta al 40% della corda, che scivola indietro quando la vela stalla: troppo cazzata = piu' orziera
+      const cp0 = .40 - .035 * cu + .13 * this.tt.main[i].st, cx = K.xm[i] - cp0 * s.c * Math.cos(ang), cy = cp0 * s.c * Math.sin(ang); // centro di spinta al 40% della corda, che scivola indietro quando la vela stalla: troppo cazzata = piu' orziera
       // vento della striscia: quello della sua quota, piu' l'aria che fiocco e gennaker le mandano. L'angolo si decide a tre quarti di corda, la spinta nasce a un quarto
       const lx = wx * g + gx * (s.z - 3) - this.u + this.pitchV * s.z, ly = (wy * g + gy * (s.z - 3) - this.v - this.r * cx) * cph - this.p * s.z, ax = lx + IM[i * 4 + 2], ay = ly + IM[i * 4 + 3], qui = Math.atan2(ly + IM[i * 4 + 1], -(lx + IM[i * 4]));
       const V2 = ax * ax + ay * ay, V = Math.sqrt(V2) + 1e-6; gi += wrap(Math.atan2(ly, -lx) - qui) * bs / D * s.a / aR; gu += (giro(qui * bs) - bs * (ang - this.boom)) / D * s.a / aR;
@@ -219,7 +219,7 @@ export class Boat {
     fx = fy = al = fl = 0; let jc = 0, nFi = 0, nGe = 0, gj = 0; const js = Math.sign(free) || 1; const jShade = 1 - lerp(.92 * cop, .08 + .80 * smooth(125, 160, Math.abs(this.AWA) / D), smooth(.7, 1, this.hoist));
     for (let i = 0; i < K.nj; i++) {
       const s = P.jib[i], g = K.hj[i], ang = this.jibA + Math.sign(this.jibA) * (FI.sv[0] + FI.sv[1] * (1 - this.sJib)) * D * s.f;
-      const cp0 = .38 + .12 * this.tt.jib[i].st, cx = P.str(s.z) - cp0 * s.c * Math.cos(ang), lx = wx * g + gx * (s.z - 3) - this.u + this.pitchV * s.z, ly = (wy * g + gy * (s.z - 3) - this.v - this.r * cx) * cph - this.p * s.z, ax = lx + IJ[i * 4 + 2], ay = ly + IJ[i * 4 + 3], qui = Math.atan2(ly + IJ[i * 4 + 1], -(lx + IJ[i * 4]));
+      const cp0 = .38 + .12 * this.tt.jib[i].st, cx = K.xj[i] - cp0 * s.c * Math.cos(ang), lx = wx * g + gx * (s.z - 3) - this.u + this.pitchV * s.z, ly = (wy * g + gy * (s.z - 3) - this.v - this.r * cx) * cph - this.p * s.z, ax = lx + IJ[i * 4 + 2], ay = ly + IJ[i * 4 + 3], qui = Math.atan2(ly + IJ[i * 4 + 1], -(lx + IJ[i * 4]));
       const V = Math.hypot(ax, ay) + 1e-6; let a = wrap(qui - ang) / D; const sg = Math.sign(a) || 1; a = Math.abs(a);
       sail(a, FI.grasso, FI.AR, 1, STECCATA);
       const ef = EF.jib[i], q = .5 * RA * V * s.a * up * jShade, L = Math.abs(S.cl) * q * sg * ef * cade, Dg = q * (S.cd * ef + .20 * (1 - ef)); this.tt.jib[i].ang = ang; this.tt.jib[i].vento = qui; gj += (giro(qui * js) - (FI.sv[0] + FI.sv[1] * (1 - this.sJib)) * D * s.f) / D * s.a / FI.area; this.tt.jib[i].G = L * s.c / (RA * s.a); let Fx = L * ay + Dg * ax, Fy = -L * ax + Dg * ay;
@@ -381,7 +381,7 @@ export class Boat {
     const tw = (TG.a + TG.b * (1 - this.sGen)) * D, gv = this.giusto.gen;
     for (let i = 0; i < ng; i++) {
       const s = P.gen[i], g = K.hg[i], ang = dir * (this.genA + tw * s.f);
-      const cx = P.gx(s.z) - .40 * s.c * Math.cos(ang), cy = .40 * s.c * Math.sin(ang);
+      const cx = K.xg[i] - .40 * s.c * Math.cos(ang), cy = .40 * s.c * Math.sin(ang);
       const IG = this.inf.o.gen, lx = wx * g + this.gx * (s.z - 3) - this.u + this.pitchV * s.z, ly = (wy * g + this.gy * (s.z - 3) - this.v - this.r * cx) * cph - this.p * s.z, ax = lx + IG[i * 4 + 2], ay = ly + IG[i * 4 + 3], qui = Math.atan2(ly + (IG[i * 4 + 1] + IG[i * 4 + 3]) / 2, -(lx + (IG[i * 4] + IG[i * 4 + 2]) / 2));
       const k = 1 - this.shade, V = Math.hypot(ax, ay) * k + 1e-6;
       let a = wrap(qui - ang) / D * dir; const neg = a < 0; a = Math.max(0, a); gv[i] += (qui * dir / D - gv[i]) * Math.min(1, dt * 5);

@@ -8,6 +8,8 @@ export function ricava(S) {
   const c = fatte.get(S); if (c) return c; const R = S.randa, main = S.main, jib = S.jib || [], gen = S.gen || [], K = { S, nm: main.length, nj: jib.length, ng: gen.length, due: S.persone > 1, ...formaRanda(R) };
   // il vento cresce con l'altezza (esponente 0,11 sul mare): quanto ne prende ogni striscia rispetto a tre metri
   const su = L => L.map(s => Math.pow(s.z / 3, .11)); K.hm = su(main); K.hj = su(jib); K.hg = su(gen);
+  // e dove sta la sua inferitura
+  K.xm = main.map(s => S.alb(s.z)); K.xj = jib.map(s => S.str(s.z)); K.xg = gen.map(s => S.gx(s.z));
   if (S.gennaker) K.lr2 = S.gennaker.largo2 ?? S.gennaker.largo ** 2;
   K.cime = [main, jib, gen].map(L => L.reduce((m, s) => Math.max(m, s.z), 0));
 

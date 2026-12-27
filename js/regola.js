@@ -2,7 +2,7 @@
 // Nessuna tabella. Si prende il vento che c'e' e la velocita' che la barca puo' tenere, e si provano le vele con le stesse formule della fisica, senza toccare la barca. Una forma vale quanto spinge avanti, meno quanto costa di lato (scarroccio e deriva), meno quanto frena lo sbandamento che resta quando i due sono gia' tutti fuori.
 // Una barca sbandata, lenta o mezza in prua al vento sente poca aria, e in quell'aria qualunque vela sembra buona: percio' si giudica la barca come andrebbe se fosse portata bene. Nessun codice grafico
 import { clamp, lerp, wrap, smooth, KN } from './wind.js';
-import { S, sail, giuBoma, TIPI } from './vele.js';
+import { S, sail, TIPI } from './vele.js';
 import { Influssi, vela } from './influssi.js';
 import { ricava } from './scheda.js';
 import { S29 } from './barche/29er.js';
@@ -53,7 +53,7 @@ export class Meglio {
   }
   // --- quanto vale una randa: boma (rad), vang, tesabase, cunningham; e la deriva ---
   randa(F, bo, vang, out, cun) {
-    const P = this.P, K = this.K, lo = P.randa.basse, AR = P.randa.AR, nm = K.nm, sc = K.limScotta(bo / D), tV = K.svergV(giuBoma(sc, vang), F.qA), tC = K.svergC(cun, F.qA), k = 1 + 9 * ((tV + tC) * .5) ** 2 * 2, r = this.r, g0 = K.grasso(0, out, vang, cun, F.qA), g2 = K.grasso(lo, out, vang, cun, F.qA); r.fx = r.fy = r.m = 0;
+    const P = this.P, K = this.K, lo = P.randa.basse, AR = P.randa.AR, nm = K.nm, tV = K.svergV(K.giu(bo / D, vang), F.qA), tC = K.svergC(cun, F.qA), k = 1 + 9 * ((tV + tC) * .5) ** 2 * 2, r = this.r, g0 = K.grasso(0, out, vang, cun, F.qA), g2 = K.grasso(lo, out, vang, cun, F.qA); r.fx = r.fy = r.m = 0;
     for (let i = 0; i < nm; i++) { const s = P.main[i], a = (F.w[i] - bo - tV * s.f - tC * s.f * s.f) / D; let cl = 0, cd = 0; for (let e = -1; e < 2; e += 2) { const h = a + e * F.d[i], giu = h < 0; sail(giu ? -h : h, i < lo ? g0 : g2, AR, k, STECCATA); cl += (giu ? -.2 : 1) * S.cl / 2; cd += S.cd / 2; } const fy = F.q[i] * (cl * F.c[i] + cd * F.s[i]); r.fx += F.q[i] * (cl * F.s[i] - cd * F.c[i]); r.fy += fy; r.m += fy * s.z; } return r;
   }
   // il conto di tutta la barca, in newton
@@ -77,14 +77,14 @@ export class Meglio {
   }
   // la finestra: a ogni altezza l'angolo della vela con le regolazioni giuste e la scotta giusta per questo vento, e fin dove puo' stare restando nel verde (dal vang piu' lasco al piu' tirato che vanno ancora bene)
   disegno(b, A, F, y, k) {
-    const P = this.P, K = this.K, nm = K.nm, o = this.o, x = this.z || (this.z = [0, 0, 0, 0, 0]), T = b.tt.main, bs = this.bs, X = this.x; for (let i = 0; i < 5; i++) x[i] = X[i]; const forma = (vang, ang) => { x[0] = vang; this.scotta(A, F, x); const tV = K.svergV(giuBoma(K.limScotta(F.bo / D), vang), F.qA), tC = K.svergC(x[2], F.qA); for (let i = 0; i < nm; i++) { const f = P.main[i].f; ang[i] = F.bo + tV * f + tC * f * f; } return F.bo; }, a = this.a1 || (this.a1 = N0(nm)), c = this.a2 || (this.a2 = N0(nm)), d = this.a3 || (this.a3 = N0(nm));
+    const P = this.P, K = this.K, nm = K.nm, o = this.o, x = this.z || (this.z = [0, 0, 0, 0, 0]), T = b.tt.main, bs = this.bs, X = this.x; for (let i = 0; i < 5; i++) x[i] = X[i]; const forma = (vang, ang) => { x[0] = vang; this.scotta(A, F, x); const tV = K.svergV(K.giu(F.bo / D, vang), F.qA), tC = K.svergC(x[2], F.qA); for (let i = 0; i < nm; i++) { const f = P.main[i].f; ang[i] = F.bo + tV * f + tC * f * f; } return F.bo; }, a = this.a1 || (this.a1 = N0(nm)), c = this.a2 || (this.a2 = N0(nm)), d = this.a3 || (this.a3 = N0(nm));
     forma(o.lo.vang, a); forma(o.hi.vang, c); const be = forma(X[0], d); o.boma += (be - o.boma) * k; o.vista += (Math.max(0, be - 9 * D) - o.vista) * .12;
     for (let i = 0; i < nm; i++) { o.ang[i] += (d[i] - o.ang[i]) * k; o.da[i] += (Math.min(a[i], c[i], d[i]) - tolto(i, nm) - o.da[i]) * k; o.a[i] += (Math.max(a[i], c[i], d[i]) + tolto(i, nm) - o.a[i]) * k; o.ora[i] = Math.abs(b.boom) + ((T[i].ang ?? 0) * bs - Math.abs(b.boom)); o.grasso[i] = K.grasso(i, b.out, b.vang, b.cun, b.AWS * b.AWS * .5 * RA); o.grassoV[i] = K.grasso(i, X[1], X[0], X[2], F.qA); }
   }
   qui(b, k) { return k === 'main' ? b.sMain : k === 'jib' ? b.sJib : b[k]; }
   // l'aria che le due vele si mandano, calcolata per la forma migliore e non per quella che c'e'
   piega(b) {
-    const P = this.P, K = this.K, FI = P.fiocco, A = this.lento, F = A.L[0], x = this.x, T = this.T, C = this.C, I = this.inf, bo = F.bo, tV = K.svergV(giuBoma(K.limScotta(bo / D), x[0]), F.qA), tC = K.svergC(x[2], F.qA); this.metti(F, x[3], b); for (let i = 0; i < K.nm; i++) { const s = P.main[i], an = bo + tV * s.f + tC * s.f * s.f, a = (F.w[i] - an) / D; T.main[i].ang = an; sail(Math.abs(a), K.grasso(i, x[1], x[0], x[2], F.qA), P.randa.AR, 1, STECCATA); C.main[i] += (.5 * (a < 0 ? -.2 : 1) * S.cl * Math.sqrt(F.q[i] / (.5 * RA * s.a)) * s.c - C.main[i]) * .6; } for (let j = 0; j < K.nj; j++) { T.jib[j].ang = (FI.chiuso + FI.corsa * (1 - x[3]) + (FI.sv[0] + FI.sv[1] * (1 - x[3])) * P.jib[j].f) * D; C.jib[j] += (this.F2[j] * (1 - this.coperto) - C.jib[j]) * .6; }
+    const P = this.P, K = this.K, FI = P.fiocco, A = this.lento, F = A.L[0], x = this.x, T = this.T, C = this.C, I = this.inf, bo = F.bo, tV = K.svergV(K.giu(bo / D, x[0]), F.qA), tC = K.svergC(x[2], F.qA); this.metti(F, x[3], b); for (let i = 0; i < K.nm; i++) { const s = P.main[i], an = bo + tV * s.f + tC * s.f * s.f, a = (F.w[i] - an) / D; T.main[i].ang = an; sail(Math.abs(a), K.grasso(i, x[1], x[0], x[2], F.qA), P.randa.AR, 1, STECCATA); C.main[i] += (.5 * (a < 0 ? -.2 : 1) * S.cl * Math.sqrt(F.q[i] / (.5 * RA * s.a)) * s.c - C.main[i]) * .6; } for (let j = 0; j < K.nj; j++) { T.jib[j].ang = (FI.chiuso + FI.corsa * (1 - x[3]) + (FI.sv[0] + FI.sv[1] * (1 - x[3])) * P.jib[j].f) * D; C.jib[j] += (this.F2[j] * (1 - this.coperto) - C.jib[j]) * .6; }
     const V = F.V, o = I.calcola(this.geo, C, F.lx[2] / V, F.ly[2] / V); for (let i = 0; i < this.iJ.length; i++) this.iJ[i] = o.main[i] / V; for (let i = 0; i < this.iM.length; i++) this.iM[i] = o.jib[i] / V;
   }
   // la scotta segue il vento che si sente sull'acqua, le regolazioni quello medio: fra onde giganti non si puo' rifare vang e tesabase a ogni cresta
