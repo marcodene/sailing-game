@@ -15,6 +15,8 @@ function geometry(d) {
   for (let i = 0; i < n; i++) { for (let e = 0; e < 3; e++) { P[i * 3 + e] = lerp(d.lo[e], d.hi[e], q[i * 3 + e] / 65535); C[i * 3 + e] = LIN[c[i * 4 + e]]; } A[i] = c[i * 4 + 3] / 255; U[i * 2] = lerp(d.ul[0], d.uh[0], u[i * 2] / 65535); U[i * 2 + 1] = lerp(d.ul[1], d.uh[1], u[i * 2 + 1] / 65535); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(dec(d.nor, Int8Array), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('aAO', new THREE.BufferAttribute(A, 1)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(new THREE.BufferAttribute(dec(d.idx, n > 65535 ? Uint32Array : Uint16Array), 1)); return g;
 }
+// per la barca leggera (leggera.js): le immagini della coperta e il rettangolo (x, z, 1/lunghezza, 1/larghezza) che coprono
+export const immagini = () => TEX, riquadro = () => { const T = B.tex; return [T[0], T[2], 1 / (T[1] - T[0]), 1 / (T[3] - T[2])]; };
 // sezioni dello scafo per l'acqua: mezza larghezza e quota della falchetta, chiglia, spigolo
 export function sectionTex() { const n = B.sec.length, d = new Float32Array(n * 4); B.sec.forEach((r, i) => d.set(r, i * 4)); const t = new THREE.DataTexture(Uint16Array.from(d, THREE.DataUtils.toHalfFloat), n, 1, THREE.RGBAFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }
 export const pelle = () => { const g = B.geo.hull.gel; return [g.attributes.position.array, g.index.array]; }; // vertici e triangoli dello scafo di fuori, per misurarne le sezioni (js/scafo.js)
@@ -76,7 +78,7 @@ export function materials(nz) { return MATS || (MATS = { black: stuff({ c: 0x161
 export function part(name, hu, nz, decal) { // un pezzo intero come gruppo di mesh
   const g = new THREE.Group(), M = materials(nz); for (const mt in B.geo[name]) { const m = new THREE.Mesh(B.geo[name][mt], mt === 'gel' ? gelcoat(hu, false, decal) : mt === 'deck' ? gelcoat(hu, true, decal) : M[mt]); m.castShadow = m.receiveShadow = true; m.name = mt; g.add(m); } return g;
 }
-export function decalTex(num) { const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#14233d'; g.font = '700 84px "Titillium Web",sans-serif'; g.textBaseline = 'middle'; g.fillText('ITA ' + num, 10, 82); g.fillStyle = '#ffd21f'; g.fillRect(392, 18, 112, 124); g.fillStyle = '#111'; g.font = '700 96px "Titillium Web",sans-serif'; g.textAlign = 'center'; g.fillText(num.slice(-2), 448, 84); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+export function decalTex(num, naz = 'ITA') { const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#14233d'; g.font = '700 84px "Titillium Web",sans-serif'; g.textBaseline = 'middle'; g.fillText(naz + ' ' + num, 10, 82); g.fillStyle = '#ffd21f'; g.fillRect(392, 18, 112, 124); g.fillStyle = '#111'; g.font = '700 96px "Titillium Web",sans-serif'; g.textAlign = 'center'; g.fillText(num.slice(-2), 448, 84); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 
 // --- cime: tubi con pancia e intreccio, tutti in una sola mesh
 const TINTE = {};

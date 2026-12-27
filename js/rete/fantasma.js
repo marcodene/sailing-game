@@ -2,8 +2,10 @@
 // Quando arriva uno stato nuovo la barca non salta: la differenza si scioglie in due decimi di secondo (scarto).
 import { DT } from '../physics.js';
 import { giro } from './messaggi.js';
+import { riceviGente } from '../corpi.js';
+import { ricorda } from '../cavo.js';
 export const MAX_AVANTI = 90; // passi: oltre tre quarti di secondo senza notizie non va piu' avanti da sola
-const CAMPI = ['x', 'y', 'psi', 'phi', 'u', 'v', 'r', 'p', 'boom', 'boomV', 'rud', 'sMain', 'sJib', 'sGen', 'out', 'vang', 'cun', 'der', 'helmY', 'crewY', 'trap', 'hoist', 'aftH', 'aftC', 'plane', 'res', 'push', 'genA', 'genSwap', 'shade', 'holder', 'onPlane', 'genSide', 'trapPhase', 'pumpT', 'heave', 'pitch', 'heaveV', 'pitchV'], FERMI = { tiene: 1, deriva: 1, bordo: 1, dentro: 1 };
+const CAMPI = ['x', 'y', 'psi', 'phi', 'u', 'v', 'r', 'p', 'boom', 'boomV', 'rud', 'sMain', 'sJib', 'sGen', 'out', 'vang', 'cun', 'der', 'helmY', 'crewY', 'trap', 'hoist', 'tela', 'aftH', 'aftC', 'plane', 'res', 'push', 'genA', 'genSwap', 'shade', 'holder', 'onPlane', 'genSide', 'trapPhase', 'pumpT', 'heave', 'pitch', 'heaveV', 'pitchV'], FERMI = { tiene: 1, deriva: 1, bordo: 1, dentro: 1 };
 
 // mette nella barca b lo stato s: serve ai fantasmi e a chi ricarica la pagina e riprende la sua
 export function metti(b, s, ev) {
@@ -12,7 +14,7 @@ export function metti(b, s, ev) {
   else if (s.scuffia) { if (b.mode === 'sail') { b.mode = 'capsized'; b.capSide = Math.sign(s.phi) || 1; b.capT = 0; b.wet = 0; b.righting = null; b.wantR = false; b.cause = null; b.gat = s.gatto ? b.gat || { t: 0, d: 1, y0: b.crewPos, tr0: b.trap } : null; b.overboard(); }
     b.wantR = s.wantR || b.wantR; if (s.gente) for (const [i, k] of [[0, 'helm'], [1, 'crew']]) { const q = b.mob[k], st = s.gente[i]; if (q.st !== st && FERMI[st]) { q.no = (q.no || 0) + 1; if (q.no > 6) { q.st = st; q.t = 0; q.no = 0; } } else q.no = 0; } } // chi e' in acqua si muove da solo; se dopo mezzo secondo e' altrove si segue chi lo porta
   else if (s.gatto && !b.gat) b.gat = { t: 0, d: b.gattoTime(), y0: b.crewPos, tr0: b.trap }; else if (!s.gatto) b.gat = null;
-  b.dn.prendi(s, ev);
+  riceviGente(b, s); b.dn.prendi(s, ev);
 }
 export class Fantasma {
   constructor(b, campo, onde, passo) { this.b = b; this.campo = campo; this.onde = onde; this.passo = passo; this.ult = null; this.coda = []; this.spinte = []; this.ev = []; this.scarto = { x: 0, y: 0, psi: 0, phi: 0 }; this.tau = .18; this.via = false; this.max = MAX_AVANTI; b.dn.ospite = true; b.cmd.vH = 9; }
@@ -26,7 +28,7 @@ export class Fantasma {
   avanti(a) { while (this.coda.length && this.coda[0].passo <= a) { const s = this.coda.shift(); if (!this.ult || s.passo > this.ult.passo) { this.fino(s.passo); this.applica(s, s.passo); } } this.fino(a); }
   // rifa' anche le spinte degli urti visti da qui e non ancora arrivati nel suo stato
   fino(a) {
-    if ((!this.ult && !this.libero) || this.fermo) { this.passo = a; return; } const b = this.b, fine = this.ult ? Math.min(a, this.ult.passo + this.max) : a; while (this.passo < fine) { b.t = this.passo * DT; this.prima?.(this.passo); b.step(DT, this.campo, this.onde); if (this.dopo) { this.dopo(this.passo); if (this.fermo) { this.passo = a; return; } } else b.ev.length = 0; this.passo++; for (const q of this.spinte) if (q.p === this.passo) spingi(b, q.d); }
+    if ((!this.ult && !this.libero) || this.fermo) { this.passo = a; return; } const b = this.b, fine = this.ult ? Math.min(a, this.ult.passo + this.max) : a; while (this.passo < fine) { b.t = this.passo * DT; this.prima?.(this.passo); b.step(DT, this.campo, this.onde); if (this.dopo) { this.dopo(this.passo); if (this.fermo) { this.passo = a; return; } } else b.ev.length = 0; this.passo++; if (b.cavo) ricorda(b.cavo, this.passo); for (const q of this.spinte) if (q.p === this.passo) spingi(b, q.d); }
   }
   spinta(d) { this.spinte.push({ p: this.passo, d }); if (this.spinte.length > 400) this.spinte.shift(); }
   // ci sono notizie abbastanza fresche perche' la sua posizione conti?

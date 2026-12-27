@@ -4,12 +4,13 @@
 import { clamp, lerp, smooth } from './wind.js';
 import { V, deckY } from './hull3d.js';
 import { bordoY } from './physics.js';
+import { LEVA } from './corpi.js';
 
 const D = Math.PI / 180, Y = V(0, 1, 0), ZERO = V(), W = .885, S2 = ['L', 'R'], ease = t => t * t * t * (t * (6 * t - 15) + 10);
 export const AGG = .35, USC = 1 / .92, FUORI = AGG + USC, FERMO = 1.90; // secondi della clip: fine aggancio, durata dell'uscita, peso tutto fuori, corpo a posto. I primi due sono quelli della fisica
 const PASSI = { prua: [.44, .66, .06], poppa: [.74, .95, .07] }; // stacca, appoggia, quanto si alza in piu'
 const SEDE = .88, FINE = 1.8; // il peso seduto sul bordo e tutto fuori: come in physics.js
-const LASCIA = { prua: 1.29, poppa: 1.42 }, MAN = .58; // quando le mani lasciano maniglia e anello; distanza fra anello e maniglia lungo il cavo
+const LASCIA = { prua: 1.29, poppa: 1.42 }; export const MAN = .58; // quando le mani lasciano maniglia e anello; distanza fra anello e maniglia lungo il cavo
 export const RIPOSO = { x: -.15, y: .65, z: .80 }; // dove l'elastico tiene l'anello libero, appena dietro la sartia
 const PIA = .066, TALLO = .040; // suola: dalla caviglia al punto che preme sul bordo, e al tallone
 const FIANCO = 1.25; // radianti da prua: piu' avanti di cosi' il cavo libero sarebbe davanti agli occhi
@@ -74,12 +75,15 @@ export class Appeso {
     c.x = first ? o.x : c.x + (o.x - c.x) * (1 - Math.exp(-dt * 3.2)); const x = c.x, B = bordo(x), L = c => this.leggi(c), dz = L(CH.z) + this.sh, pu = V(), pf = V(), cu = V(), cf = V(), P = CH.p.map(L), C = CH.c.map(L);
     // il bordo scende, il corpo per inerzia resta: le gambe cedono; il bordo sale: si stendono. Il busto arriva un attimo dopo
     { const u = (o.phi || 0) * s; if (nuovo) { this.r = this.r2 = u; this.rv = 0; } else { const w = 6.5, q = Math.max(1, Math.ceil(dt / .012)), h = dt / q; for (let i = 0; i < q; i++) { this.rv += (w * w * (u - this.r) - 1.2 * w * this.rv) * h; this.r += this.rv * h; } } const m = clamp((u - this.r) * 1.5, -.06, .15); this.r2 = nuovo ? 0 : this.r2 + (m - this.r2) * (1 - Math.exp(-dt * 7)); this.sente = smooth(.72, 1.05, fi); this.cede = this.sente * Math.max(lerp(-.06, -.02, smooth(1, 1.4, fi)), m + .010 + .008 * Math.sin(t * 1.9 + c.seed)); }
-    P[0] += this.cede * 40; C[0] += this.r2 * 70 * this.sente; axes(P, s, pu, pf); axes(C, s, cu, cf); { const l = (1 - smooth(AGG, .75, fi)) * .72; cu.addScaledVector(V().subVectors(o.wu, Y), l).normalize(); pu.addScaledVector(V().subVectors(o.wu, Y), l * .5).normalize(); } // finche' e' seduto sta dritto rispetto al mondo, poi rispetto al cavo
+    // disteso fuori del tutto sta basso quanto dice js/corpi.js (al: gradi delle gambe sopra l'orizzonte): quello che la fisica fa toccare all'acqua e' quello che si vede toccare. ce: metri di cui l'acqua gli porta indietro il corpo, che gira attorno ai piedi
+    const giu = smooth(0, 1, this.sd), al = o.al ?? 12, ce = clamp(o.cede || 0, -.8 * LEVA, .8 * LEVA), gi = -s * Math.asin(ce / LEVA); P[0] = lerp(P[0], 12 + al, giu); C[0] = lerp(C[0], 21 + al * 1.15, giu);
+    P[0] += this.cede * 40; C[0] += this.r2 * 70 * this.sente; axes(P, s, pu, pf); axes(C, s, cu, cf); if (ce) for (const v of [pu, pf, cu, cf]) v.applyAxisAngle(Y, gi); this.gi = gi; { const l = (1 - smooth(AGG, .75, fi)) * .72; cu.addScaledVector(V().subVectors(o.wu, Y), l).normalize(); pu.addScaledVector(V().subVectors(o.wu, Y), l * .5).normalize(); } // finche' e' seduto sta dritto rispetto al mondo, poi rispetto al cavo
     pf.addScaledVector(pu, -pf.dot(pu)).normalize(); cf.addScaledVector(cu, -cf.dot(cu)).normalize();
     if (o.push) { c.swv.addScaledVector(o.push, dt).addScaledVector(c.sway, -46 * dt).multiplyScalar(Math.exp(-8 * dt)); c.sway.addScaledVector(c.swv, dt); c.sway.clampLength(0, .22); }
-    const hip = V(x + L(CH.dx) + c.sway.x * .22 * smooth(.7, 1.3, fi), B.y + .094, s * (B.z + dz - this.cede));
+    const hip = V(x + L(CH.dx) + c.sway.x * .22 * smooth(.7, 1.3, fi) - ce, B.y + .094, s * (B.z + (dz - this.cede) * Math.cos(gi)));
     // il cavo: regolato per agganciarsi da seduto a quella distanza dall'albero, in forza non si allunga e non si accorcia. Il gancio sta su una sfera attorno all'attacco in testa
-    if (o.top) { const g = this.gancio(V(), pu, pf), T = o.top; { const a = V(), b = V(); axes(CLIP[2].p, s, a, b); this.L = this.gancio(V(x, B.y + .094, s * (B.z + CLIP[2].z)), a, b).distanceTo(T) - .028; } const dx = T.x - hip.x - g.x, dl = T.z - hip.z - g.z, k = smooth(.30, .52, fi); hip.y = lerp(hip.y, T.y - Math.sqrt(Math.max(1, this.L ** 2 - dx * dx - dl * dl)) - g.y, k); }
+    if (o.top) { const g = this.gancio(V(), pu, pf), T = o.top; { const a = V(), b = V(); axes(CLIP[2].p, s, a, b); this.L = this.gancio(V(x, B.y + .094, s * (B.z + CLIP[2].z)), a, b).distanceTo(T) - .028; } const dx = T.x - hip.x - g.x, dl = T.z - hip.z - g.z, k = smooth(.30, .52, fi); hip.y = lerp(hip.y, T.y - Math.sqrt(Math.max(1, this.L ** 2 - dx * dx - dl * dl)) - g.y, k); hip.y = lerp(hip.y, B.y - .008 + LEVA * Math.sin(al * D) + this.cede * .5, giu);
+      const A = c.f.L, Z = c.f.R; if (giu > 0 && A.edge && Z.edge && A.on && Z.on) { const e = S.leg * .95 - this.cede, dy = hip.y - (A.p.y + Z.p.y) / 2, dx = hip.x - (A.p.x + Z.p.x) / 2, z = (A.p.z + Z.p.z) / 2 + s * Math.sqrt(Math.max(.1, e * e - dy * dy - dx * dx)); hip.z = lerp(hip.z, z, giu); } } // gambe quasi distese // per scendere allenta il paranchino fra maniglia e anello: il cavo resta lungo uguale
     cu.addScaledVector(c.sway, .8).normalize(); cf.addScaledVector(cu, -cf.dot(cu)).normalize(); const look = o.svelto ? o.look.clone().normalize() : V(...CH.g.map(L)).multiply(V(1, 1, s)).normalize().lerp(o.look.clone().normalize(), smooth(.80, 1.30, fi)).normalize();
     // si parte dalla posa in cui si era: la differenza si scioglie in tre decimi
     const io = [hip, pu, pf, cu, cf], ora = [c.hip, c.pu, c.pf, c.cu, c.cf]; if (first) this.sc = null; else { if (nuovo) this.sc = io.map((v, i) => ({ x: V().subVectors(ora[i], v), v: i ? V() : c.hv.clone() })); if (this.sc) { const w = 13, e = Math.exp(-w * dt); let m = 0; this.sc.forEach((q, i) => { const j = q.v.clone().addScaledVector(q.x, w); q.x.addScaledVector(j, dt).multiplyScalar(e); q.v.addScaledVector(j, -w * dt).multiplyScalar(e); io[i].add(q.x); m = Math.max(m, q.x.lengthSq()); }); for (const v of [pu, pf, cu, cf]) v.normalize(); if (m < 1e-7) this.sc = null; } }
@@ -92,7 +96,7 @@ export class Appeso {
     q.pu = c.pu; q.pf = c.pf; q.cu = c.cu; q.cf = c.cf; q.look = c.look; for (const n of S2) { const F = c.f[n], g = q.foot[n]; g.p = F.p; g.toe = F.toe; g.up = F.up; g.bend = F.bend; q.knee[n].copy(this.polo(n)); }
     c.chest.copy(q.hip).addScaledVector(c.pu, .20).addScaledVector(c.cu, .27); c.belly = q.hip.clone().addScaledVector(c.pu, .12).addScaledVector(c.cu, .06); c.rt = V().crossVectors(c.cf, c.cu).normalize(); c.home ||= {}; c.ok = true;
   }
-  polo(n) { return V(...((n === 'R') === (this.s > 0) ? CH.kp : CH.ka).map(c => this.leggi(c))).multiply(V(1, 1, this.s)).normalize(); }
+  polo(n) { return V(...((n === 'R') === (this.s > 0) ? CH.kp : CH.ka).map(c => this.leggi(c))).multiply(V(1, 1, this.s)).applyAxisAngle(Y, this.gi || 0).normalize(); }
 
   // I piedi. Uscendo: prima quello di prua, e quello di poppa parte solo quando il primo preme sul bordo. Rientrando il contrario. Sempre almeno un piede appoggiato
   piedi(o, dt, first, nuovo, esce) {
@@ -139,8 +143,10 @@ export class Cavo {
     for (const s of [-1, 1]) { const q = this.q[s], T = a.top(s), riposo = V(RIPOSO.x + .012 * Math.sin(t * 2.3 + s), RIPOSO.y, s * RIPOSO.z + .012 * Math.sin(t * 1.9 + s)); q.T = T; const mio = attivo && ap.on && ap.s === s; q.k = mio ? ease(ap.esce ? clamp((ap.fi - .13) / .19, 0, 1) : clamp((ap.fi - .05) / .15, 0, 1)) : 0;
       if (mio && q.k > 0) { const g = ap.gancio(c.q.hip, c.pu, c.pf); q.l = riposo.lerp(g, q.k).addScaledVector(c.pu, -.055 * Math.sin(Math.PI * q.k)).addScaledVector(c.pf, .03 * Math.sin(Math.PI * q.k)); } else if (!q.l || !(dt > 0)) q.l = riposo; else q.l.lerp(riposo, 1 - Math.exp(-dt * 12));
       q.p = q.l.clone(); if (attivo) this.scosta(q, h, lk, dt, s);
-      q.d = V().subVectors(T, q.p).normalize(); q.m = q.p.clone().addScaledVector(q.d, MAN); q.so ||= V(); q.so.lerp(q.presa || ZERO, 1 - Math.exp(-dt * (q.presa ? 32 : 16))); q.presa = null; }
+      q.d = V().subVectors(T, q.p).normalize(); q.m = q.p.clone().addScaledVector(q.d, MAN + (mio && ap.L ? q.k * Math.max(0, T.distanceTo(q.p) - ap.L) : 0)); q.so ||= V(); q.so.lerp(q.presa || ZERO, 1 - Math.exp(-dt * (q.presa ? 32 : 16))); q.presa = null; }
   }
+  // chi ha perso i piedi e pende dal filo: l'anello e' al suo gancio, il cavo in forza
+  appeso(s, p, T) { const q = this.q[s]; q.T = T; q.k = 1; q.l = p.clone(); q.p = p.clone(); q.d = V().subVectors(T, p).normalize(); q.m = q.p.clone().addScaledVector(q.d, MAN); q.so ||= V(); q.la = null; }
   // Finche' non e' in forza il cavo cede: non tocca la testa e non resta davanti agli occhi. Sta di fianco: verso fuori se il prodiere e' dentro la barca, verso dentro se e' seduto sul bordo; quando lui ci passa sotto gli gira davanti al viso, senza scavalcarlo. q.th: angolo attorno alla testa, 0 = verso prua, positivo = verso fuori; q.la: da che parte sta
   scosta(q, h, lk, dt, s) {
     const L = q.T.distanceTo(q.p), d = V().subVectors(q.T, q.p).divideScalar(L), u = clamp(V().subVectors(h, q.p).dot(d), 0, L * .6), w = q.p.clone().addScaledVector(d, u), x = w.x - h.x, z = (w.z - h.z) * s, l = Math.hypot(x, z), th = Math.atan2(z, x), g = 1 - smooth(.6, 1, q.k), v = 1 - smooth(.32, .45, l);

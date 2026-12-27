@@ -3,7 +3,7 @@
 <title>Sailing Game</title>
 <meta name="claude:search" content="Gioco di vela in 3D nel browser: si porta uno skiff 29er sul Lago di Garda con l’Ora del pomeriggio, da timoniere o da prodiere. Si passa la randa, si esce al trapezio, si issa il gennaker, si parte in planata e si evitano le scuffie fra raffiche e buchi di vento. Vela libera o regata, da soli col computer o in due sulla stessa tastiera. In italiano, inglese, spagnolo, francese, tedesco, cinese, giapponese e coreano. 3D sailing simulator game, 29er skiff dinghy racing, in 8 languages.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"></head>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="replay.css"></head>
 <body class="menu">
 <canvas id="c" aria-label="Scena di gioco"></canvas>
 <div id="velo" aria-hidden="true"></div>
@@ -47,6 +47,7 @@
     <div class="seg big" id="oEq" role="radiogroup" aria-label="Equipaggio"></div>
     <div class="seg big" id="oMode" role="radiogroup" aria-label="Modalità"></div>
     <div id="modex"></div>
+    <div id="avv" hidden><div class="avvt"><h2 data-t>Avversari</h2><button id="avvb" type="button" aria-expanded="false" data-t>Chi sono</button></div><div class="seg" id="oAvv" role="radiogroup" aria-label="Avversari"></div><ul id="avvl" hidden></ul></div>
     <div class="row" id="ruoli"><div><h2 data-t>Il tuo ruolo</h2><div class="seg" id="oRole" role="radiogroup" aria-label="Il tuo ruolo"></div></div><div><h2 data-t>Randa alla partenza</h2><div class="seg" id="oHold" role="radiogroup" aria-label="Chi tiene la randa"></div></div></div>
     <div id="windbox"><h2 data-t>Vento</h2><div class="seg" id="oWind" role="radiogroup" aria-label="Vento"></div>
       <canvas id="prev" width="880" height="190" aria-label="Anteprima del vento"></canvas><p id="warn" role="status"></p>
@@ -56,8 +57,8 @@
     <details id="fonti"><summary data-t>Crediti</summary><div id="cred"></div></details>
   </div>
 </main>
-<div id="end" class="sheet" hidden><div><h2 id="etit"></h2><p id="etxt"></p><dl id="estat"></dl><div class="btns" id="ebtn"></div></div></div>
-<div id="pause" class="sheet" hidden><div><h2 data-t>Pausa</h2><div class="btns"><button id="presume" type="button" class="pri" data-t>Riprendi</button><button id="pfull" type="button" data-t>Schermo intero</button><button id="pcons" type="button"></button><button id="plez" type="button" data-t>Rivedi i comandi</button><button id="pagain" type="button" data-t>Ricomincia, stesso vento</button><button id="pmenu" type="button" data-t>Menu</button></div><div id="phelp"></div><p id="pfps"></p></div></div>
+<div id="end" class="sheet" hidden><div><h2 id="etit"></h2><p id="etxt"></p><ol id="eclas" class="clas"></ol><dl id="estat"></dl><div class="btns" id="ebtn"></div></div></div>
+<div id="pause" class="sheet" hidden><div><h2 data-t>Pausa</h2><div class="btns"><button id="presume" type="button" class="pri" data-t>Riprendi</button><button id="pvedi" type="button" data-t hidden>Rivedi</button><button id="pfull" type="button" data-t>Schermo intero</button><button id="pcons" type="button"></button><button id="plez" type="button" data-t>Ripassa i comandi</button><button id="pagain" type="button" data-t>Ricomincia, stesso vento</button><button id="pmenu" type="button" data-t>Menu</button></div><div id="phelp"></div><p id="pfps"></p></div></div>
 <script>function nonParte() { const it = /^it/i.test(navigator.language), b = document.getElementById('loadr'); document.getElementById('loadt').textContent = it ? 'Il gioco non si è caricato del tutto.' : 'The game did not load completely.'; b.textContent = it ? 'Ricarica' : 'Reload'; b.hidden = false; b.onclick = () => location.reload(); }</script>
 <script type="module" src="js/main.js" onerror="nonParte()"></script>
 </body></html>

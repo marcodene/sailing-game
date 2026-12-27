@@ -1,8 +1,10 @@
 # Sailing Game
 
-A sailing game that runs in the browser. You sail a 29er skiff on the northern end of Lake Garda, as helm or as crew. The computer does the other job, or a friend does it on the same keyboard. Online, up to six boats race or just sail together, and two friends can sail the same boat from two computers.
+A sailing game that runs in the browser. You sail a 29er skiff on the northern end of Lake Garda, as helm or as crew. The computer does the other job, or a friend does it on the same keyboard. Races are against up to ten named opponents, each with their own way of sailing. Online, up to six boats race or just sail together, and two friends can sail the same boat from two computers.
 
-The physics is a real model: sail forces with their true centres, heel, leeway, planing, capsize and righting, wind shadow, gusts, waves. Hulls dent and break, sails rip.
+The physics is a real model: sail forces with their true centres, heel, leeway, planing, capsize and righting, wind shadow, gusts, waves. Hulls dent and break, sails rip. On the trapeze you can drop into the water, lose your feet and end up swimming: the boat has to come back for you. Capsize with the gennaker up and it stays in the water until one of you pulls it in: only then does the boat come up.
+
+Any game can be watched again with cameras that pick themselves, and saved as a video.
 
 ## Run it
 
@@ -41,6 +43,8 @@ Then open http://127.0.0.1:8080. To put it on the internet, import this reposito
 | N | what shows the wind: dial, air, ribbons | same |
 | B | weight: me or automatic | weight: me or automatic |
 | Tab | change role | change role |
+| In the water: ← →, W, S | turn, swim hard, stop | same |
+| In the replay: Space, ← →, Shift ← →, V, Esc | pause, 5 seconds, moments, camera, exit | same |
 
 Planing starts by itself when speed, heel, weight and sails are right. Weight too far forward in a breeze buries the bow; too far aft drags the transom. In light wind it pays forward and slightly to leeward.
 
@@ -53,10 +57,12 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | Folder | Content |
 |---|---|
 | `js/physics.js`, `wind.js`, `danni.js`, `urti.js` | Boat, wind and waves, damage, collisions. No graphics, 120 steps a second, repeatable |
-| `js/ai.js`, `session.js`, `flotta.js` | The computer sailor, rules of the race, other boats |
+| `js/corpi.js`, `cavo.js`, `inacqua.js`, `recupero.js` | Bodies in the water, hanging on the trapeze wire, swimming, picked up again |
+| `js/ai.js`, `session.js`, `flotta.js`, `personaggi.js` | The computer sailor, rules of the race, other boats and who sails them |
+| `js/registro.js`, `regia.js`, `replay.js`, `clip.js`, `mp4.js` | Recorder, camera direction, replay, video |
 | `js/duo.js`, `duoui.js` | Two people on one keyboard |
 | `js/rete/`, `server/` | Online races: messages, rooms, referee, screens; the service for Cloudflare and for Node |
-| `js/world.js`, `water.js`, `scafo.js`, `lame.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `sailor3d.js`, `motion.js`, `trapezio.js`, `lontane.js`, `mare.js`, `fx.js`, `post.js` | Everything you see |
+| `js/world.js`, `water.js`, `scafo.js`, `lame.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `sailor3d.js`, `motion.js`, `trapezio.js`, `lontane.js`, `leggera.js`, `mare.js`, `telo.js`, `fx.js`, `post.js` | Everything you see |
 | `js/ui.js`, `input.js`, `audio.js`, `lingua.js`, `lingue/` | Interface, controls, sound, languages |
 | `data/` | Boat, crew and terrain, made by the scripts in `tools/` |
 | `data/barche/` | Three more boats, 49er, ILCA 7 and Optimist: 3D models and measures, not used by the game yet |
@@ -82,10 +88,13 @@ node test/passaggi.test.mjs   # tacks and gybes: each sailor crosses the boat on
 node test/contatto.test.mjs   # boat and water: the drawn hull floats at its weight, and bow wave, spray and foam start where it meets the waves
 node test/barche.test.mjs     # the other boats: parts, pivots, weight, deck, crew places and sails agree with their data sheets
 node test/race.mjs            # races at 8, 12 and 16 knots
+node test/personaggi.test.mjs # ten opponents: who they are, starts, marks, ranking
+node test/bustine.test.mjs    # bodies in the water: forces, wire, swimming, recovery
+node test/registro.test.mjs   # the recorder gives back the same game
 npm run prove-rete            # rooms, referee, whole online races
 ```
 
-`test/scenes.py` with `test/play.py` takes pictures of the real page. `test/occhi.py` does the same through the eyes of the sailors. It needs Python, Playwright and Chrome.
+`test/scenes.py` with `test/play.py` takes pictures of the real page. `test/occhi.py` does the same through the eyes of the sailors. `test/scuffia.py` capsizes in nine ways and watches every frame, live and in the replay. It needs Python, Playwright and Chrome.
 
 ## Credits
 

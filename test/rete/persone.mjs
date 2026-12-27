@@ -17,7 +17,7 @@ export class Finta {
       const mx = lerp(.66, .36, smooth(3.2, 8, Math.abs(b.u))); i.rudAbs = clamp(q.rud / mx, -1, 1); if (Math.abs(i.rudAbs) < .04) i.rudAbs = .04 * (Math.sign(i.rudAbs) || 1); i.body = segno(X - b.helmY, this.k.b ? .06 : .16); this.k.b = i.body; if (b.holder === 'helm') i.sheet = segno(q.main - c.main, .05);
       if (this.chiesta && this.t > this.chiesta) { this.chiesta = 0; if (S.meHolds) S.pass(); } return i;
     }
-    if (q.trap !== c.trap && this.ogni('trap', .5)) S.trapKey(); if (b.trapPhase === 'in' && !c.trap) { i.body = segno(Y - b.crewY, this.k.b ? .05 : .16); this.k.b = i.body; } else if (b.trapPhase === 'out' && c.trap) i.body = segno(q.trapExt - b.trap, .12) * (Math.sign(b.crewY) || 1);
+    if (q.trap !== c.trap && this.ogni('trap', .5)) S.trapKey(); if (b.trapPhase === 'in' && !c.trap) { i.body = segno(Y - b.crewY, this.k.b ? .05 : .16); this.k.b = i.body; } else if (b.trapPhase === 'in' && Math.abs(c.crewY) < .8) i.body = b.windSide; /* si e' fermato prima del bordo: insiste */ else if (b.trapPhase === 'out' && c.trap) i.body = segno(q.trapExt - b.trap, .12) * (Math.sign(b.crewY) || 1);
     if (this.o.fiocco && b.hoist < .5) i.jib = segno(q.jib - c.jib, .05); if (b.hoist > .5) i.sheet = segno(q.gen - c.gen, .04); else if (b.holder === 'crew') i.sheet = segno(q.main - c.main, .05);
     const vuole = a.hoistWant && S.me.leg === 'poppa' && Math.abs(b.TWA) > 95 * D; if (vuole !== c.gen_up && b.passT <= 0) { if (vuole && b.holder === 'crew') { if (this.ogni('pass', 1.6)) S.pass(); } else if (this.ogni('hoist', 1.2)) S.hoistKey(); } else if (!vuole && b.hoist < .01 && b.holder === 'helm' && Math.abs(b.TWA) < 65 * D && this.ogni('pass', 3)) S.pass();
     return i;

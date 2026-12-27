@@ -49,14 +49,17 @@ export class Field {
           // dietro lo specchio: liscia e cava appena si stacca, poi le due pareti si chiudono e ribolle
           float dl=-su, L=uE[i].z, z=smoothstep(L*.35,L,dl)*smoothstep(L+1.1,L+.35,dl), la=smoothstep(.16,-.10,e), ae=uE[i].w, fila=texture(uNoise,vec2(a.y*.42+uT*.35,uT*.9)).r, fil2=texture(uNoise,vec2(a.y*1.9-uT*.5,uT*2.3)).r; f.z=max(f.z,z*la*ae*(.15+1.25*smoothstep(.34,.66,fila*.55+fil2*.30+n2*.28))); f.w=max(f.w,z*la*ae); f.y+=z*la*ae*(n2-.5)*.55; }
         float ed=smoothstep(0.,.05,vU.x)*smoothstep(0.,.05,vU.y)*smoothstep(1.,.95,vU.x)*smoothstep(1.,.95,vU.y); f.xy*=mix(.90,1.,ed); f.x=clamp(f.x,-.8,.8); f.y=clamp(f.y,-4.,4.); f.z=clamp(f.z,0.,1.6); f.w=clamp(f.w,0.,1.5); o=f; }`, this.u);
-    // schizzi che ricadono, boma, corpi: macchie tonde aggiunte sopra. Ogni punto: dove, raggio, forza
-    const g = this.pg = new THREE.BufferGeometry(); this.spl = 0; this.sp = new Float32Array(PUNTI * 4); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PUNTI * 3), 3)); const A = new THREE.BufferAttribute(this.sp, 4); A.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aS', A);
-    this.punti = new THREE.Points(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { uC: this.u.uC, uS: this.u.uS, uN: this.u.uN }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, vertexShader: 'uniform vec2 uC; uniform float uS,uN; in vec4 aS; out float vF; void main(){ vF=aS.w; gl_Position=vec4((aS.xy-uC)/uS*2.,0.,1.); gl_PointSize=max(2.,aS.z*2.6/uS*uN); }',
-      fragmentShader: 'precision highp float; in float vF; layout(location=0) out vec4 o; void main(){ vec2 d=gl_PointCoord*2.-1.; float g=exp(-dot(d,d)*3.2)-.04; if(g<=0.) discard; o=vec4(0.,-g*vF*1.1,g*min(abs(vF),1.4)*.62,g*min(abs(vF),1.4)*.5); }' })); this.punti.frustumCulled = false; this.ps = new THREE.Scene(); this.ps.add(this.punti); this.pc = new THREE.Camera();
+    // schizzi che ricadono, boma, corpi: macchie tonde aggiunte sopra. Ogni punto: dove, raggio, forza. L'acqua spostata non sparisce: quella che scende al centro si alza attorno
+    const g = this.pg = new THREE.BufferGeometry(); this.spl = 0; this.colpi = []; this.sp = new Float32Array(PUNTI * 4); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PUNTI * 3), 3)); const A = new THREE.BufferAttribute(this.sp, 4); A.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aS', A);
+    this.punti = new THREE.Points(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { uC: this.u.uC, uS: this.u.uS, uN: this.u.uN }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, vertexShader: 'uniform vec2 uC; uniform float uS,uN; in vec4 aS; out float vF; void main(){ vF=aS.w; gl_Position=vec4((aS.xy-uC)/uS*2.,0.,1.); gl_PointSize=max(2.,aS.z*3.4/uS*uN); }',
+      fragmentShader: 'precision highp float; in float vF; layout(location=0) out vec4 o; void main(){ vec2 d=gl_PointCoord*2.-1.; float q=dot(d,d)*5.5, g=exp(-q), s=max(0.,g-.02); if(q>5.5) discard; o=vec4(0.,-g*(1.-q)*smoothstep(5.5,3.6,q)*vF*1.1,s*min(abs(vF),1.4)*.62,s*min(abs(vF),1.4)*.5); }' })); this.punti.frustumCulled = false; this.ps = new THREE.Scene(); this.ps.add(this.punti); this.pc = new THREE.Camera();
   }
   // un colpo sull'acqua: raggio in metri, k forza (sopra 1 un tuffo)
-  splash(x, y, r, k) { if (this.spl < PUNTI) this.sp.set([x, y, r, k], this.spl++ * 4); }
-  reset() { this.first = true; this.prev = []; this.spl = 0; }
+  splash(x, y, r, k) {
+    if (this.spl >= PUNTI) return; if (r > .3) { let s = 0; for (const q of this.colpi) s += q.k * Math.exp(-((x - q.x) ** 2 + (y - q.y) ** 2) / (r * r + q.r * q.r)); this.colpi.push({ x, y, r, k: Math.abs(k) }); if (this.colpi.length > 40) this.colpi.shift(); k /= 1 + s; } // molti colpi vicini non scavano ognuno piu' giu' dell'altro: l'acqua e' gia' stata spostata
+    this.sp.set([x, y, r, k], this.spl++ * 4);
+  }
+  reset() { this.first = true; this.prev = []; this.spl = 0; this.colpi = []; }
   // il contatto dei due scafi nelle otto righe dell'immagine: bordo del pelo a dritta e a sinistra, quanto preme ogni lato; acqua lanciata dai due fianchi
   scrivi(boats) {
     const T = this.righe, H = THREE.DataUtils.toHalfFloat, q = RIGHE * 4 * 4; T.copyWithin(q, 0, q); T.fill(0, 0, q);
@@ -65,6 +68,7 @@ export class Field {
   }
   update(r, boats, t, steps) { // boats: [{x,y,psi,u,c}]; c: il contatto fra quello scafo e l'acqua
     const b0 = boats[0], cx = b0.x - Math.sin(b0.psi) * this.size * .22 * clamp(b0.u / 4, 0, 1), cy = b0.y - Math.cos(b0.psi) * this.size * .22 * clamp(b0.u / 4, 0, 1), d = this.dx, U = this.u; steps = clamp(steps, 0, 3); if (!steps) return;
+    { const e = Math.exp(-steps / 36); for (const q of this.colpi) q.k *= e; this.colpi = this.colpi.filter(q => q.k > .03); }
     let nx = Math.round(cx / d), ny = Math.round(cy / d); if (this.first || Math.abs(nx - this.c[0]) > this.n / 3 || Math.abs(ny - this.c[1]) > this.n / 3) { this.c = [nx, ny]; U.uClr.value = 1; this.first = false; this.prev = boats.map(b => ({ ...b })); this.righe.fill(0); } else U.uClr.value = 0; // lo scorrimento e' a celle intere: nessuna sfocatura
     nx = this.c[0] + clamp(nx - this.c[0], -4, 4); ny = this.c[1] + clamp(ny - this.c[1], -4, 4); U.uT.value = t % 1000; this.scrivi(boats);
     for (let s = 0; s < steps; s++) {

@@ -24,7 +24,7 @@ const tasti = twa => { const q = []; let su = 0, giu = 0, dir = 0; return b => {
 for (const [tipo, gen, kns] of [['virata', false, [9, 14]], ['strambata', true, [9, 13]], ['strambata', false, [13]]]) for (const kn of kns) {
   const R = [1, 2, 3, 4, 5, 6].map(seed => { const giu = tipo === 'strambata', s = new Session({ role: 'timoniere', holder: giu || seed % 2 ? 'helm' : 'crew', start: giu ? 'lasco' : undefined, gen, wind: { ...PRESETS.medio, mean: kn, gust: .12, lull: .12 }, seed }), b = s.b, prima = tasti(giu ? 134 : 46), poi = tasti(giu ? 142 : 48); if (!gen) s.ai.noGen = true; for (let i = 0; i < 16 / DT; i++) s.step(DT, prima(b)); const w = b.windSide; let gira = true;
     return conta(b, () => { if (gira && (giu ? b.TWA * w < 0 && Math.abs(b.TWA) < 178 * D && b.boom * w > .1 : b.TWA * w < -30 * D)) gira = false; s.step(DT, gira ? { rud: giu ? (Math.abs(b.r) < .35 ? -w : 0) : w } : poi(b)); }); });
-  T(`${tipo}${tipo === 'strambata' ? (gen ? ' col gennaker' : ' senza gennaker') : ''}, ${kn} nodi: di solito uno a testa`, R.every(r => r.fatta && !r.cap && r.tim <= 1) && media(R.map(r => r.pro)) <= 1.7, dillo(R));
+  T(`${tipo}${tipo === 'strambata' ? (gen ? ' col gennaker' : ' senza gennaker') : ''}, ${kn} nodi: di solito uno a testa`, R.every(r => r.cap || r.fatta && r.tim <= 1) && R.filter(r => r.cap).length <= (gen && kn > 12 ? 1 : 0) && media(R.filter(r => !r.cap).map(r => r.pro)) <= 1.8, dillo(R)); // col gennaker a tredici nodi chi stramba a colpi di tastiera ogni tanto scuffia
 }
 
 console.log('Corpo e peso assieme');

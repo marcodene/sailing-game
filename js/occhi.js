@@ -17,9 +17,11 @@ const morbido = (v, l) => { const k = l * .78; return v <= k ? v : k + (l - k) *
 // La fisica va a passi di un centoventesimo di secondo. Il tempo che avanza fra l'ultimo passo e il fotogramma (h) si disegna lo stesso, con la velocita' che le barche hanno: senza, a cento fotogrammi al secondo l'acqua scorre a scatti, 8 8 8 8 16 centimetri.
 // Vale solo per il disegno: torna la funzione che rimette tutto com'era
 export function anticipa(S, h) {
-  if (!(h > 1e-5) || h > .02) return null; const onda = b => S.waves.at(b.x, b.y, b.t, W0).h; const L = [S.b, ...S.altri.map(q => q.b)].map(b => { const c = [b, b.t, b.x, b.y, b.psi, b.phi, b.pitch, b.heave, b.wave.h], s = Math.sin(b.psi), k = Math.cos(b.psi), h0 = onda(b); b.t += h; b.x += (b.u * s + b.v * k) * h; b.y += (b.u * k - b.v * s) * h; b.psi += b.r * h; if (b.mode === 'sail') { b.phi += b.p * h; b.pitch += b.pitchV * h; b.heave += b.heaveV * h; } b.wave.h += onda(b) - h0; return c; });
-  return () => { for (const [b, t, x, y, psi, phi, pitch, heave, onda] of L) { Object.assign(b, { t, x, y, psi, phi, pitch, heave }); b.wave.h = onda; } };
+  if (!(h > 1e-5) || h > .02) return null; const onda = b => S.waves.at(b.x, b.y, b.t, W0).h; const L = [S.b, ...S.altri.map(q => q.b)].map(b => { const c = [b, b.t, b.x, b.y, b.psi, b.phi, b.pitch, b.heave, b.wave.h], s = Math.sin(b.psi), k = Math.cos(b.psi), h0 = onda(b); gente(b, h); b.t += h; b.x += (b.u * s + b.v * k) * h; b.y += (b.u * k - b.v * s) * h; b.psi += b.r * h; if (b.mode === 'sail') { b.phi += b.p * h; b.pitch += b.pitchV * h; b.heave += b.heaveV * h; } b.wave.h += onda(b) - h0; return c; });
+  return () => { for (const [b, t, x, y, psi, phi, pitch, heave, onda] of L) { Object.assign(b, { t, x, y, psi, phi, pitch, heave }); b.wave.h = onda; gente(b, -h); } };
 }
+// lo stesso per chi e' appeso al filo o in acqua
+const gente = (b, h) => { const c = b.cavo; if (c) for (let i = 0; i < 9; i++) c.p[i] += c.v[i] * h; for (const k of ['helm', 'crew']) { const u = b.uomo?.[k]; if (u) { u.x += u.vx * h; u.y += u.vy * h; } } };
 
 export class Occhi {
   constructor() { this.p = V(); this.q = new THREE.Quaternion(); this.dir = V(1, 0, 0); this.e = V(); this.mx = this.my = 0; this.fermo = 9; this.io = { chi: null, dir: V(1, 0, 0), capo: .62 }; this.reset(); }
@@ -52,7 +54,7 @@ export class Occhi {
     // --- la mira
     const H = me.M('head').elements, fz = this._z || (this._z = V()), uz = this._u || (this._u = V()); fz.set(H[8], H[9], H[10]).transformDirection(M); uz.set(H[4], H[5], H[6]).transformDirection(M); const azH = Math.atan2(fz.x, -fz.z), elH = Math.asin(clamp(fz.y, -1, 1));
     const psi = nuovo ? (S.psi.x = b.psi) : gira(S.psi, b.psi, 7.5, dt), [A, G, v] = this.sguardo(b, m, M, dt); if (nuovo) { S.az.x = A; S.el.x = G; this.sc = vela ? 0 : 1; } else { molla(S.az, A, v, dt); molla(S.el, G, v, dt); }
-    this.sc = nuovo ? this.sc : this.sc + clamp((vela && !(b.gat && pro) ? 0 : 1) - this.sc, -dt / .9, dt / .45); const sc = smooth(0, 1, this.sc); // in acqua comanda la posa: si guarda la barca, la deriva, la cima
+    this.sc = nuovo ? this.sc : this.sc + clamp((vela && !(b.gat && pro) && !b.uomo?.[pro ? 'crew' : 'helm'] ? 0 : 1) - this.sc, -dt / .9, dt / .45); const sc = smooth(0, 1, this.sc); // in acqua comanda la posa: si guarda la barca, la deriva, la cima
     const giro = molla(S.r, clamp(b.r, -1.2, 1.2), 6.5, dt); let az = psi + S.az.x + clamp(giro * lerp(.27, .52, smooth(.15, .6, Math.abs(giro))), -.44, .44), el = S.el.x; // virando si guarda dentro la curva, non dove punta la prua
     if (sc > 0) { if (nuovo || !this.sc0) { S.capo = { x: nuovo ? azH : az, v: 0 }; S.capoE = { x: nuovo ? elH : el, v: 0 }; } gira(S.capo, azH, 3.4, dt); molla(S.capoE, clamp(elH, -.75, .6), 4, dt); if (sc === 1) S.capo.x += 2 * Math.PI * Math.round((az - S.capo.x) / (2 * Math.PI)); /* i giri interi fatti in acqua non si disfano risalendo */ az += (S.capo.x - az) * sc; el = lerp(el, S.capoE.x, sc); } this.sc0 = sc;
     if (nuovo) { this.azP = az; this.elP = el; } az = this.azP += clamp(wrap(az - this.azP), -2.4 * dt, 2.4 * dt); el = this.elP += clamp(el - this.elP, -1.8 * dt, 1.8 * dt); // da sola la testa non gira mai piu' in fretta di cosi'
