@@ -1,6 +1,6 @@
 # Sailing Game
 
-A sailing game that runs in the browser. You sail a 29er skiff on the northern end of Lake Garda, as helm or as crew. The computer does the other job, or a friend does it on the same keyboard. Races are against up to ten named opponents, each with their own way of sailing. Online, up to six boats race or just sail together, and two friends can sail the same boat from two computers.
+A sailing game that runs in the browser. You sail a 29er skiff on the northern end of Lake Garda, as helm or as crew. The computer does the other job, or a friend does it on the same keyboard. Races are against up to ten named opponents, each with their own way of sailing. Online, up to six boats race or just sail together, and two friends can sail the same boat from two computers. A room can also sail a club series: several races, low-point scoring with a discard, standings by crew to paste in a message.
 
 The physics is a real model: sail forces with their true centres, heel, leeway, planing, capsize and righting, wind shadow, gusts, waves. Hulls dent and break, sails rip. On the trapeze you can drop into the water, lose your feet and end up swimming: the boat has to come back for you. Capsize with the gennaker up and it stays in the water until one of you pulls it in: only then does the boat come up.
 
@@ -61,7 +61,8 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | `js/ai.js`, `session.js`, `flotta.js`, `personaggi.js` | The computer sailor, rules of the race, other boats and who sails them |
 | `js/registro.js`, `regia.js`, `replay.js`, `clip.js`, `mp4.js` | Recorder, camera direction, replay, video |
 | `js/duo.js`, `duoui.js` | Two people on one keyboard |
-| `js/rete/`, `server/` | Online races: messages, rooms, referee, screens; the service for Cloudflare and for Node |
+| `js/rete/`, `server/` | Online races: messages, rooms, series, referee, screens; the service for Cloudflare and for Node |
+| `js/punti.js`, `js/tabellone.js` | Scoring of a series of races (Racing Rules of Sailing, Appendix A) and its results sheet. No network |
 | `js/forma.js` | The shape of the sails at this instant, read from the physics. No graphics: `sails.js` only draws it |
 | `js/world.js`, `water.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `sailor3d.js`, `motion.js`, `lontane.js`, `leggera.js`, `mare.js`, `telo.js`, `fx.js`, `post.js` | Everything you see |
 | `js/contatto.js`, `scia.js`, `lame.js` | What touches the water, and how the water answers: waves, foam, sheets of spray |
@@ -91,6 +92,7 @@ node test/race.mjs            # races at 8, 12 and 16 knots
 node test/personaggi.test.mjs # ten opponents: who they are, starts, marks, ranking
 node test/bustine.test.mjs    # bodies in the water: forces, wire, swimming, recovery
 node test/registro.test.mjs   # the recorder gives back the same game
+node test/torneo.test.mjs     # club series: published results recomputed, crews, drops, restarts, a whole series
 npm run prove-rete            # rooms, referee, whole online races
 ```
 
