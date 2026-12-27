@@ -1,6 +1,6 @@
-# Le altre manovre: schede da approvare
+# Le altre manovre
 
-**Stato: da approvare. Niente di quello che c'e' qui e' ancora animato.** L'uscita al trapezio, gia' approvata, ha la [sua scheda](uscita-trapezio.md).
+**Stato: approvate da Marco il 27 dicembre 2026 e animate.** [Come sono fatte](#come-sono-fatte) dice in quale file sta ogni gesto, che cosa e' catturato e che cosa e' misurato. L'uscita al trapezio ha la [sua scheda](uscita-trapezio.md).
 
 **V** = visto nei video indicati. *S* = stima nostra, perche' nei video non si vede. "Gioco" = tempi misurati nella fisica attuale, che non cambia.
 I video sono stati solo guardati su YouTube, non scaricati.
@@ -19,7 +19,7 @@ I video sono stati solo guardati su YouTube, non scaricati.
 | 9 | [Passo del gatto](#9-passo-del-gatto) | le mani al bordo | 3,6 s | 0,85-1,45 s |
 | 10 | [Scuffia](#10-scuffia) | i piedi verso il bordo alto | 1,9-6,5 s da 45 a 90 gradi | 2,4 s |
 | 11 | [Caduta](#11-caduta) | il bacino | 1,2-2 s, poi sott'acqua 1,3-2,2 s | 0,8 s |
-| 12 | [Nuoto](#12-nuoto) | - | 2,1 s a ciclo lo stile, 1,1 s la rana | 6,6 m in 4,5 s |
+| 12 | [Nuoto](#12-nuoto) | - | 2,1 s a ciclo lo stile, 1,1 s la rana | 1,0 s lo stile, 1,1 s la rana |
 | 13 | [Raddrizzata](#13-raddrizzata) | le mani alla scotta | 5-8 s | 5,5 s |
 | 14 | [Risalita](#14-risalita) | le mani | 5-6,5 s | 2,3-2,9 s |
 
@@ -40,20 +40,18 @@ Corpo e peso restano sempre assieme, e in una virata o in una strambata ognuno a
 - Se timona una persona e gira male, il prodiere puo' ancora tornare indietro: succede quando la barca gli sta cadendo addosso.
 - Lo controlla `test/passaggi.test.mjs`.
 
-## Da decidere: movimenti catturati come base
-Le tue riprese non ci sono ancora. L'archivio della [Carnegie Mellon](http://mocap.cs.cmu.edu) ha movimenti veri, liberi anche per prodotti commerciali. Ne ho guardati quindici e questi servono:
+## Deciso: movimenti catturati come base
+Dall'archivio della [Carnegie Mellon](http://mocap.cs.cmu.edu) vengono movimenti veri, liberi anche per prodotti commerciali. Pose, tempi e contatti sono poi corretti con i video di queste schede.
 
 | Gesto | Clip |
 |---|---|
-| Passare sotto il boma | 127_29: corre chinandosi sotto un ostacolo, 0,6 s col tronco orizzontale |
-| Passi accovacciati | 139_14, 136_09 |
-| Passo del gatto | 81_14, 81_15: scende all'indietro da un muretto, una gamba alla volta |
-| Scavalcare il bordo | 141_09, 01_08 |
+| Sedersi e alzarsi nei passaggi | 13_04, 13_05 |
+| Passi accovacciati, in virata e in strambata | 139_14 |
 | Nuoto | 126_10 stile, 125_01 rana |
-| Rientrare carponi | 111_03 |
-| Cadere all'indietro | 90_17, 90_18 |
+| Salire sulla deriva, scavalcare il bordo, passo del gatto, risalire a bordo | 81_14: scende da un muretto all'indietro. Per salire si legge al contrario |
+| Cadere all'indietro | 90_18 |
 
-**Proposta: usarli come base** e correggere pose, tempi e contatti con i video di queste schede. Per trapezio, cinghie, scotte e drizza non esiste niente: a mano dai video, come per l'uscita gia' approvata. Le tue riprese, se arrivano, li sostituiscono.
+Per trapezio, cinghie, scotte, drizza, appesi al bordo e in piedi sulla deriva nell'archivio non c'e' niente di simile: sono a mano dai video. Se arrivano le tue riprese, li sostituiscono. Come si passa dalle clip al gioco: `tools/mosse`.
 
 ## Regole per tutte
 - La fisica decide quando e dove. Se un gesto vero dura di piu', tolgo le pause e i gesti di contorno: non accelero il movimento.
@@ -249,7 +247,7 @@ Video: [Swimming in a PFD, 0:29-0:35](https://www.youtube.com/watch?v=Feq1OUH1xE
 | Gambe | distese, battono sotto il pelo dell'acqua | calcio a rana mentre le braccia si allungano |
 | Corpo | 15 gradi sotto l'orizzontale, spalle che ruotano di 20 | 20-30 gradi sotto l'orizzontale |
 | Ciclo nel video | 2,1 s | 1,1 s |
-| Ciclo nel gioco | 0,95 s: 1,45 m a ciclo, la fisica lo vuole a 1,55 m/s | 1,0 s a 1,0 m/s |
+| Ciclo nel gioco | 1,0 s: 1,55 m a ciclo, la fisica lo vuole a 1,55 m/s | 1,1 s: 1,10 m a ciclo, a 1,0 m/s |
 
 - Il ritmo segue la strada fatta: la mano in acqua non slitta. Se rallenta, rallentano anche le bracciate.
 - Fermo: quasi verticale, spalle a filo, gambe a bicicletta, mani sullo scafo se ci arriva.
@@ -283,9 +281,39 @@ Video: [29er Righting Techniques, 2:32-2:38](https://www.youtube.com/watch?v=II5
 
 ---
 
-## Dopo il tuo ok
-Lavoro a gruppi, e per ognuno ti mando il confronto prima e dopo, con test, immagini da piu' angoli, prima persona e costo dei fotogrammi:
-1. rientro, virata, passaggio della randa
-2. strambata, cinghie, scotte
-3. issata e ammainata
-4. passo del gatto, scuffia, caduta, nuoto, raddrizzata, risalita
+## Come sono fatte
+
+| Gesti | Dove |
+|---|---|
+| Virata, strambata, passi, drizza: il gesto intero | `js/mosse.js`, coi dati di `js/mosse_dati.js` |
+| Corpo, piedi, mani e scotte in barca, passaggio della randa, cinghie, raffiche | `js/motion.js` |
+| Uscita e rientro dal trapezio | `js/trapezio.js` |
+| Scuffia, caduta, nuoto, passo del gatto, raddrizzata, risalite | `js/mare.js`, coi dati di `js/acqua_dati.js` |
+| Due persone in due metri: ci si scosta per non attraversarsi, e lo stick gira attorno ai corpi | `js/ingombri.js` |
+| Dal gesto alle ossa: gambe, braccia, testa | `js/sailor3d.js` |
+| Vestiti: quello che un capo copre si muove con lui, e non lo buca quando ci si piega | `tools/velista/strati.py` |
+
+**Che cosa segue la fisica.** Dove sta il peso, quando si sgancia, quando passa il boma, quanta cima scorre, quanto strada fa chi nuota: il gesto va avanti con quello, non con un orologio suo. Se la barca aspetta, aspetta anche il corpo.
+
+**Che cosa e' misurato** (stessa partita, prima e dopo):
+
+| | Prima | Adesso |
+|---|---|---|
+| Scatto piu' grande di un punto del corpo in 1/240 s, 17 manovre in barca | 4,3 cm | 2,3 cm |
+| Lo stesso, 11 fra scuffie, cadute e risalite | 34,7 cm | 3,0 cm |
+| Per quanto due corpi si attraversano di oltre 3 cm, media di 12 manovre | 0,33 s | 0,09 s |
+| Per quanto lo stick attraversa un corpo di oltre 3 cm, media di 12 manovre | 2,9 s | 0,2 s |
+| Moto della barca | | identico, istante per istante |
+| Un fotogramma, con una barca e con sei (qui disegna il processore, vale solo il confronto) | 1142 e 1346 ms | 1145 e 1349 ms |
+| Muovere barca e velisti durante una strambata | 1,1 ms | 1,4 ms |
+| Triangoli di prodiere e timoniere | 35.722 e 34.555 | 34.933 e 34.135 |
+
+Quello che resta: per un attimo lo stick contro il bacino o la spalla di chi timona mentre cambia lato, fino a 9 cm, e le braccia dei due quando si passano la randa. Lo misura `node test/movimenti.test.mjs`, a ogni modifica.
+
+**Scelte fatte dove nei video non si vede**
+- Rientro dal trapezio: entra per primo il piede di poppa.
+- Strambata: il prodiere lascia la scotta vecchia quando la nuova e' in tiro, e in planata guarda la vela.
+- Passo del gatto: parte per prima la gamba di poppa, come sul Laser.
+- Appesi al bordo: due mani larghe 38 cm, gambe che scalciano, viso verso la coperta.
+- Timoniere in acqua a poppa: si tiene allo specchio dalla parte dell'albero, di fianco al timone, che a barca coricata sporge a pelo d'acqua.
+- Risalita da poppa: ci si tira su in diagonale verso il centro, dove la coperta e' piatta.
