@@ -47,8 +47,8 @@ export class FlottaRete extends Flotta {
   // una volta al secondo, se e' cambiato: a che punto sono. Gli altri lo leggono nell'elenco in alto
   dicoPunto() { const S = this.S; if (!this.porto || S.me.done || this.passo < (this.prossimo || 0)) return; this.prossimo = this.passo + 120; const v = Math.round(S.sfida.punto * 10) / 10; if (v !== this.detto) { this.detto = v; this.dico({ t: 'punto', n: S.io.id, v }); } }
   puntoDi(q) { return q === this.S.io ? this.S.sfida.punto : this.punti[q.id] || 0; }
-  // stessa barca di partenza su tutte le pagine
-  prepara(b, n, passo) { b.t = b.t0 = passo * DT; b.dn.on = this.conf.danni; b.dn.nome = n; b.dn.forza = .94 + .12 * (((this.seme * 7919 + n * 131) % 97) / 97); }
+  // stessa barca di partenza su tutte le pagine. In una sfida e' quella di quando la si fa da soli, danni compresi e uguale per tutti: se no medaglie e record non direbbero la stessa cosa
+  prepara(b, n, passo) { const g = this.gioco; b.t = b.t0 = passo * DT; b.dn.on = !!g || this.conf.danni; b.dn.nome = n; b.dn.forza = .94 + .12 * ((g ? g.o.seed * 7919 % 97 : (this.seme * 7919 + n * 131) % 97) / 97); }
   aggiungi(d) {
     const S = this.S, a = this.a, [x, y] = d.dove || S.race.pt(...(this.libera ? LARGO[d.posto] : schiera(d.posto, S.o.wind?.mean ?? 12))), r = new Boat({ x, y, psi: (180 - 58) * D, u: .8 }); r.TWA = 58 * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.scie = this.scie; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.cmd.cun = r.cun = a.cun; r.inAttesa(S.b.w.tws); this.prepara(r, d.n, this.passo);
     const q = new Altra({ id: d.n, nome: d.nome, b: r, e: S.race.entrant(r), k: d.posto, livrea: d.livrea }); q.computer = d.n >= COMPUTER; this.altri.push(q); if (q.computer && this.guido) this.prendi(q); else q.fantasma = new Fantasma(r, this.gioco ? this.vento(d.posto) : S.field, S.waves, this.passo); return q;
