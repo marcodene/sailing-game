@@ -130,7 +130,7 @@ export const SFIDE = [
     prepara(Z, S, b) { S.waves.parti(b.x, b.y, -.7); Z.siedi(1); b.posa(S.waves); Z.metri = Z.best = 0; Z.q = {}; Z.z = {}; Z.px = b.x; Z.py = b.y; Z.lato = 1; }, // una cresta e' appena passata: c'e' il tempo di guardarsi attorno prima della prossima
     passo(Z, dt, S, b) {
       const d = Math.hypot(b.x - Z.px, b.y - Z.py); Z.px = b.x; Z.py = b.y; if (b.mode !== 'sail') { Z.chiudi(Z.best > 0 ? Z.best : null, 'Scuffia'); return; }
-      if (b.suOnda) { Z.metri += d; if (Z.metri > Z.best) Z.best = Z.metri; } else Z.metri = 0; if (Z.t >= this.sec) Z.chiudi(Z.best); },
+      if (b.suOnda && d < 1) { Z.metri += d; if (Z.metri > Z.best) Z.best = Z.metri; } else Z.metri = 0; if (Z.t >= this.sec) Z.chiudi(Z.best); },
     // fra un'onda e l'altra si corre al lasco; quando la faccia arriva si punta giu' per prenderla, poi di traverso quel tanto che serve a non scapparle davanti, dalla parte dove la cresta non si rompe
     rotta(Z, S, ai, b) {
       const W = S.waves, { q, z } = Z, G = this.guida; W.lunga(b.x, b.y, b.t, q); const f = q.fase; ai.oce ||= {}; ai.oce.rotta = () => 0; if (f < -.3 || f > 2.4) { ai.goal = { mode: b.hoist > .5 ? 'lasco' : 'libero', side: b.windSide, twa: 138 * D, hold: false }; Z.lato = b.windSide; return; }
