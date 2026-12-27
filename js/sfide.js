@@ -11,6 +11,50 @@ const LONTANO = [1e6, 1e6];
 // da una rotta (gradi bussola) al vettore: est, nord
 const verso = g => [Math.sin(g * D), Math.cos(g * D)];
 
+// ---------- in due: quanto ci si muove insieme ----------
+// Si guarda la barca, non i tasti: dove stanno i due corpi, la prua rispetto al vento, il gennaker, la scotta. Cosi' vale per due sulla stessa tastiera e per due lontani. Solo la risposta a una raffica si legge dai gesti, perche' gambe e mano lavorano un po' da sole (js/duo.js)
+// Ogni mossa vale da 0 a 100. Insieme: quanto passa fra il gesto dell'uno e quello dell'altro. Momento: se e' quello giusto per la barca. Piatta: la sbandata piu' grande. Veloce: quanta velocita' resta
+export const PESI = { insieme: 45, momento: 15, piatta: 22, veloce: 18 };
+const scala = (v, buono, male) => clamp((male - v) / (male - buono), 0, 1), piatta = (h, buono = 12, male = 36) => scala(Math.abs(h), buono, male);
+export const punteggio = q => Math.round(Object.keys(PESI).reduce((a, k) => a + PESI[k] * (q[k] || 0), 0));
+const media = (L, n) => L.reduce((a, m) => a + m.punti, 0) / n, ultima = Z => (Z.mosse.length ? ' · ' + Math.round(Z.mosse[Z.mosse.length - 1].punti) : '');
+export class Coppia {
+  constructor(S) { this.S = S; this.t = 0; this.w = S.b.windSide; this.lato = { helm: 0, crew: 0 }; this.pass = { helm: -99, crew: -99 }; this.v = S.b.speedKn; this.M = null; this.fuori = []; this.g = { helm: -99, crew: -99 }; this.a0 = Math.abs(S.b.TWA) / D; this.tP = this.tO = this.tI = -99; this.ws = S.b.w.tws; this.R = null; this.quiete = 2; this.prec = {}; }
+  pronte() { return this.fuori.splice(0); }
+  // chi dei due sta facendo qualcosa adesso: dai tasti in due sulla stessa tastiera, dalla mano spedita in rete
+  gesti() { const S = this.S, I = S.inp || {}, fa = (i, ...k) => !!i && k.some(n => Math.abs(i[n] || 0) > .05); if (S.duo) return [fa(I.timoniere, 'rud', 'rudAbs', 'peso', 'sheet', 'sheetD'), fa(I.prodiere, 'peso', 'sheet', 'sheetD')]; const m = S.comp?.M?.c, p = this.prec, c = m ? ['crewY', 'trapExt', 'main', 'gen', 'jib'].some(k => Math.abs((m[k] || 0) - (p[k] ?? m[k] ?? 0)) > .004) : false; if (m) Object.assign(p, m); return [fa(I, 'rud', 'rudAbs', 'body', 'sheet', 'sheetD'), c]; }
+  passo(dt) {
+    const S = this.S, b = S.b, w = b.windSide, a = Math.abs(b.TWA) / D, h = b.heelLee / D, vela = b.mode === 'sail'; this.t += dt; const t = this.t;
+    for (const [k, y] of [['helm', b.helmY], ['crew', b.crewPos]]) { const l = y > .06 ? 1 : y < -.06 ? -1 : this.lato[k]; if (l !== this.lato[k]) { if (this.lato[k]) { this.pass[k] = t; const M = this.M; if (M && l === M.w) M.ore[k] ??= t - M.t0; } this.lato[k] = l; } } // conta la prima volta che si passa: dopo, qualche passo avanti e indietro serve a tenere piatta la barca
+    // la mossa in corso: prua o poppa che passano nel vento
+    if (w !== this.w) { if (this.M && this.M.t < 1.2) this.M = null; else { this.finisci(); if (vela) this.M = { tipo: a < 90 ? 'virata' : 'strambata', t: 0, t0: t, w, v0: Math.max(1, this.v), vm: 99, h: 0, ore: {} }; if (this.M) for (const k of ['helm', 'crew']) if (this.lato[k] === w && this.pass[k] > t - 4) this.M.ore[k] = this.pass[k] - t; } this.w = w; }
+    const M = this.M; if (M) { M.t += dt; if (vela) { M.h = Math.max(M.h, Math.abs(h)); M.vm = Math.min(M.vm, b.speedKn); } else M.giu = true; if (M.t > 5 || M.giu) this.finisci(); } else if (vela) this.v += (b.speedKn - this.v) * Math.min(1, dt / 1.5);
+    this.drizza(dt, b, a, h, t, vela); this.raffica(dt, b, a, h, t, vela); this.a0 = a;
+  }
+  finisci() {
+    const M = this.M; this.M = null; if (!M) return; const th = M.ore.helm ?? null, tc = M.ore.crew ?? null, ok = th !== null && tc !== null && !M.giu, su = M.tipo === 'virata'; M.d = ok ? Math.abs(th - tc) : null; M.chi = ok ? (th > tc ? 'timoniere' : 'prodiere') : th === null && tc === null ? null : th === null ? 'timoniere' : 'prodiere';
+    // in virata si passa con la prua nel vento o subito dopo, in strambata insieme al boma; quanta velocita' resta a chi la fa bene e' misurato (test/sfide_tara.mjs)
+    const mid = ok ? (th + tc) / 2 : 9; M.voti = { insieme: ok ? scala(M.d, .20, 1.9) : 0, momento: scala(Math.max(0, mid - (su ? 1.0 : .8), (su ? -.4 : -.8) - mid), .1, 1.5), piatta: M.giu ? 0 : piatta(M.h), veloce: M.giu ? 0 : scala(-M.vm / M.v0, su ? -.52 : -.60, -.20) }; M.punti = punteggio(M.voti); this.fuori.push(M);
+  }
+  // issata, ammainata, orzata: due gesti che si devono incontrare
+  drizza(dt, b, a, h, t, vela) {
+    const c = b.cmd, G = this.G ||= { su: c.gen_up, piena: b.hoist > .95 }; if (a > 100 && this.a0 <= 100) this.tP = t; if (a < 100 && this.a0 >= 100) this.tO = t; const D1 = this.D1;
+    if (c.gen_up && !G.su) { this.D1 = { tipo: 'issata', t: 0, t0: t, h: 0, v0: Math.max(1, b.speedKn), vm: 99 }; } else if (!c.gen_up && G.su && b.hoist > .3 && vela) this.D1 = { tipo: 'ammainata', t: 0, t0: t, h: 0, v0: Math.max(1, b.speedKn), vm: 99 }; G.su = c.gen_up;
+    if (D1) { D1.t += dt; if (vela) { D1.h = Math.max(D1.h, Math.abs(h)); D1.vm = Math.min(D1.vm, b.speedKn); } else D1.giu = true;
+      if (D1.tipo === 'issata') { if (D1.giu || b.hoist > .98 && b.fill.gen > .6 || D1.t > 14) { const d = this.tP > 0 ? D1.t0 - this.tP : 3; D1.d = Math.abs(d - .4); D1.chi = d > .4 ? 'prodiere' : 'timoniere'; D1.voti = { insieme: scala(D1.d, .8, 5), momento: scala(D1.t, 5, 11), piatta: D1.giu ? 0 : piatta(D1.h), veloce: D1.giu ? 0 : scala(-D1.vm / D1.v0, -.75, -.35) }; D1.punti = D1.giu ? 0 : punteggio(D1.voti); this.fuori.push(D1); this.D1 = null; } }
+      // giu' del tutto, e subito dopo la prua che va su: chi orza col gennaker ancora in mano, o ammaina troppo presto, non sta andando insieme
+      else if (D1.giu || (D1.tG ??= b.hoist <= .02 ? t : undefined) !== undefined && (this.tO > D1.t0 || t - D1.tG > 9) || D1.t > 16) { const d = this.tO > D1.t0 && D1.tG !== undefined ? this.tO - D1.tG : D1.tG === undefined ? -3 : 9; D1.d = d; D1.chi = d < 0 ? 'prodiere' : 'timoniere'; D1.voti = { insieme: d < 0 ? scala(-d, .3, 2.5) : scala(d, 2, 8), momento: scala(D1.t, 5, 12), piatta: D1.giu ? 0 : piatta(D1.h), veloce: D1.giu ? 0 : scala(-D1.vm / D1.v0, -.70, -.30) }; D1.punti = D1.giu ? 0 : punteggio(D1.voti); this.fuori.push(D1); this.D1 = null; this.O = { tipo: 'orzata', t: 0, t0: t, h: 0, v0: Math.max(1, b.speedKn), vm: 99 }; } }
+    const O = this.O; if (O) { O.t += dt; if (vela) { O.h = Math.max(O.h, Math.abs(h)); O.vm = Math.min(O.vm, b.speedKn); } else O.giu = true; if (O.tb === undefined && a < 58) O.tb = O.t; if (O.tm === undefined && b.sMain > .60 && a < 75) O.tm = O.t; if (O.tc === undefined && b.trap > .6) O.tc = O.t; // randa dentro e prodiere fuori, nello stesso momento
+      if (O.giu || O.tb !== undefined && O.tm !== undefined && O.tc !== undefined || O.t > 15) { const ok = O.tm !== undefined && O.tc !== undefined; O.d = ok ? Math.abs(O.tm - O.tc) : null; O.chi = !ok ? null : O.tm > O.tc ? 'timoniere' : 'prodiere'; O.voti = { insieme: ok ? scala(O.d, .8, 5) : 0, momento: scala(O.t, 6, 14), piatta: O.giu ? 0 : piatta(O.h), veloce: O.giu ? 0 : scala(-O.vm / O.v0, -.60, -.25) }; O.punti = O.giu ? 0 : punteggio(O.voti); this.fuori.push(O); this.O = null; } }
+  }
+  // una raffica, o un buco, che arriva mentre si va dritti: chi si muove per primo, quanto dopo si muove l'altro, quanto sbanda la barca. Se resta piatta non c'era niente da fare
+  raffica(dt, b, a, h, t, vela) {
+    const v = b.w.tws, R = this.R, calma = vela && !this.M && a > 33 && a < 75 && b.hoist < .02 && Math.abs(b.r) < .35; this.ws += (v - this.ws) * dt / 5; this.quiete = calma ? this.quiete + dt : 0; if (!R) { if (this.quiete > 1.5 && Math.abs(v / this.ws - 1) > .13) { this.R = { tipo: 'raffica', su: v > this.ws, t: 0, t0: t, h: 0, v0: Math.max(1, b.speedKn), vm: 99 }; this.quiete = 0; } return; }
+    R.t += dt; if (!vela) R.giu = true; else { R.h = Math.max(R.h, Math.abs(h - 3)); R.vm = Math.min(R.vm, b.speedKn); } const [H, C] = this.gesti(); if (H && R.th === undefined) R.th = R.t; if (C && R.tc === undefined) R.tc = R.t; if (R.t < 5 && !R.giu) return;
+    const due = R.th !== undefined && R.tc !== undefined; R.d = due ? Math.abs(R.th - R.tc) : null; R.chi = due ? (R.th > R.tc ? 'timoniere' : 'prodiere') : R.th === undefined ? 'timoniere' : 'prodiere'; const p = R.giu ? 0 : piatta(R.h, 8, 30); R.voti = { insieme: Math.max(due ? scala(R.d, .5, 4) : 0, p > .97 ? 1 : 0), momento: due ? scala(Math.max(R.th, R.tc), 1.5, 5) : p > .97 ? 1 : 0, piatta: p, veloce: R.giu ? 0 : scala(-R.vm / R.v0, -.80, -.40) }; R.punti = R.giu ? 0 : punteggio(R.voti); this.fuori.push(R); this.R = null; this.quiete = 0;
+  }
+}
+
 // ---------- l'elenco ----------
 // Ogni voce: id; nome; riga, che cosa si fa, otto parole al massimo; due: solo per due persone; misura: come si scrive il risultato (tempo, metri, nodi, punti); meno: vince il numero piu' piccolo; sec: quanto dura al massimo
 // o: le condizioni (opzioni di Session); prepara, passo: all'inizio e a ogni passo di fisica; rotta: dove va il computer quando il timone e' suo, dieci volte al secondo; ora: l'orologio; stato: la riga a schermo
@@ -78,17 +122,50 @@ export const SFIDE = [
     ora(Z) { return this.sec - Z.t; }, stato: Z => T('{0} m', Math.round(Z.fatti)) },
 
   { id: 'nazare', nome: 'Surf a Nazaré', riga: 'Più metri che puoi su un’onda sola', misura: 'metri', sec: 120,
-    o: { mode: 'libera', wind: { mean: 15, gust: .12, gustFreq: .30, lull: .12, lullFreq: .20, shift: 3, waves: 1, onda: 13, ogni: 12 }, seed: 5, start: 'lasco', gen: true, holder: 'helm', dove: [0, -1300] },
+    o: { mode: 'libera', wind: { mean: 15, gust: .12, gustFreq: .30, lull: .12, lullFreq: .20, shift: 3, waves: 1, onda: 12, ogni: 10 }, seed: 3, start: 'lasco', gen: true, holder: 'helm', dove: [0, -1300] },
     soglie: { timoniere: [40, 100, 180], prodiere: [40, 100, 180], due: [40, 100, 180] },
-    prepara(Z, S, b) { Z.metri = Z.best = 0; Z.q = {}; Z.z = {}; Z.px = b.x; Z.py = b.y; Z.lato = 1; },
+    prepara(Z, S, b) { S.waves.parti(b.x, b.y, -.7); b.posa(S.waves); Z.metri = Z.best = 0; Z.q = {}; Z.z = {}; Z.px = b.x; Z.py = b.y; Z.lato = -1; }, // una cresta e' appena passata: c'e' il tempo di guardarsi attorno prima della prossima
     passo(Z, dt, S, b) {
       const d = Math.hypot(b.x - Z.px, b.y - Z.py); Z.px = b.x; Z.py = b.y; if (b.mode !== 'sail') { Z.chiudi(Z.best > 0 ? Z.best : null, 'Sotto l’onda'); return; }
       if (b.suOnda) { Z.metri += d; if (Z.metri > Z.best) Z.best = Z.metri; } else Z.metri = 0; if (Z.t >= this.sec) Z.chiudi(Z.best); },
-    // la strada sulla faccia dell'onda: dritti in giu' per prenderla, di traverso per restarci, dalla parte dove non si rompe
+    // fra un'onda e l'altra si corre al lasco; quando la faccia arriva si punta giu' per prenderla, poi di traverso quel tanto che serve a non scapparle davanti, dalla parte dove la cresta non si rompe
     rotta(Z, S, ai, b) {
-      const W = S.waves, { q, z } = Z; W.lunga(b.x, b.y, b.t, q); const f = q.fase, giu = [-1, 1].map(s => { let R = 0; for (const d of [15, 35, 60]) { W.lunga(b.x + W.dy * s * d, b.y - W.dx * s * d, b.t, z); R = Math.max(R, z.rompe); } return R; }); if (giu[Z.lato > 0 ? 1 : 0] > giu[Z.lato > 0 ? 0 : 1] + .25) Z.lato = -Z.lato;
-      ai.oce ||= {}; ai.oce.rotta = () => 0; Z.vaiA(ai, Math.atan2(W.dx, W.dy) + Z.lato * (f > -.4 && f < 2.6 ? clamp(20 + (f - .8) * 45, 12, 60) : 40) * D, 165); },
+      const W = S.waves, { q, z } = Z; W.lunga(b.x, b.y, b.t, q); const f = q.fase; ai.oce ||= {}; ai.oce.rotta = () => 0; if (f < -.3 || f > 2.4) { ai.goal = { mode: b.hoist > .5 ? 'lasco' : 'libero', side: b.windSide, twa: 138 * D, hold: false }; Z.lato = -b.windSide; return; }
+      const giu = [-1, 1].map(s => { let R = 0; for (const d of [12, 30, 55]) { W.lunga(b.x + W.dy * s * d, b.y - W.dx * s * d, b.t, z); R = Math.max(R, z.rompe * (d < 20 ? 1.3 : 1)); } return R; }); if (giu[Z.lato > 0 ? 1 : 0] > giu[Z.lato > 0 ? 0 : 1] + .2) Z.lato = -Z.lato;
+      const sp = Math.sin(b.psi), cp = Math.cos(b.psi), corre = (b.u * sp + b.v * cp) * W.dx + (b.u * cp - b.v * sp) * W.dy - W.c0; Z.vaiA(ai, Math.atan2(W.dx, W.dy) + Z.lato * clamp(12 + (f - .9) * 35 + corre * 6, 4, 55) * D, 172); },
     ora(Z) { return this.sec - Z.t; }, stato: Z => T('{0} m', Math.round(Z.best)) + (Z.metri > 3 ? ' · ' + T('onda {0} m', Math.round(Z.metri)) : '') },
+
+  { id: 'virate', nome: 'Virate a tempo', riga: 'Sei virate: passate insieme, barca piatta', due: true, misura: 'punti', sec: 120,
+    o: { mode: 'libera', wind: { mean: 13, gust: .14, gustFreq: .45, lull: .12, lullFreq: .30, shift: 3, waves: .35 }, seed: 9, holder: 'crew', dove: [0, 300] },
+    soglie: { due: [55, 72, 86] },
+    quante: 6,
+    prepara(Z, S, b) { Z.coppia = new Coppia(S); Z.mosse = []; },
+    passo(Z, dt, S, b) { const C = Z.coppia; C.passo(dt); for (const m of C.pronte()) if (m.tipo === 'virata' && Z.mosse.length < this.quante) Z.segna(m); if (Z.mosse.length >= this.quante || Z.t >= this.sec) Z.chiudi(media(Z.mosse, this.quante)); },
+    ora(Z) { return this.sec - Z.t; }, stato(Z) { return T('Virata {0} di {1}', Math.min(this.quante, Z.mosse.length + 1), this.quante) + ultima(Z); } },
+
+  { id: 'giro', nome: 'Su, strambata, giù', riga: 'Due boe: issa, stramba, ammaina, orza', due: true, misura: 'punti', sec: 150,
+    o: { mode: 'libera', wind: { mean: 13, gust: .14, gustFreq: .45, lull: .12, lullFreq: .30, shift: 3, waves: .35 }, seed: 5, holder: 'crew' },
+    soglie: { due: [50, 68, 84] },
+    alto: 230, quante: 4, // metri fra le due boe, lungo il vento; le mosse che contano: issata, strambata, ammainata, orzata
+    prepara(Z, S, b) {
+      const x0 = -40, y0 = 60, h = this.alto; Z.boe = [{ x: x0, y: y0 - h, lato: -1, id: 'b0' }, { x: x0 + 14, y: y0, lato: -1, id: 'b1' }]; Z.metti(x0 - 62, y0 - h - 3, 72); Z.k = 0; Z.coppia = new Coppia(S); Z.mosse = []; Z.fatte = {}; Z.pa = null; },
+    // le due boe si lasciano a sinistra. Una mossa conta la prima volta; quella che manca vale zero
+    passo(Z, dt, S, b) {
+      const C = Z.coppia, B = Z.boe[Z.k]; C.passo(dt); Z.tocca(dt, B2 => { if (B2.toccata) return; B2.toccata = true; S.dice(T('Boa toccata: −{0} punti', 5), 5, 1.8); S.ev.push(['tocco']); });
+      for (const m of C.pronte()) { const k = m.tipo === 'virata' ? null : m.tipo; if (!k || Z.fatte[k] || (k === 'ammainata' || k === 'orzata') && !Z.fatte.issata) continue; Z.fatte[k] = true; Z.segna(m); }
+      if (B) { const dx = b.x - B.x, dy = b.y - B.y, su = Z.k ? -1 : 1, p = Z.pa; if (p && p[0] * su < 0 && dx * su >= 0 && (Z.k ? dy > 0 : dy < 0) && Math.abs(dy) < 60) { Z.k++; Z.pa = null; S.ev.push(['mark']); } else Z.pa = [dx, dy]; const M = Z.boe[Z.k]; Z.meta = M ? { x: M.x, y: M.y, lato: -1, h: 2.7 } : null; }
+      if (Z.t >= this.sec || Z.k > 1 && (Z.fatte.orzata || (Z.dopo = (Z.dopo || 0) + dt) > 16)) Z.chiudi(Math.max(0, media(Z.mosse, this.quante) - 5 * Z.boe.filter(q => q.toccata).length)); },
+    ora(Z) { return this.sec - Z.t; }, stato(Z) { const F = Z.fatte; return T(!F.issata ? 'Issata' : !F.strambata ? 'Strambata' : !F.ammainata ? 'Ammainata' : 'Orzata') + ultima(Z); } },
+
+  { id: 'piatti', nome: 'Barca piatta', riga: 'Raffiche forti: tenetela piatta, e veloce', due: true, misura: 'punti', sec: 90,
+    o: { mode: 'libera', wind: { mean: 13, gust: .45, gustFreq: 1, lull: .35, lullFreq: .8, shift: 6, waves: .40 }, seed: 6, holder: 'crew', dove: [250, 400] },
+    soglie: { due: [50, 66, 80] },
+    passoBuono: 4.6, // nodi verso il vento di una coppia brava, con questo vento: chi va piu' piano perde punti in proporzione, cosi' stare fermi con le vele al vento non rende
+    prepara(Z, S, b) { Z.coppia = new Coppia(S); Z.mosse = []; Z.pi = Z.ti = 0; Z.y0 = S.race.ar(b.x, b.y)[0]; },
+    passo(Z, dt, S, b) { const C = Z.coppia; C.passo(dt); for (const m of C.pronte()) if (m.tipo === 'raffica') Z.mosse.push(m); const h = b.heelLee / D; Z.ti += dt; if (b.mode === 'sail') Z.pi += dt * piatta(h - 3, 5, 24); if (Z.t >= this.sec) Z.chiudi(this.punti(Z, S, b)); },
+    // sei decimi la barca piatta, quattro come avete risposto alle raffiche; tutto in proporzione alla strada fatta verso il vento
+    punti(Z, S, b) { const nodi = (S.race.ar(b.x, b.y)[0] - Z.y0) / Math.max(1, Z.t) / KN, R = Z.mosse.length ? Z.mosse.reduce((a, m) => a + m.punti, 0) / Z.mosse.length : 100 * Z.pi / Math.max(.1, Z.ti); return (60 * Z.pi / Math.max(.1, Z.ti) + .4 * R) * clamp(nodi / this.passoBuono, 0, 1); },
+    ora(Z) { return this.sec - Z.t; }, stato(Z, S) { return T('piatta {0}%', Math.round(100 * Z.pi / Math.max(.1, Z.ti))); } },
 ];
 export const sfida = id => SFIDE.find(q => q.id === id) || null;
 export const MODI = ['timoniere', 'prodiere', 'due'];
@@ -129,6 +206,8 @@ export class Sfida {
   get valore() { return this.best ?? (this.fatti !== undefined ? Math.max(0, this.fatti) : null); }
   // quando il timone e' del computer (chi gioca fa il prodiere, o manca il timoniere) la rotta la dice la sfida, finche' il prodiere non chiede altro
   timona() { const S = this.S, ai = S.auto || (S.ai.ctl.rud ? S.ai : null); if (!ai || !this.d.rotta || S.o.mode === 'regata' || S.b.mode !== 'sail') return; if (ai === S.ai && S.tactic > 0) { S.tactic -= .1; return; } S.ask = null; if (!ai.man) this.d.rotta(this, S, ai, S.b); }
+  // una mossa fatta: i suoi punti, e la voce nell'elenco che il foglio di fine sfida racconta
+  segna(m) { this.mosse.push(m); this.S.ev.push(['mark']); }
   // valore null: non riuscita. perche: una riga, quando non e' finita da se'
-  chiudi(valore, perche = null) { const S = this.S; this.finita = true; this.meta = null; this.esito = { id: this.id, modo: this.modo, valore, medaglia: medaglia(this.id, this.modo, valore), perche, t: this.t, caps: S.stats.caps, top: S.stats.top }; S.over = { sfida: this.esito }; S.ev.push([valore === null ? 'blocked' : 'horn']); }
+  chiudi(valore, perche = null) { const S = this.S; this.finita = true; this.meta = null; this.esito = { id: this.id, modo: this.modo, valore, medaglia: medaglia(this.id, this.modo, valore), perche, t: this.t, caps: S.stats.caps, top: S.stats.top, err: this.err || 0, mosse: this.mosse?.map(m => ({ tipo: m.tipo, punti: m.punti, d: m.d, chi: m.chi, h: m.h, voti: m.voti })) }; S.over = { sfida: this.esito }; S.ev.push([valore === null ? 'blocked' : 'horn']); }
 }
