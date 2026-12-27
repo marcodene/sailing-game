@@ -2,7 +2,7 @@
 // Il filetto fa vedere l'aria; se la scotta va tirata, lascata o lasciata dov'e' lo dice il giudizio unico (js/regola.js), lo stesso delle fasce verdi, della finestra e dell'assistente: cosi' nello stesso momento dicono tutti la stessa cosa.
 // Di bolina stretta comandano quelli del fiocco: si cerca la rotta coi due filetti paralleli. Altrove si guarda la randa.
 import { clamp, lerp, KN } from './wind.js';
-import { possibile } from './polare.js';
+import { possibile as possibile29 } from './polare.js';
 import { striscia, spessa } from './forma.js';
 const D = Math.PI / 180, AR = [2.75, 2.55, 2.15, 1.45], TOT = 8.9;
 // i filetti sopravvento della randa che si vedono, a tre altezze, e quanto balla quello a una quota
@@ -26,7 +26,7 @@ export function readTells(b, m, prima) {
   if (st > .55) return a > 92 && sIn < .21 ? R('piena', 'Randa già aperta', 'Più fuori non va: a questa andatura la vela spinge e basta') : s > 0 ? R('pocacazza', 'Cazza un filo', 'C’è ancora spinta da prendere') : R('pieno', 'Tira al massimo', 'Quelli sottovento cominciano a ballare: più di così non serve');
   if (s > 0) return R('pocacazza', 'Cazza un filo', 'C’è ancora spinta da prendere');
   // Con poco vento e il gennaker su la scotta puo' essere giusta per la velocita' di adesso e la barca restare fuori dalla planata: il verde da solo non lo dice. 10 nodi di vento, boma a 38 gradi: 9 nodi invece di 13. Con la randa portata al punto giusto riparte in 7 secondi, orzando un po' in 4
-  const kn = b.w.tws / KN; if (b.hoist > .95 && !b.genBusy && !b.onPlane && kn < 12 && heel < 8 && b.speedKn < .8 * possibile(kn, a, true) && possibile(kn, a, true) > 10) return m?.main !== undefined && sIn < m.main - .03 ? R('pocacazza', 'Cazza un filo', 'Non plana: randa un filo più dentro e la barca parte') : R('lenta', 'A posto', 'Vela giusta, ma non plana: orza un filo e la barca parte');
+  const kn = b.w.tws / KN, possibile = b.scheda?.possibile || possibile29; if (b.hoist > .95 && !b.genBusy && !b.onPlane && kn < 12 && heel < 8 && b.speedKn < .8 * possibile(kn, a, true) && possibile(kn, a, true) > 10) return m?.main !== undefined && sIn < m.main - .03 ? R('pocacazza', 'Cazza un filo', 'Non plana: randa un filo più dentro e la barca parte') : R('lenta', 'A posto', 'Vela giusta, ma non plana: orza un filo e la barca parte');
   if (top.lu > .55 && lo < .25) { const v = lato('vang', b.vang, m), c = lato('cun', b.cun, m); if (v > 0) return R('alto-lu', 'Più vang', 'Balla solo quello in alto: la penna è troppo aperta'); if (c < 0) return R('alto-cun', 'Meno cunningham', 'Balla solo quello in alto: la penna è troppo aperta'); if (m?.troppo) return R('forte', 'Tieni così', 'Vento forte e peso già tutto fuori: un po’ di ballo è giusto'); }
   if (top.st > .6 && st < .45 && lato('vang', b.vang, m) < 0) return R('alto-st', 'Meno vang', 'Stalla solo in alto: penna troppo chiusa'); return balla ? R('ballo', 'A posto', 'Balla un po’ in alto: con questo vento è giusto così') : R('bene', 'A posto', 'Corrono tutti dritti: vela regolata bene');
 }

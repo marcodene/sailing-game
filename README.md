@@ -58,6 +58,7 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | Folder | Content |
 |---|---|
 | `js/physics.js`, `wind.js`, `danni.js`, `urti.js` | Boat, wind and waves, damage, collisions. No graphics, 120 steps a second, repeatable |
+| `js/barche/`, `scheda.js`, `vele.js`, `pale.js`, `carena.js`, `moto.js` | What makes one boat different from another (the sheets), and the laws that are the same for all: sails, foils, hull, motion |
 | `js/corpi.js`, `cavo.js`, `inacqua.js`, `recupero.js` | Bodies in the water, hanging on the trapeze wire, swimming, picked up again |
 | `js/ai.js`, `session.js`, `flotta.js`, `personaggi.js` | The computer sailor, rules of the race, other boats and who sails them |
 | `js/registro.js`, `regia.js`, `replay.js`, `clip.js`, `mp4.js` | Recorder, camera direction, replay, video |
@@ -75,12 +76,15 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 
 Names and comments in the code are in Italian.
 
-How waves, weight and the boom work, with the numbers: [docs/ONDE.md](docs/ONDE.md). How the water answers the boat: [docs/ACQUA.md](docs/ACQUA.md). What the sources say about the boat's controls: [docs/FONTI.md](docs/FONTI.md).
+How waves, weight and the boom work, with the numbers: [docs/ONDE.md](docs/ONDE.md). How the water answers the boat: [docs/ACQUA.md](docs/ACQUA.md). What the sources say about the boat's controls: [docs/FONTI.md](docs/FONTI.md). How to write another boat, and how close the ones written so far are to real measurements: [docs/BARCA.md](docs/BARCA.md).
 
 ## Tests
 
 ```
 node test/physics.test.mjs    # speeds, angles, planing, capsize, balance of the boat
+node test/classe.test.mjs     # the general boat: ILCA 7 against tank and GPS, the 29er with the same formulas, 49er, Optimist, a foiling Moth
+node test/identica.mjs        # the 29er is the same as before, to the last digit, in 51 scenes; it says where it stops being so
+node test/velocita.mjs        # speeds and resistance of every boat: the tables of docs/BARCA.md
 node test/onde.test.mjs       # surfing, nosedives, jumps, weight fore and aft, weight of the boom
 node test/randa.test.mjs      # mainsail with the gennaker up: tell-tales, advice, the computer's rudder
 node test/forma.test.mjs      # the sails you see have the shape the physics is computing; every trim advice has something to see

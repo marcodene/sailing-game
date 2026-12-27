@@ -157,7 +157,7 @@ export const oraTorbole = U => { const q = G0 * 9070 / (U * U); return { H: .283
 export const FITTE = 11, ONDA_MAX = 30, OGNI_MAX = 20; // la lunghezza piu' corta di un'onda, in altezze: una sola non si rompe fino a sette, un mare intero di onde cosi' si rompe prima
 // numero d'onda sopra un fondale di d metri: w2 = g k tanh(k d)
 const numero = (w, d) => { let k = Math.max(w * w / G0, w / Math.sqrt(G0 * Math.min(d, 1e5))); if (d > 1e4) return w * w / G0; for (let i = 0; i < 20; i++) { const t = Math.tanh(k * d); k -= (G0 * k * t - w * w) / (G0 * (t + k * d * (1 - t * t))); } return k; };
-const NF = 9, sB = new Float64Array(NF), cB = new Float64Array(NF), dB = new Float64Array(NF), eB = new Float64Array(NF), fB = new Float64Array(NF), gB = new Float64Array(NF), aB = new Float64Array(NF), bB = new Float64Array(NF), P0 = { h: 0, S: 0, C: 0, s: 0 }; // appoggio di fila(): niente memoria nuova a ogni passo
+const NF = 16, sB = new Float64Array(NF), cB = new Float64Array(NF), dB = new Float64Array(NF), eB = new Float64Array(NF), fB = new Float64Array(NF), gB = new Float64Array(NF), aB = new Float64Array(NF), bB = new Float64Array(NF), P0 = { h: 0, S: 0, C: 0, s: 0 }; // appoggio di fila(): niente memoria nuova a ogni passo
 export class Waves {
   constructor(cfg, seed = 1, dir = 180) {
     const U = Math.max(1.5, (cfg.mean || 10) * KN), o = oraTorbole(U), mia = this.mia = cfg.onda != null, H = this.H = mia ? cfg.onda : Waves.altezza(cfg), s = mia ? H / o.H : 2 * (cfg.waves || 0), T = this.T0 = Waves.periodo(cfg), w0 = 2 * Math.PI / T, fo = this.fondo = mia ? Waves.fondale(H) : 1e9, k0 = this.k0 = numero(w0, fo), L0 = this.L0 = 2 * Math.PI / k0; this.c = []; // H altezza, T0 periodo, L0 lunghezza delle onde da cavalcare

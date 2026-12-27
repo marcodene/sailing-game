@@ -1,0 +1,39 @@
+// Il 49er in numeri. Due persone, tutte e due al trapezio, randa, fiocco e gennaker. Scafo e pale con le formule che valgono per tutte (js/moto.js). Che cosa vuol dire ogni voce: js/barche/29er.js
+// Misure, pesi e posti dalla scheda del modello 3D (ramo della grafica, data/barche/49er: regole di classe 2005 e in vigore, manuale, costruttori). [r] regola, [m] misura pubblica o dal modello, [s] stima, [29] come sul 29er, che ha lo stesso tipo di armo
+import { clamp, lerp } from '../wind.js';
+import { possibile } from '../polare.js';
+import { FORME } from './forme.js';
+const F = FORME['49er'];
+
+export const S49 = {
+  id: '49er', nome: '49er', persone: 2, comandi: ['main', 'jib', 'gen', 'vang', 'out', 'cun', 'der'],
+  mBoat: 133, mMan: 82.5, L: 4.99, beam: 2.892, mast: 8.58, mastX: .06, bowX: 2.49, sternX: -2.495, poleX: 4.345, // 94 kg lo scafo con ali e telaio [r], armata 125-133; equipaggio 165 [m]
+  xg: -.45, // baricentro della barca vuota [s]
+
+  main: F.randa.strisce, jib: F.fiocco.strisce, gen: [{ z: 1.67, a: 13.7, c: 5.9, f: 0 }, { z: 4.02, a: 13.5, c: 5.6, f: .5 }, { z: 6.58, a: 10.0, c: 3.7, f: 1 }], // gennaker: 37,2 m2 [r], divisi come sul 29er
+  alb: z => .143 - .113 * (z - .273) - .0013 * (z - .273) ** 2, str: z => 2.283 - .4976 * (z - .526), gx: z => { const v = clamp((z - .492) / 6.986, 0, 1); return 4.345 - 5.01 * v + 1.11 * Math.sin(Math.PI * Math.pow(v, .8)); }, // dal modello [m]
+  randa: { area: 16.1, AR: 6.0, bordi: F.randa.bordi, ce: [2, 7], scotta: [3, 77, 1.35], sverg: [2.5, 27, .35, .65, 5, 55], piegaC: [6.5, 6, 50], pancia: [[.95, .85, .42, .10, .25, .5], [.72, .25, .24, .40, .20, .4]], basse: 2 }, // [29]
+  fiocco: { area: 5.1, AR: 9.5, bordi: F.fiocco.bordi, grasso: .5, chiuso: 11.5, corsa: 28, sv: [3, 8] },
+  gennaker: { area: 37.2, AR: 5.2, bordi: [.49, 2.83, 5.23, 7.48], grasso: .9, a: 6.5, b: 10, buono: 13, riapre: 6, base: 5.6, largo: 3.0, scotta: [14, 66], su: 3.5, giu: 3.6, ce: 3.9 },
+  boma: { L: 2.98, z: 1.5, d: .08, x: -.08, pezzi: [[4.5, 1.5, 1.5], [1.7, 1.35, 2.43], [1.5, 1.2, 4.16], [1.3, .95, 5.89], [1.0, .65, 7.58]], I: 3.5, giro: 22 },
+  aria: { x: .75, trap: .30, y: 2.1, z: .6, a: 0, sbanda: .75 }, scia: { h: 6.4, hs: 8, cx: 1.1, x: [-1, .9, 1.7], q: [2.2, 6.2] }, // [s]
+  albero: { tira: [70, 95], sartia: { x: -.589, z: 6.379 }, sezione: .0032, riempie: 60 },
+
+  pale: [ // 1,2 e 0,8 m sotto lo scafo [m]; corde dal modello [s]
+    { che: 'deriva', x: -.22, alto: -.14, basso: -1.34, c: .29, cd0: .0090, sp: .032, attaccata: true, resta: .13 },
+    { che: 'timone', x: -2.93, alto: -.03, basso: -.82, c: .208, cd0: .0090, sp: .022, scia: .95 },
+  ],
+  scafo: { tipo: 'formule', forma: F, gal: { sf: .25, sg: .35 } }, // [29] quanto tirano in su fiocco e gennaker
+  rollio: { zg: .80, I: 1340 }, imbarda: 241, beccheggio: 700, // dai pesi della scheda, con l'aria attorno alle vele [s]
+
+  resiste: { main: 150, jib: 360, gen: 130, albero: 6500, schianto: 2.3 }, allaga: { siede: 4100, sotto: .14, pieno: 260, avvisi: [25, 90, 190] },
+  urti: { contorno: [[2.49, .02], [2.2, .11], [1.7, .29], [1.2, .47], [.7, .63], [.3, .75], [.09, 1.40], [-.6, 1.446], [-1.6, 1.446], [-2.47, 1.44], [-2.495, .75]], zb: .43, zf: -.14, I: [620, .9], roll: 1500, prua: 2, spigolo: [-2.4, 1.3], specchio: [-2.3, .7], palo: 2.7, alberi: [8.4, 6.5, 4.5, 2.5], cima: 8.7, vele: 8.8 },
+
+  // --- equipaggio --- il timoniere va al trapezio anche lui: qui e' dentro yCinghie, perche' non deve lasciare niente per uscire. Metri dalla mezzeria, coi piedi sul bordo dell'ala a 1,446 [m] e il peso un metro scarso piu' fuori [s]
+  yCinghie: 2.25, yTrap: 2.40, zMan: .75, vBody: 1.9, dentro: 1.38,
+  seduto: [1.3, 1.6, 1.38, 1.5], stringe: -.6,
+  lungo: { H: [-1, 1.4], C: [-1, 1.4] }, xTim: f => (f >= 0 ? lerp(-1.25, -1.95, Math.min(1.2, f)) : lerp(-1.25, -.95, -f)), xPro: f => (f >= 0 ? lerp(-.65, -1.50, Math.min(1.2, f)) : lerp(-.65, -.25, Math.min(1, -f))), inPunta: () => 0,
+  possibile: (kn, a, gen) => 1.25 * possibile(kn, a, gen), // [s]
+  ingombro: { poppa: -2.52, prua: 2.52, alto: .47, basso: -.45, stretto: 2.1, punta: .37, specchio: -2.5, fianco: 1.3, dentro: 1.9, sale: [-2.2, .1], bordo: .56 },
+  posti: { poppa: s => [-3.1, s * .60], deriva: s => [-.2, -s * 1.6], pozzetto: s => [-1.2, s * .9], posto: s => [-1.3, s * 1.1] },
+};
