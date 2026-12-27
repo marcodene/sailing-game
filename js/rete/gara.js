@@ -31,7 +31,9 @@ export class FlottaRete extends Flotta {
     const q = new Altra({ id: d.n, nome: d.nome, b: r, e: S.race.entrant(r), k: d.posto, livrea: d.livrea }); q.computer = d.n >= COMPUTER; this.altri.push(q); if (q.computer && this.guido) this.prendi(q); else q.fantasma = new Fantasma(r, S.field, S.waves, this.passo); return q;
   }
   // questa pagina prende il timone di una barca al computer: all'inizio, o quando chi comandava se n'e' andato
-  prendi(q) { const S = this.S, k = q.id - COMPUTER, b = q.b, riprende = !!q.fantasma; q.fantasma = null; b.dn.ospite = false; b.t0 = b.t = this.passo * DT; q.ai = new Computer(b, S.field, { skill: this.conf.livello, seed: this.seme * 29 + 11 + k * 1009, solo: true }); q.ai.lateStart = AI[this.conf.livello] + [0, .9, -.6][k % 3]; if (riprende) { q.ai.goal.side = b.windSide; q.ai.hoistWant = b.hoist > .3 || b.cmd.gen_up; q.ai.manT = q.ai.upT = 2; } }
+  prendi(q) { const S = this.S, k = q.id - COMPUTER, b = q.b, riprende = !!q.fantasma; this.dopo(q.e, q.fantasma); q.fantasma = null; b.dn.ospite = false; b.t0 = b.t = this.passo * DT; q.ai = new Computer(b, S.field, { skill: this.conf.livello, seed: this.seme * 29 + 11 + k * 1009, solo: true }); q.ai.lateStart = AI[this.conf.livello] + [0, .9, -.6][k % 3]; if (riprende) { q.ai.goal.side = b.windSide; q.ai.hoistWant = b.hoist > .3 || b.cmd.gen_up; q.ai.manT = q.ai.upT = 2; } }
+  // nei secondi di silenzio prima di un passaggio di mano la barca va avanti e nessuno guarda boe e linee: si riparte dall'ultima posizione che si e' ricevuta, cosi' quello che ha girato o tagliato intanto conta
+  dopo(e, f) { const u = f?.ult; e.pa = u ? this.S.race.ar(u.x, u.y) : null; if (u) e.ripresa = this.passo; }
   lascia(q) { q.ai = null; q.fantasma = new Fantasma(q.b, this.S.field, this.S.waves, this.passo); }
   get mie() { return this.altri.filter(q => q.ai); }
   mia(q) { return q === this.S.io ? this.porto : !!q.ai; }
@@ -50,7 +52,7 @@ export class FlottaRete extends Flotta {
   cedo() { this.porto = false; this.S.pilota(false); this.specchia(); if (this.S.role === 'prodiere' && this.comp.detto) { this.comp.detto = false; this.comp.torna(); } }
   // da adesso la porto io, da dov'e' in questo momento. Se manca il timoniere il computer prende il suo posto
   riprendo() {
-    const S = this.S, b = S.b, e = S.me; this.porto = true; S.io.fantasma = null; b.dn.ospite = false; e.pa = null; this.inviato = -1e9; if (e.pen > 0 && !e.gira) e.gira = { S: 0, lo: 0, hi: 0, psi: b.psi, t: 0 }; S.riparti(); if (S.role === 'prodiere') { this.comp.detto = true; this.comp.manca(); } this.guida();
+    const S = this.S, b = S.b, e = S.me; this.porto = true; this.dopo(e, S.io.fantasma); S.io.fantasma = null; b.dn.ospite = false; this.inviato = -1e9; if (e.pen > 0 && !e.gira) e.gira = { S: 0, lo: 0, hi: 0, psi: b.psi, t: 0 }; S.riparti(); if (S.role === 'prodiere') { this.comp.detto = true; this.comp.manca(); } this.guida();
   }
   // la porta il computer tutto intero? Solo se a bordo non c'e' nessuno, o a regata finita. Chi apre il menu e ha un compagno gliela lascia: finche' la stanza non lo dice, mezzo secondo
   guida() { if (!this.porto) { this.S.pilota(false); return; } this.cede = this.comp?.su && this.assente && !this.S.me.done ? this.passo : null; if (this.cede === null) this.S.pilota(this.daSola); }
@@ -87,7 +89,9 @@ export class FlottaRete extends Flotta {
     if (leg === 'via' && s.leg === 'bolina') S.raceEv('partito'); else if (leg !== s.leg || lap !== s.lap) S.raceEv('boa'); if (s.pen > pen) { if (S.msgIdle('pen', 1) && this.passo - (this.colpo ?? -1e9) > 240) S.dice(T('Penalità da fare: 360'), 5, 2.6); } else if (!s.pen && pen) { if (ocs && !s.ocs && s.leg === 'via') S.raceEv('ripulita'); else { S.dice(T('Penalità fatta'), 5, 2.4); S.ev.push(['mark']); } }
   }
   // si rientra a regata iniziata: i danni di tutti che questa pagina non ha ancora visto (fatti: quanti ne ha), poi la mia barca dall'ultimo stato che gli altri hanno visto. I secondi persi li rifa' `corri`
-  riprendi(m) { for (const n in m.danni || {}) { const q = this.trova(+n); if (q) { q.b.dn.applica(m.danni[n].slice(q.fatti || 0), []); q.fatti = m.danni[n].length; } } for (const n in m.multe || {}) for (const p of m.multe[n]) this.multa(+n, p); this.arrivi = m.arrivi || []; this.ritiri = m.ritiri || []; for (const n of this.ritiri) this.togli(n); this.tempi(); this.arrivata(); }
+  riprendi(m) { for (const n in m.danni || {}) { const q = this.trova(+n); if (q) { q.b.dn.applica(m.danni[n].slice(q.fatti || 0), []); q.fatti = m.danni[n].length; } } for (const n in m.multe || {}) for (const p of m.multe[n]) this.multa(+n, p); this.arrivi = m.arrivi || []; this.ritiri = m.ritiri || []; for (const n of this.ritiri) this.togli(n); this.tempi(); this.arrivata(); this.ridici(m); }
+  // arrivi e ritiri successi qui mentre il filo era giu': il servitore non li ha sentiti. Solo delle barche che nel frattempo non ha portato un altro
+  ridici(m) { for (const q of this.tutti) { const d = m.barche?.find(b => b.n === q.id); if (!d || !this.mia(q) || (d.ai ? m.guida : d.porta) !== this.filo.io || this.arrivi.some(a => a.n === q.id) || this.ritiri.includes(q.id)) continue; if (q.e.done && q.e.time) this.filo.manda({ t: 'arrivo', n: q.id, tempo: q.e.time }); else if (q.ritirata) this.filo.manda({ t: 'ritiro', n: q.id }); } }
   // una penalita' data mentre questa pagina non c'era vale lo stesso; quelle di prima di `da` sono gia' nello stato ripreso
   multa(n, p) { const k = n + ':' + p, q = this.trova(n); if (this.multe.has(k)) return; this.multe.add(k); if (q && this.mia(q) && p > this.da) this.S.penalita(q.e, 'urto'); }
   miaDa(u) { if (!this.porto) return false; for (let k = 0; k < quante(u); k++) { const s = leggi(u, k); if (s.n !== this.S.io.id) continue; const S = this.S, b = S.b, e = S.me; metti(b, s, []); this.passo = this.da = s.passo; b.t0 = b.t; e.leg = s.leg; e.lap = s.lap; e.ocs = s.ocs; e.pen = s.pen; e.pa = null; e.gira = s.pen ? { S: 0, lo: 0, hi: 0, psi: b.psi } : null; e.done = s.leg === 'fine'; for (const q of this.altri) if (q.fantasma) { q.fantasma.passo = Math.min(q.fantasma.passo, s.passo); } S.pilota(true); this.guida(); return true; } return false; }
@@ -105,8 +109,8 @@ export class FlottaRete extends Flotta {
   ritiro(n) { this.ritiri.push(n); this.togli(n); const S = this.S; if (n === S.io.id && S.b.dn.albero && !S.over && !S.ended) S.over = { albero: true, time: null, caps: S.stats.caps }; }
   // un computer senza timone, senza albero o pieno d'acqua, o la mia barca senza albero: lo dice il servitore a tutti, e allora la barca esce dal lago
   ritira(q) { if (q.ritirata || q.e.done) return; q.ritirata = true; this.filo.manda({ t: 'ritiro', n: q.id }); }
-  // la linea si guarda dieci volte al secondo, e due barche vicine arriverebbero insieme: da quanto si e' gia' andati oltre si risale al momento, al centesimo
-  arriva(q) { const b = q.b, R = this.S.race, [a] = R.ar(b.x, b.y), s = Math.sin(b.psi), c = Math.cos(b.psi), v = b.v * Math.cos(b.phi), su = (b.u * s + v * c) * R.up[0] + (b.u * c - v * s) * R.up[1]; q.e.time = Math.round((q.e.time - (su > .1 ? Math.min(.1, Math.max(0, a / su)) : 0)) * 100) / 100; this.filo.manda({ t: 'arrivo', n: q.id, tempo: q.e.time }); }
+  // la linea si guarda dieci volte al secondo, e due barche vicine arriverebbero insieme: da quanto si e' gia' andati oltre si risale al momento, al centesimo. Appena presa da un altro puo' averla passata da qualche secondo
+  arriva(q) { const b = q.b, largo = this.passo - (q.e.ripresa ?? -1e9) < 30 ? 4 : .1, R = this.S.race, [a] = R.ar(b.x, b.y), s = Math.sin(b.psi), c = Math.cos(b.psi), v = b.v * Math.cos(b.phi), su = (b.u * s + v * c) * R.up[0] + (b.u * c - v * s) * R.up[1]; q.e.time = Math.round((q.e.time - (su > .1 ? Math.min(largo, Math.max(0, a / su)) : 0)) * 100) / 100; this.filo.manda({ t: 'arrivo', n: q.id, tempo: q.e.time }); }
   // chi sta dietro a chi: gli arrivati nell'ordine del servitore, gli altri per strada fatta
   classifica() { const o = q => { const i = this.arrivi.findIndex(a => a.n === q.id); return i < 0 ? -1 : 1e6 - i; }; return this.tutti.map(q => [Math.max(o(q), -1), this.strada(q.e), q]).sort((p, q) => q[0] - p[0] || q[1] - p[1]).map(p => p[2]); }
 
