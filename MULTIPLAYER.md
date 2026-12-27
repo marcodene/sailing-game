@@ -1,6 +1,6 @@
 # Online play
 
-The "Online" entry of the menu: races or free sailing between people on different computers, up to 6 boats, private rooms with a code or public ones. Races have 1 to 6 laps, and a room can sail a series of up to 8 races with one standings table.
+The "Online" entry of the menu: races, free sailing or challenges between people on different computers, up to 6 boats, private rooms with a code or public ones. Races have 1 to 6 laps, and a room can sail a series of up to 8 races with one standings table.
 Two friends can also sail **the same boat**, one at the helm and one as crew, each from his own computer.
 "Measured" means measured on the development machine: two or three real Chrome pages, no graphics card, servers running locally. The first version also ran on the real site on 24 December 2026: two pages, about 40 ms round trip, 10 states a second, no errors.
 
@@ -73,6 +73,22 @@ The host chooses **Race / Free sailing** in the room. Same wind and waves for ev
 
 Tested with `node test/rete/libera.mjs` (41 checks, among them a quarter of an hour with nobody at the keyboard and over an hour of room time) and with three real pages, `python3 test/rete/pagine_libera.py`.
 
+## Challenges together
+
+The host chooses **Challenge** and picks one: the ones for a single player, and the three for two people when every boat has two aboard, from one keyboard or from two computers. The perfect start is not there: online, that is the race itself.
+
+- Everybody starts the same challenge at the same instant, after three seconds of waiting with the boat already trimmed. Each boat has its own **lane** beside the others, 40 to 110 m away, with its own marks. The gusts are the same in every lane and are those of the offline challenge, so medals and personal records count the same. The sea is one, so each lane has its own waves.
+- No computer boats, no dirty air, no penalties. Whoever wanders into another lane can still collide.
+- Top right, how far everybody is: marks, gybes, knots, metres or points, once a second.
+- At the end everybody reads the same table, best result first. When the last one has finished the host can start it again for all with one key.
+- The result comes from the page that carries the boat; on two computers the other page waits for it, so both people read the same number and the same synchrony marks.
+- Reloading the page ends that attempt: marks and gybes already done were in the page. A line that drops does not: the page goes on by itself and reports when it is back.
+- A boat carried by the computer for more than five seconds (menu open, page hidden, mate gone) has no result.
+- **Races** works here too: a series of challenges with one table. Between one and the next the host can change the challenge.
+- Inside, it is again the state `regata`, with `conf.tipo = 'sfida'` and `conf.sfida` its name. The service does not know the challenges: it sorts by a key the page sends, lower is better. A challenge closes by itself after four minutes at most.
+
+Tested with `node test/rete/sfide.mjs` (three boats, line drops, reloads, a mate who vanishes, a series; with nobody at the keys the online boat is within 3 cm of the offline one after twelve seconds) and with three real pages, `python3 test/rete/pagine_sfida.py`.
+
 ## Club series: several races, one table
 
 The host picks **Races**, 1 to 8. One race is as before. From two up the room keeps the standings, by crew, until the last race; then a small podium and **Copy the results**, a clean text to paste in a message.
@@ -120,7 +136,7 @@ Tested: `node test/torneo.test.mjs` recomputes five published results sheets (80
 | `js/rete/arbitro.js` | The referee |
 | `js/rete/filo.js` | Connection, shared clock, reconnection |
 | `js/rete/fantasma.js` | A boat of someone else, re-computed here |
-| `js/rete/gara.js` | The race: `FlottaRete` replaces `Flotta` of `js/flotta.js` |
+| `js/rete/gara.js` | The race: `FlottaRete` replaces `Flotta` of `js/flotta.js`. Lanes and results of a challenge |
 | `js/rete/schermi.js`, `rete.css` | Screens, names over the boats, order, connection sign |
 | `js/lontane.js` | Simplified drawing of other boats, also offline |
 | `server/worker.js`, `wrangler.jsonc` | Cloudflare: one Durable Object per room, one for the list |
