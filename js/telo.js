@@ -3,6 +3,7 @@ import { clamp, lerp, smooth } from './wind.js';
 import { V, mastX, SHOULDER } from './hull3d.js';
 import { P } from './physics.js';
 import { Rig, Sail, HEADGEN } from './sails.js';
+import { Forma } from './forma.js';
 const G = 9.81;
 export const passi = dt => clamp(Math.ceil((dt || 0) / .012), 1, 4); // in quanti passi si divide un fotogramma
 // pesi di Catmull-Rom per un punto a distanza x dall'inizio di una fila di N maglie
@@ -56,7 +57,7 @@ export class Telo {
 // il gennaker aperto e pieno, per sapere quanta tela c'e': serve anche a chi scuffia con la vela a mezz'asta
 const INTERO = {}; function intero(nu, nv) {
   const c = nu + 'x' + nv; if (INTERO[c]) return INTERO[c]; const S = Object.assign(Object.create(Sail.prototype), { nu, nv, p: new Float32Array((nu + 1) * (nv + 1) * 3), m: {}, done() { }, taglio() { } });
-  Rig.prototype.genSail.call({ gen: S, belly: { g: 1 }, curl: [0, 0, 0], puff: 1, ear: {} }, { hoist: 1, genSwap: 1, genSide: 1, curl: [0, 0, 0], ear: 0, AWS: 8, genA: 1.1, sGen: .5, dn: { intera: () => 1, tagli: { gen: null } } }, 9, 0, P.poleX, .5); return INTERO[c] = S;
+  const forma = new Forma(), R = Object.assign(Object.create(Rig.prototype), { gen: S, main: S, jib: S, forma, o1: {}, ear: {}, lato: 1, ap: 1 }); forma.gen.pf = 1; forma.gen.ang.fill(1.1); R.genSail({ hoist: 1, genSwap: 1, genSide: 1, sGen: .5, boom: 0, jibA: 0, AWS: 8, dn: { tagli: { gen: null } } }, 0, 0, P.poleX, .5); return INTERO[c] = S;
 }
 const BOCCA = V(1.60, .545, -.02), DENTRO = V(1.46, .36, -.02); // la bocca della calza, in coperta davanti all'albero
 
@@ -64,7 +65,7 @@ const BOCCA = V(1.60, .545, -.02), DENTRO = V(1.46, .36, -.02); // la bocca dell
 export class GenAcqua {
   constructor(M) { this.M = M; this.attivo = false; this.vento = V(); this.v = V(); this.t = 0; }
   inizio(b, M4, dt, inv) {
-    const M = this.M, S = M.rig.gen, grande = M.mio, nu = grande ? 12 : 8, nv = grande ? 14 : 9, R = intero(nu, nv); this.attivo = true; this.rt = M.rig.gen.m.material.roughness; this.res = null; if (!S.m.visible) { const q = M.rig; q.belly.g = b.genSide; q.puff = .6; q.genSail(b, 0, 0, M.poleX || P.poleX, .50); }
+    const M = this.M, S = M.rig.gen, grande = M.mio, nu = grande ? 12 : 8, nv = grande ? 14 : 9, R = intero(nu, nv); this.attivo = true; this.rt = M.rig.gen.m.material.roughness; this.res = null; if (!S.m.visible) { const q = M.rig; q.forma.passo(b, 0); q.forma.gen.pf = .6; q.lato = b.genSide; q.ap = 1; q.genSail(b, 0, 0, M.poleX || P.poleX, .50); }
     const T = this.T = new Telo(S, nu, nv, M4, { misure: R.p, prima: M.prima, dt: M.prima ? dt : 0, spinge: .07, leggera: true }); T.vincoli = h => this.tira(h); this.h0 = Math.max(.05, b.tela); this.d0 = 0; const c = V(), z = V(); R.at(.5, .40, c); this.g = new Float32Array(T.n); this.gm = 0; for (let k = 0; k < T.n; k++) { z.fromArray(R.p, k * 3); this.gm = Math.max(this.gm, this.g[k] = z.distanceTo(c)); }
     this.cima = Array.from({ length: nu + 1 }, (_, i) => nv * (nu + 1) + i); this.meta = Math.round(nv * .40) * (nu + 1) + (nu >> 1); this.bocca = V(); this.dentro = V(); this.testa = V(); this.mura = V(); this.blocco = V(); this.era = V().setFromMatrixPosition(M4); this.q = 0;
     { const p = S.p.slice(); T.disegna(M.prima && dt > 0 ? inv.clone().copy(M.prima).invert() : inv, S); for (let i = 0; i < p.length; i++) p[i] -= S.p[i]; this.resto = { p, t: 0, S }; } // la rete e' piu' larga della vela: la differenza si scioglie in un terzo di secondo invece di fare uno scatto

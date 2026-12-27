@@ -808,4 +808,12 @@ export default {
 "Fine del video": "Final del vídeo",
 "Prodiere in acqua!": "¡Tripulante al agua!",
 "Timoniere in acqua!": "¡Timonel al agua!",
+"Corrono dritti: aprila un filo per tenere la barca piatta": "Corren rectas: ábrela un pelín para mantener el barco plano",
+"Corrono dritti, ma un filo più aperta spinge meglio": "Corren rectas, pero un pelín más abierta empuja mejor",
+"Non plana: randa un filo più dentro e la barca parte": "No planea: mayor un pelín más cazada y el barco arranca",
+"Vela giusta, ma non plana: orza un filo e la barca parte": "Vela bien, pero no planea: orza un poco y el barco arranca",
+"C’è più forza di quella che reggete": "Hay más fuerza de la que podéis aguantar",
+"Aprila un filo per tenere la barca piatta": "Ábrela un pelín para mantener el barco plano",
+"Un filo più aperta spinge meglio": "Un pelín más abierta empuja mejor",
+"Balla un po’ in alto: con questo vento è giusto così": "Arriba baila un poco: con este viento está bien"
 };

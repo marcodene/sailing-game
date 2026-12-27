@@ -27,7 +27,7 @@ export class Caduto {
   inizio(b, M4, dt) {
     const M = this.M, R = M.rig; this.attivo = true; this.monco.visible = this.pezzo.visible = true; this.t = 0; this.bagnato = false; this.s = b.dn.latoA || 1; this.teli = [];
     const o = { prima: M.prima, dt: M.prima ? dt : 0 }; this.main = new Telo(R.main, 9, 13, M4, { ...o, spinge: .16, stecche: BATT }); this.teli.push(this.main); this.jib = new Telo(R.jib, 6, 9, M4, { ...o, spinge: .12 }); this.teli.push(this.jib);
-    for (const s of [R.main, R.jib]) { s.m.material.userData.str.value.y = 2; } R.slack.value = 1.25; R.ten.value.set(0, 0); R.guida.value.z = 0;
+    for (const s of [R.main, R.jib]) { s.m.material.userData.str.value.y = 2; } R.slack.value = 1.25; R.ten.value.set(0, 0, 0, 0); R.guida.value.z = 0;
     this.H.copy(this.perno).applyMatrix4(M4); this.punta.copy(this.perno).addScaledVector(this.asse, LUNGO).applyMatrix4(M4); this.prima.copy(this.punta); if (M.prima && dt > 0) { const era = this.v.copy(this.perno).addScaledVector(this.asse, LUNGO).applyMatrix4(M.prima), r = 1 / passi(dt); this.prima.copy(era).multiplyScalar(1 + r).addScaledVector(this.punta, -r); this.punta.copy(era); } this.vento = V(b.w.tws * -Math.sin(b.w.twd), 0, b.w.tws * Math.cos(b.w.twd));
     // parte con la velocita' della barca, e gia' dalla parte dove tiravano le vele
     const d = V(b.tela > .5 ? .8 : .15, 0, this.s).normalize().transformDirection(M4); this.prima.addScaledVector(d, -.022);

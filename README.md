@@ -62,6 +62,7 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | `js/registro.js`, `regia.js`, `replay.js`, `clip.js`, `mp4.js` | Recorder, camera direction, replay, video |
 | `js/duo.js`, `duoui.js` | Two people on one keyboard |
 | `js/rete/`, `server/` | Online races: messages, rooms, referee, screens; the service for Cloudflare and for Node |
+| `js/forma.js` | The shape of the sails at this instant, read from the physics. No graphics: `sails.js` only draws it |
 | `js/world.js`, `water.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `sailor3d.js`, `motion.js`, `lontane.js`, `leggera.js`, `mare.js`, `telo.js`, `fx.js`, `post.js` | Everything you see |
 | `js/ui.js`, `input.js`, `audio.js`, `lingua.js`, `lingue/` | Interface, controls, sound, languages |
 | `data/` | Boat, crew and terrain, made by the scripts in `tools/` |
@@ -77,6 +78,8 @@ How waves, weight and the boom work, with the numbers: [docs/ONDE.md](docs/ONDE.
 ```
 node test/physics.test.mjs    # speeds, angles, planing, capsize, balance of the boat
 node test/onde.test.mjs       # surfing, nosedives, jumps, weight fore and aft, weight of the boom
+node test/randa.test.mjs      # mainsail with the gennaker up: tell-tales, advice, the computer's rudder
+node test/forma.test.mjs      # the sails you see have the shape the physics is computing; every trim advice has something to see
 node test/session.test.mjs    # rules, messages
 node test/gioco.test.mjs      # whole games played by a simulated person
 node test/duo.test.mjs        # two people on one keyboard
