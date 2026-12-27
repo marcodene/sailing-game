@@ -11,7 +11,7 @@ export class Finta {
   ogni(k, s) { if (this.t < (this.k[k] || 0)) return false; this.k[k] = this.t + s; return true; }
   comanda(dt) {
     const S = this.S, b = S.b, a = this.a, q = this.b.cmd, c = b.cmd, i = {}; this.t += dt; if (b.mode !== 'sail') { if (b.capT > 1.5 && !b.wantR && this.ogni('r', 1)) S.righting(); for (let n = 0; n < 2; n++) a.step(1 / 120); return i; }
-    const h = S.role === 'timoniere'; if (!h) { if (this.e.leg !== S.me.leg || this.e.lap !== S.me.lap) this.e.wp = 0; Object.assign(this.e, { leg: S.me.leg, lap: S.me.lap, pen: S.me.pen }); } if (this.ogni('meta', .1)) S.race.steer(this.e, a, S.clock, S.flotta.vicini(S.io)); for (let n = Math.max(1, Math.round(dt * 120)); n > 0; n--) a.step(1 / 120); a.calls.length = 0;
+    const h = S.role === 'timoniere'; if (!h) { if (this.e.leg !== S.me.leg || this.e.lap !== S.me.lap) this.e.wp = 0; Object.assign(this.e, { leg: S.me.leg, lap: S.me.lap, pen: S.me.pen }); } if (this.ogni('meta', .1)) this.o.regia ? this.o.regia(a, S, this) : S.race.steer(this.e, a, S.clock, S.flotta.vicini(S.io)); for (let n = Math.max(1, Math.round(dt * 120)); n > 0; n--) a.step(1 / 120); a.calls.length = 0;
     if (h) {
       const mx = lerp(.66, .36, smooth(3.2, 8, Math.abs(b.u))); i.rudAbs = clamp(q.rud / mx, -1, 1); if (Math.abs(i.rudAbs) < .04) i.rudAbs = .04 * (Math.sign(i.rudAbs) || 1); i.body = segno(q.helmY - b.helmY, this.k.b ? .06 : .16); this.k.b = i.body; if (b.holder === 'helm') i.sheet = segno(q.main - c.main, .05);
       if (this.chiesta && this.t > this.chiesta) { this.chiesta = 0; if (S.meHolds) S.pass(); } return i;

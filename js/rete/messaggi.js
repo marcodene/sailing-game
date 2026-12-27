@@ -53,6 +53,9 @@ export function leggiMano(u) {
 export const numero = (u, k) => u[TESTA + k * BYTE], pezzo = (u, k) => u.slice(TESTA + k * BYTE, TESTA + (k + 1) * BYTE);
 export const unisci = L => { const u = spedizione(L.length); L.forEach((p, k) => u.set(p, TESTA + k * BYTE)); return u; };
 
+// il risultato di una sfida (viaggia, js/sfide.js), ripulito: v il valore, k la chiave con cui si mette in ordine, p il perche', q i voti della coppia. Senza v non e' riuscita
+export function esitoPulito(e) { e = e && typeof e === 'object' ? e : {}; const z = (x, m) => (Number.isFinite(x) ? lim(x, -m, m) : null), v = z(e.v, 1e4), k = z(e.k, 1e4); return { v: k === null ? null : v, k: v === null ? null : k, p: lim(Math.trunc(z(e.p, 20) ?? 0), 0, 20), ...(Array.isArray(e.q) && e.q.length === 5 ? { q: e.q.map(x => z(x, 99) ?? 0) } : null) }; }
+
 // i danni che un urto puo' fare, in poche cifre: ['colpo', x, y, nx, ny, E, punta] ['strappa', vela, striscia, quanto, causa] ['spezza', cosa]. Chi riceve controlla sempre: da qui passa quello che arriva dalla rete
 const N = (v, a, b) => (Number.isFinite(+v) ? lim(+v, a, b) : 0), T = (v, k) => Math.round(v * k) / k;
 export function danniPuliti(L, max = 40) {

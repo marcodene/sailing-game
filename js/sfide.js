@@ -59,6 +59,7 @@ export class Coppia {
 // ---------- l'elenco ----------
 // Ogni voce: id; nome; riga, che cosa si fa, otto parole al massimo; due: solo per due persone; misura: come si scrive il risultato (tempo, metri, nodi, punti); meno: vince il numero piu' piccolo; sec: quanto dura al massimo
 // o: le condizioni (opzioni di Session); prepara, passo: all'inizio e a ogni passo di fisica; rotta: dove va il computer quando la barca e' sua, dieci volte al secondo; strada: anche quando chi gioca fa il prodiere; ora: l'orologio; stato: la riga a schermo
+// corsia: in rete si fa tutti insieme, ognuno nel suo pezzo di lago: metri est e nord fra una barca e la vicina, di traverso alla strada che si fa. Senza corsia la sfida in rete non c'e'. punto: a che punto si e' (piu' e' meglio), quanti: su quanti
 // soglie: bronzo, argento, oro, secondo come la si fa: da timoniere, da prodiere, in due. Tarate con le prove (test/sfide_tara.mjs), non a occhio
 export const SFIDE = [
   { id: 'partenza', nome: 'Partenza perfetta', riga: 'Sulla linea, al via, a tutta velocità', misura: 'metri', meno: true, sec: 60,
@@ -74,10 +75,10 @@ export const SFIDE = [
 
   { id: 'slalom', nome: 'Slalom', riga: 'Arancio a sinistra, gialle a dritta', misura: 'tempo', meno: true, sec: 180,
     o: { mode: 'libera', wind: { mean: 13, gust: .16, gustFreq: .45, lull: .12, lullFreq: .3, shift: 3, waves: .35 }, seed: 7, start: 'lasco' },
-    soglie: { timoniere: [105, 93, 82], prodiere: [97, 84, 81], due: [115, 92, 82] },
+    soglie: { timoniere: [105, 93, 82], prodiere: [97, 84, 81], due: [115, 92, 82] }, corsia: [-8.3, 39.1], quanti: 10, punto: Z => Z.k,
     strada: true, twa: 102, boe: 10, passo_: 36, largo: 3.5, prima: 50, tocco: 5, salto: 10, // rotta della fila rispetto al vento; quante boe, ogni quanti metri, di quanto sono sfalsate; metri prima della prima; secondi per ogni boa toccata, e per ogni boa passata dalla parte sbagliata: andare dritti deve costare piu' di quel che fa guadagnare
     prepara(Z, S) {
-      const q = this, g = 180 - q.twa, [ux, uy] = verso(g), [lx, ly] = verso(g - 90), x0 = -200, y0 = -150; Z.asse = [ux, uy, lx, ly, x0, y0]; // u: avanti lungo la fila; l: a sinistra
+      const q = this, g = 180 - q.twa, [ux, uy] = verso(g), [lx, ly] = verso(g - 90), x0 = Z.ox - 200, y0 = Z.oy - 150; Z.asse = [ux, uy, lx, ly, x0, y0]; // u: avanti lungo la fila; l: a sinistra
       Z.boe = Array.from({ length: q.boe }, (_, i) => { const lato = i % 2 ? 1 : -1, a = q.prima + i * q.passo_, l = lato * q.largo; return { x: x0 + ux * a + lx * l, y: y0 + uy * a + ly * l, a, l, lato, id: 'b' + i, fatta: 0 }; }); // lato: -1 si lascia a sinistra, 1 a destra
       Z.metti(x0, y0, q.twa); Z.siedi(0); S.ai.noGen = true; Z.k = 0; Z.pena = 0; }, // noGen: il prodiere non issa di testa sua. Se glielo si chiede, si'
     dove(Z, b) { const [ux, uy, lx, ly, x0, y0] = Z.asse, dx = b.x - x0, dy = b.y - y0; return [dx * ux + dy * uy, dx * lx + dy * ly]; },
@@ -92,7 +93,7 @@ export const SFIDE = [
 
   { id: 'strambate', nome: 'Dieci strambate', riga: 'Più in fretta che puoi, senza scuffiare', misura: 'tempo', meno: true, sec: 180,
     o: { mode: 'libera', wind: { mean: 14.5, gust: .20, gustFreq: .5, lull: .15, lullFreq: .3, shift: 4, waves: .4 }, seed: 3, start: 'lasco', gen: true, holder: 'helm', dove: [0, -1000] },
-    soglie: { timoniere: [75, 58, 46], prodiere: [105, 85, 73], due: [100, 75, 50] },
+    soglie: { timoniere: [75, 58, 46], prodiere: [105, 85, 73], due: [100, 75, 50] }, corsia: [80, 0], quanti: 10, punto: Z => Z.fatte,
     quante: 10,
     prepara(Z, S, b) { Z.siedi(.7); Z.fatte = 0; Z.w = b.windSide; Z.p = 0; },
     // una strambata vale quando il gennaker e' pieno dalla parte nuova, e la barca e' uscita dalla poppa piena: dondolare attorno al vento non conta
@@ -104,7 +105,7 @@ export const SFIDE = [
 
   { id: 'velocita', nome: 'Velocità massima', riga: 'I dieci secondi più veloci', misura: 'nodi', sec: 90,
     o: { mode: 'libera', wind: { mean: 20, gust: .30, gustFreq: .6, lull: .12, lullFreq: .25, shift: 4, waves: .35 }, seed: 35, holder: 'helm', dove: [-300, -1500] }, // si parte di bolina: poggiare, issare e trovare l'angolo fa parte della sfida. Con questo seme la raffica piu' grossa passa nell'ultimo mezzo minuto: bisogna vederla e andarle incontro
-    soglie: { timoniere: [20, 23, 24.5], prodiere: [20, 23, 24.2], due: [18.5, 20.5, 22.5] },
+    soglie: { timoniere: [20, 23, 24.5], prodiere: [20, 23, 24.2], due: [18.5, 20.5, 22.5] }, corsia: [80, 0], punto: Z => Z.best,
     finestra: 10, // secondi: la media si fa sulla strada percorsa, come le classifiche col GPS
     prepara(Z, S, b) { Z.nastro = new Float64Array(Math.round(this.finestra / DT)); Z.i = Z.piene = Z.somma = 0; Z.best = 0; Z.ora10 = 0; Z.px = b.x; Z.py = b.y; },
     passo(Z, dt, S, b) {
@@ -116,7 +117,7 @@ export const SFIDE = [
 
   { id: 'burrasca', nome: 'Burrasca', riga: 'Due minuti per avvicinarti al porto', misura: 'metri', sec: 120,
     o: { mode: 'libera', wind: { mean: 32, gust: .30, gustFreq: .60, lull: .20, lullFreq: .30, shift: 7, waves: .60, onda: 2.5 }, seed: 4, holder: 'crew', dove: [-650, -200] },
-    soglie: { timoniere: [430, 560, 700], prodiere: [400, 560, 740], due: [450, 650, 800] },
+    soglie: { timoniere: [430, 560, 700], prodiere: [400, 560, 740], due: [450, 650, 800] }, corsia: [19.3, 67.3], punto: Z => Math.max(0, Z.fatti),
     twa: 74, lontano: 1500, // il porto: rotta rispetto al vento medio, e metri. Alla deriva ci si allontana
     prepara(Z, S, b) { const [ux, uy] = verso(180 - this.twa); Z.porto = [b.x + ux * this.lontano, b.y + uy * this.lontano]; Z.d0 = this.manca(Z, b); Z.fatti = 0; Z.meta = { x: Z.porto[0], y: Z.porto[1], testo: 'Porto', h: 6 }; S.ai.noGen = true; },
     manca: (Z, b) => Math.hypot(b.x - Z.porto[0], b.y - Z.porto[1]),
@@ -126,8 +127,8 @@ export const SFIDE = [
 
   { id: 'nazare', nome: 'Surf a Nazaré', riga: 'Più metri che puoi su un’onda sola', misura: 'metri', sec: 120,
     o: { mode: 'libera', wind: { mean: 15, gust: .12, gustFreq: .30, lull: .12, lullFreq: .20, shift: 3, waves: 1, onda: 12, ogni: 10 }, seed: 3, start: 'lasco', gen: true, holder: 'helm', dove: [0, -1300] },
-    soglie: { timoniere: [66, 130, 230], prodiere: [66, 95, 130], due: [66, 110, 200] },
-    prepara(Z, S, b) { S.waves.parti(b.x, b.y, -.7); Z.siedi(1); b.posa(S.waves); Z.metri = Z.best = 0; Z.q = {}; Z.z = {}; Z.px = b.x; Z.py = b.y; Z.lato = 1; }, // una cresta e' appena passata: c'e' il tempo di guardarsi attorno prima della prossima
+    soglie: { timoniere: [66, 130, 230], prodiere: [66, 95, 130], due: [66, 110, 200] }, corsia: [90, 0], punto: Z => Z.best,
+    prepara(Z, S, b) { S.waves.parti(b.x - Z.ox, b.y - Z.oy, -.7); Z.siedi(1); b.posa(S.waves); Z.metri = Z.best = 0; Z.q = {}; Z.z = {}; Z.px = b.x; Z.py = b.y; Z.lato = 1; }, // una cresta e' appena passata: c'e' il tempo di guardarsi attorno prima della prossima
     passo(Z, dt, S, b) {
       const d = Math.hypot(b.x - Z.px, b.y - Z.py); Z.px = b.x; Z.py = b.y; if (b.mode !== 'sail') { Z.chiudi(Z.best > 0 ? Z.best : null, 'Scuffia'); return; }
       if (b.suOnda && d < 1) { Z.metri += d; if (Z.metri > Z.best) Z.best = Z.metri; } else Z.metri = 0; if (Z.t >= this.sec) Z.chiudi(Z.best); },
@@ -141,7 +142,7 @@ export const SFIDE = [
 
   { id: 'virate', nome: 'Virate a tempo', riga: 'Sei virate: passate insieme, barca piatta', due: true, misura: 'punti', sec: 120,
     o: { mode: 'libera', wind: { mean: 13, gust: .14, gustFreq: .45, lull: .12, lullFreq: .30, shift: 3, waves: .35 }, seed: 9, holder: 'crew', dove: [0, 300] },
-    soglie: { due: [60, 76, 90] },
+    soglie: { due: [60, 76, 90] }, corsia: [90, 0], punto(Z) { return media(Z.mosse, this.quante); },
     quante: 6,
     prepara(Z, S, b) { Z.coppia = new Coppia(S); Z.mosse = []; },
     passo(Z, dt, S, b) { const C = Z.coppia; C.passo(dt); for (const m of C.pronte()) if (m.tipo === 'virata' && Z.mosse.length < this.quante) Z.segna(m); if (Z.mosse.length >= this.quante || Z.t >= this.sec) Z.chiudi(media(Z.mosse, this.quante)); },
@@ -149,10 +150,10 @@ export const SFIDE = [
 
   { id: 'giro', nome: 'Su, strambata, giù', riga: 'Due boe: issa, stramba, ammaina, orza', due: true, misura: 'punti', sec: 150,
     o: { mode: 'libera', wind: { mean: 13, gust: .14, gustFreq: .45, lull: .12, lullFreq: .30, shift: 3, waves: .35 }, seed: 5, holder: 'crew' },
-    soglie: { due: [50, 66, 88] },
+    soglie: { due: [50, 66, 88] }, corsia: [110, 0], punto(Z) { return media(Z.mosse, this.quante); },
     alto: 230, quante: 4, // metri fra le due boe, lungo il vento; le mosse che contano: issata, strambata, ammainata, orzata
     prepara(Z, S, b) {
-      const x0 = -40, y0 = 60, h = this.alto; Z.boe = [{ x: x0, y: y0 - h, lato: -1, id: 'b0' }, { x: x0 + 14, y: y0, lato: -1, id: 'b1' }]; Z.metti(x0 - 62, y0 - h - 3, 72); Z.k = 0; Z.coppia = new Coppia(S); Z.mosse = []; Z.fatte = {}; Z.pa = null; },
+      const x0 = Z.ox - 40, y0 = Z.oy + 60, h = this.alto; Z.boe = [{ x: x0, y: y0 - h, lato: -1, id: 'b0' }, { x: x0 + 14, y: y0, lato: -1, id: 'b1' }]; Z.metti(x0 - 62, y0 - h - 3, 72); Z.k = 0; Z.coppia = new Coppia(S); Z.mosse = []; Z.fatte = {}; Z.pa = null; },
     // le due boe si lasciano a sinistra. Una mossa conta la prima volta; quella che manca vale zero
     passo(Z, dt, S, b) {
       const C = Z.coppia, B = Z.boe[Z.k]; C.passo(dt); Z.tocca(dt, B2 => { if (B2.toccata) return; B2.toccata = true; S.dice(T('Boa toccata: −{0} punti', 5), 5, 1.8); S.ev.push(['tocco']); });
@@ -163,7 +164,7 @@ export const SFIDE = [
 
   { id: 'piatti', nome: 'Barca piatta', riga: 'Sotto raffica, piatta e veloce', due: true, misura: 'punti', sec: 90,
     o: { mode: 'libera', wind: { mean: 14, gust: .45, gustFreq: 1, lull: .30, lullFreq: .7, shift: 5, waves: .40 }, seed: 38, holder: 'crew', dove: [0, 400] },
-    soglie: { due: [45, 66, 86] },
+    soglie: { due: [45, 66, 86] }, corsia: [80, 0], punto: Z => 100 * Z.pi / Math.max(.1, Z.ti),
     passoBuono: 4.3, // nodi verso il vento di una coppia brava, con questo vento: chi va piu' piano perde punti in proporzione, cosi' stare fermi con le vele al vento non rende
     prepara(Z, S, b) { Z.coppia = new Coppia(S); Z.mosse = []; Z.pi = Z.ti = 0; Z.y0 = S.race.ar(b.x, b.y)[0]; },
     passo(Z, dt, S, b) { const C = Z.coppia; C.passo(dt); for (const m of C.pronte()) if (m.tipo === 'raffica') Z.mosse.push(m); const h = b.heelLee / D; Z.ti += dt; if (b.mode === 'sail') Z.pi += dt * piatta(h - 3, 4, 16); if (Z.t >= this.sec) Z.chiudi(this.punti(Z, S, b)); },
@@ -177,7 +178,11 @@ export const MODI = ['timoniere', 'prodiere', 'due'];
 export const possibili = inDue => SFIDE.filter(q => inDue || !q.due);
 
 // le opzioni di una partita con dentro la sfida: le condizioni sono sue, chi gioca porta il ruolo e i suoi aiuti
-export const opzioni = (id, base = {}) => { const q = sfida(id); return { ...base, danni: true, mate: 'buono', dove: undefined, remind: false, holder: base.role === 'timoniere' && !base.umani ? 'helm' : 'crew', ...q.o, wind: { ...q.o.wind }, sfida: id }; }; // la randa, dove la sfida non dice niente, parte in mano a chi gioca
+export const opzioni = (id, base = {}) => { const q = sfida(id), [x, y] = corsia(q, base.corsia); return { ...base, danni: true, mate: 'buono', remind: false, holder: base.role === 'timoniere' && !base.umani && !base.compagno ? 'helm' : 'crew', ...q.o, dove: q.o.dove && [q.o.dove[0] + x, q.o.dove[1] + y], wind: { ...q.o.wind }, sfida: id }; }; // la randa, dove la sfida non dice niente, parte in mano a chi gioca; in due, da una tastiera o da due computer, al prodiere
+// di quanto e' spostata la corsia k: la prima e' dove si gioca da soli, le altre un po' di qua e un po' di la'
+export const corsia = (q, k = 0) => { const n = [0, 1, -1, 2, -2, 3][k] || 0, [x, y] = q.corsia || [0, 0]; return [x * n, y * n]; };
+// quelle che si possono fare in rete, tutti insieme: la partenza perfetta no, li' c'e' gia' la regata
+export const insieme = inDue => possibili(inDue).filter(q => q.corsia);
 
 // ---------- il risultato ----------
 // 0 niente, 1 bronzo, 2 argento, 3 oro
@@ -190,10 +195,12 @@ export function scrivi(id, v) {
 
 // ---------- la sfida in corso ----------
 export class Sfida {
-  constructor(S, id) { this.S = S; this.id = id; this.d = sfida(id); this.t = 0; this.n = 0; this.finita = false; this.esito = null; this.boe = null; this.meta = null; this.d.prepara?.(this, S, S.b); S.b.dn.ripara(); }
+  constructor(S, id) { this.S = S; this.id = id; this.d = sfida(id); [this.ox, this.oy] = corsia(this.d, S.o.corsia); this.t = 0; this.n = 0; this.finita = false; this.esito = null; this.boe = null; this.meta = null; this.d.prepara?.(this, S, S.b); S.b.dn.ripara(); }
   // come la si sta facendo: il record e la medaglia si tengono per ognuno dei tre modi
-  get modo() { const S = this.S; return S.duo || S.comp ? 'due' : S.role; }
-  get ora() { return this.d.ora(this, this.S); }
+  get modo() { const S = this.S; return S.duo || S.comp || this.d.due ? 'due' : S.role; }
+  // in rete si parte tutti allo stesso istante: prima, l'orologio e' quello del via
+  get ora() { const S = this.S; return S.flotta.gioco && S.clock < 0 ? S.clock : this.d.ora(this, S); }
+  get punto() { return this.d.punto?.(this, this.S) ?? 0; }
   get stato() { return this.d.stato(this, this.S); }
   // la barca in quel punto, a tanti gradi dal vento (vento da dritta), gia' in assetto e in velocita'
   metti(x, y, twa) { const S = this.S, b = S.b, ai = S.ai; for (const k in ai.ctl) ai.ctl[k] = true; ai.rete = null; ai.umanoPro = false; b.x = x; b.y = y; b.psi = wrap(S.field.sample(x, y, 0, b.w).twd - twa * D); b.TWA = twa * D; ai.goal = { mode: 'libero', side: 1, twa: twa * D, hold: false }; S.assesta(true); b.posa(S.waves); S.duo?.siedi(); S.sync(); } // ad assettarla e' sempre il computer: si parte uguali a qualunque livello
@@ -206,7 +213,7 @@ export class Sfida {
     const S = this.S, b = S.b, O = S.race.ost, R = { up: S.race.up, rt: S.race.rt, windMark: LONTANO, leeMark: LONTANO, pin: LONTANO, com: LONTANO };
     for (const B of this.boe) { const o = B.o || (B.o = {}), q = o.bolina, vicina = Math.hypot(b.x - B.x, b.y - B.y) < 7; if (!vicina && !(q && Math.abs(q.x) + Math.abs(q.y) + Math.abs(q.vx) + Math.abs(q.vy) > .004)) { if (q) q.t += dt; continue; } R.windMark = [B.x, B.y]; const L = ostacoli(b, R, dt, o); O[B.id] = o.bolina; if (L.length && b.mode === 'sail') f(B); } }
   passo(dt) {
-    if (this.finita) return; const S = this.S, b = S.b; this.t += dt; if (this.n++ % 12 === 0) this.timona(); this.d.passo(this, dt, S, b);
+    if (this.finita) return; const S = this.S, b = S.b; this.t += dt; if (S.flotta.gioco && (S.auto || S.comp && !S.comp.due)) this.altrui = (this.altrui || 0) + dt; if (this.n++ % 12 === 0) this.timona(); this.d.passo(this, dt, S, b);
     if (this.finita) return; this.senza = b.dn.albero ? (this.senza || 0) + dt : 0; if (this.senza > 3) this.chiudi(this.d.meno ? null : this.valore, 'Albero rotto'); // senza albero non c'e' piu' niente da fare: vale quello che si era fatto
   }
   get valore() { return this.best ?? (this.fatti !== undefined ? Math.max(0, this.fatti) : null); }
@@ -216,6 +223,16 @@ export class Sfida {
   segna(m) { this.mosse.push(m); this.S.ev.push(['mark']); }
   // com'e' andata in due, voce per voce (0..1), e chi dei due arrivava dopo, di quanti secondi in media: sopra zero il prodiere
   get sincronia() { const M = this.mosse; if (!M) return null; const n = this.d.quante || M.length, m = f => (n ? M.reduce((a, x) => a + f(x), 0) / n : 0), D = M.filter(x => x.d !== null && x.d !== undefined && (x.tipo === 'virata' || x.tipo === 'strambata' || x.tipo === 'raffica')), dopo = D.length ? D.reduce((a, x) => a + (x.chi === 'prodiere' ? 1 : -1) * Math.abs(x.d), 0) / D.length : 0; return { ...(this.voti || Object.fromEntries(Object.keys(PESI).map(k => [k, m(x => x.voti?.[k] || 0)]))), dopo }; }
-  // valore null: non riuscita. perche: una riga, quando non e' finita da se'
-  chiudi(valore, perche = null) { const S = this.S; this.finita = true; this.meta = null; this.esito = { id: this.id, modo: this.modo, valore, medaglia: medaglia(this.id, this.modo, valore), perche, t: this.t, caps: S.stats.caps, top: S.stats.top, pena: this.pena || 0, voti: this.sincronia, causa: perche === 'Scuffia' ? S.lastCause?.txt || null : null, oltre: this.oltre ?? null, fatte: typeof this.fatte === 'number' ? this.fatte : null, mosse: this.mosse?.map(m => ({ tipo: m.tipo, punti: m.punti, d: m.d, chi: m.chi, h: m.h, voti: m.voti })) }; S.over = { sfida: this.esito }; S.ev.push([valore === null ? 'blocked' : 'horn']); }
+  // valore null: non riuscita. perche: una riga, quando non e' finita da se'. In rete il risultato va a tutti, e lo da' la pagina che porta la barca (js/rete/gara.js); se per piu' di cinque secondi l'ha portata un computer non vale
+  chiudi(valore, perche = null) { const S = this.S; if (this.finita) return; if (this.altrui > 5) { valore = null; perche = 'La barca l’ha portata il computer'; } this.finita = true; this.meta = null; this.esito = { id: this.id, modo: this.modo, valore, medaglia: medaglia(this.id, this.modo, valore), perche, t: this.t, caps: S.stats.caps, top: S.stats.top, pena: this.pena || 0, voti: this.sincronia, causa: perche === 'Scuffia' ? S.lastCause?.txt || null : null, oltre: this.oltre ?? null, fatte: typeof this.fatte === 'number' ? this.fatte : null, mosse: this.mosse?.map(m => ({ tipo: m.tipo, punti: m.punti, d: m.d, chi: m.chi, h: m.h, voti: m.voti })) }; if (S.flotta.gioco) S.flotta.esito(this); else this.mostra(); }
+  mostra() { const S = this.S; S.over = { sfida: this.esito }; S.ev.push([this.esito.valore === null ? 'blocked' : 'horn']); }
+  // in due da due computer: chi non porta la barca legge il risultato dell'altro, e basta un numero solo a bordo
+  arriva({ v, p, q }) { if (!this.finita) this.chiudi(v, PERCHE[p]); Object.assign(this.esito, { valore: v, medaglia: medaglia(this.id, this.modo, v), perche: PERCHE[p] || null }); if (q && this.esito.voti) this.esito.voti = Object.fromEntries([...Object.keys(PESI), 'dopo'].map((k, i) => [k, q[i]])); this.mostra(); }
 }
+// ---------- in rete ----------
+// perche' e' finita prima, coi numeri: dalla rete non arrivano parole
+export const PERCHE = [null, 'Tempo scaduto', 'Scuffia', 'Albero rotto', 'La barca l’ha portata il computer'];
+// il risultato come viaggia. k: la chiave con cui si mette in ordine, meno e' meglio; q: i voti della coppia
+export const viaggia = e => ({ v: e.valore === null ? null : Math.round(e.valore * 1000) / 1000, k: e.valore === null ? null : Math.round((sfida(e.id).meno ? 1 : -1) * e.valore * 1000) / 1000, p: Math.max(0, PERCHE.indexOf(e.perche)), ...(e.voti ? { q: [...Object.keys(PESI), 'dopo'].map(k => Math.round((e.voti[k] || 0) * 1000) / 1000) } : null) });
+// a che punto e' uno, da leggere di sfuggita mentre si naviga: boe, strambate, nodi, metri, punti
+export const parziale = (q, v) => (q.quanti ? Math.round(v) + '/' + q.quanti : q.misura === 'punti' ? String(Math.round(v)) : scrivi(q.id, v));

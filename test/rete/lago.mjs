@@ -1,7 +1,7 @@
 // Un lago di prova senza rete vera: piu' pagine, una stanza e un filo finto con ritardo, tremolio e pacchetti persi, tutto nello stesso processo e con un orologio finto. Cosi' una regata intera si prova in pochi secondi, sempre uguale.
 import { Stanza } from '../../js/rete/stanza.js';
 import { PROTOCOLLO, TIPO_MANO } from '../../js/rete/messaggi.js';
-import { garaRete } from '../../js/rete/gara.js';
+import { garaRete, giocoDi } from '../../js/rete/gara.js';
 import { Finta } from './persone.mjs';
 export class Lago {
   // o: { ritardo: ms andata e ritorno (numero o uno per pagina), tremolio: ms, persi: 0..1, conf, seme }
@@ -22,11 +22,11 @@ export class Lago {
   }
   arriva(P, d) {
     if (d instanceof Uint8Array) { if (d[0] === TIPO_MANO) { P.G?.flotta.mano(d); return; } if (P.G) { if (P.primi) { const m = P.primi; P.primi = null; P.G.flotta.miaDa(d); P.G.flotta.riprendi(m); } P.G.flotta.stati(d); } return; } P.posta.push(d); const F = P.filo;
-    if (d.t === 'dentro') { F.io = d.tu; P.gettone = d.gettone; F.S = d; if (d.stato === 'regata' && d.gente.find(g => g.n === d.tu).corre) { if (P.G?.flotta.via === d.via) { P.G.flotta.riprendi(d); P.G.flotta.stanza(d); } else { this.comincia(P, d); P.primi = d; } } else if (P.G) { P.vecchia = P.G; P.G = null; P.finta = null; } return; }
+    if (d.t === 'dentro') { F.io = d.tu; P.gettone = d.gettone; F.S = d; if (d.stato === 'regata' && d.gente.find(g => g.n === d.tu).corre) { if (P.G?.flotta.via === d.via) { P.G.flotta.riprendi(d); P.G.flotta.stanza(d); } else if (giocoDi(d.conf)) { P.vecchia = P.G; P.G = P.finta = null; this.spedisci(P, 'sale', { t: 'lascio', via: d.via }); } else { this.comincia(P, d); P.primi = d; } } else if (P.G) { P.vecchia = P.G; P.G = null; P.finta = null; } return; }
     if (d.t === 'stanza') { const era = F.S?.stato; F.S = d; if (d.stato === 'regata' && era !== 'regata') this.comincia(P, d); else if (P.G) P.G.flotta.stanza(d); return; }
-    if (d.t === 'fine') { P.fine = d; P.vecchia = P.G; P.G = null; P.finta = null; return; } if (P.G && ['urto', 'arrivo'].includes(d.t)) P.G.flotta[d.t === 'urto' ? 'verdetto' : 'arrivo'](d); if (P.G && d.t === 'ritiro') P.G.flotta.ritiro(d.n); if (d.t === 'dice') P.G?.comp?.sente(d.c); if (d.t === 'riparata') P.G?.flotta.riparata(d.n);
+    if (d.t === 'fine') { P.fine = d; P.vecchia = P.G; P.G = null; P.finta = null; return; } if (P.G && ['urto', 'arrivo'].includes(d.t)) P.G.flotta[d.t === 'urto' ? 'verdetto' : 'arrivo'](d); if (P.G && d.t === 'ritiro') P.G.flotta.ritiro(d.n); if (d.t === 'dice') P.G?.comp?.sente(d.c); if (d.t === 'riparata') P.G?.flotta.riparata(d.n); if (d.t === 'punto' && P.G) P.G.flotta.punti[d.n] = d.v;
   }
-  comincia(P, m) { P.G = garaRete(P.filo, m, P.o); P.G.detto = []; const say = P.G.say.bind(P.G); P.G.say = (t, ...a) => { P.G.detto.push([P.G.flotta?.passo, t]); say(t, ...a); }; if (P.guida === 'persona') P.finta = new Finta(P.G, 11 + P.i * 31, P.o.finta); else if (!P.guida) { P.G.flotta.assente = true; P.G.pilota(true); } }
+  comincia(P, m) { P.G = garaRete(P.filo, m, P.o); P.G.detto = []; const say = P.G.say.bind(P.G); P.G.say = (t, ...a) => { P.G.detto.push([P.G.flotta?.passo, t]); say(t, ...a); }; if (P.guida === 'persona') P.finta = P.mano ? P.mano(P.G) : new Finta(P.G, 11 + P.i * 31, P.o.finta); else if (!P.guida) { P.G.flotta.assente = true; P.G.pilota(true); } }
   // apre il menu, o cambia pagina: il gioco non riceve piu' tasti
   via(P, si) { P.pausa = si; P.G.flotta.assenza(si); }
   // torna nella stanza mentre gli altri restano in acqua

@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { $ } from './ui.js';
 import { T, num } from './lingua.js';
 import { Course } from './fx.js';
-import { SFIDE, sfida, possibili, opzioni, scrivi, meglio, PESI } from './sfide.js';
+import { SFIDE, sfida, possibili, insieme, opzioni, scrivi, meglio, medaglia, PESI } from './sfide.js';
 const E = (tag, cl, testo) => { const e = document.createElement(tag); if (cl) e.className = cl; if (testo != null) e.textContent = testo; return e; };
 
 // ---------- la medaglia: un disco di metallo con uno skiff in rilievo. Vuota, resta il segno di quella che manca ----------
@@ -19,7 +19,8 @@ const tondo = (id, v) => scrivi(id, v).replace(/[.,]0(?!\d)/, '');
 export class Campo {
   constructor(scene, S) {
     const L = [1e5, 1e5], c = new Course(new THREE.Scene(), { windMark: L, leeMark: L, pin: L, com: L, dir: Math.PI, up: [0, -1], rt: [-1, 0] }); this.g = new THREE.Group(); scene.add(this.g); this.race = S.race; this.com = null; this.flags = [];
-    this.items = S.sfida.boe.map(b => { const o = (b.lato < 0 ? c.wm : c.lm).clone(); o.traverse(m => (m.castShadow = true)); this.g.add(o); return { o, x: b.x, y: b.y, h: 0, id: b.id }; }); // arancio si lascia a sinistra, gialla a destra
+    this.items = [[0, 0], ...(S.flotta.corsie || [])].flatMap(([x, y], k) => S.sfida.boe.map(b => (k ? { x: b.x + x, y: b.y + y, lato: b.lato, id: '' } : b))).map(b => { // in rete si vedono anche quelle degli altri, ognuna nella sua corsia
+      const o = (b.lato < 0 ? c.wm : c.lm).clone(); o.traverse(m => (m.castShadow = true)); this.g.add(o); return { o, x: b.x, y: b.y, h: 0, id: b.id }; }); // arancio si lascia a sinistra, gialla a destra
   }
   update(t, onde) { Course.prototype.update.call(this, t, onde); }
   linea() { }
@@ -38,21 +39,24 @@ export class SfideUI {
   // la medaglia che viene dopo quella presa, e che cosa ci vuole
   prossima(q, n, modo) { const s = q.soglie[modo]; return n >= 3 ? null : [n + 1, s[n]]; }
 
-  elenco(M) {
-    const duo = this.a.inDue(), L = possibili(duo), io = this.sel, modo = this.modo; if (duo) L.sort((p, q) => !!q.due - !!p.due); const l = E('div', 'sfide'); l.setAttribute('role', 'radiogroup'); l.setAttribute('aria-label', T('Sfide'));
-    for (const q of L) { const f = this.fatta(q.id, modo), b = E('button'); b.type = 'button'; b.dataset.v = q.id; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(q === io)); b.innerHTML = disco(f?.[1] || 0); const t = E('span'); t.append(E('b', null, T(q.nome))); if (f) t.append(E('em', null, scrivi(q.id, f[0]))); b.append(t); b.onclick = () => { this.a.cfg.sfide.sel = q.id; this.a.store(); this.a.refresh(); }; l.append(b); }
-    M.replaceChildren(l);
+  elenco(M) { M.replaceChildren(this.carte(possibili(this.a.inDue()), this.sel, this.modo, q => { this.a.cfg.sfide.sel = q.id; this.a.store(); this.a.refresh(); })); }
+  // una carta per sfida, con la medaglia che si ha gia'
+  carte(L, io, modo, scelta) {
+    L = [...L]; if (modo === 'due') L.sort((p, q) => !!q.due - !!p.due); const l = E('div', 'sfide'); l.setAttribute('role', 'radiogroup'); l.setAttribute('aria-label', T('Sfide'));
+    for (const q of L) { const f = this.fatta(q.id, modo), b = E('button'); b.type = 'button'; b.dataset.v = q.id; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(q === io)); b.innerHTML = disco(f?.[1] || 0); const t = E('span'); t.append(E('b', null, T(q.nome))); if (f) t.append(E('em', null, scrivi(q.id, f[0]))); b.append(t); b.onclick = () => scelta(q); l.append(b); }
+    return l;
   }
   // sopra a «Salpa»: che cosa si fa, e che cosa ci vuole per la prossima medaglia
-  mira() { const q = this.sel, f = this.fatta(q.id), p = this.prossima(q, f?.[1] || 0, this.modo); return T(q.riga) + (p ? ' · ' + T(NOMI[p[0]]) + ': ' + tondo(q.id, p[1]) : ''); }
+  mira(q = this.sel, modo = this.modo) { const f = this.fatta(q.id, modo), p = this.prossima(q, f?.[1] || 0, modo); return T(q.riga) + (p ? ' · ' + T(NOMI[p[0]]) + ': ' + tondo(q.id, p[1]) : ''); }
   // chi si e' lo si sceglie prima dell'elenco: medaglie e record sono di quel ruolo. Negli altri giochi il ruolo torna al suo posto
   posto() { const r = $('ruoli'), m = $('modex'), s = this.attive; if (s !== (r.nextElementSibling === m)) s ? m.before(r) : $('avv').after(r); $('panel').classList.toggle('sf', s); }
   // si parte. La riga che spiega si dice finche' non la si e' fatta una volta; i tasti in basso solo al primo tentativo
-  parte(S, ui) { const id = S.sfida.id, n = this.volte[id] = (this.volte[id] || 0) + 1; this.ultima = id; if (n < 3 && !this.fatta(id, S.sfida.modo)) S.say(T(S.sfida.d.riga), 5, 3.6); if (n > 1) ui.keysT = 0; return n; }
+  parte(S, ui) { const id = S.sfida.id, rete = !!S.flotta.gioco; if (rete) S.msg = { txt: T(S.sfida.d.riga), prio: 5, dur: 1.5 }; const n = this.volte[id] = (this.volte[id] || 0) + 1; this.ultima = id; if (!rete && n < 3 && !this.fatta(id, S.sfida.modo)) S.say(T(S.sfida.d.riga), 5, 3.6); if (n > 1) ui.keysT = 0; return n; }
 
   // il foglio: medaglia, risultato, record, quanto manca alla prossima
-  fine(S) {
-    const e = S.over.sfida, q = sfida(e.id), c = this.a.cfg.sfide, k = e.id + ':' + e.modo, f = c.fatte[k], ok = e.valore !== null, rec = ok && meglio(e.id, e.valore, f?.[0]), n = Math.max(e.medaglia, f?.[1] || 0); if (rec) c.fatte[k] = [Math.round(e.valore * 1000) / 1000, n]; this.a.store();
+  // rete: { torna, ancora }, quando la si e' fatta in una stanza: i tasti sono altri, e sotto c'e' com'e' andata agli altri (js/rete/schermi.js)
+  fine(S, e = S.over.sfida, rete = null) {
+    const q = sfida(e.id), c = this.a.cfg.sfide, k = e.id + ':' + e.modo, f = c.fatte[k], ok = e.valore !== null, rec = ok && meglio(e.id, e.valore, f?.[0]), n = Math.max(e.medaglia, f?.[1] || 0); if (rec) c.fatte[k] = [Math.round(e.valore * 1000) / 1000, n]; this.a.store();
     const m = $('emed') || (() => { const x = E('div'); x.id = 'emed'; $('etit').before(x); return x; })(); m.innerHTML = disco(e.medaglia, 132); m.className = e.medaglia ? 'm' + e.medaglia : ''; m.hidden = false; $('end').classList.add('sfida'); $('eclas').replaceChildren(); $('estat').replaceChildren();
     const grande = t => t[0].toUpperCase() + t.slice(1), causa = e.causa && grande(e.causa.replace(/^[^:：]+[:：]\s*/, '')); // di una scuffia si dice il perche': e' quello che serve per rifarla
     $('etit').textContent = !ok ? T(e.perche || 'Tempo scaduto') : e.id === 'partenza' ? grande(T('persi {0} m', num(e.valore))) : scrivi(e.id, e.valore); const r = [ok || !causa ? T(q.nome) : causa]; if (ok && e.perche) r.push(causa || T(e.perche)); if (!ok && e.fatte) r.push(T('{0} di {1}', e.fatte, q.quante)); if (e.oltre !== null && !ok) r.push(T('{0} m oltre la linea', num(e.oltre))); if (e.pena) r.push('+' + T('{0} s', e.pena)); $('etxt').textContent = r.join(' · ');
@@ -60,9 +64,16 @@ export class SfideUI {
     if (p) st.push([T(NOMI[p[0]]), tondo(e.id, p[1]) + (ok && e.medaglia < p[0] ? '  (' + this.manca(q, e.valore, p[1]) + ')' : '')]);
     const V = e.voti; if (V && e.mosse.length) for (const [k, t] of [['insieme', 'Insieme'], ['momento', 'Al momento giusto'], ['piatta', 'Barca piatta'], ['veloce', 'Velocità tenuta']]) if (V[k] !== undefined) st.push([T(t), Math.round(100 * V[k]) + (k === 'insieme' && Math.abs(V.dopo) > .25 ? `  (${T(V.dopo > 0 ? 'Prodiere' : 'Timoniere')} +${T('{0} s', num(Math.abs(V.dopo)))})` : '')]); // chi dei due arriva dopo, e di quanto: e' la cosa che serve sapere per rifarla
     $('estat').innerHTML = st.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); const t0 = performance.now(), B = (t, g, pri) => { const b = E('button', pri ? 'pri' : '', T(t)); b.type = 'button'; b.onclick = () => { if (performance.now() - t0 > 350) g(); }; return b; }; // un tasto ancora premuto dalla sfida non deve farla ripartire
+    if (rete) { this.riprova = null; const bt = [...(rete.ancora ? [B('Ancora', rete.ancora, 1)] : []), B('Torna alla stanza', rete.torna, !rete.ancora)]; if (this.a.puoRivedere) bt.push(B('Rivedi', () => this.a.rivedi())); $('ebtn').replaceChildren(...bt); $('end').hidden = false; bt[0].focus(); this.S = S; return; }
     this.riprova = () => { if (S.duo) this.a.due.vai = true; this.a.begin(true); }; const bt = [B('Riprova', this.riprova, 1), B('Prossima', () => { const L = possibili(e.modo === 'due'); c.sel = L[(L.indexOf(q) + 1) % L.length].id; this.a.store(); this.riprova(); })]; if (this.a.puoRivedere) bt.push(B('Rivedi', () => this.a.rivedi())); bt.push(B('Menu', () => this.a.toMenu())); $('ebtn').replaceChildren(...bt); $('end').hidden = false; bt[0].focus(); this.S = S;
   }
   manca(q, v, s) { const d = Math.abs(v - s); return q.misura === 'tempo' ? T('mancano {0} s', num(d)) : q.misura === 'nodi' ? T('mancano {0} nodi', num(d)) : q.misura === 'metri' ? T('mancano {0} m', d < 10 ? num(d) : Math.round(d)) : T('mancano {0} punti', Math.ceil(d)); }
+  // --- in una stanza ---
+  // quali si possono fare: quelle in due solo se in due ci sono tutte le barche
+  inStanza(tuttiInDue) { return insieme(tuttiInDue); }
+  di(id) { return sfida(id); }
+  // com'e' andata a uno: medaglia e numero, da mettere in fila
+  voce(id, modo, v) { const d = E('dd', null); d.innerHTML = disco(medaglia(id, modo, v), 22); d.append(v === null || v === undefined ? T('non riuscita') : scrivi(id, v)); return d; }
   // il foglio di fine regata torna com'era
   pulisci() { $('end').classList.remove('sfida'); if ($('emed')) $('emed').hidden = true; }
   // in due si riparte con le due maiuscole, come sempre
