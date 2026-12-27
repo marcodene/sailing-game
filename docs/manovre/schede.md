@@ -301,14 +301,14 @@ Video: [29er Righting Techniques, 2:32-2:38](https://www.youtube.com/watch?v=II5
 |---|---|---|
 | Scatto piu' grande di un punto del corpo in 1/240 s, 17 manovre in barca | 4,3 cm | 2,3 cm |
 | Lo stesso, 11 fra scuffie, cadute e risalite | 34,7 cm | 3,0 cm |
-| Per quanto due corpi si attraversano di oltre 3 cm, media di 12 manovre | 0,33 s | 0,09 s |
+| Per quanto due corpi si attraversano di oltre 3 cm, media di 12 manovre | 0,33 s | 0,10 s |
 | Per quanto lo stick attraversa un corpo di oltre 3 cm, media di 12 manovre | 2,9 s | 0,2 s |
 | Moto della barca | | identico, istante per istante |
 | Un fotogramma, con una barca e con sei (qui disegna il processore, vale solo il confronto) | 1142 e 1346 ms | 1145 e 1349 ms |
 | Muovere barca e velisti durante una strambata | 1,1 ms | 1,4 ms |
 | Triangoli di prodiere e timoniere | 35.722 e 34.555 | 34.933 e 34.135 |
 
-Quello che resta: per un attimo lo stick contro il bacino o la spalla di chi timona mentre cambia lato, fino a 9 cm, e le braccia dei due quando si passano la randa. Lo misura `node test/movimenti.test.mjs`, a ogni modifica.
+Quello che resta: per un attimo lo stick contro il bacino o la spalla di chi timona mentre cambia lato, fino a 9 cm, e il braccio che porge la randa contro la gamba del prodiere, fino a 11. Lo misura `node test/movimenti.test.mjs`, a ogni modifica.
 
 **Scelte fatte dove nei video non si vede**
 - Rientro dal trapezio: entra per primo il piede di poppa.
