@@ -94,7 +94,7 @@ node test/registro.test.mjs   # the recorder gives back the same game
 npm run prove-rete            # rooms, referee, whole online races
 ```
 
-`test/scenes.py` with `test/play.py` takes pictures of the real page. `test/occhi.py` does the same through the eyes of the sailors, `test/acqua_foto.py` compares the old and the new water, `test/scuffia.py` capsizes in nine ways and watches every frame, live and in the replay. They need Python, Playwright and Chrome. `test/misura.html` measures the cost of the water on your own machine.
+`test/scenes.py` with `test/play.py` takes pictures of the real page. `test/occhi.py` does the same through the eyes of the sailors, `test/acqua_foto.py` takes pictures and films of the water in repeatable scenes, `test/scuffia.py` capsizes in nine ways and watches every frame, live and in the replay. They need Python, Playwright and Chrome. `test/misura.html` measures the cost of a frame on your own machine; both can put another copy of the game beside this one.
 
 ## Credits
 

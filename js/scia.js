@@ -65,7 +65,7 @@ export class Scia {
   // un pezzo di scia lunga lasciato nel passato: lo rifa' il replay quando salta nel tempo
   ricorda(id, c, b) { this.traccia(id).update(c, b, id ? 1 : 0); }
   traccia(id) { let T = this.tracce.get(id); if (!T) { this.tracce.set(id, T = new Traccia(this.matL)); this.sL.add(T.m); } return T; }
-  // un corpo che cade in acqua, dove non c'e' ancora un contatto descritto: r raggio, k forza (0..1,6)
+  // un colpo sull'acqua che nessun contatto descrive: la prua che si infila e l'onda che le si chiude sopra (fx.js). r raggio, k forza (0..1,6)
   splash(x, y, r, k) { if (this.spl.length < 24) this.spl.push([x, y, r, k]); }
   // schiuma dove ricade l'acqua lanciata: gocce (r piccolo) e lame. [x, y, mezzo lato lungo x, y, mezza larghezza, schiuma]
   caduta(x, y, ax, ay, w, k) { if (this.cadute.length < 200) this.cadute.push([x, y, ax, ay, w, k]); }
@@ -108,7 +108,8 @@ export class Scia {
     const T = this.timbra; for (const z of c.vivi) {
       if (!(z.k > 0)) continue; const la = Math.hypot(z.ax, z.ay), ur = z.ur, via = ur * dt, dx = ur > .05 ? z.rx / ur : 0, dy = ur > .05 ? z.ry / ur : 0, alto = Math.exp(-Math.max(0, z.imm - 2 * z.r) / .22) * Math.min(1, z.k * 1.8) * forza, seme = (z.i * .37 + z.x) % 1;
       if (z.tela) { T.metti(z.x, z.y, z.ax, z.ay, z.w, 1, 0, 0, 3 * dt * alto, 0, 0, 0); const f = z.ia <= 0 !== z.ib <= 0 ? z.ia / (z.ia - z.ib) : -1, v = Math.abs(z.cad); // f: dove il pelo dell'acqua taglia la tela. Li' corre un filo di schiuma
-        if (f >= 0 && v > .3) { const P = z.P, g = smooth(.3, 1.8, v) * Math.min(1, dt * 7) * forza; T.metti(P[0] + (P[3] - P[0]) * f, P[1] + (P[4] - P[1]) * f, c.M[1] * z.w, c.M[5] * z.w, .11 + .08 * v, 1, seme, 0, 0, 1.5 * g, .8 * g, .6); } }
+        if (ur > .5) { const s = smooth(.5, 2.4, ur) * via / (la * 2 + via) * alto; if (s > .003) T.metti(z.x, z.y, z.ax, z.ay, z.w, 1, seme, 0, 0, .55 * s, .6 * s, .95); } // trascinata sull'acqua, la tela la sbianca
+        if (f >= 0 && v > .3) { const P = z.P, g = smooth(.3, 1.8, v) * Math.min(1, dt * 7) * forza; T.metti(P[0] + (P[3] - P[0]) * f, P[1] + (P[4] - P[1]) * f, z.tx * z.w, z.ty * z.w, .11 + .08 * v, 1, seme, 0, 0, 1.5 * g, .8 * g, .6); } }
       else { const al = la > z.w ? Math.abs(z.ax * dx + z.ay * dy) / la : 1, ux = la > z.w ? z.ax / la : dx || 1, uy = la > z.w ? z.ay / la : dy, l = Math.max(la, z.w), e = l * al + z.w * (1 - al), per = via / (2 * e + via) * 1.18, su = Math.min(1, dt * 5) * smooth(1.2, 3.6, Math.abs(z.cad)) + Math.min(1, dt * 14) * smooth(1.5, 26, z.calcio) / (alto + .1), k = smooth(1.1, 4.4, ur) * per; // per: quanto ne tocca a questo fotogramma, perche' il segno lasciato non dipenda da quanti sono
         if (k + su > .004) T.metti(z.x, z.y, ux * (l + via / 2 * al), uy * (l + via / 2 * al), z.w + .03 + via / 2 * (1 - al), 1, seme, Math.min(.14, .02 + .035 * ur) * smooth(.5, 2.5, ur) * per * alto, .35 * k * alto, (.36 * k + .42 * su) * alto, (.45 * k + .5 * su) * alto, .85); }
       if (z.colpo > 0) { const J = .5 * z.colpo * z.cad, B = Math.min(1, Math.sqrt(J) / (z.tela ? 9 : 5)) * forza, C = z.tela ? .22 * B : Math.min(.55, J / 60 + (z.i > 1 && z.i < 6 ? .11 * Math.sqrt(Math.min(J, 4)) : 0)) * forza; /* una mano che entra lascia il suo segno anche con poca forza */ if (B > .04) { const m = /* C: quanta schiuma, in proporzione all'energia: chi entra piano a ogni onda non fa un tappeto */ z.w + (z.tela ? 0 : .10 + .30 * B), l = la + m, ux = la > .02 ? z.ax / la : 1, uy = la > .02 ? z.ay / la : 0; T.metti(z.x, z.y, ux * l, uy * l, m, 0, seme, 0, .2 * B, C, 1.35 * C, .75); } } }

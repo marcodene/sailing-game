@@ -11,6 +11,7 @@ Scafo in planata, salti, corpi, scuffia, vele e altre barche muovono l'acqua con
 | `js/lame.js` | I fogli d'acqua: fianchi dello scafo, corona attorno a chi cade, ventaglio davanti a chi e' trascinato, acqua che scappa da sotto una vela |
 | `js/fx.js` | Le gocce sciolte e quelle che colano. Quelle che ricadono sull'acqua lasciano schiuma |
 | `js/sailor3d.js` | `punti`: quindici punti di ogni corpo, dalla posa che si disegna |
+| `js/telo.js`, `js/caduto.js` | Le reti di punti delle vele che non tiene piu' niente, e il pezzo d'albero spezzato: il contatto li legge da li' |
 | `js/audio.js` | Il fruscio segue quanto scafo tocca, le lame e i corpi trascinati; il tonfo segue l'energia di chi cade |
 | `js/main.js` | `contatti`: chi c'e' in questo fotogramma. `asciuga`: partita nuova o salto nel tempo, si ricomincia da capo |
 
@@ -21,9 +22,11 @@ Se `physics.js` cambia le formule del galleggiamento va cambiata anche `carico29
 
 **Scafo coricato.** Di ogni sezione si taglia il contorno col pelo dell'acqua, a qualunque angolo. Il peso e' quello della barca (90 kg) piu' chi c'e' sopra.
 
-**Tutto il resto** e' fatto di pezzi: segmenti con uno spessore. Dodici per corpo, cinque di albero, nove strisce di vela, due di boma, due di bordo, uno di deriva. Una funzione sola (`bagna`) dice quanto ognuno e' sotto e che colpo da' entrando. Un corpo che cade a 4 m/s da' all'acqua circa il suo peso per la sua velocita'; chi galleggia fermo non la muove.
+**Tutto il resto** e' fatto di pezzi: segmenti con uno spessore. Dodici per corpo, cinque di albero, nove strisce di vela, sei riquadri per il gennaker in acqua, due di boma, due di bordo, uno di deriva. Una funzione sola (`bagna`) dice quanto ognuno e' sotto e che colpo da' entrando. Un corpo che cade a 4 m/s da' all'acqua circa il suo peso per la sua velocita'; chi galleggia fermo non la muove.
 
 **I corpi, dovunque siano.** I dodici pezzi vengono dalla posa che si disegna, quindi valgono per chi e' al trapezio, appeso al filo, attaccato allo scafo, a nuoto nel lago o seduto al suo posto durante la scuffia: non serve un caso per ognuno. L'acqua che corre attorno a un corpo si chiede dove sta lui: a trenta metri dalla barca, su onde alte, la differenza arriva a 1 m/s. Un piede che sale svelto appena sotto il pelo dell'acqua lo rompe (`calcio`, in watt): da li' vengono gli spruzzi di chi nuota.
+
+**Le vele che non tiene piu' niente.** A barca coricata il gennaker galleggia finche' uno non lo tira nella calza; con l'albero spezzato cadono in acqua anche randa e fiocco. Dove stanno lo sa solo la rete di punti che si disegna, quindi si leggono da li' (`sciolte`), a riquadri: una tela distesa tocca tutta, una ammucchiata quasi niente. Il pezzo d'albero caduto si legge allo stesso modo. Finche' la randa e' sull'albero si usa invece l'angolo del boma, che e' della fisica, con la velocita' con cui il boma gira.
 
 **Una barca nuova** e' una riga in `SCAFI`: sezioni, pale, peso, attrezzatura, posizione di poppa e prua, e la funzione che dice quanto regge ogni sezione. Il resto non cambia.
 
@@ -65,13 +68,12 @@ Il replay passa dallo stesso contatto: lo legge dalla barca rifatta dal nastro (
 Se serve tempo, si toglie in quest'ordine: lame delle altre barche, spruzzi delle lame, onde a 30 passi al secondo, schiuma a 256.
 
 ## Confrontare e misurare
-- `index.html?acqua=prima` rimette l'acqua di prima. Serve solo ai confronti: quando quella nuova sara' approvata si toglie, insieme alla classe `Field`, ai nastri `Wake` e agli schizzi a copione.
-- `test/misura.html` apre le due versioni, le misura a turno su sei scene e dice i millisecondi. Va aperta da un servitore locale (`python3 -m http.server 8000`, poi `http://localhost:8000/test/misura.html`).
-- `test/acqua_foto.py` fa foto e filmati prima e dopo, dalla stessa inquadratura.
-- `test/acqua_scena.js` tiene le scene ripetibili: planata, salto, bolina, trapezio, uomo in mare, scuffia, sei barche di bolina e in poppa.
+- `test/misura.html` apre il gioco, misura sei scene e dice i millisecondi. Va aperta da un servitore locale (`python3 -m http.server 8000`, poi `http://localhost:8000/test/misura.html`). Con `?contro=../prima/index.html` misura a turno anche un'altra copia del gioco, messa in quella cartella, e dice la differenza.
+- `test/acqua_foto.py` fa foto e filmati; con `CONTRO=` mette accanto un'altra copia, dalla stessa inquadratura.
+- `test/acqua_scena.js` tiene le scene ripetibili: planata, salto, bolina, trapezio, uomo in mare, scuffia, scuffia col gennaker, albero spezzato, sei barche di bolina e in poppa.
+- L'acqua di prima (classe `Field`, nastri `Wake`, schizzi a copione) non c'e' piu'. L'ultima versione che le aveva tutte e due e' il commit `f57f1bb`: li' `index.html?acqua=prima` rimette la vecchia, e `test/misura.html` le confronta da sola.
 
 ## Che cosa manca
 - Lo scafo sul fianco muove l'acqua ma non ha un filo di schiuma attorno.
-- Il gennaker in acqua e' tre strisce: basta per la schiuma, non per la tela che si riempie.
+- Il gennaker in acqua muove l'acqua ma non se ne riempie: quanto pesa lo dice la fisica (`zuppa`), non la forma della tela.
 - L'acqua che resta in coperta e scorre via dallo specchio non c'e'.
-- Un albero spezzato che cade usa ancora gli schizzi di `fx.js` (`tonfo`): i pezzi rotti non sono nel contatto.
