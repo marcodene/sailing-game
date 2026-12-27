@@ -47,7 +47,7 @@ try:
         sec = arrivati((A, B, C, D)); F = [g.evaluate(CLAS) for g in (A, B, C, D)]; v('finito dopo due prove, la stessa classifica finale per tutti', F[0]['finito'] and F[0]['prove'] == 2 and all(f == F[0] for f in F), F); print('\n'.join('      ' + r for r in F[0]['testo'].split('\n')), flush=True); v('chi e’ arrivato tardi c’e’, e la prova che non ha corso e’ DNC', re.search(r'Elio, .*: 5 DNC-', F[0]['testo']) is not None)
         time.sleep(.5); foto(A, 'to5'); foto(C, 'to5c'); A.click('.tab header button'); time.sleep(.3); v('copiata negli appunti', A.evaluate("navigator.clipboard.readText()") == F[0]['testo'])
         for g in (A, B, C, D): g.click('.rtorna')
-        time.sleep(.6); foto(A, 'to6'); foto(C, 'to6c'); v('nella stanza il podio e la classifica, e si puo’ ricominciare', all(g.locator('.rsala .podio').is_visible() for g in (A, C)) and T(A, 'Vela libera') in A.inner_text('.rsala')); v('nessun errore nelle pagine', not er); er and print(er[:6]); br.close()
+        time.sleep(.6); foto(A, 'to6'); foto(C, 'to6c'); v('la stanza si riapre dall’alto, dove c’e’ la classifica', A.evaluate("document.getElementById('menu').scrollTop") == 0); v('nella stanza il podio e la classifica, e si puo’ ricominciare', all(g.locator('.rsala .podio').is_visible() for g in (A, C)) and T(A, 'Vela libera') in A.inner_text('.rsala')); v('nessun errore nelle pagine', not er); er and print(er[:6]); br.close()
 finally:
     SRV.kill()
 print('tutto bene' if not NO else f'{len(NO)} cose da guardare'); sys.exit(1 if NO else 0)

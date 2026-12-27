@@ -71,7 +71,7 @@ class Schermi {
   righe() { const C = this.C, L = this.lista || []; if (!C) return; if (!L.length) { C.lista.replaceChildren(E('p', 'rvuoto', this.lista ? T('Nessuna stanza aperta') : '')); return; } C.lista.replaceChildren(...L.map(s => { const piena = s.gente >= s.posti, b = B(null, () => this.entra(s.codice, null, true)); b.append(E('b', null, s.capo), E('span', 'ok', T('{0} di {1}', s.gente, s.posti)), E('small', null, T('{0} nodi', Math.round(s.vento)) + (s.tipo === 'libera' ? ' · ' + T('vela libera') : (s.prove > 1 ? ' · ' + T('Prova {0} di {1}', s.prova, s.prove) : '') + (s.stato === 'regata' ? ' · ' + T('in regata') : '')))); b.disabled = piena || !!this.aspetta; return b; })); }
 
   // --- la stanza --------------------------------------------------------------------
-  menu() { if (this.dentro) this.disponi(); } // main.js e' tornato al menu
+  menu() { if (!this.dentro) return; this.disponi(); $('menu').scrollTop = 0; } // main.js e' tornato al menu: si guarda dall'alto, dove c'e' la classifica nuova, e non da dove si era scelto il vento
   aggiorna(m) {
     const prima = this.S0; this.S0 = m; this.G.mare?.(); const io = m.gente.find(p => p.n === this.filo.io); if (m.stato === 'regata' && prima?.stato !== 'regata' && io?.corre) { this.ris = null; this.comincia(m); return; } if (this.gara && m.stato === 'regata') this.gara.flotta.stanza(m);
     if (this.gara && prima && prima.capo !== m.capo && m.capo === this.filo.io) this.gara.say(T('Ora comandi tu'), 3, 2.4); if (this.G.state === 'menu') this.disponi(); else this.foglio();
