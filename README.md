@@ -1,6 +1,6 @@
 # Sailing Game
 
-A sailing game that runs in the browser. You sail a 29er skiff on the northern end of Lake Garda, as helm or as crew. The computer does the other job, or a friend does it on the same keyboard. Races are against up to ten named opponents, each with their own way of sailing. Online, up to six boats race or just sail together, and two friends can sail the same boat from two computers.
+A sailing game that runs in the browser. You sail a 29er skiff on the northern end of Lake Garda, as helm or as crew. The computer does the other job, or a friend does it on the same keyboard. Races are against up to ten named opponents, each with their own way of sailing. Nine challenges of one to three minutes give bronze, silver and gold: six for anybody, three for two people on one keyboard, scored on how well they move together. Online, up to six boats race or just sail together, and two friends can sail the same boat from two computers.
 
 The physics is a real model: sail forces with their true centres, heel, leeway, planing, capsize and righting, wind shadow, gusts, waves. Hulls dent and break, sails rip. On the trapeze you can drop into the water, lose your feet and end up swimming: the boat has to come back for you. Capsize with the gennaker up and it stays in the water until one of you pulls it in: only then does the boat come up.
 
@@ -43,6 +43,7 @@ Then open http://127.0.0.1:8080. To put it on the internet, import this reposito
 | N | what shows the wind: dial, air, ribbons | same |
 | B | weight: me or automatic | weight: me or automatic |
 | Tab | change role | change role |
+| In a challenge: Enter | start again at once | same (two on one keyboard: both Shifts, at the end) |
 | In the water: ← →, W, S | turn, swim hard, stop | same |
 | In the replay: Space, ← →, Shift ← →, V, Esc | pause, 5 seconds, moments, camera, exit | same |
 
@@ -61,6 +62,7 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | `js/ai.js`, `session.js`, `flotta.js`, `personaggi.js` | The computer sailor, rules of the race, other boats and who sails them |
 | `js/registro.js`, `regia.js`, `replay.js`, `clip.js`, `mp4.js` | Recorder, camera direction, replay, video |
 | `js/duo.js`, `duoui.js` | Two people on one keyboard |
+| `js/sfide.js`, `sfideui.js` | The nine challenges: conditions, how each is measured, medals, synchrony. No graphics in the first |
 | `js/rete/`, `server/` | Online races: messages, rooms, referee, screens; the service for Cloudflare and for Node |
 | `js/forma.js` | The shape of the sails at this instant, read from the physics. No graphics: `sails.js` only draws it |
 | `js/world.js`, `water.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `sailor3d.js`, `motion.js`, `lontane.js`, `leggera.js`, `mare.js`, `telo.js`, `fx.js`, `post.js` | Everything you see |
@@ -84,6 +86,8 @@ node test/forma.test.mjs      # the sails you see have the shape the physics is 
 node test/session.test.mjs    # rules, messages
 node test/gioco.test.mjs      # whole games played by a simulated person
 node test/duo.test.mjs        # two people on one keyboard
+node test/sfide.test.mjs      # the challenges: same conditions every time, every ending, medals are earned and gold is possible
+node test/sfide_tara.mjs      # table: who gets which medal, computer and simulated people, alone and in two
 node test/lingue.test.mjs     # every text in every language
 node test/occhi.test.mjs      # first person: the eye stays in the head, nothing cuts through the face, water on the lens
 node test/contatto.test.mjs   # what touches the water: weight, heel, jumps, landings, bodies, capsizes; reading it never changes the physics
@@ -94,7 +98,7 @@ node test/registro.test.mjs   # the recorder gives back the same game
 npm run prove-rete            # rooms, referee, whole online races
 ```
 
-`test/scenes.py` with `test/play.py` takes pictures of the real page. `test/occhi.py` does the same through the eyes of the sailors, `test/acqua_foto.py` takes pictures and films of the water in repeatable scenes, `test/scuffia.py` capsizes in nine ways and watches every frame, live and in the replay. They need Python, Playwright and Chrome. `test/misura.html` measures the cost of a frame on your own machine; both can put another copy of the game beside this one.
+`test/scenes.py` with `test/play.py` takes pictures of the real page. `test/occhi.py` does the same through the eyes of the sailors, `test/acqua_foto.py` takes pictures and films of the water in repeatable scenes, `test/scuffia.py` capsizes in nine ways and watches every frame, live and in the replay, `test/sfide_mani.py` plays the challenges with real keys and clicks. They need Python, Playwright and Chrome. `test/misura.html` measures the cost of a frame on your own machine; both can put another copy of the game beside this one.
 
 ## Credits
 
