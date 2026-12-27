@@ -63,7 +63,7 @@ export class Coppia {
 export const SFIDE = [
   { id: 'partenza', nome: 'Partenza perfetta', riga: 'Sulla linea, al via, a tutta velocità', misura: 'metri', meno: true, sec: 60,
     o: { mode: 'regata', wind: { mean: 12, gust: .14, gustFreq: .45, lull: .12, lullFreq: .35, shift: 3, waves: .35 }, seed: 11, count: 40, laps: 1, len: 260, rival: 'buono', avversari: ['jonas', 'nina', 'luca', 'greta', 'sofie'] },
-    soglie: { timoniere: [25, 12, 5], prodiere: [25, 12, 5], due: [25, 12, 5] },
+    soglie: { timoniere: [15, 10, 5], prodiere: [4.2, 3.3, 2.7], due: [15, 10, 5] },
     dopo: 15, ideale: 34, // quanti secondi dopo il via si misura, e quanti metri verso il vento ha fatto a quel punto chi passa la linea allo zero gia' a tutta velocita': 33-34, da ogni posto della linea, col computer esperto
     prepara(Z, S) { S.ocsMsg = 1; },
     passo(Z, dt, S, b) {
@@ -74,7 +74,7 @@ export const SFIDE = [
 
   { id: 'slalom', nome: 'Slalom', riga: 'Arancio a sinistra, gialle a dritta', misura: 'tempo', meno: true, sec: 180,
     o: { mode: 'libera', wind: { mean: 13, gust: .16, gustFreq: .45, lull: .12, lullFreq: .3, shift: 3, waves: .35 }, seed: 7, start: 'lasco' },
-    soglie: { timoniere: [95, 80, 70], prodiere: [95, 80, 70], due: [95, 80, 70] },
+    soglie: { timoniere: [105, 87, 82], prodiere: [100, 85, 81], due: [115, 92, 82] },
     strada: true, twa: 102, boe: 10, passo_: 36, largo: 3.5, prima: 50, tocco: 5, salto: 10, // rotta della fila rispetto al vento; quante boe, ogni quanti metri, di quanto sono sfalsate; metri prima della prima; secondi per ogni boa toccata, e per ogni boa passata dalla parte sbagliata: andare dritti deve costare piu' di quel che fa guadagnare
     prepara(Z, S) {
       const q = this, g = 180 - q.twa, [ux, uy] = verso(g), [lx, ly] = verso(g - 90), x0 = -200, y0 = -150; Z.asse = [ux, uy, lx, ly, x0, y0]; // u: avanti lungo la fila; l: a sinistra
@@ -92,7 +92,7 @@ export const SFIDE = [
 
   { id: 'strambate', nome: 'Dieci strambate', riga: 'Più in fretta che puoi, senza scuffiare', misura: 'tempo', meno: true, sec: 180,
     o: { mode: 'libera', wind: { mean: 14.5, gust: .20, gustFreq: .5, lull: .15, lullFreq: .3, shift: 4, waves: .4 }, seed: 3, start: 'lasco', gen: true, holder: 'helm', dove: [0, -1000] },
-    soglie: { timoniere: [110, 85, 70], prodiere: [110, 85, 70], due: [110, 85, 70] },
+    soglie: { timoniere: [75, 58, 46], prodiere: [105, 85, 73], due: [100, 75, 50] },
     quante: 10,
     prepara(Z, S, b) { Z.siedi(.7); Z.fatte = 0; Z.w = b.windSide; Z.p = 0; },
     // una strambata vale quando il gennaker e' pieno dalla parte nuova, e la barca e' uscita dalla poppa piena: dondolare attorno al vento non conta
@@ -103,8 +103,8 @@ export const SFIDE = [
     ora: Z => Z.t, stato(Z) { return T('{0} di {1}', Z.fatte, this.quante); } },
 
   { id: 'velocita', nome: 'Velocità massima', riga: 'I dieci secondi più veloci', misura: 'nodi', sec: 90,
-    o: { mode: 'libera', wind: { mean: 21, gust: .30, gustFreq: .6, lull: .12, lullFreq: .25, shift: 4, waves: .35 }, seed: 4, holder: 'helm', dove: [-300, -1500] }, // si parte di bolina: poggiare, issare e trovare l'angolo fa parte della sfida
-    soglie: { timoniere: [18, 21, 24], prodiere: [18, 21, 24], due: [18, 21, 24] },
+    o: { mode: 'libera', wind: { mean: 20, gust: .30, gustFreq: .6, lull: .12, lullFreq: .25, shift: 4, waves: .35 }, seed: 35, holder: 'helm', dove: [-300, -1500] }, // si parte di bolina: poggiare, issare e trovare l'angolo fa parte della sfida. Con questo seme la raffica piu' grossa passa nell'ultimo mezzo minuto: bisogna vederla e andarle incontro
+    soglie: { timoniere: [20, 23, 24.5], prodiere: [20, 23, 24.2], due: [18.5, 20.5, 22.5] },
     finestra: 10, // secondi: la media si fa sulla strada percorsa, come le classifiche col GPS
     prepara(Z, S, b) { Z.nastro = new Float64Array(Math.round(this.finestra / DT)); Z.i = Z.piene = Z.somma = 0; Z.best = 0; Z.ora10 = 0; Z.px = b.x; Z.py = b.y; },
     passo(Z, dt, S, b) {
@@ -116,7 +116,7 @@ export const SFIDE = [
 
   { id: 'burrasca', nome: 'Burrasca', riga: 'Due minuti per avvicinarti al porto', misura: 'metri', sec: 120,
     o: { mode: 'libera', wind: { mean: 32, gust: .30, gustFreq: .60, lull: .20, lullFreq: .30, shift: 7, waves: .60, onda: 2.5 }, seed: 4, holder: 'crew', dove: [-650, -200] },
-    soglie: { timoniere: [250, 450, 650], prodiere: [250, 450, 650], due: [250, 450, 650] },
+    soglie: { timoniere: [430, 560, 700], prodiere: [400, 560, 740], due: [450, 650, 800] },
     twa: 74, lontano: 1500, // il porto: rotta rispetto al vento medio, e metri. Alla deriva ci si allontana
     prepara(Z, S, b) { const [ux, uy] = verso(180 - this.twa); Z.porto = [b.x + ux * this.lontano, b.y + uy * this.lontano]; Z.d0 = this.manca(Z, b); Z.fatti = 0; Z.meta = { x: Z.porto[0], y: Z.porto[1], testo: 'Porto', h: 6 }; S.ai.noGen = true; },
     manca: (Z, b) => Math.hypot(b.x - Z.porto[0], b.y - Z.porto[1]),
@@ -126,7 +126,7 @@ export const SFIDE = [
 
   { id: 'nazare', nome: 'Surf a Nazaré', riga: 'Più metri che puoi su un’onda sola', misura: 'metri', sec: 120,
     o: { mode: 'libera', wind: { mean: 15, gust: .12, gustFreq: .30, lull: .12, lullFreq: .20, shift: 3, waves: 1, onda: 12, ogni: 10 }, seed: 3, start: 'lasco', gen: true, holder: 'helm', dove: [0, -1300] },
-    soglie: { timoniere: [40, 100, 180], prodiere: [40, 100, 180], due: [40, 100, 180] },
+    soglie: { timoniere: [66, 130, 230], prodiere: [66, 85, 110], due: [66, 110, 200] },
     prepara(Z, S, b) { S.waves.parti(b.x, b.y, -.7); Z.siedi(1); b.posa(S.waves); Z.metri = Z.best = 0; Z.q = {}; Z.z = {}; Z.px = b.x; Z.py = b.y; Z.lato = 1; }, // una cresta e' appena passata: c'e' il tempo di guardarsi attorno prima della prossima
     passo(Z, dt, S, b) {
       const d = Math.hypot(b.x - Z.px, b.y - Z.py); Z.px = b.x; Z.py = b.y; if (b.mode !== 'sail') { Z.chiudi(Z.best > 0 ? Z.best : null, 'Scuffia'); return; }
@@ -141,7 +141,7 @@ export const SFIDE = [
 
   { id: 'virate', nome: 'Virate a tempo', riga: 'Sei virate: passate insieme, barca piatta', due: true, misura: 'punti', sec: 120,
     o: { mode: 'libera', wind: { mean: 13, gust: .14, gustFreq: .45, lull: .12, lullFreq: .30, shift: 3, waves: .35 }, seed: 9, holder: 'crew', dove: [0, 300] },
-    soglie: { due: [55, 72, 86] },
+    soglie: { due: [60, 76, 90] },
     quante: 6,
     prepara(Z, S, b) { Z.coppia = new Coppia(S); Z.mosse = []; },
     passo(Z, dt, S, b) { const C = Z.coppia; C.passo(dt); for (const m of C.pronte()) if (m.tipo === 'virata' && Z.mosse.length < this.quante) Z.segna(m); if (Z.mosse.length >= this.quante || Z.t >= this.sec) Z.chiudi(media(Z.mosse, this.quante)); },
@@ -149,7 +149,7 @@ export const SFIDE = [
 
   { id: 'giro', nome: 'Su, strambata, giù', riga: 'Due boe: issa, stramba, ammaina, orza', due: true, misura: 'punti', sec: 150,
     o: { mode: 'libera', wind: { mean: 13, gust: .14, gustFreq: .45, lull: .12, lullFreq: .30, shift: 3, waves: .35 }, seed: 5, holder: 'crew' },
-    soglie: { due: [50, 68, 84] },
+    soglie: { due: [50, 66, 88] },
     alto: 230, quante: 4, // metri fra le due boe, lungo il vento; le mosse che contano: issata, strambata, ammainata, orzata
     prepara(Z, S, b) {
       const x0 = -40, y0 = 60, h = this.alto; Z.boe = [{ x: x0, y: y0 - h, lato: -1, id: 'b0' }, { x: x0 + 14, y: y0, lato: -1, id: 'b1' }]; Z.metti(x0 - 62, y0 - h - 3, 72); Z.k = 0; Z.coppia = new Coppia(S); Z.mosse = []; Z.fatte = {}; Z.pa = null; },
@@ -163,7 +163,7 @@ export const SFIDE = [
 
   { id: 'piatti', nome: 'Barca piatta', riga: 'Sotto raffica, piatta e veloce', due: true, misura: 'punti', sec: 90,
     o: { mode: 'libera', wind: { mean: 14, gust: .45, gustFreq: 1, lull: .30, lullFreq: .7, shift: 5, waves: .40 }, seed: 38, holder: 'crew', dove: [0, 400] },
-    soglie: { due: [50, 66, 80] },
+    soglie: { due: [45, 66, 86] },
     passoBuono: 4.3, // nodi verso il vento di una coppia brava, con questo vento: chi va piu' piano perde punti in proporzione, cosi' stare fermi con le vele al vento non rende
     prepara(Z, S, b) { Z.coppia = new Coppia(S); Z.mosse = []; Z.pi = Z.ti = 0; Z.y0 = S.race.ar(b.x, b.y)[0]; },
     passo(Z, dt, S, b) { const C = Z.coppia; C.passo(dt); for (const m of C.pronte()) if (m.tipo === 'raffica') Z.mosse.push(m); const h = b.heelLee / D; Z.ti += dt; if (b.mode === 'sail') Z.pi += dt * piatta(h - 3, 4, 16); if (Z.t >= this.sec) Z.chiudi(this.punti(Z, S, b)); },
