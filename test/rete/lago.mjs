@@ -30,10 +30,13 @@ export class Lago {
   // apre il menu, o cambia pagina: il gioco non riceve piu' tasti
   via(P, si) { P.pausa = si; P.G.flotta.assenza(si); }
   // torna nella stanza mentre gli altri restano in acqua
-  lascia(P) { this.S.testo(P.filo.io, { t: 'lascio' }); P.vecchia = P.G; P.G = null; P.finta = null; }
+  lascia(P) { this.S.testo(P.filo.io, { t: 'lascio', via: P.G?.flotta.via }); P.vecchia = P.G; P.G = null; P.finta = null; }
   // la pagina si chiude e si riapre: collegamento nuovo, stesso gettone, niente memoria
   ricarica(P, ms = 400) { P.giu = true; P.G = null; this.coda = this.coda.filter(m => m.P !== P); this.S.caduta(P.filo.io); P.torna = this.T + ms; }
   cade(P, ms) { P.giu = true; this.coda = this.coda.filter(m => m.P !== P); this.S.caduta(P.filo.io); P.torna = this.T + ms; P.filo.su = false; P.tiene = true; }
+  // il filo resta aperto ma verso il servitore non passa piu' niente: quello che la pagina manda resta in coda. Poi si scioglie, e arriva tutto insieme
+  ferma(P) { P.sale = 1e15; }
+  sciogli(P) { for (const m of this.coda) if (m.P === P && m.verso === 'sale') m.t = Math.min(m.t, this.T); P.sale = this.T; }
   avanti(ms, f) {
     const fine = this.T + ms; while (this.T < fine) {
       this.T += 1; this.coda.sort((a, b) => a.t - b.t || a.k - b.k); while (this.coda.length && this.coda[0].t <= this.T) { const m = this.coda.shift(); if (m.verso === 'scende') this.arriva(m.P, m.d); else if (m.P.filo.io !== null) { if (m.d instanceof Uint8Array) this.S.binario(m.P.filo.io, m.d); else this.S.testo(m.P.filo.io, m.d); } }
