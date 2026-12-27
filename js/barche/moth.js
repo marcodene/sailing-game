@@ -5,7 +5,7 @@ import { FORME } from './forme.js';
 const F = FORME.moth, D = Math.PI / 180;
 
 export const MOTH = {
-  id: 'moth', nome: 'Moth', persone: 1,
+  id: 'moth', nome: 'Moth', persone: 1, comandi: ['main', 'vang', 'out', 'cun', 'barra', 'alto'], // barra: gradi in piu' al foil del timone, girando la barra; alto: metri in piu' di quota
   mBoat: 35, mMan: 75, L: 3.355, beam: 2.25, mast: 5.9, mastX: .55, bowX: 1.68, sternX: -1.68, xg: -.10, // armata 35 kg (Day), ali larghe 2,25 (Findlay) [m]; uomo [s]
 
   main: [{ z: 1.38, a: 2.77, c: 2.17, f: 0 }, { z: 2.65, a: 2.38, c: 1.87, f: .33 }, { z: 3.92, a: 1.84, c: 1.44, f: .67 }, { z: 5.15, a: 1.01, c: .79, f: 1 }], // 8 m2, inferitura 5,1 m [m]; come si dividono [s]

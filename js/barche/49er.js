@@ -6,7 +6,7 @@ import { FORME } from './forme.js';
 const F = FORME['49er'];
 
 export const S49 = {
-  id: '49er', nome: '49er', persone: 2,
+  id: '49er', nome: '49er', persone: 2, comandi: ['main', 'jib', 'gen', 'vang', 'out', 'cun', 'der'],
   mBoat: 133, mMan: 82.5, L: 4.99, beam: 2.892, mast: 8.58, mastX: .06, bowX: 2.49, sternX: -2.495, poleX: 4.345, // 94 kg lo scafo con ali e telaio [r], armata 125-133; equipaggio 165 [m]
   xg: -.45, // baricentro della barca vuota [s]
 

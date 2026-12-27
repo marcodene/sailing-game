@@ -5,12 +5,12 @@ import { FORME } from './forme.js';
 const F = FORME.optimist;
 
 export const OPTI = {
-  id: 'optimist', nome: 'Optimist', persone: 1,
+  id: 'optimist', nome: 'Optimist', persone: 1, comandi: ['main', 'vang', 'out', 'der'], // niente cunningham; la tensione del picco qui non c'e'
   mBoat: 48, mMan: 45, L: 2.30, beam: 1.13, mast: 2.41, mastX: .86, bowX: 1.15, sternX: -1.15, xg: .01, // scafo 35 kg [r], armata 48 [s]; un ragazzo di 45 kg vestito [s]
 
   main: F.randa.strisce, alb: z => (z < 2.4 ? .84 - .042 * z : .74 - .926 * (z - 2.4)), // davanti c'e' l'albero fino a 2,4 m, poi il picco che regge la penna [m]
   // 3,3 m2 [r]. AR dalla linea portante. Tutta cazzata la varea arriva sopra lo spigolo di poppa: non c'e' carrello, la scotta tira al centro solo tirando giu' il boma [s]
-  randa: { tipo: 'tasca', area: 3.3, AR: 2.35, bordi: F.randa.bordi, ce: [1, 2.4], scotta: [10, 90, 1.35], sverg: [4, 26, .35, .65, 5, 55], piegaC: [4, 6, 50], pancia: [[.95, .85, .30, .10, .25, .5], [.80, .25, .20, .30, .20, .4]], basse: 1 },
+  randa: { tipo: 'tasca', area: 3.3, AR: 2.35, bordi: F.randa.bordi, ce: [1, 2.4], scotta: [10, 90, 1.35], sverg: [4, 26, .35, .65, 5, 55], piegaC: [0, 6, 50], pancia: [[.95, .85, .30, 0, .25, .5], [.80, .25, .20, 0, .20, .4]], basse: 1 },
   boma: { L: 2.06, z: .63, d: .04, x: .84, pezzi: [[1.3, 1.0, .63], [.6, .9, 1.1], [.9, .7, 1.95], [.4, .4, 2.7]], I: .6, giro: 6 },
   aria: { x: .36, trap: 0, y: .62, z: .40, a: 0, sbanda: .16 }, scia: { h: 2.3, hs: 3, cx: .5, x: [0, 0, 0], q: [1.0, 2.4] }, // [s]
   albero: { tira: [8, 0], sartia: { x: 0, z: 2.2 }, sezione: .0024, riempie: 200 }, // albero, picco e boma galleggiano

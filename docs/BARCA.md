@@ -18,6 +18,7 @@ The 29er keeps the curves tuned by hand on it (`scafo.tipo: 'curve'`) and must s
 
 | Field | From |
 |---|---|
+| `comandi` | the controls that boat really has, named as in `b.cmd` |
 | `mBoat`, `mMan`, `L`, `beam`, mast, bow, stern | class rules, builder |
 | `xg`, `rollio.zg`, `rollio.I`, `imbarda`, `beccheggio` | add up the parts (hull, mast, boom, sail, foils): weight, place, distance squared; plus the air that moves with the sail, `1.225 π/4 c a z²` for each strip |
 | `main`, `jib`, `gen` strips, `alb`, `str`, `gx` | drawn sail plan |
@@ -120,6 +121,7 @@ Eleven boats, one second of play: the general formulas cost no more than the 29e
 - The Optimist's measured upwind VMG hardly changes with wind (children, tacks, Baltic chop); the model gives 10-20% more above 8 knots.
 - Weights and inertias of ILCA, 49er, Optimist and Moth are sums of estimated parts. The Moth's hull shape is an estimate.
 - Moth: 10-20% faster than the 2008 prediction, which was for a boat 10 kg heavier; it needs 9-10 knots to take off because nobody pumps.
+- Jibs are self-tacking, as on 29er and 49er. The 49er's helm on the wire is a helm who hikes further (`yCinghie`), with no hook or wire. The Optimist's sprit tension is missing.
 - Single-hander recovery is the minimum: falls or steps over, climbs on the board, climbs in. Times are estimates.
 
 ## Sources

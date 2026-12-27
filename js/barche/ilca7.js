@@ -7,7 +7,7 @@ import { FORME } from './forme.js';
 const F = FORME.ilca7;
 
 export const ILCA7 = {
-  id: 'ilca7', nome: 'ILCA 7', persone: 1,
+  id: 'ilca7', nome: 'ILCA 7', persone: 1, comandi: ['main', 'vang', 'out', 'cun', 'der'],
   mBoat: 80, mMan: 82, // barca pronta 79,5 kg senza vela e senza uomo (Day 2017) [m]; un uomo da regata, vestito [s]
   L: 4.23, beam: 1.39, mast: 6.14, mastX: 1.26, bowX: 2.10, sternX: -2.115,
   xg: -.085, // baricentro della barca vuota lungo la barca: scafo 59 kg, albero 6,2, vela 2,8, boma 2,3, deriva 4,3, timone 3,2, attrezzatura 2,4 [s]

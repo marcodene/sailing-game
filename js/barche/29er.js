@@ -18,6 +18,7 @@ const xPro = (f, trap = 0, sv = 0) => { const c = lerp(-.42, -.36, trap); return
 
 export const S29 = {
   id: '29er', nome: '29er', persone: 2,
+  comandi: ['main', 'jib', 'gen', 'vang', 'out', 'cun', 'der'], // le regolazioni che ci sono davvero a bordo, coi nomi di b.cmd: servira' a chi disegna i comandi e a chi insegna
   // --- masse e misure: barca armata [m], una persona [s], lunghezza, larghezza, albero sull'acqua, e dove stanno albero, prua, specchio e punta del bompresso [m]
   mBoat: 90, mMan: 65, L: 4.45, beam: 1.77, mast: 6.25,
   mastX: .55, bowX: 2.30, sternX: -2.15, poleX: 3.85,

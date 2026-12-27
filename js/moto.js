@@ -9,6 +9,10 @@ const G = 9.81, D = Math.PI / 180, RW = 1000, W = { hp: 0, z0: 0, cf: 1, sf: 0, 
 // La bacchetta dei Moth e dei Waszp: un galleggiante a prua sente quanto e' alta la barca e muove il flap del foil davanti. Bassa: tutto giu', per decollare; alta: tutto su, per non uscire dall'acqua. cmd.alto: quanti metri piu' in alto si vuole volare (chi la porta gira una manopola)
 function bacchetta(b, dt) { const Z = b.scheda.bacchetta; if (!Z) return 0; const F = b.K.fette, k = clamp(Math.round((Z.x - F.x0) / F.d), 0, F.n - 1) * 8, h = b.heave + Z.x * Math.sin(b.pitch) - b.A[k], v = clamp((Z.quota + (b.cmd.alto || 0) - h) / Z.corsa, -1, 1) * (h < Z.quota ? Z.giu : Z.su) * D; b.flap = b.flap === undefined ? v : b.flap + (v - b.flap) * Math.min(1, dt / Z.tau); return b.flap; }
 
+// freno col quadrato della velocita', k v |v|, che in un passo non puo' fare piu' che fermare la massa m
+const ferma = (v, k, m, dt) => -m * v / dt * (1 - 1 / (1 + k * Math.abs(v) * dt / m));
+
+// b.v qui e' la velocita' di lato in orizzontale, comunque sia sbandata la barca.
 // V: quello che le vele e l'aria hanno gia' dato, assi orizzontali della barca: X avanti, Y a dritta, Z in su, N imbardata, K rollio (dritta giu'), M beccheggio (prua su); Kv: il momento delle sole vele, per lo strumento
 export function avanza(b, dt, waves, V) {
   const P = b.scheda, K = b.K, H = K.H, F = K.fette, n = K.nf, A = b.A, E = b.mo, wl = b.wl, dn = b.dn, fi = b.sb, deg = Math.abs(fi) / D, cf = Math.cos(b.phi), sf = Math.sin(b.phi), sp = Math.sin(b.psi), cp = Math.cos(b.psi), th = Math.sin(b.pitch), vela = b.mode === 'sail'; let { X, Y, Z, N, K: Kr, M } = V, Kp = 0, mp = 0, mpx = 0, mpxx = 0;
@@ -36,7 +40,7 @@ export function avanza(b, dt, waves, V) {
   N -= (LEGGI.orza * RW * K.v23 * H.L * clamp(fi, -.6, .6) * au * ua + K.smImb * (b.r - R.ro)) * Math.min(1, b.bag); // carena sbandata: sottovento orza, sopravvento poggia
   { const su = vela && pl * (b.bag > .06 ? 1 : 0); b.plane += clamp(su - b.plane, -dt / .8, dt / .8); if (!b.onPlane && b.plane > .62) { b.onPlane = true; b.ev.push(['plane']); } else if (b.onPlane && b.plane < .35) { b.onPlane = false; b.ev.push(['planeoff', 'vel']); } }
   if (dn.acqua > 1) Kr += Math.sign(fi) * dn.acqua * G * .20 * Math.tanh(deg / 7);
-  if (!vela && b.bagn > 0) { const A = RW * P.randa.area * b.bagn, vy = b.v - R.vo, Fy = -.55 * A * (.1 + .9 * Math.abs(cf)) * vy * Math.abs(vy); Y += Fy; Kr += Fy * P.mast * .42 * cf; X -= .05 * A * ua * au; } // la vela sott'acqua fa da ancora: di traverso quando la barca e' capovolta, di taglio quando e' sul fianco
+  if (!vela && b.bagn > 0) { const A = RW * P.randa.area * b.bagn, h = P.mast * .42 * cf, v = b.v - R.vo + b.p * h, Fy = ferma(v, .55 * A * (.1 + .9 * Math.abs(cf)), 1 / (1 / mt + h * h / P.rollio.I), dt); Y += Fy; Kr += Fy * h; X += ferma(ua, .05 * A, mt, dt); } // la vela sott'acqua fa da ancora: di traverso quando la barca e' capovolta, di taglio quando e' sul fianco
   // rollio. La barca pesa in alto; chi e' a bordo la tiene; gambe e busto ne assorbono una parte. Se la barca accelera di lato, barca e persone restano indietro
   const ay = clamp(b.ayf, -14, 14), nP = (b.abH + b.abC) / P.persone; let Kc = G * (mh * (hy * cf + hz * sf) + mc * (cy * cf + cz * sf)) - ay * (mh * (hz * cf - hy * sf) + mc * (cz * cf - cy * sf)); if (K.due) Kc += b.mobMoment(m * G, deg);
   // coricata: l'albero e' un tubo pieno d'aria che si appoggia sull'acqua in punta e la regge, finche' non si riempie. La vela sott'acqua frena
