@@ -127,7 +127,7 @@ export const SFIDE = [
 
   { id: 'nazare', nome: 'Surf a Nazaré', riga: 'Più metri che puoi su un’onda sola', misura: 'metri', sec: 120,
     o: { mode: 'libera', wind: { mean: 15, gust: .12, gustFreq: .30, lull: .12, lullFreq: .20, shift: 3, waves: 1, onda: 12, ogni: 10 }, seed: 3, start: 'lasco', gen: true, holder: 'helm', dove: [0, -1300] },
-    soglie: { timoniere: [66, 130, 230], prodiere: [66, 95, 130], due: [66, 110, 200] }, corsia: [90, 0], punto: Z => Z.best,
+    soglie: { timoniere: [55, 130, 230], prodiere: [66, 95, 130], due: [66, 110, 200] }, corsia: [90, 0], punto: Z => Z.best,
     prepara(Z, S, b) { S.waves.parti(b.x - Z.ox, b.y - Z.oy, -.7); Z.siedi(1); b.posa(S.waves); Z.metri = Z.best = 0; Z.q = {}; Z.z = {}; Z.px = b.x; Z.py = b.y; Z.lato = 1; }, // una cresta e' appena passata: c'e' il tempo di guardarsi attorno prima della prossima
     passo(Z, dt, S, b) {
       const d = Math.hypot(b.x - Z.px, b.y - Z.py); Z.px = b.x; Z.py = b.y; if (b.mode !== 'sail') { Z.chiudi(Z.best > 0 ? Z.best : null, 'Scuffia'); return; }
