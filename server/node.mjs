@@ -1,18 +1,22 @@
 // Il gioco con le stanze su un computer solo: per provare, per giocare in una rete di casa, o di riserva. Le regole sono le stesse di Cloudflare (js/rete/stanza.js).
 //   npm run locale                      http://127.0.0.1:8080
 //   HOST=0.0.0.0 PORTA=8080 npm run locale     anche dagli altri computer di casa
+//   MEMORIA=stanze.json npm run locale         le stanze si ritrovano anche se il programma si ferma e riparte
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { WebSocketServer } from 'ws';
 import { Stanza, Porto } from '../js/rete/stanza.js';
 import { MIME, segna, ELENCO } from './costruisci.mjs';
-const RADICE = path.resolve(import.meta.dirname, '..'), PORTA = +(process.env.PORTA || 8080), CHI = process.env.HOST || '127.0.0.1';
+const RADICE = path.resolve(import.meta.dirname, '..'), PORTA = +(process.env.PORTA || 8080), CHI = process.env.HOST || '127.0.0.1', MEMORIA = process.env.MEMORIA;
 const ora = () => Date.now(), caso = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296, porto = new Porto({ ora, caso }), stanze = new Map(), CONTI = { entrati: 0, usciti: 0, byte: 0 };
 
-function apri(codice, pubblica, conf) {
-  const fili = new Map(), S = new Stanza({ codice, pubblica, conf, ora, caso, avvisa: r => porto.aggiorna(r),
+// quello che le stanze mettono da parte (Stanza.serbo) finisce in un file, al piu' cinque volte al secondo; il file si cambia tutto insieme, cosi' non resta mai a meta'
+let tM = null; const scrivi = () => { clearTimeout(tM); tM = null; try { fs.writeFileSync(MEMORIA + '~', JSON.stringify([...stanze.values()].map(S => S.serbo()))); fs.renameSync(MEMORIA + '~', MEMORIA); } catch (e) { console.error('MEMORIA: ' + e.message); } }, metti = () => { if (MEMORIA) tM ??= setTimeout(scrivi, 200); };
+function apri(codice, pubblica, conf, serbo) {
+  const fili = new Map(), S = new Stanza({ codice, pubblica, conf, ora, caso, avvisa: r => porto.aggiorna(r), salva: metti,
     manda: (n, d) => { const w = fili.get(n); if (w?.readyState !== 1) return; const x = d instanceof Uint8Array ? d : JSON.stringify(d); CONTI.usciti++; CONTI.byte += x.length; w.send(x); },
-    chiudi: (n, m) => { const w = fili.get(n); fili.delete(n); if (w) { w.n = -1; w.close(4000, m); } } }); S.fili = fili; stanze.set(codice, S); return S;
+    chiudi: (n, m) => { const w = fili.get(n); fili.delete(n); if (w) { w.n = -1; w.close(4000, m); } } }); S.fili = fili; if (serbo) { S.riprendi(serbo); porto.vive.set(codice, { ...S.riassunto(), visto: ora() }); } stanze.set(codice, S); return S;
 }
-setInterval(() => { for (const [c, S] of stanze) { const t = S.prossimo(); if (t && ora() >= t - 1000 && S.tic()) { stanze.delete(c); porto.togli(c); } } }, 1000).unref();
+if (MEMORIA) { let L = []; try { L = JSON.parse(fs.readFileSync(MEMORIA, 'utf8')); } catch { } for (const s of L) apri(s.codice, s.pubblica, s.conf, s); for (const q of ['SIGTERM', 'SIGINT']) process.on(q, () => { scrivi(); process.exit(0); }); }
+setInterval(() => { for (const [c, S] of stanze) { const t = S.prossimo(); if (t && ora() >= t - 1000 && S.tic()) { stanze.delete(c); porto.togli(c); metti(); } } }, 1000).unref();
 
 const srv = http.createServer((q, r) => {
   const U = new URL(q.url, 'http://x'), ip = q.socket.remoteAddress, J = (d, s = 200) => r.writeHead(s, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(d));
