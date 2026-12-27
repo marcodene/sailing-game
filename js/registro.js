@@ -5,6 +5,7 @@
 import { Boat, DT, FETTE } from './physics.js';
 import { WindField, Waves, clamp, wrap } from './wind.js';
 import { fotoGente, mettiGente, traGente } from './corpi.js';
+import { lama } from './forma.js';
 
 export const VERSIONE = 1, OGNI = 4, RADE = 2, VICINO = 60; // un campione ogni quattro passi di fisica (30 al secondo); le barche lontane un campione su due; metri dalla mia barca entro cui una barca e' vicina
 const PI2 = 2 * Math.PI, GIRO = 65536 / PI2, NS = FETTE.n;
@@ -25,11 +26,11 @@ export const CAMPI = [
     ['x', 'm', 1000], ['y', 'm', 1000], ['heave', 'n', 1000], ['psi', 'a'], ['phi', 'a'], ['pitch', 'a'], ['u', 'n', 1000], ['v', 'n', 1000], ['r', 'n', 5000], ['p', 'n', 5000], ['heaveV', 'n', 1000], ['pitchV', 'n', 5000], ['boom', 'a'], ['boomV', 'n', 2000], ['mode', 'nome'],
     ['w.tws', 'n', 500], ['w.twd', 'a'], ['w.g', 's', 1], ['AWS', 'n', 500], ['AWA', 'a'], ['speedKn', 'n', 500],
     ['jibA', 'a'], ['rud', 'n', 20000], ['helmY', 'n', 10000], ['crewY', 'n', 10000], ['aftH', 'n', 10000], ['aftC', 'n', 10000], ['trap', 'b', 1], ['sv', 'b', 1], ['farf', 'b', 1], ['copJ', 'b', 1],
-    ['sMain', 'b', 1], ['sJib', 'b', 1], ['sGen', 'b', 1], ['out', 'b', 1], ['vang', 'b', 1], ['cun', 'b', 1], ['der', 'b', 1], ['hoist', 'b', 1], ['twist', 'b', .9], ['alzo', 'b', .5], ['f.main.1', 'n', 4], ['f.jib.1', 'n', 4], ['load.main', 'n', 8], ['fill.main', 'b', 1], ['fill.jib', 'b', 1],
-    ...fila('tt.main.#.lu', 4, p => [p, 'b', 1]), ...fila('tt.main.#.st', 4, p => [p, 'b', 1]), ...fila('tt.main.#.V', 4, p => [p, 'b', 45]), ...fila('tt.jib.#.lu', 2, p => [p, 'b', 1]), ...fila('tt.jib.#.st', 2, p => [p, 'b', 1]), ...fila('tt.jib.#.V', 2, p => [p, 'b', 45]),
+    ['sMain', 'b', 1], ['sJib', 'b', 1], ['sGen', 'b', 1], ['out', 'b', 1], ['vang', 'b', 1], ['cun', 'b', 1], ['der', 'b', 1], ['hoist', 'b', 1], ['tela', 'b', 1], ['twist', 'b', .9], ['alzo', 'b', .5], ['f.main.1', 'n', 4], ['f.jib.1', 'n', 4], ['load.main', 'n', 8], ['fill.main', 'b', 1], ['fill.jib', 'b', 1],
+    ...fila('tt.main.#.lu', 4, p => [p, 'b', 1]), ...fila('tt.main.#.st', 4, p => [p, 'b', 1]), ...fila('tt.main.#.V', 4, p => [p, 'b', 45]), ...fila('tt.jib.#.lu', 2, p => [p, 'b', 1]), ...fila('tt.jib.#.st', 2, p => [p, 'b', 1]), ...fila('tt.jib.#.V', 2, p => [p, 'b', 45]), ...fila('tt.main.#.lama', 4, p => [p, 's', 30]), ...fila('tt.jib.#.lama', 2, p => [p, 's', 30]),
     ['plane', 'b', 1], ['surf', 'b', 1], ['volo', 'b', 1], ['prua', 'n', 5000], ['varea', 'b', 1.3], ['fr', 'b', 1], ['aria', 'b', 4], ['vCad', 'b', 9], ['acc', 's', 9], ['passT', 'b', 1.1, 'passTo'], ['pumpT', 'b', .8, '+'], ['abH', 'b', 1], ['abC', 'b', 1],
     ['holder', 'nome'], ['passTo', 'nome'], ['trapPhase', 'nome'], ['righting', 'nome'], ['cmd.gen_up', 'si'], ['cmd.trap', 'si'], ['pulling', 'si'], ['noRud', 'si'], ['onPlane', 'si'], ['genSide', 'lato'], ['capSide', 'lato'] ] },
-  { id: 'gennaker', se: b => b.hoist > .004, vuoto: b => { b.genA = 1; b.genSwap = 1; b.ear = b.load.gen = 0; b.curl.fill(1); }, campi: [['genA', 'n', 10000], ['genSwap', 'b', 1, 'genSide'], ['curl.0', 'b', 1], ['curl.1', 'b', 1], ['curl.2', 'b', 1], ['ear', 'b', 1], ['load.gen', 'n', 8]] },
+  { id: 'gennaker', se: b => b.hoist > .004, vuoto: b => { b.genA = 1; b.genSwap = 1; b.ear = b.load.gen = b.shade = 0; b.curl.fill(1); }, campi: [['genA', 'n', 10000], ['genSwap', 'b', 1, 'genSide'], ['curl.0', 'b', 1], ['curl.1', 'b', 1], ['curl.2', 'b', 1], ['ear', 'b', 1], ['load.gen', 'n', 8], ['shade', 'b', 1], ...fila('tt.gen.#.lama', 3, p => [p, 's', 60])] },
   { id: 'gatto', se: b => !!b.gat, nuovo: b => { b.gat ||= { t: 0, d: 1, y0: 0, tr0: 0 }; }, vuoto: b => { b.gat = null; }, campi: [['gat.t', 'n', 1000], ['gat.d', 'n', 1000]] },
   persona('helm'), persona('crew'),
   { id: 'gara', da: 'e', se: (b, e) => !!e, campi: [['leg', 'nome'], ['lap', 'b', 255], ['pen', 'b', 255], ['ocs', 'si'], ['done', 'si']] },
@@ -52,7 +53,7 @@ const rimonta = (f, N, i) => (f === 0 ? N[i.n++] : Array.isArray(f) ? f.map(q =>
 
 // ---------- dal campo al nastro e ritorno ----------
 const chiavi = p => p.split('.').map(k => (/^\d+$/.test(k) ? +k : k));
-const legge = p => { const [a, c, d, e] = chiavi(p); return e !== undefined ? b => b[a][c][d][e] : d !== undefined ? b => b[a][c][d] : c !== undefined ? b => b[a][c] : b => b[a]; };
+const legge = p => { if (p.endsWith('.lama')) { const q = legge(p.slice(0, -5)); return b => lama(q(b)); } /* da che parte preme l'aria su una striscia di vela (forma.js) */ const [a, c, d, e] = chiavi(p); return e !== undefined ? b => b[a][c][d][e] : d !== undefined ? b => b[a][c][d] : c !== undefined ? b => b[a][c] : b => b[a]; };
 const mette = p => { const [a, c, d, e] = chiavi(p); return e !== undefined ? (b, v) => { b[a][c][d][e] = v; } : d !== undefined ? (b, v) => { b[a][c][d] = v; } : c !== undefined ? (b, v) => { b[a][c] = v; } : (b, v) => { b[a] = v; }; };
 // un elenco di gruppi diventa la disposizione dei numeri nel nastro: prima quelli da 16 bit, poi i byte, poi i vero-falso otto per byte
 class Forma {

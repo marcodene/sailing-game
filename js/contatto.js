@@ -129,7 +129,7 @@ export class Contatto {
 
   // Lo scafo sul fianco o capovolto: di ogni sezione si taglia il contorno col pelo dell'acqua. Il peso e' quello della barca, diviso secondo quanto ogni sezione e' sotto; quando rotola, i fianchi che scendono spingono via l'acqua e quelli che salgono se la tirano dietro
   coricata(b, dt, pelo) {
-    const F = this.F, A = this.A, T = this.taglio, { sf, cf, st, ct, M } = this, sp = this.fx, cp = this.fy; let som = 0; const su = b.mob ? b.mob.crew.st : '', kg = F.kg + (/^(sale|deriva|scavalca|bordo|dentro|appeso|gatto)$/.test(su) ? 65 : 0) + (b.mob ? (b.mob.helm.st === 'posto' ? 65 * b.abH : /^(bordo|dentro|appeso)$/.test(b.mob.helm.st) ? 65 : 0) : 0), W = (this.Sz ||= []); // W: area immersa, centro, larghezza e fondo di ogni sezione
+    const F = this.F, A = this.A, T = this.taglio, { sf, cf, st, ct, M } = this, sp = this.fx, cp = this.fy; let som = 0; const su = b.mob ? b.mob.crew.st : '', kg = F.kg + (/^(sale|deriva|scavalca|bordo|appeso|gatto)$/.test(su) ? 65 : su === 'dentro' ? 65 * b.abC : 0) + (b.mob ? (/^(posto|dentro)$/.test(b.mob.helm.st) ? 65 * b.abH : /^(bordo|appeso)$/.test(b.mob.helm.st) ? 65 : 0) : 0), W = (this.Sz ||= []); // W: area immersa, centro, larghezza e fondo di ogni sezione
     for (let i = 0; i < F.n; i++) {
       const X = F.x0 + i * F.passo, k = i * 8, cx = b.x + sp * X * ct, cy = b.y + cp * X * ct, h = A[k] + (pelo ? pelo(cx, cy) : 0) - M[11] - X * st, sy = A[k + 2], w = W[i] ||= { S: 0, e: 0, a: 0, b: 0, giu: 0, h: 0 }; taglia(F, this.zs, i, sf, cf, ct, h, sy, T); Object.assign(w, T); w.h = h + M[11] + X * st; som += T.S; }
     let peso = 0, colpo = 0, din = 0; for (let i = 0; i < F.n; i++) {

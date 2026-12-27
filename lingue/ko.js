@@ -808,4 +808,12 @@ export default {
 "Fine del video": "영상 끝",
 "Prodiere in acqua!": "크루가 물에 빠짐!",
 "Timoniere in acqua!": "스키퍼가 물에 빠짐!",
+"Corrono dritti: aprila un filo per tenere la barca piatta": "곧게 흐름: 조금 풀어 배를 평평하게 유지",
+"Corrono dritti, ma un filo più aperta spinge meglio": "곧게 흐르지만 조금 더 풀면 추진력이 더 좋음",
+"Non plana: randa un filo più dentro e la barca parte": "플레이닝 아님: 메인을 조금 당기면 배가 치고 나감",
+"Vela giusta, ma non plana: orza un filo e la barca parte": "세일은 맞지만 플레이닝 아님: 살짝 러핑하면 배가 치고 나감",
+"C’è più forza di quella che reggete": "둘이 버틸 수 있는 힘을 넘음",
+"Aprila un filo per tenere la barca piatta": "조금 풀어 배를 평평하게 유지",
+"Un filo più aperta spinge meglio": "조금 더 풀면 추진력이 더 좋음",
+"Balla un po’ in alto: con questo vento è giusto così": "위쪽이 조금 펄럭임: 이 바람에서는 정상"
 };

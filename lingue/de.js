@@ -808,4 +808,12 @@ export default {
 "Fine del video": "Ende des Videos",
 "Prodiere in acqua!": "Vorschoter im Wasser!",
 "Timoniere in acqua!": "Steuermann im Wasser!",
+"Corrono dritti: aprila un filo per tenere la barca piatta": "Sie liegen gerade an: ein wenig fieren, damit das Boot aufrecht bleibt",
+"Corrono dritti, ma un filo più aperta spinge meglio": "Sie liegen gerade an, aber etwas offener zieht es besser",
+"Non plana: randa un filo più dentro e la barca parte": "Kein Gleiten: Groß etwas dichter, und das Boot kommt ins Gleiten",
+"Vela giusta, ma non plana: orza un filo e la barca parte": "Segel passt, aber kein Gleiten: etwas anluven, und das Boot kommt ins Gleiten",
+"C’è più forza di quella che reggete": "Mehr Druck, als ihr halten könnt",
+"Aprila un filo per tenere la barca piatta": "Ein wenig fieren, damit das Boot aufrecht bleibt",
+"Un filo più aperta spinge meglio": "Etwas offener zieht es besser",
+"Balla un po’ in alto: con questo vento è giusto così": "Oben flattert es ein wenig: bei diesem Wind ist das richtig"
 };

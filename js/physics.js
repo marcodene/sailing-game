@@ -34,6 +34,14 @@ export const GIRA = (() => { const o = { kg: 0, g: 0, z: 0, I: 1.9, ag: 0, az: 0
   for (const s of P.main) { const m = RA * Math.PI / 4 * s.c * s.a; o.ag += m * s.c / 2; o.az += m * s.c / 2 * s.z; o.aI += m * s.c * s.c * .28; } return o; })();
 export const GIRO = { d: 12 }; // resistenza dell'aria a boma e vela che girano
 const BOMA = { L: 2.35, z: 1.0, d: .07 }; // lunghezza, quota sull'acqua, diametro
+// La randa a barca coricata: nove metri quadri che l'acqua non lascia passare. Quattro pezzi di vela per ogni quota: [quota, distanza dall'albero, metri quadri]
+const TELA = P.main.flatMap(s => [.125, .375, .625, .875].map(r => [s.z, s.c * r, s.a / 4])), ATELA = TELA.reduce((a, q) => a + q[2], 0), SOTTO = new Float64Array(TELA.length);
+// quanta randa sta sott'acqua (0..1), da sbandamento e angolo del boma. Coricata la barca galleggia 16 cm piu' alta
+export function immersa(sb, boom) {
+  const s = Math.sign(sb) || 1, c = Math.cos(sb), f = Math.abs(Math.sin(sb)), l = Math.sin(boom * s) * f; let a = 0;
+  for (let i = 0; i < TELA.length; i++) a += TELA[i][2] * (SOTTO[i] = smooth(0, .12, TELA[i][1] * l - .16 * f - TELA[i][0] * c));
+  return a / ATELA;
+}
 
 // --- profilo di una striscia di vela ------------------------------------
 // a in gradi (>=0), camber 0 piatta .. 1 grassa. Scrive S.cl, S.cd, S.fill
@@ -107,7 +115,7 @@ const bodyMove = (y, want, v, dt) => y + clamp(want - y, -v * dt, v * dt);
 export const TG = { a: 6.5, b: 10, buono: 13, riapre: 6 };
 export const FIOCCO = 11.5; // gradi del fiocco tutto cazzato: un filo troppo chiuso di bolina, dove la randa gli porta aria piu' larga. Il punto buono e' tre gradi piu' fuori
 // dove si sta in acqua: allo specchio di poppa, alla deriva, e il posto del timoniere fra coperta e boma (avanti, verso dritta; s = lato dell'albero)
-export const POPPA = s => [-2.62, s * .60], DERIVA = s => [.02, -s * 1.28], POSTO = s => [-.98, s * .72];
+export const POPPA = s => [-2.62, s * .60], DERIVA = s => [.02, -s * 1.28], POZZETTO = s => [-.95, s * .62], POSTO = s => [-.98, s * .72]; // pozzetto: in piedi sul fianco basso della barca coricata
 export const RES = { giu: 1.6, su: 2.2, mg: .24, ms: .40, p0: 165, p1: 330, on: 360 }; // riserva di planata: quanto in fretta si consuma e si ricarica; spinta minima (N) senza e con gennaker, che tiene giu' la prua
 export class Boat {
   constructor(o = {}) {
@@ -120,6 +128,7 @@ export class Boat {
     this.rud = 0; this.sMain = .6; this.sJib = .75; this.sGen = .35; this.out = .5; this.vang = .4; this.cun = 0; this.der = 1; this.alzo = 0; // alzo: di quanto il boma sale in fondo (rad) quando ne' vang ne' scotta lo tirano giu'
     this.helmY = 0; this.crewY = 0; this.trap = 0; this.trapPhase = 'in'; this.trapT = 0; // trap 0..1 quanto e' fuori
     this.holder = 'crew'; this.passT = 0; this.passTo = null;
+    this.tela = this.zuppa = this.colpoA = this.bagn = 0; // tela: quanto gennaker e' fuori dalla calza, anche quando l'albero non c'e' piu'; zuppa: quanta acqua ci sta sopra; colpoA: quanto forte l'albero sta per battere sull'acqua; bagn: quanta randa e' sott'acqua (0..1)
     this.hoist = 0; this.curl = [1, 1, 1]; this.gmem = [14, 14, 14]; this.fill = { main: 1, jib: 1, gen: 0 };
     this.mode = 'sail'; this.capT = 0; this.wet = 0; this.rightT = 0; this.righting = null; this.wantR = false; this.abH = 1; this.abC = 1; this.gat = null; this.gatOpen = 0; this.mob = null;
     this.scivola = { helm: 0, crew: 0 }; this.bagno = { crew: 0, helm: 0 }; this.cede = this.cedeV = this.tira = this.preme = this.nT = 0; this.cavo = null; this.uomo = { helm: null, crew: null }; this.timona = 'helm'; // corpi e acqua (js/corpi.js): quanto sono bagnati i due, di quanto l'acqua porta indietro chi e' al trapezio; cavo: ha perso i piedi ed e' appeso al filo (js/cavo.js); uomo: chi e' libero nel lago (js/inacqua.js); timona: chi ha la barra
@@ -185,9 +194,16 @@ export class Boat {
   // quanto e' piegato l'albero da vang e cunningham, 0..1
   get piega() { return clamp(.45 * this.vang + .55 * this.cun, 0, 1); }
   // albero in acqua: niente vele, niente trapezio. I due stanno bassi e tengono la barca in piedi col peso, il vento la porta dove vuole
-  disalberata(dt, c) { const L = this.dn.latoA, y = clamp(-(this.sb - L * .07) * 3.0 - this.vsb * 1.1, -.72, .72); this.giuA = Math.min(1, (this.giuA || 0) + dt / 1.2); c.gen_up = c.trap = c.farf = false; c.boomPull = 0; this.hoist = 0; if (this.passT > 0) { this.passT = 0; this.passTo = null; } c.helmY = y - L * .06; c.crewY = y - L * .12; c.aftH = .1; c.aftC = -.1; }
+  disalberata(dt, c) { if (this.giuA >= 1 && this.mode === 'sail' && this.aboard > .4) this.ammaina(dt); const L = this.dn.latoA, y = clamp(-(this.sb - L * .07) * 3.0 - this.vsb * 1.1, -.72, .72); this.giuA = Math.min(1, (this.giuA || 0) + dt / 1.2); c.gen_up = c.trap = c.farf = false; c.boomPull = 0; this.hoist = 0; if (this.passT > 0) { this.passT = 0; this.passTo = null; } c.helmY = y - L * .06; c.crewY = y - L * .12; c.aftH = .1; c.aftC = -.1; }
 
   // appoggia la barca sull'acqua che c'e' in questo punto: alla partenza, o quando la si sposta
+  // la randa coricata resta dov'e' l'acqua: ogni pezzo si muove col boma, con l'albero che scende o sale e con la barca che avanza, e l'acqua lo frena col quadrato della velocita'
+  frenaAcqua(dt, I) {
+    this.bagn = immersa(this.sb, this.boom); if (this.bagn < 1e-4) return;
+    const s = Math.sign(this.sb) || 1, b = this.boom * s, giu = this.vsb * s * Math.cos(b), av = this.u * Math.sin(b), w0 = this.boomV * s; let w = w0;
+    for (let g = 0; g < 7; g++) { let F = I * (w - w0) / dt, d = I / dt; for (let i = 0; i < TELA.length; i++) { if (!SOTTO[i]) continue; const q = TELA[i], v = w * q[1] + giu * q[0] + av, e = .6 * RW * q[2] * SOTTO[i] * q[1] * Math.abs(v); F += e * v; d += 2 * e * q[1]; } const x = F / d; w -= x; if (Math.abs(x) < 1e-4) break; }
+    this.boomV = w * s;
+  }
   posa(waves) { if (!waves) return; const A = this.A, s = Math.sin(this.psi), c = Math.cos(this.psi); let h = 0, m = 0; const E = this.mo; let l = 0; waves.fila(this.x + s * FETTE.x0, this.y + c * FETTE.x0, this.t, s, c, FETTE.d, NF, A, E); for (let i = 0; i < NF; i++) { h += A[i * 8] / NF; m += A[i * 8 + 1] / NF; l += E[i * 4] / NF; } const p0 = this.pende; this.wl = waves.lungo || 0; this.pende = this.wl * Math.atan(l); this.phi += p0 - this.pende; this.vpende = 0; this.heave = .025 + h; this.pitch = .021 + Math.atan(m) * .9; this.heaveV = this.pitchV = 0; }
 
   // di quanto pende l'acqua sotto la barca in questo momento, e quanto in fretta: serve quando lo stato arriva da un altro computer
@@ -205,7 +221,7 @@ export class Boat {
     const wl = this.wl = waves ? waves.lungo || 0 : 0; let sL = 0; { let fr = 0, m = 0; if (wl > 0) for (let i = 0; i < NF; i++) { sL += E[i * 4] / NF; m += A[i * 8 + 1] / NF; fr += E[i * 4 + 1] / NF; } const pe = wl * Math.atan(sL); this.vpende += ((wl > 0 ? clamp((pe - this.pende) / dt, -3, 3) : 0) - this.vpende) * Math.min(1, dt / .06); this.pende = pe; this.monte = wl * Math.atan(m); this.fr = fr; }
     const fi = this.sb, vfi = this.vsb;
     if (this.abH < 1 || this.abC < 1 || this.timona !== 'helm') daSoli(this, dt); if (c.farf) this.farfalla(c, dt); else this.farY = null; this.hands(dt, c); this.bodies(dt, c); this.farf += clamp((c.farf && this.aftC < -1.75 && this.crewY * this.boom < 0 && Math.abs(this.crewY) > .42 && this.handsFree ? 1 : 0) - this.farf, -dt / .5, dt / .8);
-    if (this.dn.albero) this.disalberata(dt, c); else this.giuA = 0;
+    if (this.dn.albero) this.disalberata(dt, c); else { this.giuA = 0; this.tela = this.hoist; }
     // vento nel riferimento barca (vettore verso cui soffia)
     let wx = -w.tws * Math.cos(this.TWA), wy = -w.tws * Math.sin(this.TWA), gx = 0, gy = 0; if (spo && spo.tb > 0) { wx += spo.fx * sp + spo.fy * cp; wy += spo.fx * cp - spo.fy * sp; gx = spo.gx * sp + spo.gy * cp; gy = spo.gx * cp - spo.gy * sp; } this.gx = gx; this.gy = gy; // nell'aria sporca il vento e' agitato e non e' uguale a tutte le altezze
     const cph = Math.cos(fi), sph = Math.sin(fi);
@@ -253,11 +269,12 @@ export class Boat {
     const who = this.holder === 'helm' ? this.helmY : this.crewPos; this.pulling = this.mode === 'sail' && c.boomPull && Math.abs(who) < .75 && Math.abs(this.boom) < 1.35;
     if (this.pulling) tq += Math.sign(c.boomPull) * 260;
     // boma, vela e aria hanno un peso: a barca sbandata cadono dalla parte bassa, mentre girano spingono lo scafo dall'altra parte, e quando la scotta li ferma lo scafo si prende il colpo
-    const cb = Math.cos(this.boom), sb = Math.sin(this.boom), ve = (EF.main[0] + EF.main[1] + EF.main[2] + EF.main[3]) / 4, IB = GIRA.I + GIRA.aI * ve, b0 = this.boomV, Gg = GIRA.g + GIRA.ag * ve, Gz = GIRA.z + GIRA.az * ve; tq += GIRA.g * G * sph * cb;
+    const cb = Math.cos(this.boom), sb = Math.sin(this.boom), ve = (EF.main[0] + EF.main[1] + EF.main[2] + EF.main[3]) / 4, IB = GIRA.I + GIRA.aI * ve, b0 = this.boomV, Gg = GIRA.g + GIRA.ag * ve, Gz = GIRA.z + GIRA.az * ve; tq += GIRA.g * G * sph * cb * (1 - .85 * this.bagn);
     // a barca molto sbandata col boma fuori la varea tocca l'acqua: frena, tira la prua sottovento e spinge il boma verso il centro. La vela non si lasca piu'
     this.varea = 0; if (this.mode === 'sail' && this.boom * fi > 0) { const h = (BOMA.z + BOMA.L * Math.sin(this.alzo)) * cph, y = Math.abs(sb * sph) + 1e-6, giu = clamp(BOMA.L - h / y, 0, 1.2); if (giu > 0) { const F = .5 * RW * 1.1 * BOMA.d * giu * this.u * Math.abs(this.u), r = BOMA.L - giu / 2; this.varea = giu; X -= F; N += r * sb * cph * F; tq -= F * r * sb; } }
-    this.boomV += (tq - GIRO.d * this.boomV * Math.abs(this.boomV) - 4 * this.boomV) / IB * dt;
-    this.boom += this.boomV * dt; this.load.main = 0; { const a = (this.boomV - b0) / dt, Fy = -(Gg * a * cb - GIRA.g * b0 * b0 * sb); Yh += Fy; X -= Gg * a * sb + GIRA.g * b0 * b0 * cb; K -= Gz * a * cb - GIRA.z * b0 * b0 * sb; N += IB * a + .25 * Fy; K += GIRA.g * G * sb * cph; }
+    this.boomV += (tq - GIRO.d * this.boomV * Math.abs(this.boomV) - 4 * this.boomV) / IB * dt; this.load.main = 0; { const a = (this.boomV - b0) / dt, Fy = -(Gg * a * cb - GIRA.g * b0 * b0 * sb); Yh += Fy; X -= Gg * a * sb + GIRA.g * b0 * b0 * cb; K -= Gz * a * cb - GIRA.z * b0 * b0 * sb; N += IB * a + .25 * Fy; K += GIRA.g * G * sb * cph * (1 - this.bagn); }
+    if (this.mode === 'sail') this.bagn = 0; else this.frenaAcqua(dt, IB);
+    this.boom += this.boomV * dt;
     if (Math.abs(this.boom) > lim) {
       const s = Math.sign(this.boom); this.boom = s * lim; this.load.main = Math.abs(tq) / 1.1;
       if (this.boomV * s > 0) {
@@ -343,6 +360,8 @@ export class Boat {
     let Kc = m * (hy * cg + P.zMan * sg * this.abH) + m * (cy * cg + P.zMan * sg * this.abC); if (ay) Kc -= ay * (P.mMan * (P.zMan * cg * (this.abH + this.abC) - (hy + cy) * sg) + P.mBoat * .42 * cg);
     if (BA) { X += BA.X; Yh += BA.Y; N += BA.N; Kc += BA.K; } this.dip = this.bagno.crew; // un corpo che tocca l'acqua: il freno sta dalla sua parte e porta la prua da quella parte, cioe' all'orza; e l'acqua lo regge, quindi raddrizza meno
     Kc += this.mobMoment(m, deg);
+    // il gennaker in acqua e' un secchio di quindici metri quadrati: alzando l'albero si alza anche l'acqua che ci sta sopra, e la barca resta coricata finche' non e' dentro
+    this.zuppa = clamp(this.zuppa + (this.mode !== 'sail' && this.hoist > .02 && deg > 80 ? dt / 1.1 : -dt / 1.5), 0, 1); if (this.zuppa > 0) Kc += this.capSide * this.zuppa * Math.min(1, this.hoist * 2.5) * 150 * clamp(87 - deg, 0, 12) * smooth(48, 68, deg);
     let Kd = -(35 + 100 * this.der + 80 * this.aboard + (8 + 47 * this.der) * av) * (1 + .40 * pl) * vfi; // in planata lo scafo largo appoggia sull'acqua: piu' ferma. Gambe e busto di chi e' a bordo assorbono una parte del rollio, come fa chi scia
     if (this.mode !== 'sail') Kd -= (900 + 2300 * smooth(60, 88, deg)) * vfi;
     const I = 370 + P.mMan * (hy * hy + cy * cy) + (this.mode !== 'sail' ? 260 : 0);
@@ -416,7 +435,7 @@ export class Boat {
     return this.plane += clamp((this.onPlane ? 1 : 0) - this.plane, -dt / 1.1, dt / .9);
   }
   gennaker(dt, wx, wy, cph, sph, up, free, add) {
-    const h = this.hoist, open = smooth(.70, 1, h), awa = -free; // awa>0 vento da dritta
+    const h = this.hoist, open = smooth(.70, 1, h) * (this.mode === 'sail' ? 1 : smooth(88, 62, Math.abs(this.sb) / D)), awa = -free; // awa>0 vento da dritta. Sdraiata sull'acqua la vela non prende piu' vento
     // cambio di mura del gennaker: la bugna gira davanti allo strallo quando il vento passa dall'altra parte
     const cor = Math.abs(this.sb) > 1, want = cor ? Math.sign(this.sb) : free >= 0 ? 1 : -1; // coricata: cade dalla parte bassa anche lui
     if (want !== this.genSide && (cor || Math.abs(free) > 20 * D)) { this.genSide = want; this.genSwap = 0; this.ev.push(['genswap']); }
@@ -480,7 +499,7 @@ export class Boat {
     // drizza: servono le mani del prodiere, che non deve essere al trapezio
     const can = this.mode === 'sail' && this.handsFree && H && this.trapPhase === 'in' && Math.abs(this.crewY) < .95, solo = this.mode === 'sail' && H !== C && (H || this.timona === 'crew') ? .5 : 0; // da soli si ammaina lo stesso, con la barra fra le ginocchia: il doppio del tempo
     if (c.gen_up && this.hoist < 1) { if (can) { const o = this.hoist; this.hoist = Math.min(1, o + dt / 3.0); if (this.hoist === 1) this.ev.push(['hoisted']); } }
-    else if (!c.gen_up && this.hoist > 0) { if (can || solo || this.mode !== 'sail') { this.hoist = Math.max(0, this.hoist - dt / 3.2 * (can ? 1 : solo || 1)); if (this.hoist === 0) this.ev.push(['dropped']); } }
+    else if (!c.gen_up && this.hoist > 0) { if (can || solo) { this.hoist = Math.max(0, this.hoist - dt / 3.2 * (can ? 1 : solo)); if (this.hoist === 0) this.ev.push(['dropped']); } } // a barca coricata nessuno la molla da lontano: vedi person
   }
 
   bodies(dt, c) {
@@ -507,12 +526,13 @@ export class Boat {
     if (this.mode === 'sail') { this.gatto(dt, deg);
       if (deg > 63 || tuffo < -.95 || (this.gat && this.gat.t >= this.gat.d)) { // oltre 55 gradi di prua sotto si va per occhio
         this.mode = 'capsized'; this.capT = 0; this.wet = 0; this.righting = null; this.wantR = false; this.capsizes++;
-        this.capSide = Math.sign(this.sb) || 1; if (tuffo < -.95) { this.ingT = 0; this.p += this.capSide * 1.6; } this.cause = diagnose(this); this.ev.push(['capsize', this.cause]); this.dn.schianto(Math.max(Math.abs(this.p), Math.abs(this.pitchV) * 1.2), this.piega, this.ev); this.overboard();
+        this.capSide = Math.sign(this.sb) || 1; if (tuffo < -.95) { this.ingT = 0; this.p += this.capSide * 1.6; } this.cause = diagnose(this); this.ev.push(['capsize', this.cause]); this.colpoA = Math.max(Math.abs(this.p), Math.abs(this.pitchV) * 1.2); this.overboard();
         this.cmd.trap = false; this.cmd.gen_up = false; this.cmd.aft = 0; this.aft = this.sv = 0; if (this.passT > 0) { this.passT = 0; this.passTo = null; }
       }
       return;
     }
     this.capT += dt; if (this.gat || this.gatOpen || this.mob.crew.st === 'appeso') this.gatto(dt, deg);
+    if (this.colpoA && deg > 85) { this.dn.schianto(this.colpoA, this.piega, this.ev); this.colpoA = 0; } // si spezza quando batte sull'acqua, non prima
     if (deg > 80) this.wet = Math.min(1, this.wet + dt / 38);     // dopo ~20-30 s si rovescia del tutto
     this.u -= (this.u - this.wl * (this.O?.uo || 0)) * .25 * dt; this.r *= 1 - .8 * dt; if (this.wantR) this.rightT += dt;
     this.vicini(); const { helm: H, crew: C } = this.mob; this.person(H, 'helm', dt, deg); this.person(C, 'crew', dt, deg);
@@ -550,32 +570,37 @@ export class Boat {
       if (k === 'helm') { if (a > -2.2 && !qui) L.push([-2.45, (Math.sign(l) || 1) * 1.25]); if (casa) { if (!qui) L.push([-2.45, s * 1.1]); L.push(POSTO(s)); } else L.push(POPPA(s)); } else { if (l * s > -1) L.push(a > 0 ? [2.95, l * .5] : [-3.0, l * .5], [a > 0 ? 2.2 : -2.3, -s * 1.2]); L.push(DERIVA(s)); } this.swimTo(q, L, casa); q.v = .8; }
   }
   fall(q, k) { const s = Math.sign(this.sb) || 1, y = k === 'helm' ? this.helmY : this.crewY; Object.assign(q, { st: 'cade', t: 0, d: .7, a: [k === 'helm' ? -1 : -.3, y], b: k === 'helm' ? [-1.02, s * .95] : [.3, s * 1.6], path: null, cat: false }); }
-  swimTo(q, pts, casa = false) { q.casa = casa; q.st = 'nuota'; q.t = 0; q.s = 0; q.path = pts; q.len = 0; for (let i = 1; i < pts.length; i++) q.len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); }
+  // Il gennaker a barca coricata: resta issato e galleggia finche' uno, in piedi nel pozzetto, non lo tira nella calza. Di solito il timoniere, mentre il prodiere va alla deriva; se uno e' lontano lo fa l'altro
+  ammaina(dt) { const k = this.dn.albero ? 'tela' : 'hoist'; if (this[k] <= 0) return; this[k] = Math.max(0, this[k] - dt / 4.4); if (!this[k]) this.ev.push(['dropped']); }
+  get tocca() { return this.tela <= 0 ? null : this.mob.helm.st !== 'lontano' ? 'helm' : this.mob.crew.st !== 'lontano' ? 'crew' : null; }
+  // va: arrivato li' sta nel pozzetto invece di tenersi allo scafo: a tirare il gennaker nella calza se tocca a lui, altrimenti il timoniere si mette al suo posto
+  swimTo(q, pts, va = false) { q.va = va; q.st = 'nuota'; q.t = 0; q.s = 0; q.path = pts; q.len = 0; for (let i = 1; i < pts.length; i++) q.len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); }
   person(q, k, dt, deg) {
     const s = this.capSide, helm = k === 'helm', ab = helm ? 'abH' : 'abC', st = q.st, turt = deg > 128; q.t += dt;
     const out = () => { this[ab] = Math.max(0, this[ab] - dt / .35); };
     if (st === 'appeso') { this[ab] = Math.max(.35, this[ab] - dt * .8); if (this.gat && helm) { q.st = 'dentro'; q.t = 0; } else if (this.gat) { q.st = 'gatto'; q.t = 0; } else if (q.t > (helm ? .7 : .95)) { q.st = 'cade'; q.t = 0; } }
-    else if (st === 'cade') { out(); if (q.t >= q.d) { // il prodiere gira da poppa e va alla deriva. Il timoniere non nuota: il giubbotto lo tiene a galla al suo posto. Solo se la barca e' rovesciata esce di li' e si attacca allo specchio di poppa
-        const p = q.b; if (helm) { if (deg > 112) this.swimTo(q, [p, [-2.2, s * 1.15], POPPA(s)]); else { q.st = 'posto'; q.t = 0; } } else if (p[1] * s < 0) this.swimTo(q, [p, DERIVA(s)]); else this.swimTo(q, p[0] > -.2 && this.hoist < .02 ? [p, [2.15, s * 1.15], [2.95, 0], [2.15, -s * 1.0], DERIVA(s)] : [p, [-2.2, s * 1.35], [-3.15, s * .15], [-2.3, -s * 1.25], DERIVA(s)]); } }
+    else if (st === 'cade') { out(); if (q.t >= q.d) { // il prodiere gira da poppa e va alla deriva. Il timoniere non nuota: il giubbotto lo tiene a galla al suo posto. Solo se la barca e' rovesciata esce di li' e si attacca allo specchio di poppa. Col gennaker in acqua, in piedi nel pozzetto, prima lo tira nella calza
+        const p = q.b, mio = this.tocca === k; if (helm) { if (deg > 112) this.swimTo(q, [p, [-2.2, s * 1.15], POPPA(s)]); else { q.st = 'posto'; q.t = 0; } } else if (mio && deg < 104) this.swimTo(q, p[1] * s < 0 ? [p, [-2.6, p[1]], [-3.0, 0], [-2.3, s * 1.2], POZZETTO(s)] : [p, POZZETTO(s)], true); else if (p[1] * s < 0) this.swimTo(q, [p, DERIVA(s)]); else this.swimTo(q, p[0] > -.2 && this.hoist < .02 ? [p, [2.15, s * 1.15], [2.95, 0], [2.15, -s * 1.0], DERIVA(s)] : [p, [-2.2, s * 1.35], [-3.15, s * .15], [-2.3, -s * 1.25], DERIVA(s)]); } }
     else if (st === 'lontano') this[ab] = 0;
-    else if (st === 'nuota') { this[ab] = 0; const v = q.v || (helm ? 1.0 : 1.55); q.s = Math.min(q.len, q.s + v * Math.min(1, q.t / .5) * dt); if (q.s >= q.len - 1e-3) { q.st = q.casa ? 'posto' : 'tiene'; q.t = 0; } }
+    else if (st === 'nuota') { this[ab] = 0; const v = q.v || (helm ? 1.0 : 1.55); q.s = Math.min(q.len, q.s + v * Math.min(1, q.t / .5) * dt); if (q.s >= q.len - 1e-3) { q.st = !q.va ? 'tiene' : helm && this.tocca !== k ? 'posto' : deg < 104 ? 'dentro' : 'tiene'; q.t = 0; } }
     else if (st === 'tiene') { this[ab] = 0;
+      if (!helm && this.tocca === k && deg > 62 && deg < 100 && q.t > .3) { this.swimTo(q, [DERIVA(s), [-2.3, -s * 1.25], [-3.1, 0], [-2.45, s * 1.2], [-1.7, s * 1.1], POZZETTO(s)], true); return; }
       if (!helm && this.wantR && this.der < .9) this.der = Math.min(1, this.der + dt * .8), this.cmd.der = 1; else if (!helm && this.wantR && !this.aspetta && q.t > .15 && deg > 50) { q.st = 'sale'; q.t = 0; q.d = turt ? 3.1 : 2.3; } else if (!helm && deg < 40 && q.t > .3) { q.st = 'rimonta'; q.t = 0; q.d = 2.8; q.side = -s; } // la barca si e' raddrizzata da sola
       if (helm && deg < 104 && deg > 60 && q.t > .2) this.swimTo(q, [POPPA(s), [-2.2, s * 1.1], POSTO(s)], true); // e' tornata sul fianco: si rimette al suo posto
       else if (helm && this.mob.crew.st === 'bordo' && deg < 26 && q.t > .2) { q.st = 'rimonta'; q.t = 0; q.d = 2.9; q.side = 0; } }
     else if (st === 'sale') { if (q.t >= q.d) { q.st = 'deriva'; q.t = 0; } else if (deg < 45) { q.st = 'tiene'; q.t = 0; } }
-    else if (st === 'deriva') { if (deg < 64 && this.vsb * s < 0) { q.st = 'scavalca'; q.t = 0; q.q = 0; } }
+    else if (st === 'deriva') { if (this.tocca === 'crew' && deg < 100) Object.assign(q, { st: 'cade', t: 0, d: .6, a: [.05, -s * 1.0], b: [-.1, -s * 1.6], path: null, cat: false }); else if (deg < 64 && this.vsb * s < 0) { q.st = 'scavalca'; q.t = 0; q.q = 0; } }
     else if (st === 'scavalca') { q.q = Math.min(1, Math.min(q.q + dt / 1.45, .30 + .75 * smooth(62, 16, deg))); this.abC = smooth(.55, 1, q.q); this.crewY = -s * lerp(.88, .62, q.q); if (deg > 80) { q.st = 'deriva'; this.abC = 0; } else if (q.q >= 1) { q.st = 'bordo'; q.t = 0; this.abC = 1; } }
     else if (st === 'posto') { // a mollo dove siede di solito, piedi sotto le cinghie, barra all'orza: la barca che si alza lo raccoglie e lui pesa sul fianco basso man mano che esce dall'acqua
-      const k = smooth(66, 38, deg); this[ab] = smooth(0, 1.1, q.t) * k; this.helmY = s * lerp(.72, .50, k); if (deg > 112) this.swimTo(q, [POSTO(s), [-2.2, s * 1.1], POPPA(s)]); else if (deg < 30 && q.t > 1.1) { q.st = 'bordo'; q.t = 0; this[ab] = 1; } }
-    else if (st === 'dentro') { this[ab] = .55; if (deg < 34) { q.st = 'bordo'; q.t = 0; this[ab] = 1; this.helmY = s * .30; } else if (deg > 104) { this.fall(q, k); q.a = [-1.0, s * .6]; q.d = .6; } }
+      const e = smooth(66, 38, deg); this[ab] = Math.max(smooth(0, 1.1, q.t) * e, q.t < .5 ? this[ab] - dt / .5 : 0); this.helmY = s * lerp(.72, .50, e); if (this.tocca === k && deg > 62 && deg < 100 && q.t > 1.1) { q.st = 'dentro'; q.va = true; q.t = 0; } /* il gennaker e' in acqua: si alza in piedi e lo tira nella calza */ else if (deg > 112) this.swimTo(q, [POSTO(s), [-2.2, s * 1.1], POPPA(s)]); else if (deg < 30 && q.t > 1.1) { q.st = 'bordo'; q.t = 0; this[ab] = 1; } }
+    else if (st === 'dentro') { this[ab] = lerp(.55, .2, smooth(66, 86, deg) * (q.va ? 1 : 0)); if (this.tocca === k && q.t > .4) this.ammaina(dt); if (helm && q.va && this.tocca !== k && deg > 40) { q.st = 'posto'; q.t = 0; } /* il gennaker e' nella calza: piedi sotto le cinghie, barra in mano */ else if (!helm && this.tocca !== k && deg > 62) this.swimTo(q, [POZZETTO(s), [-1.7, s * 1.1], [-2.45, s * 1.2], [-3.1, 0], [-2.3, -s * 1.25], DERIVA(s)]); else if (deg < 34) { q.st = 'bordo'; q.t = 0; this[ab] = 1; this.helmY = s * .30; } else if (deg > 104) { this.fall(q, k); q.a = [-1.0, s * .6]; q.d = .6; } }
     else if (st === 'rimonta') { const e = clamp(q.t / q.d, 0, 1); this[ab] = smooth(.25, .8, e); if (helm) this.helmY = s * .42 * (1 - .5 * e); else this.crewY = q.side * lerp(.9, .5, e); if (deg > 60) { this[ab] = 0; q.st = 'tiene'; q.t = 0; } else if (e >= 1) { q.st = 'bordo'; q.t = 0; this[ab] = 1; } }
     else if (st === 'bordo') { this[ab] = 1; if (helm) this.helmY = bodyMove(this.helmY, this.windSide * .42, .7, dt); }
   }
   // momento di chi sta sulla deriva o a cavallo della falchetta
   mobMoment(m, deg) {
     if (!this.mob) return this.gat ? -Math.sign(this.sb) * m * .25 * clamp(this.gat.t / this.gat.d, 0, 1) : 0; const C = this.mob.crew, s = Math.sign(this.sb) || 1, a = Math.abs(this.sb);
-    const board = deg > 120 ? .95 : 1.2 * Math.sin(Math.min(Math.PI / 2, a + .12)); const H = this.mob.helm, piano = deg > 70 && deg < 100 && (H.st === 'nuota' && H.casa || H.st === 'posto' && H.t < 1.1) ? .3 : 1; if (C.st === 'deriva') return -s * m * board * piano * smooth(0, .6, C.t + (C.cat ? .35 : 0)); /* piano: aspetta che il timoniere sia al suo posto */ if (C.st === 'scavalca') return -s * m * lerp(board, .86 * Math.cos(Math.min(1.2, a)), smooth(0, .5, C.q)) * (1 - this.abC) - s * 160 * clamp(C.t - 3, 0, 8); if (C.st === 'sale') return -s * m * .55 * smooth(.45, 1, C.t / C.d) * (deg > 120 ? .7 : 1); return 0; // con la burrasca nelle vele resterebbe a mezz'aria per sempre: dopo tre secondi la prua gira al vento e l'albero si alza
+    const board = deg > 120 ? .95 : 1.2 * Math.sin(Math.min(Math.PI / 2, a + .12)); const H = this.mob.helm, piano = deg > 70 && deg < 100 && (H.st === 'nuota' && H.va || H.st === 'posto' && H.t < 1.1) ? .3 : 1; if (C.st === 'deriva') return -s * m * board * piano * smooth(0, .6, C.t + (C.cat ? .35 : 0)); /* piano: aspetta che il timoniere sia al suo posto */ if (C.st === 'scavalca') return -s * m * lerp(board, .86 * Math.cos(Math.min(1.2, a)), smooth(0, .5, C.q)) * (1 - this.abC) - s * 160 * clamp(C.t - 3, 0, 8); if (C.st === 'sale') return -s * m * .55 * smooth(.45, 1, C.t / C.d) * (deg > 120 ? .7 : 1); return 0; // con la burrasca nelle vele resterebbe a mezz'aria per sempre: dopo tre secondi la prua gira al vento e l'albero si alza
   }
 
   record(dt) { // ultimi 5 s, per spiegare la scuffia

@@ -88,7 +88,7 @@ export class UI {
     const reg = s.regolando; this.show($('forma'), reg); if (reg) { this.show($('tell'), false); this.show($('equ'), false); this.eq = false; this.forma(s); return; }
     this.equilibrio(s); if (this.eq) { this.show($('tell'), false); return; }
     const b = s.b, m = s.meglio.o, r = this.tr.step(b, dt, m), K = $('tell'), bol = this.stretta(b, dt), j = bol ? this.trj.step(b, dt, m) : null; if (r.id === 'no') { this.show(K, false); return; } if (this.las || (!s.det && !j)) { this.show(K, false); return; } this.show(K, true); const q = j || r; (j ? drawJib : drawTells)(this.tc, 230, 190, b, b.t);
-    this.set($('tlt'), T(j ? 'Filetti del fiocco' : 'Filetti della randa')); this.set($('tlw'), T(q.parola)); this.set($('tlp'), T(q.perche)); this.show($('tlm'), !!j); if (j) this.set($('tlm'), T('Randa: {0}', T(r.parola).toLowerCase())); if (K._c !== q.id) { K._c = q.id; K.className = /^(j?bene|scarica|forte|pieno|jraf)$/.test(q.id) ? 'ok' : /^(poppa|piena)$/.test(q.id) ? '' : 'bad'; }
+    this.set($('tlt'), T(j ? 'Filetti del fiocco' : 'Filetti della randa')); this.set($('tlw'), T(q.parola)); this.set($('tlp'), T(q.perche)); this.show($('tlm'), !!j); if (j) this.set($('tlm'), T('Randa: {0}', T(r.parola).toLowerCase())); if (K._c !== q.id) { K._c = q.id; K.className = /^(j?bene|ballo|scarica|forte|pieno|jraf)$/.test(q.id) ? 'ok' : /^(poppa|piena|lenta)$/.test(q.id) ? '' : 'bad'; }
   }
   // si tocca vang, tesabase o cunningham: la randa a quattro altezze, col vento che arriva a ognuna
   forma(s) {

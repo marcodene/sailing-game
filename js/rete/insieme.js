@@ -79,7 +79,7 @@ export class Compagno {
 }
 
 // La mia barca quando la porta l'altra pagina. Come un fantasma, ma coi miei comandi rifatti sopra, piu' cose che scorrono invece di saltare, e scuffie solo quando lo dice chi la porta
-const LISCI = ['cun', 'der', 'helmY', 'crewY', 'trap', 'aftH', 'aftC', 'boom', 'jibA', 'genA', 'hoist', 'sMain', 'sJib', 'sGen', 'heave', 'pitch', 'rud'], DAZERO = new Set(['cun', 'der', 'trap', 'hoist', 'sMain', 'sJib', 'sGen']);
+const LISCI = ['cun', 'der', 'helmY', 'crewY', 'trap', 'aftH', 'aftC', 'boom', 'jibA', 'genA', 'hoist', 'tela', 'sMain', 'sJib', 'sGen', 'heave', 'pitch', 'rud'], DAZERO = new Set(['cun', 'der', 'trap', 'hoist', 'tela', 'sMain', 'sJib', 'sGen']);
 const ECO = new Set(['hook', 'trapout', 'trapin', 'hoisted', 'dropped', 'pump', 'pass', 'passed', 'plane', 'planeoff', 'atterra', 'ingavonata', 'boom', 'genswap', 'salto', 'onda']);
 export class Specchio extends Fantasma {
   constructor(b, campo, onde, passo, C) { super(b, campo, onde, passo); this.C = C; this.max = 360; this.libero = true; this.salda = true; this.lisci = Object.fromEntries(LISCI.map(k => [k, 0])); this.nati = {}; this.rifa = false; this.fermo = false; }

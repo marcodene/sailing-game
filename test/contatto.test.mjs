@@ -26,7 +26,7 @@ const ferma = (phi, u = 3) => { const b = new Boat({ psi: .7, u }); b.phi = phi;
 { const c = ferma(0), q = c.scafo[5], p = [q.bx - q.x, q.by - q.y]; T('il bordo bagnato sta fuori dal centro, dalla sua parte', p[0] * q.nx + p[1] * q.ny > .05, `${f2(p[0] * q.nx + p[1] * q.ny)} m`); }
 
 console.log('Salto e atterraggio (onde di 1 m ogni 3 s, 20 nodi)');
-{ let L = []; for (const seme of [1, 2, 3, 4]) L = L.concat([null], corsa({ kn: 20, twa: 135, gen: true, onda: 1, ogni: 3, seme, dopo: 12 })); const aria = L.filter(q => q && q.aria > .03 && q.bagnato < .001);
+{ let L = []; for (const seme of [1, 2, 3, 4, 5, 6]) L = L.concat([null], corsa({ kn: 20, twa: 135, gen: true, onda: 1, ogni: 3, seme, dopo: 12 })); const aria = L.filter(q => q && q.aria > .03 && q.bagnato < .001);
   T('in aria nessuna sezione tocca e niente preme', aria.length > 20 && aria.every(q => q.k === 0 && q.peso === 0), `${aria.length} fotogrammi in aria`); T('  ma il timone resta in acqua', aria.every(q => q.pala > .5), 'sempre');
   const S = []; for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i]; if (!a || !b || !(a.aria > .07) || b.aria > 0) continue; const dopo = L.slice(i - 3, i + 9).filter(Boolean); S.push({ v: a.vCad, p: Math.max(...dopo.map(q => q.peso)), b: Math.max(...dopo.map(q => q.botta)) }); }
   T('ogni atterraggio dà un colpo', S.length >= 8 && S.every(q => q.p > 1.2 * PESO && q.b > .8), `${S.length} salti, da ${f1(Math.min(...S.map(q => q.p)) / PESO)} a ${f1(Math.max(...S.map(q => q.p)) / PESO)} volte il peso`);

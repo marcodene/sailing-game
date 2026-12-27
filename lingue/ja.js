@@ -808,4 +808,12 @@ export default {
 "Fine del video": "動画の終わり",
 "Prodiere in acqua!": "クルーが落水！",
 "Timoniere in acqua!": "スキッパーが落水！",
+"Corrono dritti: aprila un filo per tenere la barca piatta": "まっすぐ流れている：少し出して艇をフラットに保とう",
+"Corrono dritti, ma un filo più aperta spinge meglio": "まっすぐ流れているが、もう少し出したほうがよく進む",
+"Non plana: randa un filo più dentro e la barca parte": "プレーニングしていない：メインを少し引けば走り出す",
+"Vela giusta, ma non plana: orza un filo e la barca parte": "セールは適正だがプレーニングしていない：少しラフすれば走り出す",
+"C’è più forza di quella che reggete": "二人で支えきれない力がかかっている",
+"Aprila un filo per tenere la barca piatta": "少し出して艇をフラットに保とう",
+"Un filo più aperta spinge meglio": "もう少し出したほうがよく進む",
+"Balla un po’ in alto: con questo vento è giusto così": "上のほうが少し踊る：この風ならそれでよい"
 };
