@@ -1,0 +1,211 @@
+{
+ "che": "Impronte dello stato del 29er in ogni scena di test/identica.mjs. Si rifanno con: node test/identica.mjs registra",
+ "motore": "v22.24.0",
+ "conti": "003dee04c0b86fc4",
+ "scene": {
+  "bolina 4 nodi, piatto": {
+   "fine": "e155666122f02263",
+   "ogni10": "15c062 8ce244 261dba ff7b50 171cfc e15566"
+  },
+  "bolina 9 nodi, lago": {
+   "fine": "e5ddf2b56a85ed83",
+   "ogni10": "dc894c a1f809 334d51 638ee6 54ff00 e5ddf2"
+  },
+  "bolina 13 nodi, trapezio e raffiche": {
+   "fine": "ebaad77fec3dd6f3",
+   "ogni10": "1ccfef 4acafa 47fac5 bffd37 d831ce ebaad7"
+  },
+  "bolina 18 nodi, esperto, plana": {
+   "fine": "fb29829959985cef",
+   "ogni10": "8698c3 1f3339 bfc053 d1ce25 fb2982"
+  },
+  "bolina 26 nodi": {
+   "fine": "b9b67e17e47fc2fd",
+   "ogni10": "885e54 521640 53ec7a b9b67e"
+  },
+  "bolina 35 nodi": {
+   "fine": "7fae504e6001cb86",
+   "ogni10": "2b6568 fcf065 1de54a 7fae50"
+  },
+  "burrasca 45 nodi": {
+   "fine": "10ac3fac69a6e4bc",
+   "ogni10": "4214aa 269065 f10e0d 10ac3f"
+  },
+  "traverso 12 nodi": {
+   "fine": "97dc85ac93f43e5c",
+   "ogni10": "d27643 5a412b 5d591e 97dc85"
+  },
+  "poppa 5 nodi, farfalla": {
+   "fine": "169718b1fb83cfbd",
+   "ogni10": "b3baea ae93b0 ef7fa0 a48ecf ab57a1 169718"
+  },
+  "poppa 16 nodi senza gennaker, strambate": {
+   "fine": "b0776d95ff2dd14f",
+   "ogni10": "ec4f46 c4a0e3 f0a2ab 12da3d f690f2 b0776d"
+  },
+  "poppa 45 nodi": {
+   "fine": "7865be2aefc4d972",
+   "ogni10": "c98496 d9ca53 7865be"
+  },
+  "gennaker 9 nodi, carica e scarica": {
+   "fine": "f060b5eff3fd20b5",
+   "ogni10": "08603e 1d1b25 07f576 e6ceb9 22090e f060b5"
+  },
+  "gennaker 13 nodi, si issa, si stramba, si ammaina": {
+   "fine": "61347644f9f0a434",
+   "ogni10": "36199a 65ffe6 f63715 8e2b6d 2fd4ab 55fa6b e5fe43 613476"
+  },
+  "gennaker 20 nodi, salti": {
+   "fine": "fc57d1aa2e01381e",
+   "ogni10": "e700ee 8a12c4 9a76ad 145129 fc57d1"
+  },
+  "gennaker 27 nodi, pesi avanti: albero": {
+   "fine": "7e6bd7f40441ef94",
+   "ogni10": "449d96 d7ae85 c3b0f6 cdaf71 7e6bd7"
+  },
+  "scuffia sottovento col gennaker": {
+   "fine": "0623c5f10a59679f",
+   "ogni10": "235117 83e876 0d2ecf b3706b"
+  },
+  "scuffia sottovento, mure a sinistra": {
+   "fine": "63915e8ce5041a1c",
+   "ogni10": "3955f4 e183b5 666941 a8aad5"
+  },
+  "scuffia sopravvento col gennaker, mure a sinistra": {
+   "fine": "12df1a202c69cd00",
+   "ogni10": "e3e562 d2c6b1 af0a1c 9a91ba"
+  },
+  "scuffia sopravvento": {
+   "fine": "7a40c65b30d052b1",
+   "ogni10": "749662 00f201 994588 05f710"
+  },
+  "scuffia, timoniere lontano, albero spezzato": {
+   "fine": "f2e1b476dc1cebd2",
+   "ogni10": "a5ef16 808b42 3b3f7b 13ddf0 d23ddb f2e1b4"
+  },
+  "rovesciata e poi su": {
+   "fine": "20ca7b2906c9b915",
+   "ogni10": "6db9d2 b03276 f3c999 83e598 c5e0c2 5f546d af4a78 79130a 20ca7b"
+  },
+  "passo del gatto": {
+   "fine": "87fa95953ac73331",
+   "ogni10": "20c91f 9c4b7e 49a0e2 87fa95"
+  },
+  "passo del gatto dal trapezio, onde": {
+   "fine": "c244d6edff2270d9",
+   "ogni10": "873ce5 036d20 41a2d5 c244d6"
+  },
+  "albero rotto in rotta": {
+   "fine": "816402f1b009ce13",
+   "ogni10": "b2ddc0 51c306 f238c8 36b4e9 816402"
+  },
+  "danni: vele, falla, timone, palo": {
+   "fine": "557c56f43d46a84c",
+   "ogni10": "96cd98 9346fe ea4fa2 77b6a7 049132 e59863 557c56"
+  },
+  "senza timone, con vele e pesi": {
+   "fine": "6dd1d47c343c3524",
+   "ogni10": "fcee65 9f3b20 59059d 6dd1d4"
+  },
+  "fermi con la prua al vento, fiocco a collo, indietro": {
+   "fine": "d95b4bc13e99f5a7",
+   "ogni10": "0b7abd 431660 0e693f 55952a"
+  },
+  "Nazare": {
+   "fine": "3c3a92fa132a00d6",
+   "ogni10": "cc41f5 a9c202 5164ec 8673cc 7369df 1c8679 14c3f9 058a91 3c3a92"
+  },
+  "onde di 8 metri col gennaker": {
+   "fine": "e02f9f47fa6f545b",
+   "ogni10": "7f51f5 1f3447 f95fce cf28b3 625ade e02f9f"
+  },
+  "onde corte e ripide, 16 nodi": {
+   "fine": "8fb2d8dee447df8a",
+   "ogni10": "61bbc6 956752 aea557 2dafb9 657a3a 8fb2d8"
+  },
+  "onda lunga di 13 metri, surf": {
+   "fine": "dec53c187583e948",
+   "ogni10": "5453c0 2d725e 2d77d8 001d9a dec53c"
+  },
+  "prodiere in acqua, si torna a prenderlo": {
+   "fine": "98c680d320c46859",
+   "ogni10": "31c31d b7340a 645abb b59cc8 489dc4 be2553 610061 ce82e7 d8bc8b 3048e8 fa75b9 98c680"
+  },
+  "timoniere in acqua col gennaker": {
+   "fine": "7063e0423997d08e",
+   "ogni10": "869041 ff806c 0b7497 46203d 8cb076 4d5c1e 8442a1 62540c b9dfc8 b9c5e6 b26add 7063e0"
+  },
+  "bustina: perde i piedi al trapezio": {
+   "fine": "3d55f9f4c5a5884c",
+   "ogni10": "59372f f328ce cea8eb 9a84ae"
+  },
+  "chi gioca non tocca niente, livello normale": {
+   "fine": "d32ca6d4483d12bc",
+   "ogni10": "822987 0b738b 0079cd 72abe8 6e837c d32ca6"
+  },
+  "in due alla stessa tastiera": {
+   "fine": "4b3bf145890d7b33",
+   "ogni10": "51f7c1 f9c466 722964 55d4c1 0c728b 977bb9 8eb082"
+  },
+  "in rete: tre pagine e le loro barche specchiate": {
+   "fine": "b487d55f048d237f",
+   "ogni10": "b612ea f59730 e1edb3 b487d5"
+  },
+  "due barche che si urtano": {
+   "fine": "670b117be9582963",
+   "ogni10": "73b2f7 8b09aa 81cbd0 482de4 984f53 94e853 670b11"
+  },
+  "undici barche": {
+   "fine": "0431ab776e2d8ced",
+   "ogni10": "63b148 090a92 e3e5ea aeb19c e72986 888e1e c31140 0431ab"
+  },
+  "frangente di traverso": {
+   "fine": "1db743af94c67d23",
+   "ogni10": "a3f0a7 a2e150 1db743"
+  },
+  "comandi a caso, 9 nodi": {
+   "fine": "34adae2d4915fcb9",
+   "ogni10": "59ba26 799550 e4447a a4d9dc 26b695 fd3d1c 272be2 daa8c0 81e4e9 e91e6d 3ff213 34adae"
+  },
+  "comandi a caso, 13 nodi, onde": {
+   "fine": "b02730c8af5f0428",
+   "ogni10": "d84338 ed95ab ccc85f 25556b d3d11e d5746b f92dcb 909ba0 176c18 b08294 2fa8e5 b02730"
+  },
+  "comandi a caso, 18 nodi, onde": {
+   "fine": "55fc80f62b7d71b2",
+   "ogni10": "a3fb1a 1fccdc 984ccf 1f6972 faca30 d47b90 532f9b 8af2fa 8bf2a2 343bfb 3ac378 55fc80"
+  },
+  "comandi a caso, 24 nodi, piatto": {
+   "fine": "b9c66b53484e13a9",
+   "ogni10": "4d0337 8d6de0 a66b73 646515 b71a1b 361298 b1430a f4e6c6 b9c66b"
+  },
+  "tasti a caso in partita": {
+   "fine": "6dd7506588a8f681",
+   "ogni10": "2c6cfb b24ca6 cc160f bb49d5 05d211 c2358a cb2390 2d37bf e98217 9211b5 7743b5 6dd750"
+  },
+  "urti da ogni parte": {
+   "fine": "52339bfee3b4e636",
+   "ogni10": "fbe61e bdc162 b91569 cafa74 6878f0 2b07d0 7d9e8a 5ab74b 52339b"
+  },
+  "urti da ogni parte, con gennaker e coricate": {
+   "fine": "a6f6359422e6ec2c",
+   "ogni10": "829dee 38b37c c79003 5c3a27 538375 294fb5 6cb422 282463 a6f635"
+  },
+  "in rete: urti, gente in acqua, onde grandi": {
+   "fine": "e937b20dca11d82f",
+   "ogni10": "9d1a39 61450e 376e89 881a0b 766f9a e937b2"
+  },
+  "scuffie in fila, tutte diverse": {
+   "fine": "1094b9b70877088b",
+   "ogni10": "56b4c7 e08984 31bdac 59b260 c86afc c55702 670f1d 502217 af9f05 3e49eb f1fe1b 9cbc6a 5ed7ff 5c6101 a36baa 315252 19d830 48b550 b41716 34e757 28cfc0 9c8390 06beaf 975164 73237d 9ffef5 0db1d6 46fc73 779c20 4614bc bd822f 8b101e 857f6b e8ca6e 591c9a bc6754 367078 7e6faf c92094 695a2e 073201 9f0948 58c06d 885ff6 74af5f 9f4304 abea27 87e36f 54b70e d4190e d5265d e8f204 a54594 ea77ba dc916d e57a60 074719 1f6d6e 104b5d 1094b9"
+  },
+  "specchiata: filo, mare, danni": {
+   "fine": "dc118b74c328b934",
+   "ogni10": "998b08 127a96 1e9cee 0e4e61 87dfb5 0d3c62 c389ee 4eb0fb d21735 58f9cf d14d7a 225bf1 54ccdc e94e01 dc118b"
+  },
+  "undici barche, 20 nodi": {
+   "fine": "00f358298fed9b4b",
+   "ogni10": "6335fc 451ef7 340ac3 16e98c 00f358"
+  }
+ }
+}
