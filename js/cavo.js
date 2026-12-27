@@ -1,8 +1,7 @@
 // Chi ha perso i piedi al trapezio ed e' ancora agganciato. Tre punti nel mondo, anche spalle e piedi, legati fra loro come un corpo e al filo che parte dall'albero: volano, picchiano sullo scafo, strisciano nell'acqua.
 // Che cosa succede non e' scritto: il filo tira la barca dalla cima dell'albero, l'acqua tira lui, e quando la barca si raddrizza il filo lo ripesca. Nessun codice grafico, niente a caso.
 import { clamp, lerp, smooth, KN } from './wind.js';
-import { P, FETTE, bordoY } from './physics.js';
-import { SARTIA, PEZZI, NP, spinge, LEVA } from './corpi.js';
+import { PEZZI, NP, spinge, LEVA } from './corpi.js';
 const G = 9.81, S0 = { h: 0, sx: 0, sy: 0 }, M3 = [26, 27, 12], R3 = [.16, .19, .08]; // chili e raggio di anche, spalle con testa e braccia, gambe
 const BUSTO = .50, GAMBE = .80, PIEGA = .72, MANIGLIA = .50, BRACCIO = .60; // anche-spalle, anche-piedi, quanto poco possono stare vicine le spalle ai piedi; la maniglia sul filo e quanto ci arriva il braccio
 // dove sta ogni pezzo del corpo fra i tre punti: quanto pesano anche, spalle, piedi
@@ -22,19 +21,19 @@ export function perdePiedi(b, x, posa, s) {
   const D = Math.PI / 180, cd = clamp(b.cede, -LEVA * .95, LEVA * .95), fuori = Math.sqrt(LEVA * LEVA - cd * cd) * Math.cos(posa.al * D), g = posa.z - LEVA * Math.sin(posa.al * D), y = posa.WB + fuori, z = posa.z, ap = posa.ap * D, ac = posa.ac * D, k = clamp(cd / LEVA, -1, 1), q = Math.sqrt(1 - k * k), ys = y + (.18 * Math.cos(ap) + .32 * Math.cos(ac)) * q, xs = x - cd - (.18 * Math.cos(ap) + .32 * Math.cos(ac)) * k, zs = z + .18 * Math.sin(ap) + .32 * Math.sin(ac);
   const p = new Float64Array(9), v = new Float64Array(9), L = [[x - cd, y, z], [xs, ys, zs], [x, posa.WB + .04, g + .06]], sp = Math.sin(b.psi), cp = Math.cos(b.psi), w = [0, 0, 0];
   L.forEach(([bx, by, bz], i) => { alMondo(b, bx, s * by, bz, w); for (let e = 0; e < 3; e++) p[i * 3 + e] = w[e]; const l = (w[0] - b.x) * cp - (w[1] - b.y) * sp, a = (w[0] - b.x) * sp + (w[1] - b.y) * cp, h = w[2] - b.heave, u = b.u - b.r * l - (i < 2 ? b.cedeV * (i ? 1.4 : 1) : 0), t = b.v * Math.cos(b.phi) + b.r * a + b.p * h; v[i * 3] = u * sp + t * cp; v[i * 3 + 1] = u * cp - t * sp; v[i * 3 + 2] = b.heaveV + b.pitchV * a - b.p * l; });
-  const c = b.cavo = { st: 'vola', t: 0, q: 0, s, p, v, L: 0, giu: 0, molle: 0, bag: 0, vw: 0, T: 0, tira: 0, avanti: b.cede < 0 }; { const H = alMondo(b, SARTIA.x, 0, SARTIA.z), h = gancio(p); c.L = Math.hypot(H[0] - h[0], H[1] - h[1], H[2] - h[2]); }
+  const c = b.cavo = { st: 'vola', t: 0, q: 0, s, p, v, L: 0, giu: 0, molle: 0, bag: 0, vw: 0, T: 0, tira: 0, avanti: b.cede < 0 }; { const SARTIA = b.scheda.albero.sartia, H = alMondo(b, SARTIA.x, 0, SARTIA.z), h = gancio(p); c.L = Math.hypot(H[0] - h[0], H[1] - h[1], H[2] - h[2]); }
   b.abC = 0; b.trap = 0; b.trapPhase = 'in'; b.crewY = s * .86; b.cmd.trap = false; b.cede = b.cedeV = 0; b.bagno.crew = 0; b.ev.push(['piedi', b.cavo.avanti ? 'avanti' : 'indietro']); return c;
 }
 const _g = [0, 0, 0], gancio = p => { for (let e = 0; e < 3; e++) _g[e] = .8 * p[e] + .2 * p[3 + e]; return _g; };
 
 // Dalla rete i posti arrivano a passi di tre centimetri, e un filo che si allunga di tre centimetri tira gia' 360 N: la lunghezza si ricava dal tiro, che arriva anche lui, cosi' la barca vista da un altro computer sente lo stesso tiro
-export function misura(b, c, T) { const H = alMondo(b, SARTIA.x, 0, SARTIA.z, _b), h = gancio(c.p), L = Math.hypot(H[0] - h[0], H[1] - h[1], H[2] - h[2]); c.L = T > 9 ? L - T / TRAINO.filo : Math.max(c.L, L); }
+export function misura(b, c, T) { const SARTIA = b.scheda.albero.sartia, H = alMondo(b, SARTIA.x, 0, SARTIA.z, _b), h = gancio(c.p), L = Math.hypot(H[0] - h[0], H[1] - h[1], H[2] - h[2]); c.L = T > 9 ? L - T / TRAINO.filo : Math.max(c.L, L); }
 // le velocita' dei tre punti, passo per passo: quando arriva uno stato di un attimo fa si riparte da quelle di allora
 export function ricorda(c, passo) { const S = c.storia ||= new Map(); S.set(passo, c.v.slice()); if (S.size > 120) S.delete(S.keys().next().value); }
 
 // Un passo. Q: dove si sommano le forze sulla barca (assi barca). Torna 'su' quando e' di nuovo a bordo, 'via' quando si e' sganciato
 export function passoCavo(b, dt, waves, Q) {
-  const c = b.cavo, p = c.p, v = c.v, F = _F.fill(0), { sp, cp, cph, sph } = Q, n = FETTE.n; c.t += dt; for (let i = 0; i < 3; i++) F[i * 3 + 2] -= M3[i] * G;
+  const c = b.cavo, p = c.p, v = c.v, F = _F.fill(0), { sp, cp, cph, sph } = Q, SARTIA = b.scheda.albero.sartia, FETTE = b.scheda.scafo.fette, I0 = b.scheda.ingombro, n = FETTE.n; c.t += dt; for (let i = 0; i < 3; i++) F[i * 3 + 2] -= M3[i] * G;
   // --- acqua, pezzo per pezzo. lungo: quanto il pezzo e' girato per il lungo rispetto alla corrente
   let bag = 0, At = 0, vw = 0, testa = 0, tx = 0, ty = 0; const eb = [p[3] - p[0], p[4] - p[1], p[5] - p[2]], eg = [p[6] - p[0], p[7] - p[1], p[8] - p[2]];
   for (let i = 0; i < NP; i++) {
@@ -50,7 +49,7 @@ export function passoCavo(b, dt, waves, Q) {
   // una mano alla maniglia, mezzo metro sopra il gancio: tiene su le spalle, e quel che prende la mano lo toglie al gancio
   if (c.t > .2) { const ex = hk[0] + ux * MANIGLIA - p[3], ey = hk[1] + uy * MANIGLIA - p[4], ez = hk[2] + uz * MANIGLIA - p[5], l = Math.sqrt(ex * ex + ey * ey + ez * ez) + 1e-6; if (l > BRACCIO) { const vr = ((v[3] - v[0]) * ex + (v[4] - v[1]) * ey + (v[5] - v[2]) * ez) / l, f = clamp(2500 * (l - BRACCIO) - 160 * vr, 0, 350), g = [ex / l * f, ey / l * f, ez / l * f]; for (let e = 0; e < 3; e++) { F[3 + e] += .8 * g[e]; F[e] -= .8 * g[e]; } } }
   // --- le braccia: chi e' vicino al bordo, e non corre troppo, si tira su. Da asciutto, quando il filo lo ha ripescato, basta un attimo
-  const o = allaBarca(b, p[0], p[1], p[2], _b), s = c.s, xg = clamp(o[0], -1.95, .15), gz = .46, lato = o[1] * s, lontano = Math.hypot(o[0] - xg, Math.max(0, lato - 1.25), Math.max(0, .15 - o[2]) * .5), vicino = c.t > .35 && lontano < .85 && lato > -.2 && Math.abs(b.sb) < .75, vr = Math.hypot(v[0] - b.u * sp - b.v * cp, v[1] - b.u * cp + b.v * sp, v[2] - b.heaveV), su = !vicino || vr > 2 ? -.5 : Math.max(-.5, lerp(.75, 0, c.tira / TRAINO.F)); // vr: quanto sta ancora volando rispetto alla barca. Le braccia lo riportano su solo finche' vincono l'acqua che lo tira via
+  const o = allaBarca(b, p[0], p[1], p[2], _b), s = c.s, xg = clamp(o[0], I0.sale[0], I0.sale[1]), gz = I0.bordo, lato = o[1] * s, lontano = Math.hypot(o[0] - xg, Math.max(0, lato - 1.25), Math.max(0, .15 - o[2]) * .5), vicino = c.t > .35 && lontano < .85 && lato > -.2 && Math.abs(b.sb) < .75, vr = Math.hypot(v[0] - b.u * sp - b.v * cp, v[1] - b.u * cp + b.v * sp, v[2] - b.heaveV), su = !vicino || vr > 2 ? -.5 : Math.max(-.5, lerp(.75, 0, c.tira / TRAINO.F)); // vr: quanto sta ancora volando rispetto alla barca. Le braccia lo riportano su solo finche' vincono l'acqua che lo tira via
   c.q = clamp(c.q + su * dt, 0, 1);
   if (c.t > .35 && c.tira < TRAINO.F && lontano < 4) { const t = alMondo(b, xg, s * 1.15, gz + .12, [0, 0, 0]), d = [t[0] - p[0], t[1] - p[1], t[2] - p[2]], l = Math.hypot(...d) + 1e-6, f = (TRAINO.F - .5 * c.tira) * Math.min(1, l * 3), q = [0, 1, 2].map(e => f * d[e] / l - 60 * (v[e] - [b.u * sp + b.v * cp, b.u * cp - b.v * sp, b.heaveV][e]) * (l < .8 ? 1 : .3)); for (let e = 0; e < 3; e++) F[e] += q[e]; daiBarca(Q, xg, s * .88, gz, -(q[0] * sp + q[1] * cp), -(q[0] * cp - q[1] * sp), -q[2]); }
   // --- il passo: velocita', posizioni, poi le misure del corpo e lo scafo che non si attraversa
@@ -67,7 +66,7 @@ function tiene(p, i, j, L, min) { const a = i * 3, b = j * 3, dx = p[b] - p[a], 
 // lo scafo e' pieno: chi ci va contro resta fuori, di fianco, dietro lo specchio o sopra il bordo. Q: la barca si prende la spinta
 const _s = [0, 0, 0], _t = [0, 0, 0];
 function scafo(b, p, i, Q, dt) {
-  const k = i * 3, r = R3[i], o = allaBarca(b, p[k], p[k + 1], p[k + 2], _s), [x, y, z] = o; if (x < -2.18 - r || x > 2.35 + r || z > .47 + r || z < -.45) return; const w = bordoY(clamp(x, FETTE.x0, 1.98)) * (x > 1.98 ? clamp((2.35 - x) / .37, 0, 1) : 1), W = lerp(w * .62, w, smooth(-.10, .34, z)) + r, a = Math.abs(y); if (a >= W) return;
-  const fuori = W - a, dietro = x + 2.18 + r, su = .47 + r - z, s = Math.sign(y) || 1; if (su < fuori && su < dietro) o[2] += su; else if (dietro < fuori) o[0] -= dietro; else o[1] += s * fuori; const q = alMondo(b, o[0], o[1], o[2], _t), m = M3[i] / dt / dt, X = (q[0] - p[k]) * m, Y = (q[1] - p[k + 1]) * m, Z = (q[2] - p[k + 2]) * m; p[k] = q[0]; p[k + 1] = q[1]; p[k + 2] = q[2];
+  const I = b.scheda.ingombro, k = i * 3, r = R3[i], o = allaBarca(b, p[k], p[k + 1], p[k + 2], _s), [x, y, z] = o; if (x < I.poppa - r || x > I.prua + r || z > I.alto + r || z < I.basso) return; const w = b.K.bordoY(clamp(x, b.scheda.scafo.fette.x0, I.stretto)) * (x > I.stretto ? clamp((I.prua - x) / I.punta, 0, 1) : 1), W = lerp(w * .62, w, smooth(-.10, .34, z)) + r, a = Math.abs(y); if (a >= W) return;
+  const fuori = W - a, dietro = x - I.poppa + r, su = I.alto + r - z, s = Math.sign(y) || 1; if (su < fuori && su < dietro) o[2] += su; else if (dietro < fuori) o[0] -= dietro; else o[1] += s * fuori; const q = alMondo(b, o[0], o[1], o[2], _t), m = M3[i] / dt / dt, X = (q[0] - p[k]) * m, Y = (q[1] - p[k + 1]) * m, Z = (q[2] - p[k + 2]) * m; p[k] = q[0]; p[k + 1] = q[1]; p[k + 2] = q[2];
   if (Q) { const f = Math.min(1, 900 / (Math.hypot(X, Y, Z) + 1e-6)), dx = q[0] - b.x, dy = q[1] - b.y; daiBarca(Q, dx * Q.sp + dy * Q.cp, dx * Q.cp - dy * Q.sp, q[2] - b.heave, -f * (X * Q.sp + Y * Q.cp), -f * (X * Q.cp - Y * Q.sp), -f * Z); }
 }
