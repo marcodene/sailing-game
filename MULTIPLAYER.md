@@ -147,7 +147,7 @@ Tested: `node test/torneo.test.mjs` recomputes five published results sheets (80
 
 **Collisions.** The verdict arrives 70 to 100 ms after the contact on a fast line and about 190 ms after at 108 ms ping. In the forced crossings (port against starboard, simulated at 40, 100 and 200 ms) every contact got one verdict, the same damage on both pages, and the blame went to the port-tack boat every time.
 
-**Recovery.** Cut line: back in 0.3 s, 0.7 s at 108 ms ping. Reload: same place and same damage, in the time the game takes to load.
+**Recovery.** Cut line: back in 0.3 s, 0.7 s at 108 ms ping. Reload: same place and same damage, in the time the game takes to load. Service killed in mid-race and started again: four pages back in 4.7 s, half of it the service being off. The same on Cloudflare's own runtime, killed with no warning: same race, same table. A finish crossed while the line is down is told on return, with its own time.
 
 **Cost of one 8-minute race on the free plan** (30 s of countdown included). Measured for 40 s with simulated keyboard players and scaled up:
 
@@ -158,6 +158,16 @@ Tested: `node test/torneo.test.mjs` recomputes five published results sheets (80
 | 6 | 33,629 | 1,688 | 59 |
 
 Time counted is about 65 GB-seconds a race, of 13,000 a day. Computer boats add no requests: they travel in the message of the page that sails them. A quiet room sleeps. Looking at the list of open rooms costs 6 requests a minute.
+
+**Cost of a series** is the cost of its races. Same race before and after series existed: 8,230 messages in, 24,712 out, 0.3 kB more out of 3.8 MB. In a five-race series the table is 24 messages of about 290 bytes: 7 kB out of 19.8 MB. It never adds an incoming message. The room is written to storage about 19 times a race (14 before), 3 kB at most. Between races it sleeps.
+
+| People | Requests, five races of 8 minutes | Series a day on the free plan |
+|---|---|---|
+| 2 | 2,780 | 35 |
+| 4 | 5,470 | 18 |
+| 6 | 8,440 | 11 |
+
+Computed from the table above, times five. Time counted: 325 GB-seconds a series, of 13,000 a day.
 
 **Drawing one more boat**
 
@@ -334,3 +344,16 @@ All requested on 24 December 2026. "Page date" is the date shown by the page its
 | itch.io | https://itch.io/docs/creators/html5 | none |
 | State synchronisation | https://gafferongames.com/post/state_synchronization/ | 5 Jan 2015 |
 | Hidden pages in Chrome | https://developer.chrome.com/blog/timer-throttling-in-chrome-88 | 18 Jan 2021 |
+
+### Sources for the scoring
+
+Read on 27 December 2026.
+
+| Subject | Source |
+|---|---|
+| Racing Rules of Sailing 2025-2028, Appendix A, rules 35 and 90.3 | https://static.cal-sailing.org/files/2025-2028-RRS-with-Changes-and-Corrections.pdf (a club's copy) |
+| What changed in scoring in 2025 | https://ussailing.org/wp-content/uploads/2025/01/Changes-to-RRS-2025-2028-that-affect-Race-Admin.pdf |
+| Discards, Italian federation: none up to three races, one from four | https://federvela.it/wp-content/uploads/2026/02/Norme-per-lattivita-sportiva-Nazionale.pdf , B.5.2 |
+| Discards and tail-enders, 29er class: one discard once four races are completed; boats still racing may be given the place they hold | https://www.29er.org/assets/29erMedia/29er RACE MANAGEMENT GUIDELINES 2024-2.pdf |
+| A 29er regatta at Riva: one discard after the fourth race, a second after the eighth | https://www.fragliavelariva.it/wp-content/uploads/2023/01/BDR-9er-2023-04122022.pdf |
+| Published results recomputed by the tests (numbers only, no names) | 29er Triple Crown 2018: https://www.sailwave.com/results/Lough_Ree_29er_Triple_Crown_Event_2018.htm ; ILCA Grand Prix: https://www.sailwave.com/results/DRSC%20ILCA%20Lakeland%20and%20Border%20Grand%20Prix.htm ; Poole Week 2025, two fleets: https://www.sailwave.com/results/Parkstone/pooleweek2025OrangeDivision.html ; RS200, 29 March 2025: https://hisc.co.uk/media/18433/rs200-29th-march.html |
