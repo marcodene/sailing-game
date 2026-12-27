@@ -74,12 +74,12 @@ export const SFIDE = [
 
   { id: 'slalom', nome: 'Slalom', riga: 'Arancio a sinistra, gialle a dritta', misura: 'tempo', meno: true, sec: 180,
     o: { mode: 'libera', wind: { mean: 13, gust: .16, gustFreq: .45, lull: .12, lullFreq: .3, shift: 3, waves: .35 }, seed: 7, start: 'lasco' },
-    soglie: { timoniere: [105, 87, 82], prodiere: [100, 85, 81], due: [115, 92, 82] },
+    soglie: { timoniere: [105, 93, 82], prodiere: [97, 84, 81], due: [115, 92, 82] },
     strada: true, twa: 102, boe: 10, passo_: 36, largo: 3.5, prima: 50, tocco: 5, salto: 10, // rotta della fila rispetto al vento; quante boe, ogni quanti metri, di quanto sono sfalsate; metri prima della prima; secondi per ogni boa toccata, e per ogni boa passata dalla parte sbagliata: andare dritti deve costare piu' di quel che fa guadagnare
     prepara(Z, S) {
       const q = this, g = 180 - q.twa, [ux, uy] = verso(g), [lx, ly] = verso(g - 90), x0 = -200, y0 = -150; Z.asse = [ux, uy, lx, ly, x0, y0]; // u: avanti lungo la fila; l: a sinistra
       Z.boe = Array.from({ length: q.boe }, (_, i) => { const lato = i % 2 ? 1 : -1, a = q.prima + i * q.passo_, l = lato * q.largo; return { x: x0 + ux * a + lx * l, y: y0 + uy * a + ly * l, a, l, lato, id: 'b' + i, fatta: 0 }; }); // lato: -1 si lascia a sinistra, 1 a destra
-      Z.metti(x0, y0, q.twa); S.ai.noGen = true; Z.k = 0; Z.pena = 0; }, // noGen: il prodiere non issa di testa sua. Se glielo si chiede, si'
+      Z.metti(x0, y0, q.twa); Z.siedi(0); S.ai.noGen = true; Z.k = 0; Z.pena = 0; }, // noGen: il prodiere non issa di testa sua. Se glielo si chiede, si'
     dove(Z, b) { const [ux, uy, lx, ly, x0, y0] = Z.asse, dx = b.x - x0, dy = b.y - y0; return [dx * ux + dy * uy, dx * lx + dy * ly]; },
     passo(Z, dt, S, b) {
       const q = this, [a, l] = q.dove(Z, b), B = Z.boe[Z.k]; Z.tocca(dt, B2 => { if (B2.toccata) return; B2.toccata = true; Z.pena += q.tocco; S.dice(T('Boa toccata: +{0} s', q.tocco), 5, 1.8); S.ev.push(['tocco']); });
@@ -196,7 +196,7 @@ export class Sfida {
   get ora() { return this.d.ora(this, this.S); }
   get stato() { return this.d.stato(this, this.S); }
   // la barca in quel punto, a tanti gradi dal vento (vento da dritta), gia' in assetto e in velocita'
-  metti(x, y, twa) { const S = this.S, b = S.b, ai = S.ai; b.x = x; b.y = y; b.psi = wrap(S.field.sample(x, y, 0, b.w).twd - twa * D); b.TWA = twa * D; ai.goal = { mode: 'libero', side: 1, twa: twa * D, hold: false }; S.assesta(true); b.posa(S.waves); S.duo?.siedi(); }
+  metti(x, y, twa) { const S = this.S, b = S.b, ai = S.ai; for (const k in ai.ctl) ai.ctl[k] = true; ai.rete = null; ai.umanoPro = false; b.x = x; b.y = y; b.psi = wrap(S.field.sample(x, y, 0, b.w).twd - twa * D); b.TWA = twa * D; ai.goal = { mode: 'libero', side: 1, twa: twa * D, hold: false }; S.assesta(true); b.posa(S.waves); S.duo?.siedi(); S.sync(); } // ad assettarla e' sempre il computer: si parte uguali a qualunque livello
   // i pesi avanti o indietro, gia' dove li terrebbe chiunque in quel momento: 1 tutti a poppa
   siedi(f) { const b = this.S.b, c = b.cmd; b.aftH = b.aftC = c.aftH = c.aftC = f; }
   // la rotta voluta (radianti bussola) come meta del computer
