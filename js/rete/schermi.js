@@ -45,7 +45,9 @@ class Schermi {
   stato() { const C = this.C; if (!C) return; scrivi(C.err, this.aspetta ? T('Mi collego…') : this.errore); C.err.classList.toggle('ko', !this.aspetta && !!this.errore); for (const b of C.tasti) b.disabled = !!this.aspetta; }
   entrato(m) {
     this.aspetta = false; this.dentro = true; this.S0 = m; this.Q = m.torneo || null; try { for (const M of [sessionStorage, localStorage]) M.setItem(RICORDO, JSON.stringify({ codice: m.codice, gettone: m.gettone })); } catch { } if (location.hash !== '#' + m.codice) history.replaceState(null, '', '#' + m.codice);
-    const io = m.gente.find(p => p.n === m.tu); if (m.stato === 'regata' && io?.corre) { if (!this.gara) { this.comincia(m); this.primi = m; } else { this.gara.flotta.riprendi(m); } } this.G.cfg.mode = 'online'; if (this.G.state !== 'menu' && !this.gara) this.G.toMenu(); this.nascosta();
+    const io = m.gente.find(p => p.n === m.tu), F = this.gara?.flotta; if (m.stato === 'regata' && io?.corre) { if (F?.via === m.via) F.riprendi(m); else { this.comincia(m); this.primi = m; } }
+    else if (F && !F.finita) { F.finita = true; this.bacheca(false); this.G.toMenu(); } // mentre il filo era giu' la regata e' finita, o va avanti senza di noi: si torna nella stanza, dove c'e' la classifica
+    this.G.cfg.mode = 'online'; if (this.G.state !== 'menu' && !this.gara) this.G.toMenu(); this.nascosta();
   }
   fuori(perche) { const era = this.dentro; if (era && (perche === 'rete' || perche === 'codice')) perche = 'perso'; const c = this.filo.codice; this.chiudi(perche === 'perso'); if (perche === 'perso') { this.codice = c; this.C = null; } if (!['uscito', 'assente'].includes(perche)) this.dici(perche); if (era || this.gara) this.G.toMenu(); else this.G.refresh(); }
   // filo perso: il codice resta scritto e il gettone da parte, per rientrare con un tocco
