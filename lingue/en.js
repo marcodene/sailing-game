@@ -880,4 +880,9 @@ export default {
 "Prossima": "Next",
 "riprova subito": "restart",
 "{0} m oltre la linea": "{0} m over the line",
+"Sfida": "Challenge",
+"Sfida in corso: entri alla prossima": "Challenge under way: you join the next one",
+"non riuscita": "not completed",
+"La barca l’ha portata il computer": "The computer sailed the boat",
+"Questa si fa in due: ogni barca ha bisogno di timoniere e prodiere": "This one takes two: every boat needs a helm and a crew",
 };

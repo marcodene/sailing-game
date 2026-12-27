@@ -880,4 +880,9 @@ export default {
 "Prossima": "下一个",
 "riprova subito": "马上重来",
 "{0} m oltre la linea": "越线 {0} 米",
+"Sfida": "挑战",
+"Sfida in corso: entri alla prossima": "挑战进行中：下一场加入",
+"non riuscita": "未完成",
+"La barca l’ha portata il computer": "船是电脑驾驶的",
+"Questa si fa in due: ogni barca ha bisogno di timoniere e prodiere": "这一项要两个人：每条船都需要舵手和缭手",
 };

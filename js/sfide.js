@@ -185,13 +185,15 @@ export const corsia = (q, k = 0) => { const n = [0, 1, -1, 2, -2, 3][k] || 0, [x
 export const insieme = inDue => possibili(inDue).filter(q => q.corsia);
 
 // ---------- il risultato ----------
+// il numero come si legge a schermo: tempo e nodi al decimo, punti e metri interi (al decimo quelli persi in partenza, che sono pochi). La medaglia si giudica su questo: chi legge 1:22,0 con l'oro a 1:22 ha l'oro
+export const letto = (id, v) => { const q = sfida(id), k = q.misura === 'tempo' || q.misura === 'nodi' || q.misura === 'metri' && q.meno && v < 20 ? 10 : 1; return Math.round(v * k) / k; };
 // 0 niente, 1 bronzo, 2 argento, 3 oro
-export function medaglia(id, modo, v) { const q = sfida(id), S = q.soglie[modo]; if (v === null || v === undefined) return 0; let n = 0; for (const s of S) if (q.meno ? v <= s : v >= s) n++; return n; }
+export function medaglia(id, modo, v) { const q = sfida(id), S = q.soglie[modo]; if (v === null || v === undefined) return 0; v = letto(id, v); let n = 0; for (const s of S) if (q.meno ? v <= s : v >= s) n++; return n; }
 export const meglio = (id, a, b) => (b === null || b === undefined ? a !== null && a !== undefined : a === null || a === undefined ? false : sfida(id).meno ? a < b : a > b);
 // il numero come lo direbbe un velista
 export function scrivi(id, v) {
-  const m = sfida(id).misura; if (v === null || v === undefined) return '–'; if (m === 'tempo') { const d = Math.round(v * 10), s = Math.floor(d / 10); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + num(d % 10 / 10).slice(1); }
-  return m === 'nodi' ? T('{0} nodi', num(v)) : m === 'metri' ? T('{0} m', v < 20 && sfida(id).meno ? num(v) : Math.round(v)) : String(Math.round(v)); }
+  const m = sfida(id).misura; if (v === null || v === undefined) return '–'; v = letto(id, v); if (m === 'tempo') { const d = Math.round(v * 10), s = Math.floor(d / 10); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + num(d % 10 / 10).slice(1); }
+  return m === 'nodi' ? T('{0} nodi', num(v)) : m === 'metri' ? T('{0} m', v < 20 && sfida(id).meno ? num(v) : v) : String(v); }
 
 // ---------- la sfida in corso ----------
 export class Sfida {

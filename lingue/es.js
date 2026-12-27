@@ -880,4 +880,9 @@ export default {
 "Prossima": "Siguiente",
 "riprova subito": "empezar de nuevo",
 "{0} m oltre la linea": "{0} m pasada la línea",
+"Sfida": "Reto",
+"Sfida in corso: entri alla prossima": "Reto en curso: entras en el próximo",
+"non riuscita": "no conseguido",
+"La barca l’ha portata il computer": "El barco lo llevó el ordenador",
+"Questa si fa in due: ogni barca ha bisogno di timoniere e prodiere": "Este es para dos: cada barco necesita timonel y tripulante",
 };

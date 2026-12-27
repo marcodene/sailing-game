@@ -880,4 +880,9 @@ export default {
 "Prossima": "다음",
 "riprova subito": "바로 다시",
 "{0} m oltre la linea": "라인을 {0} m 넘음",
+"Sfida": "챌린지",
+"Sfida in corso: entri alla prossima": "챌린지 진행 중: 다음부터 참가",
+"non riuscita": "실패",
+"La barca l’ha portata il computer": "컴퓨터가 배를 몰았습니다",
+"Questa si fa in due: ogni barca ha bisogno di timoniere e prodiere": "둘이서 하는 챌린지입니다: 배마다 스키퍼와 크루가 필요합니다",
 };

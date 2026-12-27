@@ -880,4 +880,9 @@ export default {
 "Prossima": "Nächste",
 "riprova subito": "neu starten",
 "{0} m oltre la linea": "{0} m über der Linie",
+"Sfida": "Challenge",
+"Sfida in corso: entri alla prossima": "Challenge läuft: Du bist bei der nächsten dabei",
+"non riuscita": "nicht geschafft",
+"La barca l’ha portata il computer": "Der Computer hat das Boot geführt",
+"Questa si fa in due: ogni barca ha bisogno di timoniere e prodiere": "Diese geht nur zu zweit: Jedes Boot braucht Steuermann und Vorschoter",
 };

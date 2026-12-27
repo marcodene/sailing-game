@@ -880,4 +880,9 @@ export default {
 "Prossima": "次へ",
 "riprova subito": "すぐやり直す",
 "{0} m oltre la linea": "ラインを {0} m オーバー",
+"Sfida": "チャレンジ",
+"Sfida in corso: entri alla prossima": "チャレンジ中です：次から参加できます",
+"non riuscita": "失敗",
+"La barca l’ha portata il computer": "コンピューターが操船しました",
+"Questa si fa in due: ogni barca ha bisogno di timoniere e prodiere": "二人用です：どの艇にもスキッパーとクルーが必要です",
 };
