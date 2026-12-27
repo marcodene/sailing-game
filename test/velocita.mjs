@@ -1,6 +1,6 @@
 // Quanto vanno le barche, e quanto frenano i loro scafi: le tabelle di docs/BARCA.md, contro le misure. Le stesse funzioni servono alle prove (test/classe.test.mjs)
 //   node test/velocita.mjs [vasca] [ilca7] [29er] [49er] [optimist] [moth]      senza nomi: tutte (circa tre minuti)
-import { Boat, DT, D, ScriptWind, KN, clamp, Marinaio, prova, meglio } from './marinaio.mjs'; import { Waves } from '../js/wind.js'; import { Computer } from '../js/ai.js'; import { carena, forze } from '../js/scafo.js'; import { FORME } from '../js/barche/forme.js'; import { ricava } from '../js/scheda.js';
+import { Boat, DT, D, ScriptWind, KN, clamp, Marinaio, prova, meglio } from './marinaio.mjs'; import { Waves } from '../js/wind.js'; import { Computer } from '../js/ai.js'; import { carena, forze } from '../js/carena.js'; import { FORME } from '../js/barche/forme.js'; import { ricava } from '../js/scheda.js';
 import { S29 } from '../js/barche/29er.js'; import { ILCA7 } from '../js/barche/ilca7.js'; import { S49 } from '../js/barche/49er.js'; import { OPTI } from '../js/barche/optimist.js'; import { MOTH } from '../js/barche/moth.js'; import { S29F } from './formule29.mjs';
 export { S29, S29F, ILCA7, S49, OPTI, MOTH }; const G = 9.81, f = (x, n = 1, l = 6) => (x === null || x === undefined || Number.isNaN(x) ? '-' : x.toFixed(n)).padStart(l), pc = (a, b) => ((a / b - 1) * 100).toFixed(0).replace(/^(?=\d)/, '+') + '%';
 

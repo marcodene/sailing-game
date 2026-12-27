@@ -1,4 +1,4 @@
-// L'ILCA 7 (Laser) in numeri. Una persona, una vela, nessuna curva messa a mano: resistenza, raddrizzamento e planata escono dalla forma della carena (js/scafo.js). Confronto con le misure vere: docs/BARCA.md
+// L'ILCA 7 (Laser) in numeri. Una persona, una vela, nessuna curva messa a mano: resistenza, raddrizzamento e planata escono dalla forma della carena (js/carena.js). Confronto con le misure vere: docs/BARCA.md
 // Metri, chili, secondi, newton. x avanti dalla mezzeria, y a dritta, z in su dal pelo dell'acqua con l'equipaggio a bordo. Che cosa vuol dire ogni voce: js/barche/29er.js
 // [r] regola di classe; [m] misurato, o ricavato dal modello 3D fatto su regole e piani (ramo della grafica, data/barche/ilca7); [s] stima
 // Day 2017: "Performance prediction for sailing dinghies", Ocean Engineering 136. Day e Nixon 2014: carena in vasca

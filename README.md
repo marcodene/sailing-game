@@ -57,7 +57,7 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | Folder | Content |
 |---|---|
 | `js/physics.js`, `wind.js`, `danni.js`, `urti.js` | Boat, wind and waves, damage, collisions. No graphics, 120 steps a second, repeatable |
-| `js/barche/`, `scheda.js`, `vele.js`, `pale.js`, `scafo.js`, `moto.js` | What makes one boat different from another (the sheets), and the laws that are the same for all: sails, foils, hull, motion |
+| `js/barche/`, `scheda.js`, `vele.js`, `pale.js`, `carena.js`, `moto.js` | What makes one boat different from another (the sheets), and the laws that are the same for all: sails, foils, hull, motion |
 | `js/corpi.js`, `cavo.js`, `inacqua.js`, `recupero.js` | Bodies in the water, hanging on the trapeze wire, swimming, picked up again |
 | `js/ai.js`, `session.js`, `flotta.js`, `personaggi.js` | The computer sailor, rules of the race, other boats and who sails them |
 | `js/registro.js`, `regia.js`, `replay.js`, `clip.js`, `mp4.js` | Recorder, camera direction, replay, video |

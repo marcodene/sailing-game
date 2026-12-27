@@ -6,7 +6,7 @@ There is one `Boat` (`js/physics.js`). What makes a 29er different from an ILCA 
 |---|---|
 | `js/vele.js` | force on a strip of sail, shape of the mainsail from its controls |
 | `js/pale.js` | any foil anywhere: daggerboard, rudder, horizontal foils with a flap; free surface, spray, stall |
-| `js/scafo.js` | the hull from its sections: Archimedes at any heel, trim and wave, friction, waves, planing, lateral force |
+| `js/carena.js` | the hull from its sections: Archimedes at any heel, trim and wave, friction, waves, planing, lateral force |
 | `js/moto.js` | sums forces and weights, one step forward in six degrees of freedom, wand of a foiler, capsize and recovery of a single-hander |
 | `js/barche/*.js` | the sheets. `forme.js` (sections, wave table, sail strips) is written by `tools/schede.mjs` from the drawn boats |
 
@@ -111,6 +111,18 @@ The hull's righting moment from the 29er's sections is about three quarters of t
 The Moth leaves the water at 4.1 m/s (a real one: about 3.5), flies level at 0.6-0.8 m, comes down when the wind drops, and goes fastest upwind heeled 20° to windward, as real ones do: nobody told it to.
 
 Eleven boats, one second of play: the general formulas cost no more than the 29er's curves.
+
+## Putting the 49er in the game: what is left
+Done: sheet, speeds, trim advice, damage, collision outline with the wings, dirty air, capsize and recovery (the 29er's sequence: up in 30-35 s from its side, 110-130 s from upside down).
+
+1. **Which boat.** Four `new Boat(` have no sheet: `session.js`, `flotta.js`, `rete/gara.js`, `registro.js`. One table id → sheet, and the id in the settings of the game and of the online room, not in the state.
+2. **Drawing.** The model is on the graphics branch (`data/barche/49er`). Twelve modules read the 29er's numbers from `physics.js`: boat3d, contatto, flusso, forma, fx, main, motion, registro, sails, telo, ui, vento3d. `P` becomes `b.scheda`, `FETTE` becomes `b.K.fette`, `grasso`, `svergC`, `immersa`, `bordoY` come from `b.K`. Strips are the same (4, 2, 3); hull slices are 11, not 7, and `contatto.js` and `registro.js` size their arrays when they load. `contatto.js` also repeats the lift of a slice with the 29er's constants: for the others they are `LEGGI` in `carena.js`.
+3. **Helm on the wire.** The physics has one trapeze, the crew's (`b.trap`). The 49er's helm is a helm who can hike to 2.25 m. To draw him hooking on and swinging out he needs his own `trap` and phase in `Boat.bodies`.
+4. **Online.** The 113 bytes are enough, but `helmY` travels as a byte times 65, so at most 1.95 m: the helm at 2.25 would be cut. Times 50 gives 2.54 m in steps of 2 cm; it is a new protocol number. Boats with one sail send zeros for the missing strips.
+5. **Habits of the computer sailor.** Run as it is on a 49er, `Computer` leaves the helm at 0.76 m and sails at 4 knots, heeled 24°, in 9 knots of wind (it can do about 6.5). Written for the 29er's cockpit: the helm's seats (`POSTI`: 0.06, 0.42, 0.76; here about 0.06, 0.60, 1.22, 2.25), the crew's seat 0.88 (5 times in `ai.js`, 8 in `duo.js`, 4 in `session.js`, 2 in `recupero.js`: it is `scheda.dentro`, 1.38 here), the trapeze at 1.8 (`scheda.yTrap`, 2.40), when to put the second man on the wire, the best angles `upTWA` and `dnTWA` (here 36-39° and 131-144° on flat water). Off the 29er `b.onPlane` works, `b.pl` (what is missing to plane) does not.
+6. **Speeds it expects.** `possibile` in the sheet is 1.25 times the 29er's, a guess: when the computer can sail it, `test/polare.mjs` gives the real table.
+
+An ILCA needs 1, 2 and 6, and less of 5: `Computer` already holds it upwind at 4.9 knots in 10 of wind, but luffs too much in 14 (2.3 knots). Its capsize states are in `b.solo`, not in `b.mob`: whoever draws or sends the people must read them there.
 
 ## What is weak
 - Laser tank curve: the paper prints it as a graph. Here it is rebuilt with the paper's own formula and stated error, so ±3% of doubt under the calibration.

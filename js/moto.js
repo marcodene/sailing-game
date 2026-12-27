@@ -1,8 +1,8 @@
-// Come si muove una barca qualsiasi quando le vele hanno gia' detto quanto tirano: pale (js/pale.js), scafo (js/scafo.js), pesi, e il passo avanti nel tempo in sei gradi di liberta'. Vale per ogni scheda con scafo.tipo 'formule'.
+// Come si muove una barca qualsiasi quando le vele hanno gia' detto quanto tirano: pale (js/pale.js), scafo (js/carena.js), pesi, e il passo avanti nel tempo in sei gradi di liberta'. Vale per ogni scheda con scafo.tipo 'formule'.
 // Il 29er ha al loro posto le curve messe a mano su di lui (js/physics.js): le stesse cose, confrontate in test/classe.test.mjs. Nessun codice grafico, niente a caso
 import { clamp, lerp, smooth, wrap } from './wind.js';
 import { corpi } from './corpi.js';
-import { forze, LEGGI } from './scafo.js';
+import { forze, LEGGI } from './carena.js';
 import { pala, O0 } from './pale.js';
 const G = 9.81, D = Math.PI / 180, RW = 1000, W = { hp: 0, z0: 0, cf: 1, sf: 0, u: 0, vy: 0, vz: 0 };
 

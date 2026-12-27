@@ -1,4 +1,4 @@
-// Il 29er senza le sue curve messe a mano: stesse vele, stessi pesi, stesse persone, ma scafo e pale dalle formule che valgono per tutte le barche (js/moto.js, scafo.js, pale.js). Serve a vedere quanto vanno vicino al 29er di oggi le stesse formule con cui torna l'ILCA: test/classe.test.mjs e docs/BARCA.md
+// Il 29er senza le sue curve messe a mano: stesse vele, stessi pesi, stesse persone, ma scafo e pale dalle formule che valgono per tutte le barche (js/moto.js, carena.js, pale.js). Serve a vedere quanto vanno vicino al 29er di oggi le stesse formule con cui torna l'ILCA: test/classe.test.mjs e docs/BARCA.md
 import { S29 } from '../js/barche/29er.js'; import { FORME } from '../js/barche/forme.js';
 const { board, rud, scafo, ...resto } = S29;
 export const S29F = { ...resto, id: '29er-formule', nome: '29er con le formule', xg: -.10,

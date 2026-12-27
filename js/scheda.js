@@ -2,7 +2,7 @@
 // Nessun codice grafico, nessun numero di una barca in particolare.
 import { clamp, lerp, smooth } from './wind.js';
 import { formaRanda, TIPI } from './vele.js';
-import { carena, archimede, riposo } from './scafo.js';
+import { carena, archimede, riposo } from './carena.js';
 const RA = 1.225, RW = 1000, G9 = 9.81, D = Math.PI / 180, fatte = new WeakMap();
 
 export function ricava(S) {
@@ -40,7 +40,7 @@ export function ricava(S) {
   fatte.set(S, Object.freeze(K)); Object.freeze(S); return K;
 }
 
-// --- chi non ha curve messe a mano (scafo.tipo 'formule'): quello che serve a js/moto.js e js/scafo.js, ricavato dalla forma dello scafo e dai pesi ---------------------
+// --- chi non ha curve messe a mano (scafo.tipo 'formule'): quello che serve a js/moto.js e js/carena.js, ricavato dalla forma dello scafo e dai pesi ---------------------
 function formule(S, K, C, forma) {
   const P = S.persone, m = S.mBoat + P * S.mMan, hx = [S.xTim(0), P > 1 ? S.xPro(0) : 0], xg = (S.mBoat * S.xg + S.mMan * (hx[0] + hx[1])) / m, g = K.fette.g[C.n >> 1], q = riposo(C, m, xg); K.q0 = [q.quota, q.assetto];
   // il frangente: come sul 29er, in proporzione al fianco e alla prua che gli si mettono davanti

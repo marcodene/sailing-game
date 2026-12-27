@@ -1,4 +1,4 @@
-// Il 29er in numeri: tutto quello che lo distingue da un'altra barca, e da dove viene. Le formule, che valgono per tutte, stanno in js/physics.js, vele.js, pale.js e scafo.js. Come si scrive una barca nuova: docs/BARCA.md
+// Il 29er in numeri: tutto quello che lo distingue da un'altra barca, e da dove viene. Le formule, che valgono per tutte, stanno in js/physics.js, vele.js, pale.js e carena.js. Come si scrive una barca nuova: docs/BARCA.md
 // Metri, chili, secondi, newton; gli angoli in gradi dove c'e' scritto. x avanti dalla mezzeria della barca, y a dritta, z in su dal pelo dell'acqua con l'equipaggio a bordo.
 // [m] misurato sul modello 3D della barca vera (tools/boat.py) o scritto in una regola; [t] tarato: scelto perche' la barca vada come quella vera (docs/FONTI.md, docs/ONDE.md); [s] stima
 import { clamp, lerp, smooth } from '../wind.js';
