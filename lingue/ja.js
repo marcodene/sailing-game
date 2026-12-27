@@ -863,4 +863,5 @@ export default {
 "Velocità tenuta": "スピード維持",
 "Prossima": "次へ",
 "riprova subito": "すぐやり直す",
+"{0} m oltre la linea": "ラインを {0} m オーバー",
 };

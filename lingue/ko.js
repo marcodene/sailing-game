@@ -863,4 +863,5 @@ export default {
 "Velocità tenuta": "속도 유지",
 "Prossima": "다음",
 "riprova subito": "바로 다시",
+"{0} m oltre la linea": "라인을 {0} m 넘음",
 };

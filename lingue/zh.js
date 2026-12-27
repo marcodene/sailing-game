@@ -863,4 +863,5 @@ export default {
 "Velocità tenuta": "保持速度",
 "Prossima": "下一个",
 "riprova subito": "马上重来",
+"{0} m oltre la linea": "越线 {0} 米",
 };

@@ -863,4 +863,5 @@ export default {
 "Velocità tenuta": "Velocidad mantenida",
 "Prossima": "Siguiente",
 "riprova subito": "empezar de nuevo",
+"{0} m oltre la linea": "{0} m pasada la línea",
 };

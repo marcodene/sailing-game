@@ -863,4 +863,5 @@ export default {
 "Velocità tenuta": "Speed kept",
 "Prossima": "Next",
 "riprova subito": "restart",
+"{0} m oltre la linea": "{0} m over the line",
 };

@@ -863,4 +863,5 @@ export default {
 "Velocità tenuta": "Fahrt gehalten",
 "Prossima": "Nächste",
 "riprova subito": "neu starten",
+"{0} m oltre la linea": "{0} m über der Linie",
 };
