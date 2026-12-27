@@ -1,7 +1,11 @@
 # In due: two people, one computer
 
-One person helms, the other crews, on the same boat. Menu → **In due** → **Vela libera** or **Regata** → **Salpate** → a card shows the keyboard in two colours → each presses their own Shift → off. In an online room choose **In due** as your role: the two of you race against the others.
+One person helms, the other crews, on the same boat. Menu → **In due** → **Vela libera**, **Regata** or **Sfide** → **Salpate** → a card shows the keyboard in two colours → each presses their own Shift → off. In an online room choose **In due** as your role: the two of you race against the others.
 The logic is in `js/duo.js` (no DOM, also runs in node), the screen in `js/duoui.js` and `duo.css`.
+
+## Three challenges for two
+
+In **Sfide** the first three are only for two people: six tacks, a hoist-gybe-drop-head-up around two marks, ninety seconds of gusts with the boat flat. The score goes from 0 to 100 and is read from the boat, not from the keys (`Coppia` in `js/sfide.js`): how much time passes between one person's move and the other's (45 points), whether it happens at the right moment for the boat (15), how flat she stays (22), how much speed she keeps (18). In the gusts the score is the share of time she is flat, times the average answer to a gust, times the progress to windward. A drilled pair makes about 90, one person doing both jobs 0 to 26. The end sheet says which of the two arrives later, and by how much. The numbers are in `node test/sfide_tara.mjs virate,giro,piatti`.
 
 ## Keys
 
