@@ -7,8 +7,10 @@ export class Lago {
   // o: { ritardo: ms andata e ritorno (numero o uno per pagina), tremolio: ms, persi: 0..1, conf, seme }
   constructor(o = {}) {
     this.o = { ritardo: 60, tremolio: 6, persi: 0, ...o }; this.T = 1e6; this.s = o.seme || 5; this.coda = []; this.pagine = []; this.n = 0; const io = this;
-    this.S = new Stanza({ codice: 'K7MPQ4', pubblica: false, conf: { conto: 8, ...o.conf }, ora: () => io.T, caso: () => io.caso(), manda: (n, d) => { const P = io.pagine.find(p => p.filo.io === n || p.entra === n); if (P) io.spedisci(P, 'scende', d); }, chiudi: () => { } });
+    this.fili = { codice: 'K7MPQ4', pubblica: false, conf: { conto: 8, ...o.conf }, ora: () => io.T, caso: () => io.caso(), manda: (n, d) => { const P = io.pagine.find(p => p.filo.io === n || p.entra === n); if (P) io.spedisci(P, 'scende', d); }, chiudi: () => { } }; this.S = new Stanza(this.fili);
   }
+  // il servitore si spegne e si riaccende: sa solo quello che aveva messo da parte. Le pagine si ricollegano da sole, col loro gettone
+  riavvia(ms = 1500) { this.S = new Stanza(this.fili).riprendi(JSON.parse(JSON.stringify(this.S.serbo()))); this.coda = []; for (const P of this.pagine) { P.giu = true; P.filo.su = false; P.torna = this.T + ms * (.6 + .8 * this.caso()); } }
   caso() { this.s = (this.s * 1664525 + 1013904223) >>> 0; return this.s / 4294967296; }
   // TCP: i messaggi arrivano in ordine; un pacchetto perso ritarda tutti quelli dietro
   spedisci(P, verso, d) { if (P.giu) return; const R = (Array.isArray(this.o.ritardo) ? this.o.ritardo[P.i] : this.o.ritardo) / 2, x = d instanceof Uint8Array ? d.slice() : JSON.parse(JSON.stringify(d)); let t = this.T + R + this.caso() * this.o.tremolio + (this.caso() < this.o.persi ? 2 * R + 40 : 0); t = Math.max(t, P[verso] || 0); P[verso] = t; this.coda.push({ t, k: this.n++, P, verso, d: x }); }
