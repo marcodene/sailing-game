@@ -17,7 +17,7 @@ export function tabellone(t, { io, colore }) {
   const corpo = R.map(r => E('tr', r.id === io ? 'io' : '', null, E('td', 'posto', r.posto), E('td', 'chi', null, E('div', null, null, segno(r), E('span', null, null, ...r.nomi.map(n => E('b', null, n))))), ...r.celle.map(c => E('td', c.via ? 'via' : '', fra(c, cifra(c.p)), ...(c.sigla ? [E('small', null, c.sigla)] : []))), E('td', 'tot', cifra(r.netto))));
   S.append(E('table', null, null, E('thead', null, null, E('tr', null, null, th('', 'posto'), th(T('Equipaggio'), 'chi'), ...t.prove.map((_, i) => th(i + 1)), th(T('Totale'), 'tot'))), E('tbody', null, null, ...corpo)));
   // quanto stringere le colonne lo dice lo spazio che c'e' davvero, non lo schermo: largo, medio (m), stretto (s)
-  const o = new ResizeObserver(([e]) => { if (!S.isConnected) { o.disconnect(); return; } const w = e.contentRect.width; S.dataset.m = w > 210 + 36 * n ? '' : w > 192 + 27 * n ? 'm' : 's'; }); o.observe(S); return S;
+  let visto = false; const o = new ResizeObserver(([e]) => { if (!S.isConnected) { if (visto) o.disconnect(); return; } visto = true; const w = e.contentRect.width; S.dataset.m = w > 210 + 36 * n ? '' : w > 192 + 27 * n ? 'm' : 's'; }); o.observe(S); return S; // guarda una volta anche prima che il foglio sia nella pagina: si smette solo quando se n'e' andato
 }
 // I primi tre: il primo in mezzo e piu' in alto. Chi e' pari fino in fondo sta sullo stesso gradino
 const podio = R => { const g = p => R.filter(r => r.posto === p), D = E('div', 'podio'); for (const p of [2, 1, 3]) { const L = g(p); if (L.length) D.append(E('div', 'g' + p, null, E('p', null, null, ...L.map(r => E('span', null, null, ...r.nomi.map(n => E('b', null, n))))), E('u', null, p))); } return D; };
