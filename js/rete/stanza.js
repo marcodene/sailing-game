@@ -33,8 +33,8 @@ export class Stanza {
   // l'equipaggio di chi ha gia' corso in questo torneo
   iscritto(p) { return this.aperto?.membro(x => x.n === p.n)?.[0]; }
   annuncia() { this.tutti({ t: 'torneo', torneo: this.torneo ? this.torneo.tabella() : null }); }
-  // chi non ha un posto nella prova: mai visto, mai partito, partito prima e mai rientrato, ritirato, non arrivato
-  sigla(b) { const f = this.fasi[b.n]; if (this.sfida && f) return this.esiti[b.n] ? 'DNF' : 'RET'; return !f ? 'DNC' : f === 1 ? 'DNS' : f === 2 ? 'OCS' : this.ritiri.includes(b.n) ? 'RET' : 'DNF'; }
+  // chi non ha un posto nella prova: mai visto, mai partito, partito prima e mai rientrato, ritirato, non arrivato. In una sfida: ritirato chi se ne va, non arrivato chi non ce la fa o e' ancora in acqua quando si chiude
+  sigla(b) { const f = this.fasi[b.n]; if (this.sfida && f) return this.ritiri.includes(b.n) && !this.esiti[b.n] ? 'RET' : 'DNF'; return !f ? 'DNC' : f === 1 ? 'DNS' : f === 2 ? 'OCS' : this.ritiri.includes(b.n) ? 'RET' : 'DNF'; }
   get posti() { return this.conf.barche - (this.soli ? 0 : this.conf.computer); }
   get vivi() { return [...this.g.values()].filter(p => p.su); }
   // --- entrare, rientrare, uscire ---
@@ -176,7 +176,7 @@ export class Porto { // un solo porto per tutti: assegna i codici, tiene l'elenc
   constructor({ ora, caso, max = 200 }) { this.ora = ora; this.caso = caso; this.max = max; this.vive = new Map(); this.prove = new Map(); }
   crea(chi) { if (this.freno(chi, 'crea', 6, 60000)) return { no: 'troppi' }; for (const [c, r] of this.vive) if (this.ora() - r.visto > 6 * 3600e3) this.vive.delete(c); if (this.vive.size >= this.max) return { no: 'pieno' }; let c; do c = nuovoCodice(this.caso); while (this.vive.has(c)); this.vive.set(c, { codice: c, pubblica: false, vuota: true, visto: this.ora() }); return { codice: c }; }
   cerca(testo, chi) { if (this.freno(chi, 'codice', 10, 60000, true)) return { no: 'troppi' }; const c = codicePulito(testo); if (c && this.vive.has(c)) return { codice: c }; this.freno(chi, 'codice', 10, 60000); return { no: 'codice' }; }
-  aggiorna(r) { if (this.vive.has(r.codice)) this.vive.set(r.codice, { ...this.vive.get(r.codice), ...r, visto: this.ora() }); }
+  aggiorna(r) { if (this.vive.has(r.codice)) this.vive.set(r.codice, { ...r, visto: this.ora() }); } // tutto da capo: quello che non c'e' piu' (una serie, una sfida) non deve restare scritto
   togli(c) { this.vive.delete(c); }
   elenco() { return [...this.vive.values()].filter(r => r.pubblica && !r.vuota).sort((a, b) => (a.stato === b.stato ? b.visto - a.visto : a.stato === 'attesa' ? -1 : 1)).slice(0, 50).map(({ codice, capo, gente, posti, stato, vento, tipo, sfida, prova, prove }) => ({ codice, capo, gente, posti, stato, vento, tipo, sfida, prova, prove })); }
   freno(chi, che, n, ms, solo) { const k = che + chi, t = this.ora(), v = (this.prove.get(k) || []).filter(x => t - x < ms), pieno = v.length >= n; if (!solo && !pieno) v.push(t); if (v.length) this.prove.set(k, v); else this.prove.delete(k); if (this.prove.size > 5000) this.prove.clear(); return pieno; }
