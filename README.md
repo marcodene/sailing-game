@@ -49,7 +49,7 @@ Then open http://127.0.0.1:8080. To put it on the internet, import this reposito
 
 Planing starts by itself when speed, heel, weight and sails are right. Weight too far forward in a breeze buries the bow; too far aft drags the transom. In light wind it pays forward and slightly to leeward.
 
-Wind goes from 2 to 50 knots, waves from flat to 6 metres. Above 25 knots expect capsizes and torn sails.
+Wind goes from 2 to 50 knots, waves from flat to ocean rollers of 30 metres. Above 25 knots expect capsizes and torn sails.
 
 Press H in the game for a reminder, Esc for the full list. Two people on one keyboard have their own keys, shown on a card before the start: see [DUO.md](DUO.md).
 
