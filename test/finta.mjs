@@ -1,7 +1,7 @@
 // Pagina finta: quel poco del browser che serve per costruire barca e persone vere senza disegnare. Cosi' i movimenti si misurano con node.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const RAD = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), niente = () => { };
-const ctx = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : /Gradient$/.test(k) ? () => ({ addColorStop: niente }) : k === 'measureText' ? () => ({ width: 10 }) : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }) : niente), set: (t, k, v) => { t[k] = v; return true; } });
+const ctx = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : /Gradient$/.test(k) ? () => ({ addColorStop: niente }) : k === 'measureText' ? () => ({ width: 10 }) : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }) : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }) : niente), set: (t, k, v) => { t[k] = v; return true; } });
 globalThis.document ??= { createElement: () => ({ width: 1, height: 1, style: {}, getContext: ctx }), createElementNS: () => ({ style: {} }) };
 globalThis.createImageBitmap ??= async () => ({ width: 4, height: 4, close: niente });
 globalThis.fetch = async u => { const f = path.join(RAD, String(u)); return { ok: true, json: async () => JSON.parse(fs.readFileSync(f, 'utf8')), blob: async () => new Blob([fs.readFileSync(f)]) }; };

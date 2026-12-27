@@ -4,13 +4,15 @@ import { clamp, lerp, smooth } from './wind.js';
 import { P } from './physics.js';
 import { Sailor } from './sailor3d.js';
 import { Mare } from './mare.js';
-import { V, part, stuff, materials, decalTex, Ropes, deckY, mastX, trackX, trackY, BOOM, HOUNDS, RUDX, SHOULDER, ACQ, dnUni, segna } from './hull3d.js';
+import { sagoma, Contatto } from './scafo.js';
+import { V, pelle, part, stuff, materials, decalTex, Ropes, deckY, mastX, trackX, trackY, BOOM, HOUNDS, RUDX, SHOULDER, ACQ, dnUni, segna } from './hull3d.js';
 import { Rig, HEADGEN, SAILTOP, FLEX } from './sails.js';
 import { People } from './motion.js';
 import { RIPOSO } from './trapezio.js';
 import { Caduto } from './caduto.js';
 const D = Math.PI / 180, UP = V(0, 1, 0), S2 = ['L', 'R'];
 const COL = { main: '#dfe6ec', jib: '#d8402f', gen: '#2fcf8a', drizza: '#e8d75a', stay: '#aeb6bd', trap: '#c9ced4', elastic: '#23262c', vang: '#e8c34a', cun: '#e2503c' };
+let sezioni = null; const ONDA = { h: 0, sx: 0, sy: 0 };
 const ALZATA = .80; // corsa della deriva, metri: tutta su ne restano 12 cm in acqua
 
 // Meno lavoro per il processore, stessa immagine. three rifa' i conti dello shader ogni volta che lo stesso materiale passa da un pezzo che si deforma a uno rigido, e per ogni faccia di una superficie trasparente vista da due parti: con sei barche erano duecentotrenta volte a fotogramma.
@@ -34,6 +36,11 @@ export class BoatModel {
     this.rig = new Rig(this.root, { num: o.num || '2947', gen: o.gen, big: o.big }); this.main = this.rig.main; this.jib = this.rig.jib; this.gen = this.rig.gen; this.ropes = new Ropes(this.root, nz);
     this.helm = new Sailor('timoniere', o.helm || '#129c8c', o.helmA || '#0f6f69'); this.crew = new Sailor('prodiere', o.crew || '#f0a916', o.crewA || '#c98a10'); this.root.add(this.helm.root, this.crew.root); this.root.userData.gente = [this.helm.mesh, this.crew.mesh]; this.people = new People(this); this.mare = new Mare(this);
     this.gx = mastX(BOOM); this.t = 0; this.m4 = new THREE.Matrix4(); this.water = () => 0; this.corte = () => 0; this.mio = o.big !== false; this.urto = 0; this.touch = []; this.wasSail = false; this.wu = V(0, 1, 0); this.carZ = 0; this.sheetSl = 0; snellisci(this.root);
+  }
+  // dove e come lo scafo tocca l'acqua (js/scafo.js). Si calcola una volta a istante, la prima volta che serve; le increspature sotto i tre metri contano solo per la mia barca
+  tocca(b) {
+    const c = this.contatto ||= new Contatto(sezioni ||= sagoma(...pelle()), P.mBoat + 2 * P.mMan); if (c.t === b.t && c.di === b) return c; const dt = c.di === b ? b.t - c.t : 0; if (!(dt > 0 && dt < .25)) c.ok = false; c.t = b.t; c.di = b;
+    return c.passo(b, this.root.matrixWorld.elements, this.mio || !b.mare ? this.water : (x, y) => b.mare.at(x, y, b.t, ONDA).h, clamp(dt, 1 / 240, .1));
   }
   seg(m, a, b) { const d = V().subVectors(b, a), l = d.length() || 1e-4; m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(UP, d.divideScalar(l)); m.scale.set(1, l, 1); m.visible = true; }
   reset() { this.people.reset(); this.helm.p = this.crew.p = null; for (const s of [this.helm, this.crew]) { s.sm = { L: {}, R: {} }; s.cont = null; } this.wasSail = this.wasGat = false; this.mare.reset(); }

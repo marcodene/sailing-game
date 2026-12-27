@@ -26,10 +26,10 @@ export class Lontana {
   // b: la barca; mia: la mia, per sapere quanto e' lontana; svelta: grafica leggera, si passa prima alla versione magra. Torna true se e' vicina e si vede
   disegna(b, mia, dt, cam, sole, svelta) {
     const m = this.m, R = m.root, d = Math.hypot(b.x - mia.x, b.y - mia.y), k = svelta ? .6 : 1; this.d = d; this.n++; this.acc += dt; sf.center.set(b.x, 2.6, -b.y); const vede = fr.intersectsSphere(sf) || d < 13;
-    if (!vede) { this.cieca += dt; if (this.vista) { this.vista = R.visible = false; } if (this.n % 12 === 0) this.w.update(b); this.w.m.visible = d < 160; return false; }
-    this.ombre(d < 13); if (!this.vista) { this.vista = R.visible = this.w.m.visible = true; if (this.cieca > .6 && b.mode === 'sail' && !b.gat && m.wasSail) m.reset(); this.cieca = 0; this.acc = Math.min(this.acc, .05); this.fatta = false; }
+    if (!vede) { this.cieca += dt; if (this.vista) { this.vista = R.visible = false; } if (this.n % 12 === 0) this.w.update(b, null, this.nel); this.w.m.visible = d < 100; return false; }
+    this.w.m.visible = d < 100; this.ombre(d < 13); if (!this.vista) { this.vista = R.visible = true; if (this.cieca > .6 && b.mode === 'sail' && !b.gat && m.wasSail) m.reset(); this.cieca = 0; this.acc = Math.min(this.acc, .05); this.fatta = false; }
     let lod = this.lod; while (lod < 2 && d > LIVELLI[lod + 1].da * k) lod++; while (lod > 0 && d < LIVELLI[lod].torna * k) lod--; if (lod !== this.lod) { this.livello(lod); this.fatta = false; } const ogni = lod ? LIVELLI[lod].ogni : d > 9 ? 2 : 1; // oltre nove metri vele e persone a fotogrammi alterni: la barca scorre lo stesso a ogni fotogramma
-    if (!this.fatta || ogni === 1 || (this.n + this.sfasa) % ogni === 0) { m.update(b, Math.min(this.acc, .12), sole); this.acc = 0; this.fatta = true; this.w.update(b); if (lod) { m.rig.rb.m.visible = false; } }
+    if (!this.fatta || ogni === 1 || (this.n + this.sfasa) % ogni === 0) { m.update(b, Math.min(this.acc, .12), sole); this.acc = 0; this.fatta = true; this.w.update(b, d < 45 ? m.tocca(b) : null, this.nel); if (lod) { m.rig.rb.m.visible = false; } }
     else { const as = m.as; R.position.set(b.x, b.heave + (as?.y || 0), -b.y); R.rotation.set(b.phi + (as?.r || 0), Math.PI / 2 - b.psi, (b.pitch + (as?.p || 0)) * Math.cos(b.phi)); } // fra un aggiornamento e l'altro la barca scorre comunque, e sale e scende con le onde
     return d < 45;
   }

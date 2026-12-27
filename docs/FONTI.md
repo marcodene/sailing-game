@@ -130,3 +130,11 @@ Il modello e i confronti stanno in docs/ARIA.md. *misurato* = galleria del vento
 - *regola* In poppa chi sta dietro mette la sua ombra un po' davanti alla barca da prendere, non addosso. Dellenbaugh. <https://www.sail-world.com/-53264>
 - Barche che volano (AC75): stime e simulazioni di un forum, 8-16% di vento in meno e un giro molto piu' importante del calo. <https://www.boatdesign.net/goto/post?id=902947>
 - Non trovato: misure su 29er o 49er. Non letto, perche' la pagina non si apre: l'articolo di Auckland con le misure in galleria (Richards, Le Pelley e altri, 2012).
+
+## Scafo e acqua (js/scafo.js, js/water.js, js/lame.js; prove in test/contatto.test.mjs)
+Come funziona sta in docs/ACQUA.md. Qui da dove vengono i numeri.
+- **Baffo di prua.** L'altezza cresce col quadrato della velocita' e con quanto e' larga l'entrata dello scafo, e cala se lo scafo pesca poco: Zb g / V2 = 2,2 (tan a / cos a) / (1 + Fd). Noblesse e altri. <https://actesjh.ec-nantes.fr/images/12JH/Annexe/noblesse_jh12.pdf>. E' il metro con cui si e' misurata l'onda del gioco, non e' dentro il gioco.
+- **Da dove parte lo spruzzo.** Dalla linea dove l'acqua si ferma contro lo scafo; la corrente ci rimbalza sopra come uno specchio, e il velo parte al doppio della velocita' con cui quella linea corre in fuori. Savitsky e Morabito, 2011. <https://trid.trb.org/View/1108662>
+- **La schiuma sul lago dura meno che in mare.** In acqua dolce cala a un terzo in 2,5 secondi, in acqua salata in 3,9: Monahan e Zietlow 1969, riportati da Wu 2000 <https://data-ww3.ifremer.fr/BIB/Wu_JPO2000.pdf>. In mare aperto si va da 1,4 a 4,8 secondi: Callaghan e altri 2012 <https://data-ww3.ifremer.fr/BIB/Callaghan_etal_JGR2012.pdf>.
+- **Onde fatte dallo scafo.** Acqua profonda: velocita' al quadrato = g x lunghezza / 6,28. Da mezzo metro a venti metri l'errore e' sotto il 4%.
+- *Scelte del gioco*, non misure: da quanta energia in su l'acqua diventa gocce, quante gocce si disegnano e quanto sono grandi, quanto e' lungo il solco dietro lo specchio.
