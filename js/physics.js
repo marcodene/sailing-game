@@ -230,7 +230,7 @@ export class Boat {
     // l'albero regge tutto: vele, boma che si ferma di colpo in strambata, e quando la prua si pianta anche il peso dell'attrezzatura e di chi e' appeso al trapezio, che vogliono andare avanti
     if (this.mode === 'sail') { if (!dn.albero) dn.latoV = -this.windSide; dn.regge(dt, Math.hypot(f.main[0] + f.jib[0] + f.gen[0], f.main[1] + f.jib[1] + f.gen[1]) + Math.abs(this.botta.y) / .07 + (P.albero.tira[0] + P.albero.tira[1] * this.trap) * Math.max(0, -this.acc), this.piega, this.ev); }
     // === aria su scafo, albero ed equipaggio ===
-    { const ax = this.aw.x, ay = this.aw.y / Math.max(.2, cph), V = this.AWS, k = .5 * RA * V, q = P.aria, Ax = q.x + q.trap * this.trap, Ay = q.y;
+    { const ax = this.aw.x, ay = K.H ? wy - this.v : this.aw.y / Math.max(.2, cph), V = K.H ? Math.hypot(ax, ay) : this.AWS, k = .5 * RA * V, q = P.aria, Ax = q.x + q.trap * this.trap, Ay = q.y;
       X += k * Ax * ax; Yh += k * Ay * ay; Kr += k * Ay * ay * q.z * cph; N += k * Ay * ay * q.a; }
     if (K.H) { avanza(this, dt, waves, { X, Y: Yh, Z: Zb - (f.main[1] + f.jib[1] + f.gen[1]) * sph, N, K: Kr + Kheel, M: -Mb * cph, Kv: Kheel }); this.capsize(dt); this.record(dt); return; } // pale, scafo e pesi dalle formule che valgono per tutte (js/moto.js). Il 29er ha le curve sue, qui sotto
 

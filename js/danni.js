@@ -17,7 +17,7 @@ export class Danni {
     this.fat = { main: 0, jib: 0, gen: 0, albero: 0 }; this.tagli = { main: null, jib: null, gen: null }; this.teso = { main: false, jib: false, gen: false }; this.car = { main: 0, jib: 0, gen: 0, albero: 0 };
   }
   get rotto() { return this.acqua > 4 || this.palo || this.timone || this.albero || this.segni.length > 0 || Object.values(this.str).some(T => T.some(t => t > 0)); }
-  intera(k) { const e = this.eff[k]; return e.reduce((a, b) => a + b, 0) / e.length; } // 1 = vela sana
+  intera(k) { const e = this.eff[k]; return e.length ? e.reduce((a, b) => a + b, 0) / e.length : 1; } // 1 = vela sana
   // una vela al lavoro per un passo di fisica. C: carico di ogni striscia; tesa: 0..1 quanto e' cazzata; piena: 0 sbatte, 1 porta
   vela(dt, k, C, V, tesa, piena, ev) {
     const T = this.str[k], R = this.scheda.resiste[k] * this.forza; let im = 0; for (let i = 1; i < C.length; i++) if (C[i] > C[im]) im = i; const c = C[im] * (.6 + .4 * tesa); this.car[k] = c;

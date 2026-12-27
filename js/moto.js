@@ -36,6 +36,7 @@ export function avanza(b, dt, waves, V) {
   N -= (LEGGI.orza * RW * K.v23 * H.L * clamp(fi, -.6, .6) * au * ua + K.smImb * (b.r - R.ro)) * Math.min(1, b.bag); // carena sbandata: sottovento orza, sopravvento poggia
   { const su = vela && pl * (b.bag > .06 ? 1 : 0); b.plane += clamp(su - b.plane, -dt / .8, dt / .8); if (!b.onPlane && b.plane > .62) { b.onPlane = true; b.ev.push(['plane']); } else if (b.onPlane && b.plane < .35) { b.onPlane = false; b.ev.push(['planeoff', 'vel']); } }
   if (dn.acqua > 1) Kr += Math.sign(fi) * dn.acqua * G * .20 * Math.tanh(deg / 7);
+  if (!vela && b.bagn > 0) { const A = RW * P.randa.area * b.bagn, vy = b.v - R.vo, Fy = -.55 * A * (.1 + .9 * Math.abs(cf)) * vy * Math.abs(vy); Y += Fy; Kr += Fy * P.mast * .42 * cf; X -= .05 * A * ua * au; } // la vela sott'acqua fa da ancora: di traverso quando la barca e' capovolta, di taglio quando e' sul fianco
   // rollio. La barca pesa in alto; chi e' a bordo la tiene; gambe e busto ne assorbono una parte. Se la barca accelera di lato, barca e persone restano indietro
   const ay = clamp(b.ayf, -14, 14), nP = (b.abH + b.abC) / P.persone; let Kc = G * (mh * (hy * cf + hz * sf) + mc * (cy * cf + cz * sf)) - ay * (mh * (hz * cf - hy * sf) + mc * (cz * cf - cy * sf)); if (K.due) Kc += b.mobMoment(m * G, deg);
   // coricata: l'albero e' un tubo pieno d'aria che si appoggia sull'acqua in punta e la regge, finche' non si riempie. La vela sott'acqua frena
