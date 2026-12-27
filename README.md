@@ -85,6 +85,7 @@ node test/lingue.test.mjs     # every text in every language
 node test/occhi.test.mjs      # first person: the eye stays in the head, nothing cuts through the face, water on the lens
 node test/trapezio.test.mjs   # the crew on the trapeze: feet, hands, wire and weight, measured on the real body
 node test/passaggi.test.mjs   # tacks and gybes: each sailor crosses the boat once, and the body stays on its weight
+node test/movimenti.test.mjs  # how the two sailors move: nobody passes through the other, nobody jumps from one instant to the next, on board and in the water
 node test/contatto.test.mjs   # boat and water: the drawn hull floats at its weight, and bow wave, spray and foam start where it meets the waves
 node test/barche.test.mjs     # the other boats: parts, pivots, weight, deck, crew places and sails agree with their data sheets
 node test/race.mjs            # races at 8, 12 and 16 knots

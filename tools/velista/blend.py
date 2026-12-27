@@ -1,7 +1,7 @@
-# 10. Il .blend da aprire in Blender: maglia, scheletro con le ossa del gioco, pesi, texture dentro il file
+# 11. Il .blend da aprire in Blender: maglia, scheletro con le ossa del gioco, pesi, texture dentro il file
 # uso: python blend.py cartella uscita.blend
 import sys, pickle, math; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__))); import numpy as np, bpy, vista as v; from base import *; from mathutils import Matrix, Vector
-d, out = sys.argv[1], sys.argv[2]; K = pickle.load(open(d + '/velista.pkl', 'rb')); v.pulisci(); S = bpy.context.scene; S.unit_settings.system = 'METRIC'; SC = .945; mats = {}
+d, out = sys.argv[1], sys.argv[2]; from strati import strati; K = strati(pickle.load(open(d + '/velista.pkl', 'rb'))); v.pulisci(); S = bpy.context.scene; S.unit_settings.system = 'METRIC'; SC = .945; mats = {}
 def mat(A, tinta, acc):
     m = bpy.data.materials.new({'T': 'pelle', 'C': 'abiti'}[A]); m.use_nodes = True; nt = m.node_tree; L = nt.links.new; N = nt.nodes.new; p = nt.nodes['Principled BSDF']; tx = {}
     for x in 'cnm': t = N('ShaderNodeTexImage'); t.image = bpy.data.images.load(f'{d}/{A}_{x}.webp'); t.image.colorspace_settings.name = 'sRGB' if x == 'c' else 'Non-Color'; t.image.name = f'{m.name}_{x}'; t.image.pack(); tx[x] = t; t.location = (-900, -300 * 'cnm'.index(x))

@@ -1,8 +1,8 @@
-# 9. Dal velista cotto al file del gioco: quattro ossa per vertice, numeri corti, base64
+# 10. Dal velista cotto al file del gioco: quattro ossa per vertice, numeri corti, base64
 # uso: python esporta.py cartella uscita.json "nota"
 import sys, json, base64, pickle; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__))); import numpy as np
 from base import *; from scipy.spatial import cKDTree
-d, out, nota = sys.argv[1], sys.argv[2], sys.argv[3]; K = pickle.load(open(d + '/velista.pkl', 'rb')); Z = K['Z']; b64 = lambda a: base64.b64encode(a.tobytes()).decode(); ord_ = [z for A in 'CT' for z in Z if z['atlante'] == A]
+d, out, nota = sys.argv[1], sys.argv[2], sys.argv[3]; from strati import strati; K = strati(pickle.load(open(d + '/velista.pkl', 'rb'))); Z = K['Z']; b64 = lambda a: base64.b64encode(a.tobytes()).decode(); ord_ = [z for A in 'CT' for z in Z if z['atlante'] == A]
 sc = 1 / K.get('k', 1.); P = np.vstack([z['P'] for z in ord_]) * sc; N = np.vstack([z['N'] for z in ord_]); U = np.vstack([z['uv'] for z in ord_]); W = np.vstack([z['W'] for z in ord_]); off = np.cumsum([0] + [len(z['P']) for z in ord_]); T = [z['T'] + o for z, o in zip(ord_, off)]; tin = np.concatenate([z['tinta'] if z['tinta'] is not None else np.ones(len(z['P'])) for z in ord_]); VIA = dict(testa=1, capelli=1, berretto=1, visiera=1, bottone=1, occhio=1, ciglia=1, muta=.30, bretella=.30, davanti=.28, schiena=.28, fianco=.28, cinta=.28, fib1=.28, fib2=.28); via = np.concatenate([np.full(len(z['P']), next((v for k, v in VIA.items() if z['nome'].startswith(k)), 0.)) for z in ord_]); nC = sum(len(t) for t, z in zip(T, ord_) if z['atlante'] == 'C'); T = np.vstack(T); br = W[:, [jx[a + q] for q in 'LR' for a in ('farm', 'ftw', 'elb', 'hand', 'thigh', 'shin', 'knee', 'hip', 'foot')]].sum(1); via *= 1 - ss(.3, .7, br)
 for q in 'LR': # il braccio gira attorno al suo asse: mezza torsione la prende un osso in piu'
     a, b = (v * sc for v in K['seg']['uarm' + q]); u = b - a; t = ((P - a) @ u) / (u @ u); m = W[:, jx['uarm' + q]] * ss(.86, .16, t); W[:, jx['uaw' + q]] += m; W[:, jx['uarm' + q]] -= m

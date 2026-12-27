@@ -2,7 +2,7 @@
 # uso: MPFB=... python bake.py corpo.npz cartella 1024 2048 96   (lato del foglio pelle, lato del foglio abiti, raggi per l'ombra)
 import sys, os, time, json, math; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, cv2, bpy
-from pelle import *; import viso as VI, tessuti as TE, disegni as DI; from tessuti import lungo; from scipy.spatial import cKDTree
+from pelle import *; import viso as VI, tessuti as TE, disegni as DI; from tessuti import lungo; from strati import macchie; from scipy.spatial import cKDTree
 from scipy.ndimage import distance_transform_edt
 t0 = time.time(); log = lambda *a: print(f'[{time.time() - t0:6.1f}]', *a, flush=True)
 def verso_fuori(z, c, kd, ib): # ogni pezzo guarda fuori: al contrario l'ombra d'ambiente si calcolerebbe dentro il corpo e il pezzo verrebbe nero
@@ -153,7 +153,7 @@ def cuoci(Z, c, b, bt, M, oc, cuc, H, A, ao_raggi=48):
     from trimesh.ray.ray_pyembree import RayMeshIntersector; rt = RayMeshIntersector(m)
     for k_ in range(ao_raggi):
         r = math.sqrt((k_ + .5) / ao_raggi); ph = 2.399963 * k_ + rng.random(len(O)) * 6.283; dr = t1 * (r * np.cos(ph))[:, None] + t2 * (r * np.sin(ph))[:, None] + Nn * math.sqrt(1 - r * r); loc, ir, _ = rt.intersects_location(O, dr, multiple_hits=False); ds = np.linalg.norm(loc - O[ir], axis=1); np.add.at(acc, ir, np.clip(1 - ds / far, 0, 1) ** .6)
-    lo = np.zeros((H // 2, H // 2), np.float32); mk = np.zeros((H // 2, H // 2), np.float32); lo[ys // 2, xs // 2] = 1 - acc / ao_raggi; mk[ys // 2, xs // 2] = 1; num = cv2.GaussianBlur(lo, (0, 0), 1.0); den = cv2.GaussianBlur(mk, (0, 0), 1.0); g = np.where(den > .02, num / np.maximum(den, 1e-6), 1); ao = cv2.resize(g.astype(np.float32), (H, H), interpolation=cv2.INTER_LINEAR); hs = cv2.GaussianBlur(hi.astype(np.float32), (0, 0), 3.0) - cv2.GaussianBlur(hi.astype(np.float32), (0, 0), .8); ao = np.clip(ao * (1 - np.clip(hs * 300, 0, .22)), 0, 1); ao[piatto] = 1; oc_ = np.isin(own, [i for i, z in enumerate(Z) if z.nome.startswith('occhio')]); ao[oc_] = .45 + .55 * ao[oc_]; log(A, 'ombre')
+    lo = np.zeros((H // 2, H // 2), np.float32); mk = np.zeros((H // 2, H // 2), np.float32); lo[ys // 2, xs // 2] = 1 - acc / ao_raggi; mk[ys // 2, xs // 2] = 1; num = cv2.GaussianBlur(lo, (0, 0), 1.0); den = cv2.GaussianBlur(mk, (0, 0), 1.0); g = np.where(den > .02, num / np.maximum(den, 1e-6), 1); ao = cv2.resize(g.astype(np.float32), (H, H), interpolation=cv2.INTER_LINEAR); hs = cv2.GaussianBlur(hi.astype(np.float32), (0, 0), 3.0) - cv2.GaussianBlur(hi.astype(np.float32), (0, 0), .8); ao = np.clip(ao * (1 - np.clip(hs * 300, 0, .22)), 0, 1); ao[piatto] = 1; oc_ = np.isin(own, [i for i, z in enumerate(Z) if z.nome.startswith('occhio')]); ao[oc_] = .45 + .55 * ao[oc_]; ao = macchie(ao, own)[0] if A == 'C' else ao; log(A, 'ombre')
     # rilievo nel sistema che three.js ricostruisce dalle derivate
     T, B = Tg.astype(float), Bt.astype(float); s = 1 / np.maximum(np.maximum(np.linalg.norm(T, axis=2), np.linalg.norm(B, axis=2)), 1e-12); T *= s[:, :, None]; B *= s[:, :, None]; M3 = np.stack([T, B, Ni], 3); det = np.linalg.det(M3); ok = np.abs(det) > .02; tn = np.zeros_like(n); tn[:, :, 2] = 1; tn[ok] = np.linalg.solve(M3[ok], n[ok][:, :, None])[:, :, 0]; tn[tn[:, :, 2] < .12, 2] = .12; tn = unit(tn)
     vuoto = own < 0; ind = distance_transform_edt(vuoto, return_distances=False, return_indices=True); riempi = lambda a: a[ind[0], ind[1]]; return dict(c=riempi(C), n=riempi(tn), r=riempi(R), m=riempi(Mt), g=riempi(Gm), a=riempi(Am), ao=riempi(ao), own=own, z=vuoto)
