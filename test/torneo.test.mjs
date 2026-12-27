@@ -1,4 +1,4 @@
-// Tornei. Prima il punteggio (js/punti.js): classifiche vere, pubblicate dai circoli, rifatte dall'ordine d'arrivo e confrontate casella per casella. Poi le stanze: test/rete/torneo.mjs. node test/torneo.test.mjs
+// Tornei. Prima il punteggio (js/punti.js): classifiche vere, pubblicate dai circoli, rifatte dall'ordine d'arrivo e confrontate casella per casella. In fondo le stanze: test/rete/torneo.mjs. node test/torneo.test.mjs
 import { classifica, SCARTI, SENZA } from '../js/punti.js';
 let ok = 0, no = 0; const v = (n, c, x = '') => { if (c) ok++; else { no++; console.log('NO  ' + n, x); } };
 // Ogni riga e' una barca, dalla prima all'ultima: posto | punti delle prove come stanno sul foglio, lo scarto fra parentesi e la sigla attaccata | totale e netto. Nessun nome: solo numeri
@@ -113,4 +113,5 @@ v('nessuna prova: tutti primi a zero', classifica(['A', 'B'], []).every(r => r.p
 { const C = classifica(['A', 'B'], ['AB', 'BA'].map(x => ({ arrivi: [...x] }))); v('A8.2: pari in tutto, decide l’ultima prova', ordine(C) === 'BA' && C[0].posto === 1 && C[1].posto === 2); }
 { const C = classifica([...'ABCDEF'], ['ABCDEF', 'BACDEF', 'CDAEFB', 'CDBEAF'].map(x => ({ arrivi: [...x] }))), a = riga(C, 'A'), b = riga(C, 'B'); v('A8.1 non guarda gli scarti, A8.2 si’', punti(a) === '1 2 3 (5)' && punti(b) === '2 1 (6) 3' && a.netto === 6 && b.netto === 6 && b.posto === a.posto - 1); } // con gli scarti in A8.1 vincerebbe A (5 meglio di 6); invece sono pari, e nell'ultima prova B ha 3 e A il suo scarto 5
 v('chi non e’ iscritto non conta', ordine(classifica(['A', 'B'], [{ arrivi: ['X', 'B', 'A'] }])) === 'BA' && riga(classifica(['A', 'B'], [{ arrivi: ['X', 'B', 'A'] }]), 'B').netto === 1); v('le sigle senza posto', SENZA.length === 10 && !SENZA.includes('RDG'));
-console.log(`${FOGLI.length} classifiche pubblicate, ${FOGLI.reduce((s, f) => s + leggi(f).length, 0)} barche. ${ok} giuste, ${no} sbagliate`); process.exitCode = no ? 1 : 0;
+console.log(`${FOGLI.length} classifiche pubblicate, ${FOGLI.reduce((s, f) => s + leggi(f).length, 0)} barche. ${ok} giuste, ${no} sbagliate`); if (no) process.exitCode = 1;
+await import('./rete/torneo.mjs');
