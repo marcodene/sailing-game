@@ -33,7 +33,7 @@ export function ricorda(c, passo) { const S = c.storia ||= new Map(); S.set(pass
 
 // Un passo. Q: dove si sommano le forze sulla barca (assi barca). Torna 'su' quando e' di nuovo a bordo, 'via' quando si e' sganciato
 export function passoCavo(b, dt, waves, Q) {
-  const c = b.cavo, p = c.p, v = c.v, F = _F.fill(0), { sp, cp, cph, sph } = Q, SARTIA = b.scheda.albero.sartia, FETTE = b.scheda.scafo.fette, I0 = b.scheda.ingombro, n = FETTE.n; c.t += dt; for (let i = 0; i < 3; i++) F[i * 3 + 2] -= M3[i] * G;
+  const c = b.cavo, p = c.p, v = c.v, F = _F.fill(0), { sp, cp, cph, sph } = Q, SARTIA = b.scheda.albero.sartia, FETTE = b.K.fette, I0 = b.scheda.ingombro, n = FETTE.n; c.t += dt; for (let i = 0; i < 3; i++) F[i * 3 + 2] -= M3[i] * G;
   // --- acqua, pezzo per pezzo. lungo: quanto il pezzo e' girato per il lungo rispetto alla corrente
   let bag = 0, At = 0, vw = 0, testa = 0, tx = 0, ty = 0; const eb = [p[3] - p[0], p[4] - p[1], p[5] - p[2]], eg = [p[6] - p[0], p[7] - p[1], p[8] - p[2]];
   for (let i = 0; i < NP; i++) {
@@ -66,7 +66,7 @@ function tiene(p, i, j, L, min) { const a = i * 3, b = j * 3, dx = p[b] - p[a], 
 // lo scafo e' pieno: chi ci va contro resta fuori, di fianco, dietro lo specchio o sopra il bordo. Q: la barca si prende la spinta
 const _s = [0, 0, 0], _t = [0, 0, 0];
 function scafo(b, p, i, Q, dt) {
-  const I = b.scheda.ingombro, k = i * 3, r = R3[i], o = allaBarca(b, p[k], p[k + 1], p[k + 2], _s), [x, y, z] = o; if (x < I.poppa - r || x > I.prua + r || z > I.alto + r || z < I.basso) return; const w = b.K.bordoY(clamp(x, b.scheda.scafo.fette.x0, I.stretto)) * (x > I.stretto ? clamp((I.prua - x) / I.punta, 0, 1) : 1), W = lerp(w * .62, w, smooth(-.10, .34, z)) + r, a = Math.abs(y); if (a >= W) return;
+  const I = b.scheda.ingombro, k = i * 3, r = R3[i], o = allaBarca(b, p[k], p[k + 1], p[k + 2], _s), [x, y, z] = o; if (x < I.poppa - r || x > I.prua + r || z > I.alto + r || z < I.basso) return; const w = b.K.bordoY(clamp(x, b.K.fette.x0, I.stretto)) * (x > I.stretto ? clamp((I.prua - x) / I.punta, 0, 1) : 1), W = lerp(w * .62, w, smooth(-.10, .34, z)) + r, a = Math.abs(y); if (a >= W) return;
   const fuori = W - a, dietro = x - I.poppa + r, su = I.alto + r - z, s = Math.sign(y) || 1; if (su < fuori && su < dietro) o[2] += su; else if (dietro < fuori) o[0] -= dietro; else o[1] += s * fuori; const q = alMondo(b, o[0], o[1], o[2], _t), m = M3[i] / dt / dt, X = (q[0] - p[k]) * m, Y = (q[1] - p[k + 1]) * m, Z = (q[2] - p[k + 2]) * m; p[k] = q[0]; p[k + 1] = q[1]; p[k + 2] = q[2];
   if (Q) { const f = Math.min(1, 900 / (Math.hypot(X, Y, Z) + 1e-6)), dx = q[0] - b.x, dy = q[1] - b.y; daiBarca(Q, dx * Q.sp + dy * Q.cp, dx * Q.cp - dy * Q.sp, q[2] - b.heave, -f * (X * Q.sp + Y * Q.cp), -f * (X * Q.cp - Y * Q.sp), -f * Z); }
 }

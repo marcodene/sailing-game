@@ -15,7 +15,7 @@ export function cadeInMare(b, k, x, y, vx, vy) {
   const ab = k === 'helm' ? 'abH' : 'abC'; b.uomo[k] = persona({ x, y, psi: b.psi, vx, vy }); b[ab] = 0; b.cmd[k === 'helm' ? 'helmY' : 'crewY'] = 0; if (k === 'crew') { b.trap = 0; b.trapPhase = 'in'; b.cmd.trap = false; b.cede = b.cedeV = 0; } b.ev.push(['mare', k]); return b.uomo[k];
 }
 // il punto dello scafo piu' vicino a (a avanti, l a dritta): fianchi dallo specchio a mezza prua, e lo specchio
-const vicino = (b, a, l, o) => { const I = b.scheda.ingombro, sp = I.specchio, x = clamp(a, sp, I.fianco), w = b.K.bordoY(clamp(x, b.scheda.scafo.fette.x0, I.stretto)), s = Math.sign(l) || 1; if (a < sp && Math.abs(l) < w) { o.x = sp; o.y = l; } else if (Math.abs(l) >= w) { o.x = x; o.y = s * w; } else { const d = w - Math.abs(l), p = a - sp; if (p < d) { o.x = sp; o.y = l; } else { o.x = x; o.y = s * w; } } o.dentro = a > sp && a < I.dentro && Math.abs(l) < w; return o; }, _v = {};
+const vicino = (b, a, l, o) => { const I = b.scheda.ingombro, sp = I.specchio, x = clamp(a, sp, I.fianco), w = b.K.bordoY(clamp(x, b.K.fette.x0, I.stretto)), s = Math.sign(l) || 1; if (a < sp && Math.abs(l) < w) { o.x = sp; o.y = l; } else if (Math.abs(l) >= w) { o.x = x; o.y = s * w; } else { const d = w - Math.abs(l), p = a - sp; if (p < d) { o.x = sp; o.y = l; } else { o.x = x; o.y = s * w; } } o.dentro = a > sp && a < I.dentro && Math.abs(l) < w; return o; }, _v = {};
 
 export function inMare(b, k, dt, waves, Q) {
   const u = b.uomo[k], sp = Math.sin(b.psi), cp = Math.cos(b.psi), cph = Math.cos(b.phi), w = acqua(waves, u.x, u.y, b.t, _w), ab = k === 'helm' ? 'abH' : 'abC', posto = k === 'helm' ? 'helmY' : 'crewY'; u.t += dt; u.fuori += dt; u.h = w.h;

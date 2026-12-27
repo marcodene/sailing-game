@@ -8,6 +8,8 @@ const D = Math.PI / 180;
 // st: gradi oltre aM per stallare del tutto; dst: freno di piatto; piena: 1 se una vela grassa che spinge poco frena di piu' (dietro all'albero l'aria si stacca)
 export const TIPI = {
   steccata: { aM: 16.5, aMc: 4, lo: 2, loc: 2.5, cl: 1.10, clc: .42, a0: 2, a0c: 3, da: -2, dac: 2, a: 5, ac: 2, st: 16, dst: 1.28, piena: 1 }, // randa e fiocco con le stecche, dietro un albero o uno strallo
+  // infilata sull'albero con la tasca, stecche corte: il tubo davanti si prende un po' di spinta. Tutta la forza che fa e' misurata sul Laser in galleria: CL 1,30-1,36 a 28,5 gradi (Flay 1992, corretto da Day 2017)
+  tasca: { aM: 17, aMc: 4, lo: 2, loc: 2.5, cl: 1.00, clc: .37, a0: 2, a0c: 3, da: -2, dac: 2, a: 5, ac: 2, st: 14, dst: 1.30, piena: 1 },
   gennaker: { aM: 14.5, aMc: 0, lo: 6, loc: 0, cl: 1.55, clc: 0, a0: 0, a0c: 0, da: 4, dac: 0, a: 10, ac: 0, st: 24, dst: 1.35, piena: 0 },
 };
 // a in gradi (>=0), camber 0 piatta .. 1 grassa. Scrive S.cl, S.cd, S.fill

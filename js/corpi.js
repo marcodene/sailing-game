@@ -44,7 +44,7 @@ export function spinge(k, d, wx, wy, wz, f, lungo = 0) {
 const _f = [0, 0, 0];
 // Chi e' al suo posto: somma in Q le forze dell'acqua sul corpo (assi barca orizzontali: avanti, a dritta, in su) coi loro momenti. s: da che parte sta; cede: metri portato indietro. Torna quanta parte e' bagnata
 function posto(b, Z, bx, s, waves, Q, cede = 0) {
-  const P = b.scheda, FETTE = P.scafo.fette, cph = Q.cph, sph = Q.sph, th = b.pitch, A = b.A, tetto = Q.tetto; let bag = 0, su = 0, suK = 0, suM = 0; const fx0 = Q.X, fy0 = Q.Y, fz0 = Q.Z; Q.vx = 0;
+  const P = b.scheda, FETTE = b.K.fette, cph = Q.cph, sph = Q.sph, th = b.pitch, A = b.A, tetto = Q.tetto; let bag = 0, su = 0, suK = 0, suM = 0; const fx0 = Q.X, fy0 = Q.Y, fz0 = Q.Z; Q.vx = 0;
   for (let i = 0; i < NP; i++) {
     const kp = Z[i * 3 + 2]; if (kp <= 0) continue; const by = s * Z[i * 3], bz = Z[i * 3 + 1], r = PEZZI[i].r, l = by * cph + bz * sph, h = bz * cph - by * sph, x = bx - (i > 1 ? cede : cede * (i ? .72 : .28)), H = b.heave + h + x * th; if (H - r > tetto) continue;
     const a = x - h * th, j = clamp(Math.round((x - FETTE.x0) / FETTE.d), 0, FETTE.n - 1), k = j * 8, fr = waves ? b.mo[j * 4 + 1] : 0, w = waves ? waves.at(b.x + a * Q.sp + l * Q.cp, b.y + a * Q.cp - l * Q.sp, b.t, S0).h : 0, d = w + .5 * fr - H + r; if (d <= 0) continue; // fr: acqua bianca di un frangente, che sta piu' in alto della superficie
@@ -69,7 +69,7 @@ export function corpi(b, dt, waves) {
 // Quanti metri mancano perche' chi e' al trapezio tocchi l'acqua: il pezzo piu' basso del corpo contro l'acqua che ha sotto. T: fra quanti secondi, se la barca continua a sbandare cosi' in fretta e va avanti cosi'; fuori: quanto e' steso (da 0 a 1), di suo quello che e' adesso
 const _z = new Float64Array(NP * 3);
 export function franco(b, waves, T = 0, fuori = b.trap, vr = b.vsb) {
-  const s = Math.sign(b.crewY) || 1, x = b.scheda.xPro(b.aftC, fuori, b.sv), Z = pezziTrap(fuori, altoTrap(b), x, _z, b.K), fi = b.phi + clamp(vr * T, -.6, .6), c = Math.cos(fi), n = Math.sin(fi), sp = Math.sin(b.psi), cp = Math.cos(b.psi), dx = (b.u * sp + b.v * cp) * T, dy = (b.u * cp - b.v * sp) * T; let dh = 0, m = 9; if (waves && T) { dh = waves.at(b.x + dx, b.y + dy, b.t + T, S0).h - b.A[24]; } // la barca sale e scende con l'onda che avra' sotto
+  const s = Math.sign(b.crewY) || 1, x = b.scheda.xPro(b.aftC, fuori, b.sv), Z = pezziTrap(fuori, altoTrap(b), x, _z, b.K), fi = b.phi + clamp(vr * T, -.6, .6), c = Math.cos(fi), n = Math.sin(fi), sp = Math.sin(b.psi), cp = Math.cos(b.psi), dx = (b.u * sp + b.v * cp) * T, dy = (b.u * cp - b.v * sp) * T; let dh = 0, m = 9; if (waves && T) { dh = waves.at(b.x + dx, b.y + dy, b.t + T, S0).h - b.A[b.K.im * 8]; } // la barca sale e scende con l'onda che avra' sotto
   for (let i = 1; i < NP; i++) { const y = s * Z[i * 3], z = Z[i * 3 + 1], l = y * c + z * n, h = z * c - y * n, w = waves ? waves.at(b.x + dx + x * sp + l * cp, b.y + dy + x * cp - l * sp, b.t + T, S0).h : 0; m = Math.min(m, b.heave + dh + h + x * b.pitch - PEZZI[i].r - w); } return m;
 }
 
