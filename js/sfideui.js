@@ -52,7 +52,7 @@ export class SfideUI {
   fine(S) {
     const e = S.over.sfida, q = sfida(e.id), c = this.a.cfg.sfide, k = e.id + ':' + e.modo, f = c.fatte[k], ok = e.valore !== null, rec = ok && meglio(e.id, e.valore, f?.[0]), n = Math.max(e.medaglia, f?.[1] || 0); if (rec) c.fatte[k] = [Math.round(e.valore * 1000) / 1000, n]; this.a.store();
     const m = $('emed') || (() => { const x = E('div'); x.id = 'emed'; $('etit').before(x); return x; })(); m.innerHTML = disco(e.medaglia, 132); m.className = e.medaglia ? 'm' + e.medaglia : ''; m.hidden = false; $('end').classList.add('sfida'); $('eclas').replaceChildren(); $('estat').replaceChildren();
-    $('etit').textContent = ok ? scrivi(e.id, e.valore) : T(e.perche || 'Tempo scaduto'); const r = [T(q.nome)]; if (ok && e.perche) r.push(T(e.perche)); if (e.err) r.push('+' + T('{0} s', e.err * (q.costa || 5))); $('etxt').textContent = r.join(' · ');
+    $('etit').textContent = ok ? scrivi(e.id, e.valore) : T(e.perche || 'Tempo scaduto'); const r = [T(q.nome)]; if (ok && e.perche) r.push(T(e.perche)); if (e.pena) r.push('+' + T('{0} s', e.pena)); $('etxt').textContent = r.join(' · ');
     const p = this.prossima(q, n, e.modo), st = []; if (rec && f) st.push([T('Record'), T('prima {0}', scrivi(e.id, f[0]))]); else if (rec) st.push([T('Record'), T('il primo')]); else if (f) st.push([T('Record'), scrivi(e.id, f[0])]);
     if (p) st.push([T(NOMI[p[0]]), tondo(e.id, p[1]) + (ok && e.medaglia < p[0] ? '  (' + this.manca(q, e.valore, p[1]) + ')' : '')]);
     if (e.mosse?.length) for (const [k, t] of [['insieme', 'Insieme'], ['momento', 'Al momento giusto'], ['piatta', 'Barca piatta'], ['veloce', 'Velocità tenuta']]) st.push([T(t), Math.round(100 * e.mosse.reduce((a, x) => a + (x.voti?.[k] || 0), 0) / e.mosse.length)]);
