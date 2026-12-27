@@ -126,7 +126,7 @@ export const SFIDE = [
 
   { id: 'nazare', nome: 'Surf a Nazaré', riga: 'Più metri che puoi su un’onda sola', misura: 'metri', sec: 120,
     o: { mode: 'libera', wind: { mean: 15, gust: .12, gustFreq: .30, lull: .12, lullFreq: .20, shift: 3, waves: 1, onda: 12, ogni: 10 }, seed: 3, start: 'lasco', gen: true, holder: 'helm', dove: [0, -1300] },
-    soglie: { timoniere: [66, 130, 230], prodiere: [66, 85, 110], due: [66, 110, 200] },
+    soglie: { timoniere: [66, 130, 230], prodiere: [66, 95, 130], due: [66, 110, 200] },
     prepara(Z, S, b) { S.waves.parti(b.x, b.y, -.7); Z.siedi(1); b.posa(S.waves); Z.metri = Z.best = 0; Z.q = {}; Z.z = {}; Z.px = b.x; Z.py = b.y; Z.lato = 1; }, // una cresta e' appena passata: c'e' il tempo di guardarsi attorno prima della prossima
     passo(Z, dt, S, b) {
       const d = Math.hypot(b.x - Z.px, b.y - Z.py); Z.px = b.x; Z.py = b.y; if (b.mode !== 'sail') { Z.chiudi(Z.best > 0 ? Z.best : null, 'Scuffia'); return; }
@@ -168,7 +168,7 @@ export const SFIDE = [
     prepara(Z, S, b) { Z.coppia = new Coppia(S); Z.mosse = []; Z.pi = Z.ti = 0; Z.y0 = S.race.ar(b.x, b.y)[0]; },
     passo(Z, dt, S, b) { const C = Z.coppia; C.passo(dt); for (const m of C.pronte()) if (m.tipo === 'raffica') Z.mosse.push(m); const h = b.heelLee / D; Z.ti += dt; if (b.mode === 'sail') Z.pi += dt * piatta(h - 3, 4, 16); if (Z.t >= this.sec) Z.chiudi(this.punti(Z, S, b)); },
     // la barca piatta (la guida di Bethwaite: cinque gradi, dieci appena tollerabili), per come avete risposto insieme alle raffiche, per la strada fatta verso il vento: ne manca una e il conto crolla
-    punti(Z, S, b) { const nodi = (S.race.ar(b.x, b.y)[0] - Z.y0) / Math.max(1, Z.t) / KN, R = Z.mosse.length ? media(Z.mosse, Z.mosse.length) / 100 : 0; return 100 * Z.pi / Math.max(.1, Z.ti) * R * clamp(nodi / this.passoBuono, 0, 1); },
+    punti(Z, S, b) { const nodi = (S.race.ar(b.x, b.y)[0] - Z.y0) / Math.max(1, Z.t) / KN, V = Z.voti = { insieme: Z.mosse.length ? media(Z.mosse, Z.mosse.length) / 100 : 0, piatta: Z.pi / Math.max(.1, Z.ti), veloce: clamp(nodi / this.passoBuono, 0, 1) }; return 100 * V.insieme * V.piatta * V.veloce; },
     ora(Z) { return this.sec - Z.t; }, stato(Z, S) { return T('piatta {0}%', Math.round(100 * Z.pi / Math.max(.1, Z.ti))); } },
 ];
 export const sfida = id => SFIDE.find(q => q.id === id) || null;
@@ -214,6 +214,8 @@ export class Sfida {
   timona() { const S = this.S, ai = S.auto || (S.ai.ctl.rud && this.d.strada ? S.ai : null); if (!ai || !this.d.rotta || S.o.mode === 'regata' || S.b.mode !== 'sail') return; if (ai === S.ai && S.tactic > 0) { S.tactic -= .1; return; } S.ask = null; if (!ai.man) this.d.rotta(this, S, ai, S.b); }
   // una mossa fatta: i suoi punti, e la voce nell'elenco che il foglio di fine sfida racconta
   segna(m) { this.mosse.push(m); this.S.ev.push(['mark']); }
+  // com'e' andata in due, voce per voce (0..1), e chi dei due arrivava dopo, di quanti secondi in media: sopra zero il prodiere
+  get sincronia() { const M = this.mosse; if (!M) return null; const n = this.d.quante || M.length, m = f => (n ? M.reduce((a, x) => a + f(x), 0) / n : 0), D = M.filter(x => x.d !== null && x.d !== undefined && (x.tipo === 'virata' || x.tipo === 'strambata' || x.tipo === 'raffica')), dopo = D.length ? D.reduce((a, x) => a + (x.chi === 'prodiere' ? 1 : -1) * Math.abs(x.d), 0) / D.length : 0; return { ...(this.voti || Object.fromEntries(Object.keys(PESI).map(k => [k, m(x => x.voti?.[k] || 0)]))), dopo }; }
   // valore null: non riuscita. perche: una riga, quando non e' finita da se'
-  chiudi(valore, perche = null) { const S = this.S; this.finita = true; this.meta = null; this.esito = { id: this.id, modo: this.modo, valore, medaglia: medaglia(this.id, this.modo, valore), perche, t: this.t, caps: S.stats.caps, top: S.stats.top, pena: this.pena || 0, mosse: this.mosse?.map(m => ({ tipo: m.tipo, punti: m.punti, d: m.d, chi: m.chi, h: m.h, voti: m.voti })) }; S.over = { sfida: this.esito }; S.ev.push([valore === null ? 'blocked' : 'horn']); }
+  chiudi(valore, perche = null) { const S = this.S; this.finita = true; this.meta = null; this.esito = { id: this.id, modo: this.modo, valore, medaglia: medaglia(this.id, this.modo, valore), perche, t: this.t, caps: S.stats.caps, top: S.stats.top, pena: this.pena || 0, voti: this.sincronia, mosse: this.mosse?.map(m => ({ tipo: m.tipo, punti: m.punti, d: m.d, chi: m.chi, h: m.h, voti: m.voti })) }; S.over = { sfida: this.esito }; S.ev.push([valore === null ? 'blocked' : 'horn']); }
 }

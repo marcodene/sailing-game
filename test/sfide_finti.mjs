@@ -31,7 +31,7 @@ export class Persona1 {
   // i pesi avanti e indietro li porta chi gioca: al lasco con vento a poppa, chi comincia ci pensa un attimo dopo. Chi e' bravo porta anche il gennaker
   resto(S, v, q, w) {
     const b = S.b, gen = b.hoist > .5, va = this.fore.libero(); if (b.mode !== 'sail') { this.giuT = 0; return; } const giu = Math.abs(v.TWA) > 100 * D && v.kn > 11; this.giuT = giu ? (this.giuT || 0) + DT : 0; const vuole = this.lungo ?? (this.giuT > (this.m.tutto ? .2 : 1) || gen || this.m.tutto && v.u > 4 ? .9 : this.m.tutto ? -.2 : 0); if (va && Math.abs(b.aft - vuole) > .22) this.fore.premi(b.aft < vuole ? -1 : 1, clamp(Math.abs(b.aft - vuole) * .5, .1, .8));
-    if (!this.m.tutto) return; if (gen && S.role === 'prodiere' && this.sheet.libero()) { if (v.curl > .35) this.sheet.premi(1, .18); else if (v.ear < .04 && b.sGen > .05) this.sheet.premi(-1, .10); }
+    if (!this.m.tutto || this.auto) return; if (gen && S.role === 'prodiere' && this.sheet.libero()) { if (v.curl > .35) this.sheet.premi(1, .18); else if (v.ear < .04 && b.sGen > .05) this.sheet.premi(-1, .10); }
     else if (this.m.randa && S.meHolds && S.o.mode !== 'regata' && this.sheet.libero()) { const g = S.good(), e = g.main - b.sMain; if (v.h > 20) this.sheet.premi(-1, .22); else if (Math.abs(e) > .07) this.sheet.premi(Math.sign(e), clamp(Math.abs(e) * 1.4, .08, .4)); }
     if (S.role === 'timoniere' && b.mode === 'capsized' && !b.wantR && b.capT > 1.2) S.righting();
   }
@@ -57,7 +57,7 @@ const PRUA = {
   velocita(P, S, v, q) { const b = S.b; if (b.mode !== 'sail') { q.att = 0; return; } P.chiede(P.m.tutto ? 138 : 134, v, 7); if (!b.cmd.gen_up && Math.abs(v.TWA) > 100 * D && b.aft > .5 && (q.att = (q.att || 0) + DT) > P.m.rit + .3) { q.att = -4; S.hoistKey(); } },
   burrasca(P, S, v) { const b = S.b, h = verso(S, ...S.sfida.porto), a = Math.abs(wrap(b.w.twd - h)) / D; P.chiede(clamp(a - clamp((v.h - 14) * .8, 0, 24), 44, 100), v, 6); },
   // quando la faccia arriva si fa poggiare, quando le si scappa davanti si fa orzare
-  nazare(P, S, v, q) { const o = q.o ||= {}, W = S.waves; W.lunga(v.x, v.y, v.t, o); const f = o.fase, giu = f > .3 && f < 2.2; P.chiede(giu ? 168 : 138, v, 8); },
+  nazare(P, S, v, q) { P.auto = true; const o = q.o ||= {}, W = S.waves; W.lunga(v.x, v.y, v.t, o); const f = o.fase, corre = v.u * (Math.sin(v.psi) * W.dx + Math.cos(v.psi) * W.dy) - W.c0; if (P.m.rit > .3 && P.m.tutto) P.chiede(f > -.3 && f < 2.4 ? 180 - clamp(18 + (f - .9) * 35 + corre * 4, 10, 50) : 138, v, 5); else P.chiede(f > .3 && f < 2.2 ? 168 : P.m.tutto ? 145 : 138, v, 8); }, // il gennaker resta in automatico: sull'onda le mani servono per la rotta
   strambate(P, S, v, q) { const b = S.b, Z = S.sfida; if (Z.w === b.windSide && Z.p === 0 && b.hoist > .95 && !S.ai.man && q.fatte !== Z.fatte) { if ((q.att = (q.att || 0) + DT) > P.m.rit + P.m.fiato) { q.fatte = Z.fatte; q.att = 0; S.turnKey(); } } },
 };
 export function persona(id, ruolo = 'timoniere', mani = 'bravo', o = {}, vede) {
