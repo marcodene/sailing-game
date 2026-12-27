@@ -35,16 +35,16 @@ export class Stanza {
   // --- entrare, rientrare, uscire ---
   // apri(n): il posto e' suo, da adesso gli si puo' scrivere. Torna il numero del posto, oppure { no: motivo }
   entra(m, apri) {
-    if ((m.v | 0) !== PROTOCOLLO) return { no: 'versione' }; const t = typeof m.gettone === 'string' ? m.gettone : ''; if (t && this.banditi.has(t)) return { no: 'cacciato' };
+    if ((m.v | 0) !== PROTOCOLLO) return { no: 'versione' }; const t = typeof m.gettone === 'string' ? m.gettone : ''; if ((t && this.banditi.has(t)) || this.banditi.has(m.ricordo)) return { no: 'cacciato' };
     const v = this.vecchia(m, t); if (v?.no) return v; if (v) return this.rientra(v, apri); const T = this.aperto; if (T && T.eq.length + new Set([...this.g.values()].filter(p => !T.di(p.barca)).map(p => p.barca)).size >= ISCRITTI) return { no: 'piena' };
     let n = 0; const presi = new Set([...this.barche.map(b => b.n), ...[...this.g.values()].map(p => p.barca), ...(this.torneo?.numeri || [])]); while (this.g.has(n) || presi.has(n)) n++; if (this.scafi >= this.posti) return { no: 'piena' };
     const usati = new Set([...[...this.g.values()].map(p => p.nome), ...(this.torneo?.nomi || [])]), liberi = NOMI.filter(n => !usati.has(n)); let nome = nomePulito(m.nome); if (!nome || (this.pubblica && !liberi.includes(nome))) { const L = liberi.length ? liberi : NOMI; nome = L[Math.floor(this.caso() * L.length)]; } if (usati.has(nome)) { let k = 2; while (usati.has(nome + ' ' + k)) k++; nome += ' ' + k; }
     const p = this.persona({ n, nome, gettone: Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(this.caso() * 16)]).join(''), barca: n, ruolo: ruoloPulito(m.ruolo) }); this.g.set(n, p); if (this.capo === null) this.capo = n; apri(n); this.benvenuto(p); this.cambio(); return n;
   }
   persona(p) { return { pronto: false, su: true, giu: 0, dal: this.ora(), visto: this.ora(), corre: false, assente: false, muto: false, ...p }; }
-  // Chi c'era gia'. Il gettone dice chi e'; in un torneo ritrova barca e punti anche chi aveva perso il posto, e basta lo stesso nome se viene da un altro computer (nelle stanze pubbliche no: li' i nomi si pescano da un elenco)
+  // Chi c'era gia'. Il gettone dice chi e' (ricordo: quello di una scheda chiusa sullo stesso computer, vale solo se lei non c'e' piu'); in un torneo ritrova barca e punti anche chi aveva perso il posto, e basta lo stesso nome se viene da un altro computer (nelle stanze pubbliche no: li' i nomi si pescano da un elenco)
   vecchia(m, t) {
-    for (const p of this.g.values()) if (t && p.gettone === t) return p; const T = this.aperto, nome = this.pubblica ? '' : nomePulito(m.nome), [e, x] = T?.membro(x => t && x.gettone === t) || T?.membro(x => nome && x.nome === nome && !this.banditi.has(x.gettone) && !this.g.get(x.n)?.su) || []; if (!e) return null; let p = this.g.get(x.n);
+    const r = typeof m.ricordo === 'string' ? m.ricordo : ''; for (const p of this.g.values()) if ((t && p.gettone === t) || (r && p.gettone === r && !p.su)) return p; const T = this.aperto, nome = this.pubblica ? '' : nomePulito(m.nome), [e, x] = T?.membro(x => (t && x.gettone === t) || (r && x.gettone === r && !this.g.get(x.n)?.su)) || T?.membro(x => nome && x.nome === nome && !this.banditi.has(x.gettone) && !this.g.get(x.n)?.su) || []; if (!e) return null; let p = this.g.get(x.n);
     if (!p) { const q = [...this.g.values()].find(q => q.barca === e.n); if (!q && !this.occupate.has(e.n) && this.scafi >= this.posti) return { no: 'piena' }; if (q?.ruolo === 'due') q.ruolo = ALTRO[x.ruolo] || 'timoniere'; p = this.persona({ n: x.n, nome: x.nome, gettone: x.gettone, barca: e.n, ruolo: q ? ALTRO[q.ruolo] : x.ruolo, su: false }); this.g.set(p.n, p); } e.fino = 0; return p;
   }
   // chi ha aperto il torneo quando torna riprende il comando

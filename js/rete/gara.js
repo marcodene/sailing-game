@@ -28,7 +28,7 @@ export class FlottaRete extends Flotta {
   prepara(b, n, passo) { b.t = b.t0 = passo * DT; b.dn.on = this.conf.danni; b.dn.nome = n; b.dn.forza = .94 + .12 * (((this.seme * 7919 + n * 131) % 97) / 97); }
   aggiungi(d) {
     const S = this.S, a = this.a, [x, y] = d.dove || S.race.pt(...(this.libera ? LARGO[d.posto] : schiera(d.posto, S.o.wind?.mean ?? 12))), r = new Boat({ x, y, psi: (180 - 58) * D, u: .8 }); r.TWA = 58 * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.scie = this.scie; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.cmd.cun = r.cun = a.cun; r.inAttesa(S.b.w.tws); this.prepara(r, d.n, this.passo);
-    const q = new Altra({ id: d.n, nome: d.nome, b: r, e: S.race.entrant(r), k: d.posto }); q.computer = d.n >= COMPUTER; this.altri.push(q); if (q.computer && this.guido) this.prendi(q); else q.fantasma = new Fantasma(r, S.field, S.waves, this.passo); return q;
+    const q = new Altra({ id: d.n, nome: d.nome, b: r, e: S.race.entrant(r), k: d.posto, livrea: d.livrea }); q.computer = d.n >= COMPUTER; this.altri.push(q); if (q.computer && this.guido) this.prendi(q); else q.fantasma = new Fantasma(r, S.field, S.waves, this.passo); return q;
   }
   // questa pagina prende il timone di una barca al computer: all'inizio, o quando chi comandava se n'e' andato
   prendi(q) { const S = this.S, k = q.id - COMPUTER, b = q.b, riprende = !!q.fantasma; q.fantasma = null; b.dn.ospite = false; b.t0 = b.t = this.passo * DT; q.ai = new Computer(b, S.field, { skill: this.conf.livello, seed: this.seme * 29 + 11 + k * 1009, solo: true }); q.ai.lateStart = AI[this.conf.livello] + [0, .9, -.6][k % 3]; if (riprende) { q.ai.goal.side = b.windSide; q.ai.hoistWant = b.hoist > .3 || b.cmd.gen_up; q.ai.manT = q.ai.upT = 2; } }
@@ -105,7 +105,8 @@ export class FlottaRete extends Flotta {
   ritiro(n) { this.ritiri.push(n); this.togli(n); const S = this.S; if (n === S.io.id && S.b.dn.albero && !S.over && !S.ended) S.over = { albero: true, time: null, caps: S.stats.caps }; }
   // un computer senza timone, senza albero o pieno d'acqua, o la mia barca senza albero: lo dice il servitore a tutti, e allora la barca esce dal lago
   ritira(q) { if (q.ritirata || q.e.done) return; q.ritirata = true; this.filo.manda({ t: 'ritiro', n: q.id }); }
-  arriva(q) { this.filo.manda({ t: 'arrivo', n: q.id, tempo: Math.round(q.e.time * 100) / 100 }); }
+  // la linea si guarda dieci volte al secondo, e due barche vicine arriverebbero insieme: da quanto si e' gia' andati oltre si risale al momento, al centesimo
+  arriva(q) { const b = q.b, R = this.S.race, [a] = R.ar(b.x, b.y), s = Math.sin(b.psi), c = Math.cos(b.psi), v = b.v * Math.cos(b.phi), su = (b.u * s + v * c) * R.up[0] + (b.u * c - v * s) * R.up[1]; q.e.time = Math.round((q.e.time - (su > .1 ? Math.min(.1, Math.max(0, a / su)) : 0)) * 100) / 100; this.filo.manda({ t: 'arrivo', n: q.id, tempo: q.e.time }); }
   // chi sta dietro a chi: gli arrivati nell'ordine del servitore, gli altri per strada fatta
   classifica() { const o = q => { const i = this.arrivi.findIndex(a => a.n === q.id); return i < 0 ? -1 : 1e6 - i; }; return this.tutti.map(q => [Math.max(o(q), -1), this.strada(q.e), q]).sort((p, q) => q[0] - p[0] || q[1] - p[1]).map(p => p[2]); }
 
