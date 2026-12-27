@@ -885,4 +885,5 @@ export default {
 "non riuscita": "未完成",
 "La barca l’ha portata il computer": "船是电脑驾驶的",
 "Questa si fa in due: ogni barca ha bisogno di timoniere e prodiere": "这一项要两个人：每条船都需要舵手和缭手",
+"Nessuno ce l’ha fatta: la prova si rifà": "无人完成：本轮重赛",
 };

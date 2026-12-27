@@ -885,4 +885,5 @@ export default {
 "non riuscita": "실패",
 "La barca l’ha portata il computer": "컴퓨터가 배를 몰았습니다",
 "Questa si fa in due: ogni barca ha bisogno di timoniere e prodiere": "둘이서 하는 챌린지입니다: 배마다 스키퍼와 크루가 필요합니다",
+"Nessuno ce l’ha fatta: la prova si rifà": "성공한 사람이 없어 이 레이스는 다시 합니다",
 };

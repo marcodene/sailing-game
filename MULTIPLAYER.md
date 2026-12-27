@@ -30,6 +30,8 @@ Two friends can also sail **the same boat**, one at the helm and one as crew, ea
 | Page hidden or menu open | The race goes on and the computer sails. A Worker keeps the time when the browser stops the page |
 | Host gone for 4 s | Someone else becomes host. Seat lost after 60 s in a race, 20 s in the room |
 | Service restarted | Room, race and damage come back from storage, the pages reconnect |
+| Line down just as the race closes | The results sheet comes up when the line is back: the room remembers the last one until the next start |
+| Back when another race is already on | Races: in again, late. Challenges: in the room, until the next one |
 | Quota used up or service unreachable | "Online non disponibile adesso". The rest of the game is untouched |
 | No `<meta name="rete">` in the page | The entry does not appear and nothing is loaded. This is the copy inside Claude |
 
@@ -78,13 +80,16 @@ Tested with `node test/rete/libera.mjs` (41 checks, among them a quarter of an h
 The host chooses **Challenge** and picks one: the ones for a single player, and the three for two people when every boat has two aboard, from one keyboard or from two computers. The perfect start is not there: online, that is the race itself.
 
 - Everybody starts the same challenge at the same instant, after three seconds of waiting with the boat already trimmed. Each boat has its own **lane** beside the others, 40 to 110 m away, with its own marks. The gusts are the same in every lane and are those of the offline challenge, so medals and personal records count the same. The sea is one, so each lane has its own waves.
+- Everybody has the boat of the offline challenge: same strength of mast and sails, damage always on, whatever the host has set.
 - No computer boats, no dirty air, no penalties. Whoever wanders into another lane can still collide.
 - Top right, how far everybody is: marks, gybes, knots, metres or points, once a second.
-- At the end everybody reads the same table, best result first. When the last one has finished the host can start it again for all with one key.
+- At the end everybody reads the same table, best result first. When the last one has finished the host can start it again for all with one key, unless it is a challenge for two and some boat has lost its second person.
 - The result comes from the page that carries the boat; on two computers the other page waits for it, so both people read the same number and the same synchrony marks.
 - Reloading the page ends that attempt: marks and gybes already done were in the page. A line that drops does not: the page goes on by itself and reports when it is back.
 - A boat carried by the computer for more than five seconds (menu open, page hidden, mate gone) has no result.
 - **Races** works here too: a series of challenges with one table. Between one and the next the host can change the challenge.
+- In a series, if nobody manages it the race does not count and is sailed again. Points: no result DNF, left RET.
+- Changing or adding a challenge in `js/sfide.js` needs a new `PROTOCOLLO`: a page still open from before would sail a different one.
 - Inside, it is again the state `regata`, with `conf.tipo = 'sfida'` and `conf.sfida` its name. The service does not know the challenges: it sorts by a key the page sends, lower is better. A challenge closes by itself after four minutes at most.
 
 Tested with `node test/rete/sfide.mjs` (three boats, line drops, reloads, a mate who vanishes, a series; with nobody at the keys the online boat is within 3 cm of the offline one after twelve seconds) and with three real pages, `python3 test/rete/pagine_sfida.py`.
