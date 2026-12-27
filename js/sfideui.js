@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { $ } from './ui.js';
 import { T, num } from './lingua.js';
 import { Course } from './fx.js';
-import { SFIDE, sfida, possibili, insieme, opzioni, scrivi, meglio, medaglia, PESI } from './sfide.js';
+import { SFIDE, sfida, possibili, insieme, opzioni, scrivi, letto, meglio, medaglia, PESI } from './sfide.js';
 const E = (tag, cl, testo) => { const e = document.createElement(tag); if (cl) e.className = cl; if (testo != null) e.textContent = testo; return e; };
 
 // ---------- la medaglia: un disco di metallo con uno skiff in rilievo. Vuota, resta il segno di quella che manca ----------
@@ -68,7 +68,7 @@ export class SfideUI {
     if (rete) { this.riprova = null; const bt = [...(rete.ancora ? [B('Riprova', rete.ancora, 1)] : []), B('Torna alla stanza', rete.torna, !rete.ancora)]; if (this.a.puoRivedere) bt.push(B('Rivedi', () => this.a.rivedi())); $('ebtn').replaceChildren(...bt); $('end').hidden = false; bt[0].focus(); this.S = S; return; }
     this.riprova = () => { if (S.duo) this.a.due.vai = true; this.a.begin(true); }; const bt = [B('Riprova', this.riprova, 1), B('Prossima', () => { const L = possibili(e.modo === 'due'); c.sel = L[(L.indexOf(q) + 1) % L.length].id; this.a.store(); this.riprova(); })]; if (this.a.puoRivedere) bt.push(B('Rivedi', () => this.a.rivedi())); bt.push(B('Menu', () => this.a.toMenu())); $('ebtn').replaceChildren(...bt); $('end').hidden = false; bt[0].focus(); this.S = S;
   }
-  manca(q, v, s) { const d = Math.abs(v - s); return q.misura === 'tempo' ? T('mancano {0} s', num(d)) : q.misura === 'nodi' ? T('mancano {0} nodi', num(d)) : q.misura === 'metri' ? T('mancano {0} m', d < 10 ? num(d) : Math.round(d)) : T('mancano {0} punti', Math.ceil(d)); }
+  manca(q, v, s) { const d = Math.abs(letto(q.id, v) - s); return q.misura === 'tempo' ? T('mancano {0} s', num(d)) : q.misura === 'nodi' ? T('mancano {0} nodi', num(d)) : q.misura === 'metri' ? T('mancano {0} m', d < 10 ? num(d) : Math.round(d)) : T('mancano {0} punti', Math.ceil(d)); }
   // --- in una stanza ---
   // quali si possono fare: quelle in due solo se in due ci sono tutte le barche
   inStanza(tuttiInDue) { return insieme(tuttiInDue); }
