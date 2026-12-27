@@ -14,3 +14,5 @@ The two sailors' wetsuits, vests, shorts, harness, boots, gloves, caps and hair,
 The crew's movements are posed by hand for this game. The order and the timing of the gestures come from public videos, which were only watched: they are listed in `docs/manovre`. No footage, image or captured motion from them is in the game.
 
 The boat was modelled for this game from the public dimensions of the 29er class. This is not an official 29er class product.
+
+The three boats in `data/barche` (49er, ILCA 7, Optimist) were modelled for this game with the scripts in `tools/barche`: shapes, colours and textures are ours, no third-party models, scans or photographs. The dimensions come from class rules and public sources, listed in each boat's `.json`; what is estimated is marked there. They carry no logos or trademarks and are not official products of those classes.

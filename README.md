@@ -59,12 +59,13 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | `js/world.js`, `water.js`, `scafo.js`, `lame.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `sailor3d.js`, `motion.js`, `trapezio.js`, `lontane.js`, `mare.js`, `fx.js`, `post.js` | Everything you see |
 | `js/ui.js`, `input.js`, `audio.js`, `lingua.js`, `lingue/` | Interface, controls, sound, languages |
 | `data/` | Boat, crew and terrain, made by the scripts in `tools/` |
+| `data/barche/` | Three more boats, 49er, ILCA 7 and Optimist: 3D models and measures, not used by the game yet |
 | `vendor/` | three.js |
 | `test/` | Tests and tools for pictures |
 
 Names and comments in the code are in Italian.
 
-How waves, weight and the boom work, with the numbers: [docs/ONDE.md](docs/ONDE.md). How the hull makes bow wave, spray and wake: [docs/ACQUA.md](docs/ACQUA.md). What the sources say about the boat's controls: [docs/FONTI.md](docs/FONTI.md). Movements of the sailors, gesture by gesture, and how to film references: [docs/manovre](docs/manovre).
+How waves, weight and the boom work, with the numbers: [docs/ONDE.md](docs/ONDE.md). How the hull makes bow wave, spray and wake: [docs/ACQUA.md](docs/ACQUA.md). What the sources say about the boat's controls: [docs/FONTI.md](docs/FONTI.md). The other boats: [docs/BARCHE.md](docs/BARCHE.md). Movements of the sailors, gesture by gesture, and how to film references: [docs/manovre](docs/manovre).
 
 ## Tests
 
@@ -79,6 +80,7 @@ node test/occhi.test.mjs      # first person: the eye stays in the head, nothing
 node test/trapezio.test.mjs   # the crew on the trapeze: feet, hands, wire and weight, measured on the real body
 node test/passaggi.test.mjs   # tacks and gybes: each sailor crosses the boat once, and the body stays on its weight
 node test/contatto.test.mjs   # boat and water: the drawn hull floats at its weight, and bow wave, spray and foam start where it meets the waves
+node test/barche.test.mjs     # the other boats: parts, pivots, weight, deck, crew places and sails agree with their data sheets
 node test/race.mjs            # races at 8, 12 and 16 knots
 npm run prove-rete            # rooms, referee, whole online races
 ```

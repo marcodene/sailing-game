@@ -1,0 +1,136 @@
+{
+ "id": "optimist",
+ "nome": "Optimist",
+ "persone": 1,
+ "assi": "x prua, y alto, z dritta, in metri; origine in mezzeria, a meta' della lunghezza, sul pelo dell'acqua con l'equipaggio a bordo",
+ "fonti": {"regole": "Regole di classe IODA 2020, https://www.ussailing.org/wp-content/uploads/2020/08/IODA-Class-Rules-2020.pdf", "vela": "Modulo di stazza della vela, https://www.svensksegling.se/om-oss/dokumentbanken/339-optimist-matformular-segel.pdf/", "piani": "Piani del 1948 di Clark Mills, https://stexboat.com/boat_building/plans/opti1948/opti_1948.htm", "wikipedia": "https://en.wikipedia.org/wiki/Optimist_(dinghy)"},
+ "misure": {
+  "lunghezza": {"v": 2.3, "da": "regola di classe", "nota": "3.2.2.5, tolleranza 7 mm"},
+  "larghezza": {"v": 1.13, "da": "fonte pubblica", "nota": "piani: 44,5 pollici alla falchetta, senza bottazzo"},
+  "lunghezza_fondo": {"v": 2.16, "da": "fonte pubblica", "nota": "piani: specchio di prua inclinato"},
+  "larghezza_specchio": {"v": [0.876, 0.978], "da": "fonte pubblica", "nota": "piani: in basso e in alto"},
+  "larghezza_prua": {"v": [0.495, 0.597], "da": "fonte pubblica", "nota": "piani: in basso e in alto"},
+  "altezza_specchio": {"v": 0.305, "da": "fonte pubblica", "nota": "piani"},
+  "curva_del_fondo": {"v": [0.066, 0.124], "da": "fonte pubblica", "nota": "quanto salgono fondo a poppa e a prua sul punto piu' basso: piani e regola 3.2.2.3"},
+  "immersione_scafo": {"v": 0.072, "da": "stima", "nota": "dal volume del modello, col peso qui sotto"},
+  "scassa": {"v": [0.33, 0.017], "da": "regola di classe", "nota": "3.2.2.10 e 3.2.2.11"},
+  "albero_da_poppa": {"v": 2.007, "da": "fonte pubblica", "nota": "piani: 79 pollici"},
+  "banco_albero": {"v": [1.925, 2.116], "da": "fonte pubblica", "nota": "piani, distanza dallo specchio"},
+  "ordinata": {"v": 0.99, "da": "fonte pubblica", "nota": "piani, distanza dallo specchio"},
+  "albero": {"v": {"diametro": 0.045, "lunghezza": 2.35}, "da": "regola di classe", "nota": "3.5.2"},
+  "boma": {"v": {"lunghezza": 2.057, "diametro": 0.04}, "da": "regola di classe", "nota": "3.5.3; diametro fra 29,5 e 55,5 mm"},
+  "picco": {"v": {"diametro": 0.0275, "lunghezza": 2.274}, "da": "regola di classe", "nota": "3.5.4, massimo 2,286"},
+  "deriva": {"v": [1.067, 0.285, 0.0145], "da": "regola di classe", "nota": "3.3.2: lunga, larga, spessa"},
+  "deriva_sotto_lo_scafo": {"v": 0.713, "da": "stima"},
+  "timone": {"v": [0.788, 0.288, 0.0145], "da": "stima", "nota": "forma da foto; spessore 3.4.2.2"},
+  "barra": {"v": 0.58, "da": "regola di classe", "nota": "3.4.2.4: massimo 0,75"},
+  "stick": {"v": 0.6, "da": "regola di classe", "nota": "3.4.2.4: massimo 0,75, con la barra 1,20"},
+  "inclinazione_albero": {"v": 2.4, "da": "stima", "nota": "gradi verso poppa"},
+  "scassa_alta": {"v": 0.3, "da": "stima", "nota": "dal fondo"},
+  "attacchi_scotta_sul_fondo": {"v": [0.786, 0.894], "da": "regola di classe", "nota": "3.2.6.1, distanza dallo specchio"}
+ },
+ "pesi_kg": {
+  "scafo": {"v": 35.0, "da": "regola di classe", "nota": "3.2.8"},
+  "deriva": {"v": 2.2, "da": "stima"},
+  "timone": {"v": 1.7, "da": "stima"},
+  "albero_boma_picco": {"v": 5.2, "da": "stima"},
+  "vela": {"v": 1.4, "da": "stima"},
+  "attrezzatura": {"v": 2.5, "da": "stima"},
+  "equipaggio": {"v": 45.0, "da": "stima"},
+  "totale": 93.0
+ },
+ "equipaggio": [
+  {
+   "ruolo": "timoniere",
+   "nota": "posti a dritta; a sinistra cambia segno a z. Bacino: centro delle anche. Stimati da foto e dalle misure",
+   "posti": {
+    "centro": {"quando": "poco vento", "bacino": [-0.35, 0.08, 0.2], "piedi": [[-0.13, -0.035, 0.2], [-0.2, -0.034, 0.05]]},
+    "bordo": {"quando": "vento medio", "bacino": [-0.35, 0.386, 0.555], "piedi": [[-0.25, -0.023, 0.17], [-0.45, -0.016, 0.17]]},
+    "cinghie": {"quando": "vento forte", "bacino": [-0.35, 0.326, 0.72], "piedi": [[-0.27, 0.064, 0.115], [-0.43, 0.071, 0.11]]},
+    "poppa": {"quando": "al lasco con onda", "bacino": [-0.77, 0.392, 0.5], "piedi": [[-0.53, -0.011, 0.16], [-0.7, -0.002, 0.16]]}
+   },
+   "lungo_barca": {"x": [-0.85, -0.19], "nota": "fin dove puo' scorrere il bacino"},
+   "mani": {"stick": [-0.62, 0.421, 0.0], "scotta": [-0.31, 0.049, 0.0]}
+  }
+ ],
+ "timone": {"asse": [-1.18, 0.0, 0.0], "agugliotti": [0.237, 0.037], "snodo_stick": [-0.62, 0.419, 0.0]},
+ "albero": {
+  "piede": [0.867, 0.06, 0.0],
+  "testa": [0.769, 2.408, 0.0],
+  "al_banco": [0.857, 0.279, 0.0],
+  "asse": [-0.0419, 0.9991, 0.0],
+  "trozza": [0.843, 0.634, 0.0],
+  "sartie": []
+ },
+ "vele": {
+  "main": {
+   "tipo": "tarchia: quattro lati, legata ad albero e boma",
+   "angoli": {"mura": [0.815, 0.668, 0.0], "gola": [0.742, 2.397, 0.0], "penna": [-0.088, 3.294, 0.0], "bugna": [-1.128, 0.694, 0.0]},
+   "lati_m": {
+    "inferitura": {"v": 1.73, "da": "regola di classe", "nota": "massimo"},
+    "testa": {"v": 1.24, "da": "regola di classe", "nota": "massimo"},
+    "balumina": {"v": 2.8, "da": "regola di classe", "nota": "massimo"},
+    "diagonale": {"v": 2.55, "da": "regola di classe", "nota": "fra 2,45 e 2,58"},
+    "base": {"v": 1.97, "da": "stima", "nota": "dalla diagonale"}
+   },
+   "contorno": {
+    "inferitura": [[0.815, 0.668, 0.0], [0.801, 0.884, 0.0], [0.788, 1.1, 0.0], [0.777, 1.316, 0.0], [0.767, 1.532, 0.0], [0.758, 1.748, 0.0], [0.752, 1.964, 0.0], [0.747, 2.18, 0.0], [0.742, 2.397, 0.0]],
+    "testa": [[0.742, 2.397, 0.0], [0.604, 2.546, -0.02], [0.466, 2.696, -0.03], [0.327, 2.845, -0.03], [0.189, 2.995, -0.025], [0.05, 3.144, -0.015], [-0.088, 3.294, 0.0]],
+    "balumina": [[-1.128, 0.694, 0.0], [-0.998, 1.019, 0.0], [-0.868, 1.344, 0.0], [-0.738, 1.669, 0.0], [-0.608, 1.994, 0.0], [-0.478, 2.319, 0.0], [-0.348, 2.644, 0.0], [-0.218, 2.969, 0.0], [-0.088, 3.294, 0.0]],
+    "base": [[0.815, 0.668, 0.0], [0.572, 0.66, -0.043], [0.329, 0.653, -0.07], [0.086, 0.65, -0.083], [-0.157, 0.651, -0.082], [-0.399, 0.657, -0.074], [-0.642, 0.666, -0.057], [-0.885, 0.679, -0.032], [-1.128, 0.694, 0.0]]
+   },
+   "stecche": [
+    {"dalla_penna": 0.95, "lunga": 0.46},
+    {"dalla_penna": 1.9, "lunga": 0.55}
+   ],
+   "freccia_massima": 0.1,
+   "superficie_m2": {"modello": 3.28, "dichiarata": {"v": 3.3, "da": "fonte pubblica", "nota": "wikipedia"}}
+  }
+ },
+ "scotte": {
+  "randa": {
+   "sul_boma": [[0.063, 0.586, 0.0], [-1.114, 0.601, 0.0]],
+   "sul_boma_distanza": [0.78, 1.957],
+   "sullo_scafo": [-0.31, 0.049, 0.0],
+   "attacchi": [[-0.364, -0.032, 0.0], [-0.256, -0.035, 0.0]],
+   "parti": 3,
+   "nota": "dal bozzello di varea a quello a meta' boma, poi al bozzello col cricco sul fondo e in mano"
+  }
+ },
+ "manovre": {"tesabase": [-0.607, 0.622, 0.0], "caricabasso": [0.693, 0.606, 0.0], "paranco_picco": [0.819, 1.209, 0.0]},
+ "trapezi": [],
+ "sezioni": {
+  "cosa": "scafo a fette, come 'sezioni' in data/boat.json: per ogni x [mezza larghezza alla falchetta, quota falchetta, quota chiglia, mezza larghezza allo spigolo]",
+  "x": [-1.15, 1.15],
+  "n": 64,
+  "d": [[0.489, 0.299, -0.006, 0.438], [0.4936, 0.2976, -0.0103, 0.4429], [0.498, 0.2963, -0.0145, 0.4476], [0.5022, 0.2951, -0.0185, 0.4521], [0.5064, 0.2939, -0.0224, 0.4566], [0.5104, 0.2927, -0.0261, 0.4608], [0.5142, 0.2916, -0.0297, 0.4649], [0.5179, 0.2905, -0.0331, 0.4688], [0.5215, 0.2895, -0.0364, 0.4726], [0.5249, 0.2886, -0.0395, 0.4762], [0.5282, 0.2877, -0.0425, 0.4797], [0.5314, 0.2868, -0.0454, 0.483], [0.5344, 0.286, -0.0481, 0.4861], [0.5372, 0.2852, -0.0507, 0.4891], [0.54, 0.2845, -0.0531, 0.4919], [0.5425, 0.2839, -0.0554, 0.4946], [0.545, 0.2833, -0.0575, 0.4971], [0.5473, 0.2827, -0.0595, 0.4995], [0.5494, 0.2822, -0.0613, 0.5017], [0.5515, 0.2818, -0.063, 0.5037], [0.5533, 0.2814, -0.0645, 0.5056], [0.5551, 0.281, -0.0659, 0.5073], [0.5567, 0.2807, -0.0672, 0.5089], [0.5581, 0.2805, -0.0683, 0.5103], [0.5595, 0.2803, -0.0693, 0.5116], [0.5606, 0.2801, -0.0701, 0.5127], [0.5617, 0.28, -0.0708, 0.5136], [0.5626, 0.28, -0.0713, 0.5144], [0.5633, 0.28, -0.0717, 0.515], [0.5639, 0.2801, -0.0719, 0.5155], [0.5644, 0.2802, -0.072, 0.5158], [0.5648, 0.2804, -0.0719, 0.516], [0.5649, 0.2807, -0.0715, 0.5159], [0.565, 0.281, -0.0708, 0.5149], [0.5645, 0.2814, -0.0698, 0.5132], [0.5633, 0.2819, -0.0685, 0.5107], [0.5614, 0.2825, -0.0669, 0.5075], [0.5589, 0.2831, -0.0651, 0.5036], [0.5558, 0.2837, -0.0629, 0.4989], [0.552, 0.2845, -0.0604, 0.4936], [0.5477, 0.2853, -0.0577, 0.4875], [0.5428, 0.2861, -0.0546, 0.4808], [0.5374, 0.2871, -0.0513, 0.4735], [0.5313, 0.2881, -0.0476, 0.4654], [0.5247, 0.2891, -0.0437, 0.4568], [0.5176, 0.2903, -0.0395, 0.4474], [0.5099, 0.2915, -0.035, 0.4375], [0.5017, 0.2927, -0.0301, 0.4269], [0.4929, 0.2941, -0.025, 0.4156], [0.4835, 0.2955, -0.0196, 0.4037], [0.4737, 0.2969, -0.0139, 0.3912], [0.4633, 0.2985, -0.0079, 0.3781], [0.4524, 0.3001, -0.0016, 0.3644], [0.4409, 0.3017, 0.0049, 0.35], [0.4289, 0.3035, 0.0118, 0.335], [0.4164, 0.3052, 0.019, 0.3194], [0.4034, 0.3071, 0.0264, 0.3032], [0.3899, 0.309, 0.0342, 0.2864], [0.3759, 0.311, 0.0422, 0.269], [0.3613, 0.3131, 0.0506, 0.251], [0.3462, 0.3152, 0.1108, 0.2589], [0.3307, 0.3174, 0.1812, 0.2719], [0.3146, 0.3197, 0.2516, 0.285], [0.298, 0.322, 0.322, 0.298]]
+ },
+ "quote": {
+  "w": 110,
+  "h": 53,
+  "x": [-1.16, 1.17],
+  "z": [-0.56, 0.56],
+  "lo": -0.05499,
+  "hi": 0.334,
+  "d": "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"
+ },
+ "modello": {
+  "file": ["optimist.glb", "optimist.blend"],
+  "triangoli": {"hull": 22430, "board": 740, "rudder": 1772, "mast": 1549, "boom": 2496, "pole": 472, "main": 3176},
+  "totale": 29459,
+  "parti": {
+   "hull": {"perno": [0.0, 0.0, 0.0], "cosa": "scafo con sacche, cinghie e ferramenta"},
+   "board": {"perno": [0.069, 0.2451, 0.0], "cosa": "deriva a baionetta", "scorre": [0, 1, 0], "corsa": 0.62},
+   "rudder": {"perno": [-1.18, 0.0, 0.0], "cosa": "timone e barra", "gira": "attorno a y", "massimo_gradi": 60},
+   "mast": {"perno": [0.8673, 0.0599, 0.0], "cosa": "albero", "gira": "attorno al proprio asse", "asse": [-0.0419, 0.9991, 0.0]},
+   "boom": {"perno": [0.8432, 0.6344, 0.0], "cosa": "boma con forcella", "gira": "attorno all'albero e in su"},
+   "pole": {
+    "perno": [0.8191, 1.2088, 0.0],
+    "cosa": "picco (sprit): qui 'pole' e' il picco che regge la penna, non un bompresso",
+    "gira": "attorno all'albero insieme al boma",
+    "punta": [-0.088, 3.294, 0.038]
+   },
+   "main": {"perno": [0.8417, 0.6693, 0.0], "cosa": "vela ferma di riferimento"}
+  }
+ }
+}
