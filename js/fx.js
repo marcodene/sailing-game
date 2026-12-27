@@ -45,6 +45,12 @@ export class Spray {
       if (z.umido > .05 && z.k < .97) { const L = Math.hypot(P[3] - P[0], P[4] - P[1], P[5] - P[2]) + z.r; let n = Math.min(28, posto, cnt((z.tela ? 60 * 2 * m * L : 60 * L) * z.umido * (1 + 1.2 * smooth(.6, 1, z.umido)) * dt * q)); posto -= n; while (n--) { const s = R(); if (z.ia + (z.ib - z.ia) * s > 0) continue; // quel punto e' ancora sotto
           const k = z.tela ? (R() * 2 - 1) * m : 0, a = R() * 6.283, velo = R() < .22 * smooth(.55, 1, z.umido); this.emit(P[0] + (P[3] - P[0]) * s + z.tx * k + Math.cos(a) * z.r * .7, P[2] + (P[5] - P[2]) * s + z.tz * k - z.r * .8, -(P[1] + (P[4] - P[1]) * s + z.ty * k + Math.sin(a) * z.r * .7), z.vx, z.vz * .6 - .25 * R(), -z.vy, velo ? .05 + .11 * R() : .020 + .030 * R(), velo ? .34 : .95, 1.5, velo ? 2 : 0); } } } this.pelo = -99;
   }
+  // Due scafi che si urtano, o lo scafo contro una boa: una corona d'acqua nel punto del colpo, che nessun contatto descrive. k: quanto e' forte
+  splash(x, y, k = 1) {
+    const R = Math.random, w = this.water(x, y); this.pelo = w; for (let i = 0; i < 46 * k; i++) { const a = R() * 6.283, c = Math.cos(a), s = Math.sin(a), r = .25 + .55 * R(), v = 1.6 + 1.8 * R(); this.emit(x + c * r, w + .05, -y + s * r, c * v, 1.2 + R() * 2.2 * Math.min(1.4, k), s * v, .12 + R() * .22, .30 + .28 * R(), .45 + R() * .5, 2); }
+    for (let i = 0; i < 180 * k; i++) { const a = R() * 6.283, r = R() * .8, v = 2.2 * R(); this.emit(x + Math.cos(a) * r, w + .05, -y + Math.sin(a) * r, Math.cos(a) * v, 1.5 + R() * R() * 5.2 * Math.min(1.3, k), Math.sin(a) * v, .025 + R() * R() * .11, .55 + .45 * R(), .8 + R() * .8, R() < .6 ? 1 : 0); }
+    this.pelo = -99; this.hits.push([x, y, .55 + .5 * k, Math.min(1.4, k)]);
+  }
   // Una barca lontana che plana: qualche sbuffo dai fianchi, da dove tocca davvero. Quelle vicine hanno le lame
   sbuffi(c, b, dt, q) {
     if (b.mode !== 'sail') return; const R = Math.random, u = Math.abs(c.u); for (const l of [-1, 1]) { let n = 150 * smooth(2.6, 6.2, u) * q * dt; n = Math.floor(n) + (R() < n % 1 ? 1 : 0); while (n--) { const o = lama(c, l, R(), b.t); if (!o || !(o.w > .1) || R() > o.w) continue; const k = .7 + .6 * R(), velo = R() < .5; this.emit(o.x, o.q, -o.y, o.vx * k, o.vz * k, -o.vy * k, velo ? .22 + .30 * R() : .12 + .16 * R(), velo ? .34 : .6, .35 + .3 * R(), velo ? 2 : 0); } }
