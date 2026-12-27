@@ -61,9 +61,9 @@ export class Coppia {
 // soglie: bronzo, argento, oro, secondo come la si fa: da timoniere, da prodiere, in due. Tarate con le prove (test/sfide_tara.mjs), non a occhio
 export const SFIDE = [
   { id: 'partenza', nome: 'Partenza perfetta', riga: 'Sulla linea, al via, a tutta velocità', misura: 'metri', meno: true, sec: 60,
-    o: { mode: 'regata', wind: { mean: 12, gust: .14, gustFreq: .45, lull: .12, lullFreq: .35, shift: 3, waves: .35 }, seed: 11, count: 40, laps: 1, len: 260, holder: 'crew', rival: 'buono', avversari: ['jonas', 'nina', 'luca', 'greta', 'sofie'] },
+    o: { mode: 'regata', wind: { mean: 12, gust: .14, gustFreq: .45, lull: .12, lullFreq: .35, shift: 3, waves: .35 }, seed: 11, count: 40, laps: 1, len: 260, rival: 'buono', avversari: ['jonas', 'nina', 'luca', 'greta', 'sofie'] },
     soglie: { timoniere: [25, 12, 5], prodiere: [25, 12, 5], due: [25, 12, 5] },
-    dopo: 15, ideale: 38, // quanti secondi dopo il via si misura, e quanti metri verso il vento ha fatto a quel punto chi e' partito perfetto
+    dopo: 15, ideale: 34, // quanti secondi dopo il via si misura, e quanti metri verso il vento ha fatto a quel punto chi passa la linea allo zero gia' a tutta velocita': 33-34, da ogni posto della linea, col computer esperto
     prepara(Z, S) { S.ocsMsg = 1; },
     passo(Z, dt, S, b) {
       const a = S.race.ar(b.x, b.y)[0], c = S.clock, q = this; Z.dalla = -a; if (S.me.pen > 0 && !S.me.ocs) { Z.chiudi(null, 'Contatto: avevi torto'); return; } if (c < 0) return;
@@ -74,17 +74,17 @@ export const SFIDE = [
   { id: 'slalom', nome: 'Slalom', riga: 'Arancio a sinistra, gialle a destra', misura: 'tempo', meno: true, sec: 180,
     o: { mode: 'libera', wind: { mean: 13, gust: .16, gustFreq: .45, lull: .12, lullFreq: .3, shift: 3, waves: .35 }, seed: 7, start: 'lasco', holder: 'helm' },
     soglie: { timoniere: [95, 80, 70], prodiere: [95, 80, 70], due: [95, 80, 70] },
-    twa: 102, boe: 10, passo_: 38, largo: 7, prima: 55, costa: 5, // rotta della fila rispetto al vento; quante boe, ogni quanti metri, di quanto sono sfalsate; metri prima della prima; secondi per ogni boa saltata o toccata
+    twa: 102, boe: 10, passo_: 36, largo: 9, prima: 50, costa: 5, // rotta della fila rispetto al vento; quante boe, ogni quanti metri, di quanto sono sfalsate; metri prima della prima; secondi per ogni boa saltata o toccata
     prepara(Z, S) {
       const q = this, g = 180 - q.twa, [ux, uy] = verso(g), [lx, ly] = verso(g - 90), x0 = -200, y0 = -150; Z.asse = [ux, uy, lx, ly, x0, y0]; // u: avanti lungo la fila; l: a sinistra
       Z.boe = Array.from({ length: q.boe }, (_, i) => { const lato = i % 2 ? 1 : -1, a = q.prima + i * q.passo_, l = -lato * q.largo; return { x: x0 + ux * a + lx * l, y: y0 + uy * a + ly * l, a, l, lato, id: 'b' + i, fatta: 0 }; }); // lato: -1 si lascia a sinistra, 1 a destra
-      Z.metti(x0, y0, q.twa); Z.k = 0; Z.err = 0; },
+      Z.metti(x0, y0, q.twa); S.ai.noGen = true; Z.k = 0; Z.err = 0; }, // noGen: il prodiere non issa di testa sua. Se glielo si chiede, si'
     dove(Z, b) { const [ux, uy, lx, ly, x0, y0] = Z.asse, dx = b.x - x0, dy = b.y - y0; return [dx * ux + dy * uy, dx * lx + dy * ly]; },
     passo(Z, dt, S, b) {
       const q = this, [a, l] = q.dove(Z, b), B = Z.boe[Z.k]; Z.tocca(dt, B2 => { if (B2.toccata) return; B2.toccata = true; Z.err++; S.dice(T('Boa toccata: +{0} s', q.costa), 5, 1.8); S.ev.push(['tocco']); });
       if (a > B.a && b.mode === 'sail') { const bene = (l - B.l) * B.lato > 0; B.fatta = bene ? 1 : -1; if (!bene) { Z.err++; S.dice(T('Boa saltata: +{0} s', q.costa), 5, 1.8); S.ev.push(['blocked']); } else S.ev.push(['mark']); Z.k++; }
-      if (Z.k >= q.boe) { Z.chiudi(Z.t + Z.err * q.costa); return; } if (Z.t > q.sec) Z.chiudi(null, 'Tempo scaduto'); const M = Z.boe[Z.k]; Z.meta = { x: M.x, y: M.y, lato: M.lato, h: 2.7 }; },
-    rotta(Z, S, ai, b) { const q = this, [ux, uy, lx, ly] = Z.asse, [a, l] = q.dove(Z, b), B = Z.boe[Z.k]; if (!B) return; const N = Z.boe[Z.k + 1], M = B.a - a, fuori = 3.4, lp = B.l + B.lato * fuori, dopo = N ? N.l + N.lato * fuori : lp, k = smooth(14, 2, M), da = Math.max(6, lerp(M, M + q.passo_ * .55, k)), dl = lerp(lp, lerp(lp, dopo, .55), k) - l, x = ux * da + lx * dl, y = uy * da + ly * dl; Z.vaiA(ai, Math.atan2(x, y)); },
+      if (Z.k >= q.boe) { Z.chiudi(Z.t + Z.err * q.costa); return; } if (Z.t > q.sec) Z.chiudi(null, 'Tempo scaduto'); const M = Z.boe[Z.k], [,, lx, ly] = Z.asse; Z.meta = { x: M.x + lx * M.lato * 3.4, y: M.y + ly * M.lato * 3.4, h: 1.2 }; }, // il segno sta sull'acqua dove si passa, non sulla boa
+    rotta(Z, S, ai, b) { ai.noGen = true; const q = this, [ux, uy, lx, ly] = Z.asse, [a, l] = q.dove(Z, b), B = Z.boe[Z.k]; if (!B) return; const N = Z.boe[Z.k + 1], M = B.a - a, fuori = 3.4, lp = B.l + B.lato * fuori, dopo = N ? N.l + N.lato * fuori : lp, k = smooth(14, 2, M), da = Math.max(6, lerp(M, M + q.passo_ * .55, k)), dl = lerp(lp, lerp(lp, dopo, .55), k) - l, x = ux * da + lx * dl, y = uy * da + ly * dl; Z.vaiA(ai, Math.atan2(x, y)); },
     ora: Z => Z.t, stato: Z => T('Boa {0} di {1}', Math.min(Z.k + 1, Z.boe.length), Z.boe.length) + (Z.err ? ' · +' + T('{0} s', Z.err * 5) : '') },
 
   { id: 'strambate', nome: 'Dieci strambate', riga: 'Il più in fretta possibile. Chi scuffia ha finito', misura: 'tempo', meno: true, sec: 180,
@@ -124,13 +124,13 @@ export const SFIDE = [
   { id: 'nazare', nome: 'Surf a Nazaré', riga: 'Più metri che puoi su un’onda sola', misura: 'metri', sec: 120,
     o: { mode: 'libera', wind: { mean: 15, gust: .12, gustFreq: .30, lull: .12, lullFreq: .20, shift: 3, waves: 1, onda: 12, ogni: 10 }, seed: 3, start: 'lasco', gen: true, holder: 'helm', dove: [0, -1300] },
     soglie: { timoniere: [40, 100, 180], prodiere: [40, 100, 180], due: [40, 100, 180] },
-    prepara(Z, S, b) { S.waves.parti(b.x, b.y, -.7); b.posa(S.waves); Z.metri = Z.best = 0; Z.q = {}; Z.z = {}; Z.px = b.x; Z.py = b.y; Z.lato = -1; }, // una cresta e' appena passata: c'e' il tempo di guardarsi attorno prima della prossima
+    prepara(Z, S, b) { S.waves.parti(b.x, b.y, -.7); b.posa(S.waves); Z.metri = Z.best = 0; Z.q = {}; Z.z = {}; Z.px = b.x; Z.py = b.y; Z.lato = 1; }, // una cresta e' appena passata: c'e' il tempo di guardarsi attorno prima della prossima
     passo(Z, dt, S, b) {
       const d = Math.hypot(b.x - Z.px, b.y - Z.py); Z.px = b.x; Z.py = b.y; if (b.mode !== 'sail') { Z.chiudi(Z.best > 0 ? Z.best : null, 'Sotto l’onda'); return; }
       if (b.suOnda) { Z.metri += d; if (Z.metri > Z.best) Z.best = Z.metri; } else Z.metri = 0; if (Z.t >= this.sec) Z.chiudi(Z.best); },
     // fra un'onda e l'altra si corre al lasco; quando la faccia arriva si punta giu' per prenderla, poi di traverso quel tanto che serve a non scapparle davanti, dalla parte dove la cresta non si rompe
     rotta(Z, S, ai, b) {
-      const W = S.waves, { q, z } = Z; W.lunga(b.x, b.y, b.t, q); const f = q.fase; ai.oce ||= {}; ai.oce.rotta = () => 0; if (f < -.3 || f > 2.4) { ai.goal = { mode: b.hoist > .5 ? 'lasco' : 'libero', side: b.windSide, twa: 138 * D, hold: false }; Z.lato = -b.windSide; return; }
+      const W = S.waves, { q, z } = Z; W.lunga(b.x, b.y, b.t, q); const f = q.fase; ai.oce ||= {}; ai.oce.rotta = () => 0; if (f < -.3 || f > 2.4) { ai.goal = { mode: b.hoist > .5 ? 'lasco' : 'libero', side: b.windSide, twa: 138 * D, hold: false }; Z.lato = b.windSide; return; }
       const giu = [-1, 1].map(s => { let R = 0; for (const d of [12, 30, 55]) { W.lunga(b.x + W.dy * s * d, b.y - W.dx * s * d, b.t, z); R = Math.max(R, z.rompe * (d < 20 ? 1.3 : 1)); } return R; }); if (giu[Z.lato > 0 ? 1 : 0] > giu[Z.lato > 0 ? 0 : 1] + .2) Z.lato = -Z.lato;
       const sp = Math.sin(b.psi), cp = Math.cos(b.psi), corre = (b.u * sp + b.v * cp) * W.dx + (b.u * cp - b.v * sp) * W.dy - W.c0; Z.vaiA(ai, Math.atan2(W.dx, W.dy) + Z.lato * clamp(12 + (f - .9) * 35 + corre * 6, 4, 55) * D, 172); },
     ora(Z) { return this.sec - Z.t; }, stato: Z => T('{0} m', Math.round(Z.best)) + (Z.metri > 3 ? ' · ' + T('onda {0} m', Math.round(Z.metri)) : '') },
@@ -153,7 +153,7 @@ export const SFIDE = [
     passo(Z, dt, S, b) {
       const C = Z.coppia, B = Z.boe[Z.k]; C.passo(dt); Z.tocca(dt, B2 => { if (B2.toccata) return; B2.toccata = true; S.dice(T('Boa toccata: −{0} punti', 5), 5, 1.8); S.ev.push(['tocco']); });
       for (const m of C.pronte()) { const k = m.tipo === 'virata' ? null : m.tipo; if (!k || Z.fatte[k] || (k === 'ammainata' || k === 'orzata') && !Z.fatte.issata) continue; Z.fatte[k] = true; Z.segna(m); }
-      if (B) { const dx = b.x - B.x, dy = b.y - B.y, su = Z.k ? -1 : 1, p = Z.pa; if (p && p[0] * su < 0 && dx * su >= 0 && (Z.k ? dy > 0 : dy < 0) && Math.abs(dy) < 60) { Z.k++; Z.pa = null; S.ev.push(['mark']); } else Z.pa = [dx, dy]; const M = Z.boe[Z.k]; Z.meta = M ? { x: M.x, y: M.y, lato: -1, h: 2.7 } : null; }
+      if (B) { const dx = b.x - B.x, dy = b.y - B.y, su = Z.k ? -1 : 1, p = Z.pa; if (p && p[0] * su < 0 && dx * su >= 0 && (Z.k ? dy > 0 : dy < 0) && Math.abs(dy) < 60) { Z.k++; Z.pa = null; S.ev.push(['mark']); } else Z.pa = [dx, dy]; const M = Z.boe[Z.k]; Z.meta = M ? { x: M.x, y: M.y, gira: true, h: 2.7 } : null; }
       if (Z.t >= this.sec || Z.k > 1 && (Z.fatte.orzata || (Z.dopo = (Z.dopo || 0) + dt) > 16)) Z.chiudi(Math.max(0, media(Z.mosse, this.quante) - 5 * Z.boe.filter(q => q.toccata).length)); },
     ora(Z) { return this.sec - Z.t; }, stato(Z) { const F = Z.fatte; return T(!F.issata ? 'Issata' : !F.strambata ? 'Strambata' : !F.ammainata ? 'Ammainata' : 'Orzata') + ultima(Z); } },
 
@@ -173,7 +173,7 @@ export const MODI = ['timoniere', 'prodiere', 'due'];
 export const possibili = inDue => SFIDE.filter(q => inDue || !q.due);
 
 // le opzioni di una partita con dentro la sfida: le condizioni sono sue, chi gioca porta il ruolo e i suoi aiuti
-export const opzioni = (id, base = {}) => { const q = sfida(id); return { ...base, danni: true, mate: 'buono', dove: undefined, ...q.o, wind: { ...q.o.wind }, sfida: id }; };
+export const opzioni = (id, base = {}) => { const q = sfida(id); return { ...base, danni: true, mate: 'buono', dove: undefined, remind: false, holder: base.role === 'timoniere' && !base.umani ? 'helm' : 'crew', ...q.o, wind: { ...q.o.wind }, sfida: id }; }; // la randa, dove la sfida non dice niente, parte in mano a chi gioca
 
 // ---------- il risultato ----------
 // 0 niente, 1 bronzo, 2 argento, 3 oro
