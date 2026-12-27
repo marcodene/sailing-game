@@ -885,4 +885,5 @@ export default {
 "non riuscita": "no conseguido",
 "La barca l’ha portata il computer": "El barco lo llevó el ordenador",
 "Questa si fa in due: ogni barca ha bisogno di timoniere e prodiere": "Este es para dos: cada barco necesita timonel y tripulante",
+"Nessuno ce l’ha fatta: la prova si rifà": "Nadie lo ha conseguido: la prueba se repite",
 };

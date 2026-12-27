@@ -885,4 +885,5 @@ export default {
 "non riuscita": "not completed",
 "La barca l’ha portata il computer": "The computer sailed the boat",
 "Questa si fa in due: ogni barca ha bisogno di timoniere e prodiere": "This one takes two: every boat needs a helm and a crew",
+"Nessuno ce l’ha fatta: la prova si rifà": "Nobody made it: the race will be resailed",
 };

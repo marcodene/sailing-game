@@ -885,4 +885,5 @@ export default {
 "non riuscita": "nicht geschafft",
 "La barca l’ha portata il computer": "Der Computer hat das Boot geführt",
 "Questa si fa in due: ogni barca ha bisogno di timoniere e prodiere": "Diese geht nur zu zweit: Jedes Boot braucht Steuermann und Vorschoter",
+"Nessuno ce l’ha fatta: la prova si rifà": "Niemand hat es geschafft: Die Wettfahrt wird wiederholt",
 };

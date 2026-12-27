@@ -885,4 +885,5 @@ export default {
 "non riuscita": "失敗",
 "La barca l’ha portata il computer": "コンピューターが操船しました",
 "Questa si fa in due: ogni barca ha bisogno di timoniere e prodiere": "二人用です：どの艇にもスキッパーとクルーが必要です",
+"Nessuno ce l’ha fatta: la prova si rifà": "成功者なし：このレースはやり直します",
 };

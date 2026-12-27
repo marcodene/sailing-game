@@ -54,9 +54,10 @@ export class SfideUI {
   parte(S, ui) { const id = S.sfida.id, rete = !!S.flotta.gioco; if (rete) S.msg = { txt: T(S.sfida.d.riga), prio: 5, dur: 1.5 }; const n = this.volte[id] = (this.volte[id] || 0) + 1; this.ultima = id; if (!rete && n < 3 && !this.fatta(id, S.sfida.modo)) S.say(T(S.sfida.d.riga), 5, 3.6); if (n > 1) ui.keysT = 0; return n; }
 
   // il foglio: medaglia, risultato, record, quanto manca alla prossima
+  // e.prima: il record di prima di questa volta. In una stanza il foglio si rifa' quando finiscono gli altri, e il nuovo record deve restare scritto
   // rete: { torna, ancora }, quando la si e' fatta in una stanza: i tasti sono altri, e sotto c'e' com'e' andata agli altri (js/rete/schermi.js)
   fine(S, e = S.over.sfida, rete = null) {
-    const q = sfida(e.id), c = this.a.cfg.sfide, k = e.id + ':' + e.modo, f = c.fatte[k], ok = e.valore !== null, rec = ok && meglio(e.id, e.valore, f?.[0]), n = Math.max(e.medaglia, f?.[1] || 0); if (rec) c.fatte[k] = [Math.round(e.valore * 1000) / 1000, n]; this.a.store();
+    const q = sfida(e.id), c = this.a.cfg.sfide, k = e.id + ':' + e.modo, f = e.prima !== undefined ? e.prima : (e.prima = c.fatte[k] || null), ok = e.valore !== null, rec = ok && meglio(e.id, e.valore, f?.[0]), n = Math.max(e.medaglia, f?.[1] || 0); if (rec) c.fatte[k] = [Math.round(e.valore * 1000) / 1000, n]; this.a.store();
     const m = $('emed') || (() => { const x = E('div'); x.id = 'emed'; $('etit').before(x); return x; })(); m.innerHTML = disco(e.medaglia, 132); m.className = e.medaglia ? 'm' + e.medaglia : ''; m.hidden = false; $('end').classList.add('sfida'); $('eclas').replaceChildren(); $('estat').replaceChildren();
     const grande = t => t[0].toUpperCase() + t.slice(1), causa = /[:：]/.test(e.causa || '') && grande(e.causa.replace(/^[^:：]+[:：]\s*/, '')); // di una scuffia si dice il perche': e' quello che serve per rifarla
     $('etit').textContent = !ok ? T(e.perche || 'Tempo scaduto') : e.id === 'partenza' ? grande(T('persi {0} m', num(e.valore))) : scrivi(e.id, e.valore); const r = [ok || !causa ? T(q.nome) : causa]; if (ok && e.perche) r.push(causa || T(e.perche)); if (!ok && e.fatte) r.push(T('{0} di {1}', e.fatte, q.quante)); if (e.oltre !== null && !ok) r.push(T('{0} m oltre la linea', num(e.oltre))); if (e.pena) r.push('+' + T('{0} s', e.pena)); $('etxt').textContent = r.join(' · ');
