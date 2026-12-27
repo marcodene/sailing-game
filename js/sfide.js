@@ -72,7 +72,7 @@ export const SFIDE = [
       Z.persi = Math.max(0, q.ideale * c / q.dopo - a); if (c >= q.dopo) Z.chiudi(Math.max(0, q.ideale - a)); },
     ora: (Z, S) => S.clock, stato: (Z, S) => (S.clock < 0 ? T('{0} m alla linea', Math.max(0, Math.round(Z.dalla))) : T('persi {0} m', Math.round(Z.persi || 0))) },
 
-  { id: 'slalom', nome: 'Slalom', riga: 'Arancio a sinistra, gialle a destra', misura: 'tempo', meno: true, sec: 180,
+  { id: 'slalom', nome: 'Slalom', riga: 'Arancio a sinistra, gialle a dritta', misura: 'tempo', meno: true, sec: 180,
     o: { mode: 'libera', wind: { mean: 13, gust: .16, gustFreq: .45, lull: .12, lullFreq: .3, shift: 3, waves: .35 }, seed: 7, start: 'lasco' },
     soglie: { timoniere: [95, 80, 70], prodiere: [95, 80, 70], due: [95, 80, 70] },
     strada: true, twa: 102, boe: 10, passo_: 36, largo: 3.5, prima: 50, tocco: 5, salto: 10, // rotta della fila rispetto al vento; quante boe, ogni quanti metri, di quanto sono sfalsate; metri prima della prima; secondi per ogni boa toccata, e per ogni boa passata dalla parte sbagliata: andare dritti deve costare piu' di quel che fa guadagnare
@@ -90,7 +90,7 @@ export const SFIDE = [
     rotta(Z, S, ai, b) { ai.noGen = true; const [ux, uy, lx, ly] = Z.asse, [a, l] = this.dove(Z, b), da = 7 + b.u * .9, dl = this.traccia(Z, a + da) - l; Z.vaiA(ai, Math.atan2(ux * da + lx * dl, uy * da + ly * dl)); },
     ora: Z => Z.t, stato: Z => T('Boa {0} di {1}', Math.min(Z.k + 1, Z.boe.length), Z.boe.length) + (Z.pena ? ' · +' + T('{0} s', Z.pena) : '') },
 
-  { id: 'strambate', nome: 'Dieci strambate', riga: 'Il più in fretta possibile. Chi scuffia ha finito', misura: 'tempo', meno: true, sec: 180,
+  { id: 'strambate', nome: 'Dieci strambate', riga: 'Più in fretta che puoi, senza scuffiare', misura: 'tempo', meno: true, sec: 180,
     o: { mode: 'libera', wind: { mean: 14.5, gust: .20, gustFreq: .5, lull: .15, lullFreq: .3, shift: 4, waves: .4 }, seed: 3, start: 'lasco', gen: true, holder: 'helm', dove: [0, -1000] },
     soglie: { timoniere: [110, 85, 70], prodiere: [110, 85, 70], due: [110, 85, 70] },
     quante: 10,
@@ -102,7 +102,7 @@ export const SFIDE = [
     rotta(Z, S, ai, b) { ai.goal.mode = 'lasco'; ai.goal.twa = null; ai.goal.hold = false; if (!ai.man && ai.goal.side === Z.w && b.windSide === Z.w && b.hoist > .95) { ai.manT = Math.max(ai.manT, 2); ai.request('strambata'); } },
     ora: Z => Z.t, stato(Z) { return T('{0} di {1}', Z.fatte, this.quante); } },
 
-  { id: 'velocita', nome: 'Velocità massima', riga: 'Dieci secondi filati, i più veloci', misura: 'nodi', sec: 90,
+  { id: 'velocita', nome: 'Velocità massima', riga: 'I dieci secondi più veloci', misura: 'nodi', sec: 90,
     o: { mode: 'libera', wind: { mean: 21, gust: .30, gustFreq: .6, lull: .12, lullFreq: .25, shift: 4, waves: .35 }, seed: 4, holder: 'helm', dove: [-300, -1500] }, // si parte di bolina: poggiare, issare e trovare l'angolo fa parte della sfida
     soglie: { timoniere: [18, 21, 24], prodiere: [18, 21, 24], due: [18, 21, 24] },
     finestra: 10, // secondi: la media si fa sulla strada percorsa, come le classifiche col GPS
@@ -114,7 +114,7 @@ export const SFIDE = [
     rotta(Z, S, ai, b) { ai.goal = { mode: 'lasco', side: ai.goal.side, twa: 138 * D, hold: false }; },
     ora(Z) { return this.sec - Z.t; }, stato: Z => T('{0} nodi', num(Z.best)) },
 
-  { id: 'burrasca', nome: 'Burrasca', riga: 'Porta la barca verso il porto', misura: 'metri', sec: 120,
+  { id: 'burrasca', nome: 'Burrasca', riga: 'Due minuti per avvicinarti al porto', misura: 'metri', sec: 120,
     o: { mode: 'libera', wind: { mean: 32, gust: .30, gustFreq: .60, lull: .20, lullFreq: .30, shift: 7, waves: .60, onda: 2.5 }, seed: 4, holder: 'crew', dove: [-650, -200] },
     soglie: { timoniere: [250, 450, 650], prodiere: [250, 450, 650], due: [250, 450, 650] },
     twa: 74, lontano: 1500, // il porto: rotta rispetto al vento medio, e metri. Alla deriva ci si allontana
@@ -129,7 +129,7 @@ export const SFIDE = [
     soglie: { timoniere: [40, 100, 180], prodiere: [40, 100, 180], due: [40, 100, 180] },
     prepara(Z, S, b) { S.waves.parti(b.x, b.y, -.7); Z.siedi(1); b.posa(S.waves); Z.metri = Z.best = 0; Z.q = {}; Z.z = {}; Z.px = b.x; Z.py = b.y; Z.lato = 1; }, // una cresta e' appena passata: c'e' il tempo di guardarsi attorno prima della prossima
     passo(Z, dt, S, b) {
-      const d = Math.hypot(b.x - Z.px, b.y - Z.py); Z.px = b.x; Z.py = b.y; if (b.mode !== 'sail') { Z.chiudi(Z.best > 0 ? Z.best : null, 'Sotto l’onda'); return; }
+      const d = Math.hypot(b.x - Z.px, b.y - Z.py); Z.px = b.x; Z.py = b.y; if (b.mode !== 'sail') { Z.chiudi(Z.best > 0 ? Z.best : null, 'Scuffia'); return; }
       if (b.suOnda) { Z.metri += d; if (Z.metri > Z.best) Z.best = Z.metri; } else Z.metri = 0; if (Z.t >= this.sec) Z.chiudi(Z.best); },
     // fra un'onda e l'altra si corre al lasco; quando la faccia arriva si punta giu' per prenderla, poi di traverso quel tanto che serve a non scapparle davanti, dalla parte dove la cresta non si rompe
     rotta(Z, S, ai, b) {
@@ -137,7 +137,7 @@ export const SFIDE = [
       const giu = [-1, 1].map(s => { let R = 0; for (const d of [12, 30, 55]) { W.lunga(b.x + W.dy * s * d, b.y - W.dx * s * d, b.t, z); R = Math.max(R, z.rompe * (d < 20 ? 1.3 : 1)); } return R; }); if (giu[Z.lato > 0 ? 1 : 0] > giu[Z.lato > 0 ? 0 : 1] + .2) Z.lato = -Z.lato;
       const sp = Math.sin(b.psi), cp = Math.cos(b.psi), corre = (b.u * sp + b.v * cp) * W.dx + (b.u * cp - b.v * sp) * W.dy - W.c0; Z.vaiA(ai, Math.atan2(W.dx, W.dy) + Z.lato * clamp(G[0] + (f - .9) * 35 + corre * G[1], G[2], 55) * D, G[3]); },
     guida: [18, 4, 10, 168], // gradi dalla direzione dell'onda all'inizio della faccia; quanti in piu' per ogni metro al secondo che si corre piu' dell'onda; il minimo; e mai piu' poggiati di cosi', o la randa passa da sola
-    ora(Z) { return this.sec - Z.t; }, stato: Z => T('{0} m', Math.round(Z.best)) + (Z.metri > 3 && Z.metri < Z.best ? ' · ' + T('onda {0} m', Math.round(Z.metri)) : '') }, // il numero che conta, e quello dell'onda di adesso finche' non lo passa
+    ora(Z) { return this.sec - Z.t; }, stato: Z => T('{0} m', Math.round(Z.best)) + (Z.metri > 3 && Z.metri < Z.best ? ' · ' + T('questa {0} m', Math.round(Z.metri)) : '') }, // il numero che conta, e quello dell'onda di adesso finche' non lo passa
 
   { id: 'virate', nome: 'Virate a tempo', riga: 'Sei virate: passate insieme, barca piatta', due: true, misura: 'punti', sec: 120,
     o: { mode: 'libera', wind: { mean: 13, gust: .14, gustFreq: .45, lull: .12, lullFreq: .30, shift: 3, waves: .35 }, seed: 9, holder: 'crew', dove: [0, 300] },
@@ -161,7 +161,7 @@ export const SFIDE = [
       if (Z.t >= this.sec || Z.k > 1 && (Z.fatte.orzata || (Z.dopo = (Z.dopo || 0) + dt) > 16)) Z.chiudi(Math.max(0, media(Z.mosse, this.quante) - 5 * Z.boe.filter(q => q.toccata).length)); },
     ora(Z) { return this.sec - Z.t; }, stato(Z) { const F = Z.fatte; return T(!F.issata ? 'Issata' : !F.strambata ? 'Strambata' : !F.ammainata ? 'Ammainata' : 'Orzata') + ultima(Z); } },
 
-  { id: 'piatti', nome: 'Barca piatta', riga: 'Raffiche forti: tenetela piatta, e veloce', due: true, misura: 'punti', sec: 90,
+  { id: 'piatti', nome: 'Barca piatta', riga: 'Sotto raffica, piatta e veloce', due: true, misura: 'punti', sec: 90,
     o: { mode: 'libera', wind: { mean: 14, gust: .45, gustFreq: 1, lull: .30, lullFreq: .7, shift: 5, waves: .40 }, seed: 38, holder: 'crew', dove: [0, 400] },
     soglie: { due: [50, 66, 80] },
     passoBuono: 4.3, // nodi verso il vento di una coppia brava, con questo vento: chi va piu' piano perde punti in proporzione, cosi' stare fermi con le vele al vento non rende
