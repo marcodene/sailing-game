@@ -24,6 +24,8 @@ export class FlottaRete extends Flotta {
     for (const b of this.barche) if (b.n !== this.io.n && !b.via) this.aggiungi(b);
   }
   ora() { return this.filo.passo(this.via) ?? 0; }
+  // quello che si dice di questa regata porta il suo via: se il filo era fermo e arriva quando e' gia' partita la prova dopo, il servitore lo butta
+  dico(m) { return this.filo.manda({ ...m, via: this.via }); }
   // stessa barca di partenza su tutte le pagine
   prepara(b, n, passo) { b.t = b.t0 = passo * DT; b.dn.on = this.conf.danni; b.dn.nome = n; b.dn.forza = .94 + .12 * (((this.seme * 7919 + n * 131) % 97) / 97); }
   aggiungi(d) {
@@ -63,13 +65,13 @@ export class FlottaRete extends Flotta {
   // --- il tempo ------------------------------------------------------------------
   // Porta la regata fino a adesso. t: istante del fotogramma (performance.now o quello di requestAnimationFrame). Dopo un blocco i passi persi si rifanno, e intanto la barca la porta il computer
   corri(input, t) {
-    if (this.chiedo && this.filo.su) { this.chiedo = false; this.filo.manda({ t: 'assente', si: false }); } // ero rimasto muto e la barca l'ha presa il compagno: ci sono di nuovo
+    if (this.chiedo && this.filo.su) { this.chiedo = false; this.dico({ t: 'assente', si: false }); } // ero rimasto muto e la barca l'ha presa il compagno: ci sono di nuovo
     const S = this.S, x = this.filo.esatto(this.via, t); if (x === null) return 0; let n = Math.floor(x - this.passo + .3); if (n <= 0) return 0; if (n > RECUPERO) { this.passo += n - RECUPERO; n = RECUPERO; } const indietro = n > FERMO && this.porto; if (indietro) S.pilota(true); const m = n;
     while (n-- > 0) { if (indietro && n < 2) this.guida(); this.unPasso(input); if (input.sheetD) input.sheetD = 0; } this.spedisci(); return m;
   }
   unPasso(input) { const S = this.S; S.clock = this.passo * DT; S.b.t = this.passo * DT; for (const q of this.altri) if (q.ai) q.b.t = this.passo * DT; this.passo++; if (this.cede !== null && this.cede !== undefined && this.passo - this.cede > 60) { this.cede = null; S.pilota(this.daSola); } S.step(DT, input); }
   // il giocatore ha aperto il menu o cambiato pagina
-  assenza(si) { if (this.comp && !!si !== !!this.assente) this.filo.manda({ t: 'assente', si: !!si }); this.assente = si; this.guida(); }
+  assenza(si) { if (this.comp && !!si !== !!this.assente) this.dico({ t: 'assente', si: !!si }); this.assente = si; this.guida(); }
   get daSola() { return !!this.assente || this.S.me.done; }
   muovi(dt) { const io = this.S.io.fantasma; if (io?.ev.length) { this.S.b.ev.push(...io.ev); io.ev.length = 0; } for (const q of this.altri) if (q.ai) q.muovi(dt, this.S); else { q.fantasma.avanti(this.passo); if (q.fantasma.ev.length) { q.b.ev.push(...q.fantasma.ev); q.fantasma.ev.length = 0; } } }
 
@@ -91,7 +93,7 @@ export class FlottaRete extends Flotta {
   // si rientra a regata iniziata: i danni di tutti che questa pagina non ha ancora visto (fatti: quanti ne ha), poi la mia barca dall'ultimo stato che gli altri hanno visto. I secondi persi li rifa' `corri`
   riprendi(m) { for (const n in m.danni || {}) { const q = this.trova(+n); if (q) { q.b.dn.applica(m.danni[n].slice(q.fatti || 0), []); q.fatti = m.danni[n].length; } } for (const n in m.multe || {}) for (const p of m.multe[n]) this.multa(+n, p); this.arrivi = m.arrivi || []; this.ritiri = m.ritiri || []; for (const n of this.ritiri) this.togli(n); this.tempi(); this.arrivata(); this.ridici(m); }
   // arrivi e ritiri successi qui mentre il filo era giu': il servitore non li ha sentiti. Solo delle barche che nel frattempo non ha portato un altro
-  ridici(m) { for (const q of this.tutti) { const d = m.barche?.find(b => b.n === q.id); if (!d || !this.mia(q) || (d.ai ? m.guida : d.porta) !== this.filo.io || this.arrivi.some(a => a.n === q.id) || this.ritiri.includes(q.id)) continue; if (q.e.done && q.e.time) this.filo.manda({ t: 'arrivo', n: q.id, tempo: q.e.time }); else if (q.ritirata) this.filo.manda({ t: 'ritiro', n: q.id }); } }
+  ridici(m) { for (const q of this.tutti) { const d = m.barche?.find(b => b.n === q.id); if (!d || !this.mia(q) || (d.ai ? m.guida : d.porta) !== this.filo.io || this.arrivi.some(a => a.n === q.id) || this.ritiri.includes(q.id)) continue; if (q.e.done && q.e.time) this.dico({ t: 'arrivo', n: q.id, tempo: q.e.time }); else if (q.ritirata) this.dico({ t: 'ritiro', n: q.id }); } }
   // una penalita' data mentre questa pagina non c'era vale lo stesso; quelle di prima di `da` sono gia' nello stato ripreso
   multa(n, p) { const k = n + ':' + p, q = this.trova(n); if (this.multe.has(k)) return; this.multe.add(k); if (q && this.mia(q) && p > this.da) this.S.penalita(q.e, 'urto'); }
   miaDa(u) { if (!this.porto) return false; for (let k = 0; k < quante(u); k++) { const s = leggi(u, k); if (s.n !== this.S.io.id) continue; const S = this.S, b = S.b, e = S.me; metti(b, s, []); this.passo = this.da = s.passo; b.t0 = b.t; e.leg = s.leg; e.lap = s.lap; e.ocs = s.ocs; e.pen = s.pen; e.pa = null; e.gira = s.pen ? { S: 0, lo: 0, hi: 0, psi: b.psi } : null; e.done = s.leg === 'fine'; for (const q of this.altri) if (q.fantasma) { q.fantasma.passo = Math.min(q.fantasma.passo, s.passo); } S.pilota(true); this.guida(); return true; } return false; }
@@ -108,9 +110,9 @@ export class FlottaRete extends Flotta {
   // qualcuno si e' ritirato. Se e' la mia barca, con l'albero rotto, la portava l'altro: il foglio finale lo vedo anch'io
   ritiro(n) { this.ritiri.push(n); this.togli(n); const S = this.S; if (n === S.io.id && S.b.dn.albero && !S.over && !S.ended) S.over = { albero: true, time: null, caps: S.stats.caps }; }
   // un computer senza timone, senza albero o pieno d'acqua, o la mia barca senza albero: lo dice il servitore a tutti, e allora la barca esce dal lago
-  ritira(q) { if (q.ritirata || q.e.done) return; q.ritirata = true; this.filo.manda({ t: 'ritiro', n: q.id }); }
+  ritira(q) { if (q.ritirata || q.e.done) return; q.ritirata = true; this.dico({ t: 'ritiro', n: q.id }); }
   // la linea si guarda dieci volte al secondo, e due barche vicine arriverebbero insieme: da quanto si e' gia' andati oltre si risale al momento, al centesimo. Appena presa da un altro puo' averla passata da qualche secondo
-  arriva(q) { const b = q.b, largo = this.passo - (q.e.ripresa ?? -1e9) < 30 ? 4 : .1, R = this.S.race, [a] = R.ar(b.x, b.y), s = Math.sin(b.psi), c = Math.cos(b.psi), v = b.v * Math.cos(b.phi), su = (b.u * s + v * c) * R.up[0] + (b.u * c - v * s) * R.up[1]; q.e.time = Math.round((q.e.time - (su > .1 ? Math.min(largo, Math.max(0, a / su)) : 0)) * 100) / 100; this.filo.manda({ t: 'arrivo', n: q.id, tempo: q.e.time }); }
+  arriva(q) { const b = q.b, largo = this.passo - (q.e.ripresa ?? -1e9) < 30 ? 4 : .1, R = this.S.race, [a] = R.ar(b.x, b.y), s = Math.sin(b.psi), c = Math.cos(b.psi), v = b.v * Math.cos(b.phi), su = (b.u * s + v * c) * R.up[0] + (b.u * c - v * s) * R.up[1]; q.e.time = Math.round((q.e.time - (su > .1 ? Math.min(largo, Math.max(0, a / su)) : 0)) * 100) / 100; this.dico({ t: 'arrivo', n: q.id, tempo: q.e.time }); }
   // chi sta dietro a chi: gli arrivati nell'ordine del servitore, gli altri per strada fatta
   classifica() { const o = q => { const i = this.arrivi.findIndex(a => a.n === q.id); return i < 0 ? -1 : 1e6 - i; }; return this.tutti.map(q => [Math.max(o(q), -1), this.strada(q.e), q]).sort((p, q) => q[0] - p[0] || q[1] - p[1]).map(p => p[2]); }
 
@@ -119,7 +121,7 @@ export class FlottaRete extends Flotta {
   contatti(dt) {
     const S = this.S, L = this.tutti, n = L.length; if (!this.libera) for (const q of L) {
       if (q.b.mode !== 'sail') continue; const mia = this.mia(q); if (!mia && !q.fantasma.fresco(this.passo)) continue; const D0 = q.boe ||= [], b = q.b; b.dn.fuori = mia ? D0 : []; if (!mia) foto(b, P0); const out = ostacoli(b, S.race, dt, this.ost, q.ost ||= {}, 2 / n); b.dn.fuori = null; if (!mia) { const d = differenza(b, P0); if (d) q.fantasma.spinta(d); if (q !== S.io) b.ev.length = 0; continue; }
-      for (const id of out) S.toccaBoa(q.e, id, q === S.io); if (D0.length && !q.boeP) q.boeP = this.passo; if (D0.length && this.passo - q.boeP > 12) { this.filo.manda({ t: 'urto', a: q.id, b: -1, p: q.boeP, E: 0, D: [D0, []] }); this.aspetta(b, D0); q.boe = []; q.boeP = 0; }
+      for (const id of out) S.toccaBoa(q.e, id, q === S.io); if (D0.length && !q.boeP) q.boeP = this.passo; if (D0.length && this.passo - q.boeP > 12) { this.dico({ t: 'urto', a: q.id, b: -1, p: q.boeP, E: 0, D: [D0, []] }); this.aspetta(b, D0); q.boe = []; q.boeP = 0; }
     }
     for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (this.mia(L[i]) || this.mia(L[j])) this.fra(L[i], L[j], dt); if (!this.porto && S.b.mode === 'sail') for (const q of this.altri) if (q.fantasma?.fresco(this.passo)) this.sfiora(S.io, q, dt);
   }
@@ -134,7 +136,7 @@ export class FlottaRete extends Flotta {
     urto(a, r, dt, C); a.dn.fuori = r.dn.fuori = null; if (G) { const d = differenza(G.b, P0); if (d) G.fantasma.spinta(d); if (G !== this.S.io) G.b.ev.length = 0; }
     for (const b of [a, r]) if (b.dn.attesa && this.passo - b.dn.attesaP > 240) b.dn.attesa = null; // nessuna risposta: l'arbitro non ha accettato
     if (C.t === 0) { Q.E = Math.max(Q.E || 0, C.E); if (!Q.p0) Q.p0 = this.passo; Q.vivo = this.passo; if (A === this.S.io || B === this.S.io) this.S.noCrash = this.S.t; C.E = 0; } C.t += dt;
-    const pieno = Q.D[0].length + Q.D[1].length > 0; if (Q.p0 && this.passo - Q.p0 >= (Q.detto ? 36 : 10) && (pieno || !Q.detto)) { this.filo.manda({ t: 'urto', a: A.id, b: B.id, p: Q.p0, E: Math.round(Q.E), D: Q.D }); this.aspetta(a, Q.D[0]); this.aspetta(r, Q.D[1]); Q.D = [[], []]; Q.p0 = 0; Q.E = 0; Q.detto = this.passo; }
+    const pieno = Q.D[0].length + Q.D[1].length > 0; if (Q.p0 && this.passo - Q.p0 >= (Q.detto ? 36 : 10) && (pieno || !Q.detto)) { this.dico({ t: 'urto', a: A.id, b: B.id, p: Q.p0, E: Math.round(Q.E), D: Q.D }); this.aspetta(a, Q.D[0]); this.aspetta(r, Q.D[1]); Q.D = [[], []]; Q.p0 = 0; Q.E = 0; Q.detto = this.passo; }
     if (Q.detto && this.passo - Math.max(Q.vivo, Q.detto) > 240) Q.detto = 0; // contatto finito da due secondi: il prossimo e' un altro
   }
   // --- il verdetto: e' lo stesso per tutti e arriva a tutti nello stesso ordine ---------------------

@@ -13,7 +13,7 @@ const TIPI = ['regata', 'libera']; // che cosa si fa nella stanza
 const num = (v, a, b, d) => (Number.isFinite(+v) && v !== null ? Math.min(b, Math.max(a, +v)) : d);
 export const confPulita = (c = {}) => { c = c || {}; const w = c.vento || {}, V = CONF.vento, barche = Math.round(num(c.barche, 2, MAX, CONF.barche)); return { vento: { mean: num(w.mean, 2, 50, V.mean), onda: w.onda == null ? null : num(w.onda, 0, 30, .4), ogni: w.ogni == null ? null : num(w.ogni, 1, 20, 3), gust: num(w.gust, 0, .6, V.gust), gustFreq: num(w.gustFreq, 0, 1, V.gustFreq), lull: num(w.lull, 0, .7, V.lull), lullFreq: num(w.lullFreq, 0, 1, V.lullFreq), shift: num(w.shift, 0, 15, V.shift), waves: num(w.waves, 0, 1, V.waves) }, tipo: TIPI.includes(c.tipo) ? c.tipo : TIPI[0], prove: Math.round(num(c.prove, 1, PROVE, 1)), len: num(c.len, 120, 400, CONF.len), laps: Math.round(num(c.laps, 1, GIRI, 1)), conto: num(c.conto, 3, 60, CONF.conto), barche, computer: Math.round(num(c.computer, 0, Math.min(3, barche - 1), 0)), livello: ['principiante', 'buono', 'esperto'].includes(c.livello) ? c.livello : CONF.livello, danni: c.danni !== false }; };
 const ATTESA = 20000, GARA = 60000, CAPO = 4000, VUOTA = 300000, FERMA = 45 * 60000, LIMITE = 240000; // ms: quanto si tiene il posto a chi e' caduto (in attesa, in acqua), quando passa il comando, quando si chiude una stanza vuota o ferma, quanto si aspetta chi e' in ritardo dopo il primo arrivo
-const PASSA = 2000, MUTO = 2500, ALTRO = { timoniere: 'prodiere', prodiere: 'timoniere' }, VOCI = ['chiede', 'trapezio', 'entra', 'issa', 'ammaina', 'orza', 'poggia', 'vira', 'stramba']; // in due su una barca: dopo quanto la porta l'altro se chi la porta cade, o se il suo filo resta aperto ma muto; che cosa ci si puo' dire a bordo
+const PASSA = 2000, MUTO = 2500, AVANTI = 360, ALTRO = { timoniere: 'prodiere', prodiere: 'timoniere' }, VOCI = ['chiede', 'trapezio', 'entra', 'issa', 'ammaina', 'orza', 'poggia', 'vira', 'stramba']; // in due su una barca: dopo quanto la porta l'altro se chi la porta cade, o se il suo filo resta aperto ma muto; di quanti passi uno stato puo' essere avanti (di piu': e' di una prova di prima, rimasto in coda in un filo fermo, e coprirebbe quelli nuovi per minuti); che cosa ci si puo' dire a bordo
 // metri di percorso gia' fatti, come `strada` di js/flotta.js: serve per i computer ancora in acqua quando la prova si chiude. Il vento della regata viene sempre da sud (Race, js/ai.js)
 export const strada = (s, len) => { const a = -s.y, giu = 80; return (s.lap - 1) * 2 * (len + giu) + ({ poppa: 2 * len - a, arrivo: 2 * (len + giu) + a }[s.leg] ?? a); };
 
@@ -107,7 +107,7 @@ export class Stanza {
   testo(n, m) {
     const p = this.g.get(n); if (!p || !m || typeof m !== 'object') return; this.sente(p); const capo = n === this.capo, gara = this.stato === 'regata';
     if (m.t === 'ora') return this.manda(n, { t: 'ora', c: m.c, s: this.ora() });
-    if (m.t === 'esci') return this.togli(n, 'uscito');
+    if (m.t === 'esci') return this.togli(n, 'uscito'); if (m.via !== undefined && m.via !== this.via) return; // parla di una prova di prima: il suo filo era fermo
     if (m.t === 'pronto') { p.pronto = !!m.si; return this.cambio(); }
     if (m.t === 'ruolo') return this.ruolo(p, ruoloPulito(m.ruolo));
     if (m.t === 'barca') return this.insieme(p, m.con);
@@ -152,7 +152,7 @@ export class Stanza {
   binario(n, u) {
     const p = this.g.get(n); if (!p || !p.corre || this.stato !== 'regata') return; this.sente(p); this.uso.msg++; this.uso.byte += u.byteLength; const q = quante(u), L = [];
     if (u[0] === TIPO_MANO) { const b = this.sua(n); if (b && manoBuona(u) && b.n === u[1] && b.porta !== n && this.g.get(b.porta)?.su) this.manda(b.porta, u); return this.occhio(); } if (!q || q > 4) return; // il prodiere parla solo a chi porta la sua barca
-    for (let k = 0; k < q; k++) { const id = numero(u, k), s = testata(u, k); if (!this.porta(n, id) || !this.arb.stato(s)) continue; const z = pezzo(u, k); this.fase(id, s); this.ultimo.set(id, z); L.push(z); }
+    const adesso = (this.ora() - this.via) * .12 + AVANTI; for (let k = 0; k < q; k++) { const id = numero(u, k), s = testata(u, k); if (!this.porta(n, id) || s.passo > adesso || !this.arb.stato(s)) continue; const z = pezzo(u, k); this.fase(id, s); this.ultimo.set(id, z); L.push(z); }
     if (L.length) this.tutti(L.length === q ? u : unisci(L), n); this.occhio();
   }
   // com'e' messa una barca: 1 non ancora partita, 2 di la' dalla linea prima del via, 3 partita. Nei tornei si mette da parte: se il servitore si riavvia deve sapere chi era partito
