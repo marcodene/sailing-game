@@ -15,7 +15,7 @@ export const COLONNE = {
   leg: S => GAMBE.indexOf(S.me.leg), lap: S => S.me.lap, pen: S => S.me.pen, ocs: S => (S.me.ocs ? 1 : 0), su: S => (S.b.mode === 'sail' ? 1 : 0), acqua: S => (S.b.uomo?.helm ? 1 : 0) + (S.b.uomo?.crew || S.b.cavo ? 2 : 0),
   main: S => S.b.sMain, jib: S => S.b.sJib, gen: S => S.b.sGen, out: S => S.b.out, vang: S => S.b.vang, cun: S => S.b.cun, der: S => S.b.der, issa: S => S.b.hoist, pieno: S => S.b.fill.gen, boma: S => S.b.boom / D,
   sana: S => Math.min(S.b.dn.intera('main'), S.b.dn.intera('jib')) * (S.b.dn.timone ? .5 : 1), genok: S => (S.b.scheda.gennaker && !S.b.dn.palo ? S.b.dn.intera('gen') : 0), rud: S => S.b.rud / D,
-  trap: S => S.b.trap, tim: S => (S.b.helmPos ?? S.b.helmY) * w(S.b), pro: S => S.b.crewPos * w(S.b), aft: S => S.b.aft, plana: S => S.b.plane, randa: S => (S.b.holder === 'helm' ? 1 : 0),
+  trap: S => S.b.trap, trapH: S => S.b.trapH || 0, tim: S => (S.b.helmPos ?? S.b.helmY) * w(S.b), pro: S => S.b.crewPos * w(S.b), aft: S => S.b.aft, plana: S => S.b.plane, randa: S => (S.b.holder === 'helm' ? 1 : 0),
   pm: S => S.meglio.o.perde.main, pj: S => S.meglio.o.perde.jib, pv: S => S.meglio.o.perde.vang, po: S => S.meglio.o.perde.out, pc: S => S.meglio.o.perde.cun, pd: S => S.meglio.o.perde.der, resa: S => S.meglio.o.resa, troppo: S => (S.meglio.o.troppo ? 1 : 0), mm: S => S.meglio.o.main,
   serve: S => (S.auto || S.ai).need || 0, mg: S => (S.auto || S.ai).adv?.gen || 0, pl: S => { const q = S.b.pl; return (q.vel ? 1 : 0) + (q.piatta ? 2 : 0) + (q.pesi ? 4 : 0) + (q.vele ? 8 : 0); }, // peso che serve sopravvento (metri), scotta del gennaker consigliata, che cosa c'e' per planare
 };
@@ -98,7 +98,8 @@ export function analizza(X, spia) {
 
   // --- i tratti dritti, cinque secondi alla volta
   const mio = w => { const k = W.indexOf(w) + 1, L = []; for (let i = w.i0; i <= Math.min(w.i1, z - 1); i++) if (N[i] === k) L.push(i); return L; };
-  const media = (A, i, e) => { let s = 0; for (let j = i; j < e; j++) s += A[j]; return s / (e - i); }, FR = h => .55 * (h / 20) ** 2 * smooth(4, 14, h), Lx = P.yCinghie + (P.persone > 1 ? P.yTrap : 0), sed = P.yCinghie + (P.persone > 1 ? P.dentro : 0), tempo = [F(), F()], B = [];
+  const media = (A, i, e) => { let s = 0; for (let j = i; j < e; j++) s += A[j]; return s / (e - i); }, FR = h => .55 * (h / 20) ** 2 * smooth(4, 14, h), due = P.persone > 1, fili = P.trapezi > 1, sedH = fili ? P.dentroH : P.yCinghie, Lx = (fili ? P.yTrapH : P.yCinghie) + (due ? P.yTrap : 0), sed = sedH + (due ? P.dentro : 0), POSTI = due ? (fili ? [sed, sedH + P.yTrap] : [sed]) : [], fermi = v => POSTI.some(p => v > .93 * p && v < p + .15 * (Lx - p)), // Lx: quanto peso si puo' mettere sopravvento, in metri, tutti fuori; sed: tutti seduti sul bordo; fermi: qualcuno e' seduto dove potrebbe andare al trapezio
+     tempo = [F(), F()], B = [];
   const pezzo = (i, e) => {
     const g = giu(i), kn = media(C.kn, i, e), kn0 = media(C.kn0, i, e), T = C.t[e] - C.t[i], k = T / pm[i], pp = media(p, i, e), s = lato[i]; let gm = 0; for (let j = i; j < e; j++) gm += wrap(C.twd0[j] - C.twd[j]) * s / D / (e - i); const Q = new Float64Array(CAUSE.length), su = media(C.issa, i, e) > .5, cg = conGen(i); let x = pp;
     if (kn0 - kn > .06 || Math.abs(gm) > .4) { const y = passo(kn, gm, g, cg); Q[K.aria] += (passo(kn0, 0, g, cg) - y) * k; x -= passo(kn0, 0, g, cg) - y; }
@@ -106,7 +107,7 @@ export function analizza(X, spia) {
     // angolo: quello medio del pezzo, cosi' il serpeggiare non sembra una rotta sbagliata
     const A = media(an, i, e), L = g ? (su ? M.giu : M.g0) : M.su, best = da(L.v, kn), ab = da(L.a, kn), ra = clamp(P.possibile(kn, A, g && su) * verso(A, g) / Math.max(.1, best), -1, 1), y = x * Math.min(1, ra + POCO); Q[g ? (A < ab ? K.alto : K.basso) : A > ab ? K.largo : K.stretto] += (x - y) * k; x = y;
     // quello che resta: velocita' che manca a quell'andatura, scarroccio compreso. Diviso secondo quanto costa ogni cosa
-    const resto = (x - media(vm, i, e)) * k, W = new Float64Array(CAUSE.length), h = media(C.sb, i, e), leva = media(C.tim, i, e) + media(C.pro, i, e), serve = Math.min(media(C.serve, i, e), Lx), aft = media(C.aft, i, e), pl = media(C.plana, i, e), vp = P.possibile(kn, A, g && su), tr = media(C.trap, i, e), corto = g ? 0 : tr < .15 && leva > .93 * sed && serve > leva - .25 && P.persone > 1 ? Lx - leva : serve > leva + .3 ? serve - leva : 0, kv = g && su ? 1.2 : .6; let m = media(C.pm, i, e);
+    const resto = (x - media(vm, i, e)) * k, W = new Float64Array(CAUSE.length), h = media(C.sb, i, e), leva = media(C.tim, i, e) + media(C.pro, i, e), serve = Math.min(media(C.serve, i, e), Lx), aft = media(C.aft, i, e), pl = media(C.plana, i, e), vp = P.possibile(kn, A, g && su), tr = media(C.trap, i, e), trH = media(C.trapH, i, e), corto = g ? 0 : fermi(leva) && (tr < .15 || fili && trH < .15) && serve > leva - .25 ? Lx - leva : serve > leva + .3 ? serve - leva : 0, kv = g && su ? 1.2 : .6; let m = media(C.pm, i, e);
     W[K.randa] = kv * Math.min(.8, Math.abs(m)); if (corto > .15 && m > 0) W[K.randa] = 0; W[K.fiocco] = (g ? .2 : .6) * Math.abs(media(C.pj, i, e)); W[K.vang] = kv * Math.abs(media(C.pv, i, e)); W[K.base] = kv * Math.abs(media(C.po, i, e)); W[K.cunn] = kv * Math.abs(media(C.pc, i, e)); { const pd = Math.abs(media(C.pd, i, e)); W[K.deriva] = .35 * pd + (pd > .03 && !g ? Math.max(0, 1 - Math.cos((A + media(lam, i, e)) * D) / Math.cos((A + SCARR) * D)) : 0); }
     if (corto > .15) W[K.peso] = (vp > 7.8 ? 1 : .5) * corto / Lx; else if (!g && m > 0 && leva < Lx - .4) { const q = W[K.randa] * smooth(4, 9, h); W[K.randa] -= q; W[K.sbandata] += q; } /* sbandata, coi pesi dentro, la randa non si puo' cazzare: manca il peso */ const f = .5 * FR(Math.abs(h)) + (h < -6 ? .03 : 0); W[h > 9 && m < -.03 ? K.randa : corto > .15 ? K.peso : K.sbandata] += f;
     let piatta = 0; if (!pl) W[K.pesi] = kn < 8 ? .08 * clamp(aft + (g ? .6 : .8), 0, 2) * smooth(8, 6.5, kn) : g && su ? 0 : .09 * Math.max(0, aft); if (vp > 7.8 && pl < .5) piatta = .4;
@@ -114,7 +115,7 @@ export function analizza(X, spia) {
     // dove potrebbe planare e non plana: la fisica segna che cosa le manca (velocita', piatta, pesi, vele). Se manca la spinta, la planata l'ha tolta chi la spinta la toglie; se no i pesi, la barca sbandata, o non si e' cercata
     if (piatta) { let f = 0, si = 0, pe = 0, sb = 0; const L = [K.randa, K.fiocco, K.vang, K.base, K.cunn, K.gennaker, K.peso, K.deriva, K.danni]; for (const c of L) f += W[c]; for (let j = i; j < e; j++) { const b = C.pl[j]; if ((b & 9) !== 9 && f > .09) si++; else if (!(b & 4)) pe++; else if (!(b & 2)) sb++; } const q = piatta / (e - i); if (f) for (const c of L) W[c] *= 1 + q * si / f; W[K.pesi] += q * pe; W[K.sbandata] += q * sb; W[K.planata] += q * (e - i - si - pe - sb); }
     let tot = 0; for (const c of W) tot += c; const d = resto / (Math.max(.1, x) * k); if (resto > 0) for (let c = 0; c < W.length; c++) if (W[c]) Q[c] += resto * W[c] / Math.max(tot, d); if (resto <= 0) Q[K.altro] += resto; else Q[K.altro] += resto * (1 - tot / Math.max(tot, d));
-    for (let c = 0; c < Q.length; c++) if (Q[c]) for (let j = i; j < e; j++) S[c][j] += Q[c] / (e - i); for (let j = i; j < e; j++) tempo[g ? 1 : 0][j] = 1; B.push({ i, e, g, kn, A, ab, h, aft, leva, corto, tr, pl, m, su, g, Q });
+    for (let c = 0; c < Q.length; c++) if (Q[c]) for (let j = i; j < e; j++) S[c][j] += Q[c] / (e - i); for (let j = i; j < e; j++) tempo[g ? 1 : 0][j] = 1; B.push({ i, e, g, kn, A, ab, h, aft, leva, corto, tr, trH, pl, m, su, g, Q });
   };
   const bordi = []; { let i = partito; while (i < z) { if (N[i]) { i++; continue; } let e = i; while (e < z && !N[e] && C.leg[e] === C.leg[i] && C.lap[e] === C.lap[i]) e++; if (e - i > 1) { bordi.push({ i0: i, i1: e, g: dove(i) }); const k = Math.max(1, Math.round((e - i) / 20)); for (let j = 0; j < k; j++) pezzo(i + Math.floor((e - i) * j / k), i + Math.floor((e - i) * (j + 1) / k)); } else for (let j = i; j < e; j++) S[K.altro][j] += (p[j] - vm[j]) * dt[j] / pm[j]; i = e; } }
   // la prova dell'angolo: se a quell'andatura la barca e' andata piu' forte della polare, tanto da fare lo stesso cammino, l'angolo non era sbagliato. Gamba per gamba, sui soli tratti a cui si da' la colpa
@@ -148,14 +149,14 @@ const RIGHE = 5, GUARDA = 40; // righe al massimo; righe del diario (dieci secon
 export const soglia = T => Math.max(2, .008 * T); // secondi sotto i quali non si dice: non sarebbe piu' vero di quanto e' precisa la misura
 function racconta(E) {
   const { C, R, P, n, z, a, rl, V, an, dt, S, W, G, B, bordi, partito, p, vm, q, X, media, gen } = E, V0 = [], ms = E.soglia = soglia(E.T), nodi = i => Math.abs(V[Math.max(0, Math.min(z, i))]) / KN, gamba = i => G[E.dove(i)];
-  const voce = (c, s, momenti, x = {}, g) => { if (s >= ms && momenti.length) V0.push({ c, s, x, g: g ?? gamba(momenti[0].i), momenti }); }, momento = (i, i0, i1, s) => ({ i, i0, i1, s });
+  const voce = (c, s, momenti, x = {}, g) => { if (!(s >= ms && momenti.length)) return; g ??= gamba(momenti[0].i); V0.push({ c, s, x, g, giro: c === 'boa' || c === 'boa2' ? C.lap[Math.max(0, momenti[0].i - 1)] : g && (g.leg === 1 || g.leg === 2) ? g.lap : 0, momenti }); }, momento = (i, i0, i1, s) => ({ i, i0, i1, s });
   // quello che si perde nei tratti dritti
   for (const c of ['largo', 'stretto', 'alto', 'basso', 'layline', 'randa', 'fiocco', 'gennaker', 'vang', 'base', 'cunn', 'deriva', 'peso', 'sbandata', 'pesi', 'planata', 'aria', 'danni', 'issata', 'ammainata', 'senzagen']) {
     const k = K[c], A = S[k]; let s = 0; for (let i = E.via; i < z; i++) s += A[i]; if (s < ms) continue; const M = [];
     if (/issata|ammainata|senzagen/.test(c)) { for (const g of G) if (g.leg === 2) { let t = 0, i0 = -1, i1 = 0; for (let i = g.i0; i < g.i1; i++) if (A[i] > 0) { t += A[i]; if (i0 < 0) i0 = i; i1 = i; } if (t > .8) M.push({ ...momento((i0 + i1) >> 1, i0, i1, t), g }); } }
     else for (const b of bordi) { let t = 0; for (let i = b.i0; i < b.i1; i++) t += A[i]; if (t < .5) continue; let m = 0, x = b.i0, y = 0; for (let i = b.i0; i < b.i1; i++) { m += A[i]; if (i - b.i0 >= GUARDA) m -= A[i - GUARDA]; if (m > y) { y = m; x = Math.max(b.i0, i - GUARDA + 1); } } const l = c === 'layline'; M.push(momento(l ? b.i0 : Math.min(b.i1 - 1, x + (Math.min(GUARDA, b.i1 - b.i0) >> 1)), b.i0, b.i1, l ? b.lay : t)); M[M.length - 1].da = l ? Math.max(0, b.i0 - 24) : x; } // la layline si guarda da quando si vira
     M.sort((x, y) => y.s - x.s); if (!M.length) continue; const pezzi = B.filter(b => b.Q[k] > 0), w = pezzi.reduce((t, b) => t + b.Q[k], 0) || 1, medio = f => pezzi.reduce((t, b) => t + f(b) * b.Q[k], 0) / w, x = {};
-    if (/largo|stretto|alto|basso/.test(c)) x.gradi = Math.round(Math.abs(medio(b => b.A - b.ab))); if (/randa|fiocco|vang|base|cunn|deriva/.test(c)) x.verso = Math.sign(medio(b => media(C[{ randa: 'pm', fiocco: 'pj', vang: 'pv', base: 'po', cunn: 'pc', deriva: 'pd' }[c]], b.i, b.e))) || 1; if (c === 'sbandata') { x.gradi = Math.round(medio(b => Math.abs(b.h))); x.dentro = medio(b => (!b.g && b.h > 0 && b.leva < E.Lx - .4 ? 1 : 0)) > .5; x.sopra = medio(b => b.h) < 0; } if (c === 'peso') x.trap = medio(b => b.tr); if (c === 'pesi') x.verso = medio(b => (b.pl < .5 && b.su || b.aft < .1 ? -1 : 1)) > 0 ? 1 : -1; if (c === 'gennaker') x.verso = medio(b => media(C.gen, b.i, b.e) - media(C.mg, b.i, b.e)) < 0 ? 1 : -1;
+    if (/largo|stretto|alto|basso/.test(c)) x.gradi = Math.round(Math.abs(medio(b => b.A - b.ab))); if (/randa|fiocco|vang|base|cunn|deriva/.test(c)) x.verso = Math.sign(medio(b => media(C[{ randa: 'pm', fiocco: 'pj', vang: 'pv', base: 'po', cunn: 'pc', deriva: 'pd' }[c]], b.i, b.e))) || 1; if (c === 'sbandata') { x.gradi = Math.round(medio(b => Math.abs(b.h))); x.dentro = medio(b => (!b.g && b.h > 0 && b.leva < E.Lx - .4 ? 1 : 0)) > .5; x.sopra = medio(b => b.h) < 0; } if (c === 'peso') { x.pro = medio(b => b.tr) > .3; x.tim = medio(b => b.trH) > .3 || !(P.trapezi > 1); x.trap = P.persone > 1; } if (c === 'pesi') x.verso = medio(b => (b.pl < .5 && b.su || b.aft < .1 ? -1 : 1)) > 0 ? 1 : -1; if (c === 'gennaker') x.verso = medio(b => media(C.gen, b.i, b.e) - media(C.mg, b.i, b.e)) < 0 ? 1 : -1;
     if (c === 'issata') { const g = M[0].g; let i = g.i0; while (i < g.i1 && !gen(i)) i++; x.sec = Math.round(C.t[i] - C.t[g.i0]); } if (c === 'ammainata') { const i = M[0].g.ul; x.metri = Math.round(Math.hypot(C.x[i] - R.leeMark[0], C.y[i] - R.leeMark[1])); } if (c === 'aria') x.chi = sporca(E, A); if (c === 'layline') x.metri = Math.round(bordi.reduce((m, b) => (b.lay > (m?.lay || 0) ? b : m), null)?.oltre || 0);
     voce(c, s, M.filter((m, i) => i < 3 && m.s >= Math.max(1, .3 * M[0].s)), x, insieme(M, s, G, E.dove));
   }
@@ -188,17 +189,17 @@ function sporca({ X, C, S, z }, A) { const v = new Map(); for (let i = 0; i < z;
 
 // ---------- le frasi ----------
 // dove: in che parte della regata. perche': che cosa e' successo, con parole da barca e i numeri che servono a non rifarlo. nome(id): come si chiama l'altra barca
-export function dove(v, giri = 1) { const g = v.g, n = giri > 1; return v.c === 'boa' ? T('Boa di bolina') : v.c === 'boa2' ? T('Boa di poppa') : !g ? T('Tutta la regata') : g.leg === 0 ? T('Partenza') : g.leg === 3 ? T('Ultima bolina') : g.leg === 2 ? (n && g.lap ? T('Poppa {0}', g.lap) : T('Poppa')) : n && g.lap ? T('Bolina {0}', g.lap) : T('Bolina'); }
+export function dove(v, giri = 1) { const g = v.g, d = v.c === 'boa' ? T('Boa di bolina') : v.c === 'boa2' ? T('Boa di poppa') : !g ? T('Tutta la regata') : g.leg === 0 ? T('Partenza') : g.leg === 3 ? T('Ultima bolina') : g.leg === 2 ? T('In poppa') : T('Di bolina'); return giri > 1 && v.giro ? T('{0}, giro {1}', d, v.giro) : d; }
 export function perche(v, nome = () => null) {
   const x = v.x, su = x.verso > 0, kn = q => num(q), chi = x.chi != null ? nome(x.chi) : null; switch (v.c) {
-    case 'partenza': return x.prima ? T('partenza anticipata, linea tagliata dopo {0} s', x.sec) : T('sulla linea {0} s dopo il via, a {1} nodi', x.sec, kn(x.nodi));
+    case 'partenza': return x.prima ? T('partenza anticipata, ripartiti dopo {0} s', x.sec) : T('sulla linea {0} s dopo il via, a {1} nodi', x.sec, kn(x.nodi));
     case 'scuffia': return x.testo || T('Scuffia');
     case 'acqua': return x.chi === 1 ? T('timoniere in acqua') : x.chi === 2 ? T('prodiere in acqua') : T('tutti e due in acqua');
-    case 'penalita': return x.id === 'urto' ? T('360 per un contatto') : x.id === 'partenza' ? T('360 per la partenza anticipata') : T('360 per una boa toccata');
+    case 'penalita': return x.id === 'urto' ? T('360 per un contatto') : x.id === 'partenza' ? T('360 per la partenza anticipata') : x.id === 'comitato' ? T('360 per il comitato toccato') : T('360 per una boa toccata');
     case 'prua': return T('fermi con la prua al vento');
     case 'virata': return x.n > 1 ? (x.fermi ? T('{0} virate, fermi con la prua al vento', x.n) : x.gradi ? T('{0} virate, uscite larghe a {1}°', x.n, x.gradi) : T('{0} virate, uscite a {1} nodi', x.n, kn(x.nodi))) : x.fermi ? T('virata: {0} s con la prua al vento', x.fermi) : x.gradi ? T('virata, uscita larga a {0}°', x.gradi) : T('virata, uscita a {0} nodi', kn(x.nodi));
     case 'strambata': return x.n > 1 ? T('{0} strambate, uscite a {1} nodi', x.n, kn(x.nodi)) : T('strambata, uscita a {0} nodi', kn(x.nodi));
-    case 'boa': case 'boa2': return x.sopra > 8 ? T('virata {0} m sopra la boa', x.sopra) : x.metri > (v.c === 'boa' ? 14 : 18) ? T('girata larga, a {0} m', x.metri) : T('girata piano, fino a {0} nodi', kn(x.nodi));
+    case 'boa': case 'boa2': return x.sopra > 8 ? T('virata {0} m sopra la boa', x.sopra) : x.metri > (v.c === 'boa' ? 14 : 18) ? T('girata larga, a {0} m', x.metri) : T('girata piano, scesi a {0} nodi', kn(x.nodi));
     case 'issata': return T('gennaker su {0} s dopo la boa', x.sec);
     case 'ammainata': return T('gennaker giù {0} m prima della boa', x.metri);
     case 'senzagen': return T('senza gennaker');
@@ -214,13 +215,13 @@ export function perche(v, nome = () => null) {
     case 'base': return su ? T('tesabase troppo lasco') : T('tesabase troppo cazzato');
     case 'cunn': return su ? T('cunningham troppo lasco') : T('cunningham troppo cazzato');
     case 'deriva': return su ? T('deriva alzata') : T('deriva troppo giù');
-    case 'peso': return x.trap < .3 ? T('prodiere seduto, serviva al trapezio') : T('poco peso fuori');
+    case 'peso': return !x.trap || x.pro && x.tim ? T('poco peso fuori') : !x.pro && !x.tim ? T('seduti tutti e due, serviva il trapezio') : x.pro ? T('timoniere seduto, serviva al trapezio') : T('prodiere seduto, serviva al trapezio');
     case 'sbandata': return x.sopra ? T('barca sbandata sopravvento di {0}°', x.gradi) : x.dentro ? T('barca sbandata di {0}°, pesi dentro', x.gradi) : T('barca sbandata di {0}°', x.gradi);
     case 'pesi': return su ? T('pesi troppo a poppa') : T('pesi troppo avanti, niente planata');
     case 'planata': return T('fuori dalla planata');
     case 'aria': return chi ? T('aria sporca di {0}', chi) : T('aria sporca');
     case 'danni': return T('vele strappate');
-    case 'lato': return x.forza >= x.salti ? (x.verso ? T(x.verso > 0 ? 'più vento a destra: {0} nodi per {1}' : 'più vento a sinistra: {0} nodi per {1}', kn(x.nodi), chi || '') : T('{1} ha avuto {0} nodi in più', kn(x.nodi), chi || '')) : T('{0} ha preso meglio i salti di vento', chi || '');
+    case 'lato': return x.forza >= x.salti ? (x.verso ? T(x.verso > 0 ? 'più vento a destra, dov’era {0}' : 'più vento a sinistra, dov’era {0}', chi || '') : T('{0} ha trovato più vento', chi || '')) : T('{0} ha preso meglio i salti di vento', chi || '');
   } return '';
 }
 
