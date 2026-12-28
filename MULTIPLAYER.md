@@ -6,7 +6,7 @@ Two friends can also sail **the same boat**, one at the helm and one as crew, ea
 
 ## How it works in one page
 
-- Every page sails its own boat with the full physics, exactly as offline. Ten times a second it sends its state (113 bytes).
+- Every page sails its own boat with the full physics, exactly as offline. Ten times a second it sends its state (118 bytes).
 - The other boats are re-computed here with the same physics (`js/physics.js`), from the last state received up to this instant. So you see a boat where it is now, not where it was when it sent the message.
 - Wind and waves are never sent: same settings, same seed and same race time give the same wind on every page.
 - Time is one shared count of physics steps, 120 a second. Step 0 is the gun.
@@ -62,6 +62,12 @@ In the room: **Different boats / Same boat**, then **Helm / Crew**. With three o
 | 250 ms | 31 mm | 3.9° | next frame | 260 to 280 ms |
 
 The boat on the crew's page does not shake more than on the helm's page. Three real pages on one machine: 3 mm and 0.2°.
+
+## 29er or 49er
+
+The host picks the boat, for races and free sailing; everybody in the room sails that class, computer boats included. It is a setting of the room (`conf.barca`), never part of the states that travel, and it cannot change during a series. Challenges are always sailed in a 29er. The 3D model of the 49er (1.4 MB) downloads in the background as soon as the host picks it, so nobody waits at the start.
+
+On a 49er the helm goes on the wire too: his trapeze and its phase travel in the state and in the crew's commands (`PROTOCOLLO` 15, 118 bytes a state).
 
 ## Free sailing together
 

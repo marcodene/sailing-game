@@ -1,6 +1,6 @@
 # Sailing Game
 
-A sailing game that runs in the browser. You sail a 29er skiff on the northern end of Lake Garda, as helm or as crew. The computer does the other job, or a friend does it on the same keyboard. Races are against up to ten named opponents, each with their own way of sailing. Nine challenges of one to three minutes give bronze, silver and gold: six for anybody, three for two people, scored on how well they move together. Online, up to six boats race, sail together or try the same challenge, and two friends can sail the same boat from two computers. A room can also sail a club series: several races, low-point scoring with a discard, standings by crew to paste in a message.
+A sailing game that runs in the browser. You sail a 29er or a 49er skiff on the northern end of Lake Garda, as helm or as crew. The computer does the other job, or a friend does it on the same keyboard. Races are against up to ten named opponents, each with their own way of sailing. Nine challenges of one to three minutes give bronze, silver and gold: six for anybody, three for two people, scored on how well they move together. Online, up to six boats race, sail together or try the same challenge, and two friends can sail the same boat from two computers. A room can also sail a club series: several races, low-point scoring with a discard, standings by crew to paste in a message.
 
 Every day there is a race of the day: same wind, same waves and same course for everybody, one boat against the clock, with the ghost of the fastest. The times in the ranking are not the ones the page sends: the service sails the race again from the commands and keeps its own.
 
@@ -33,8 +33,8 @@ Then open http://127.0.0.1:8080. To put it on the internet, import this reposito
 |---|---|---|
 | ← → | tiller | ask to head up or bear away |
 | W S | mainsheet | the sheet in your hand |
-| A D | body weight | body weight |
-| T | trapeze | trapeze |
+| A D | body weight; on the 49er, past the wing, out on the trapeze | body weight, trapeze |
+| T | calls the crew out or in | trapeze |
 | G | pass the mainsheet | pass the mainsheet |
 | Space | gennaker up or down | gennaker up or down |
 | ↑ ↓ | both weights forward or aft | both weights forward or aft |
@@ -75,7 +75,7 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | `js/contatto.js`, `scia.js`, `lame.js` | What touches the water, and how the water answers: waves, foam, sheets of spray |
 | `js/ui.js`, `input.js`, `audio.js`, `lingua.js`, `lingue/` | Interface, controls, sound, languages |
 | `data/` | Boat, crew and terrain, made by the scripts in `tools/` |
-| `data/barche/` | Three more boats, 49er, ILCA 7 and Optimist: 3D models and measures, not used by the game yet |
+| `data/barche/` | 49er, ILCA 7 and Optimist: 3D models and measures. The game reads its own light copy of the 49er, `data/49er.json`, only when somebody chooses that boat |
 | `vendor/` | three.js |
 | `test/` | Tests and tools for pictures |
 
