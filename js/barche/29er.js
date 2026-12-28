@@ -85,7 +85,8 @@ export const S29 = {
   urti: { contorno: [[2.30, .05], [2.0, .155], [1.5, .31], [1.0, .455], [.5, .62], [.15, .79], [-.15, .875], [-.7, .888], [-1.4, .883], [-1.9, .866], [-2.2, .75]], zb: .43, zf: -.12, I: [340, .9], roll: 430, prua: 1.85, spigolo: [-1.95, .45], specchio: [-2.0, .5], palo: 2.55, alberi: [6.2, 4.8, 3.4, 2], cima: 6.4, vele: 6.5 },
 
   // --- equipaggio: fin dove arrivano dalla mezzeria alle cinghie e al trapezio, quota del peso, velocita' di un corpo che si sposta m/s [t]; dentro: fin dove siede il prodiere sul bordo --------------
-  yCinghie: 1.05, yTrap: 1.8, zMan: .5, vBody: 1.7, dentro: .88,
+  // trapezi: quanti ci vanno, 1 solo il prodiere, 2 anche il timoniere (allora yTrapH dov'e' il suo peso appeso al filo, dentroH fin dove siede). aggancia: da qui in fuori, seduto sul bordo, il prodiere si aggancia al filo; agganciaH il timoniere. sporge: da qui in fuori il timoniere non si sposta piu', si stende. centro: chi sta piu' dentro di cosi' in strambata arriva a prendere il boma [m]
+  trapezi: 1, yCinghie: 1.05, yTrap: 1.8, zMan: .5, vBody: 1.7, dentro: .88, aggancia: .72, sporge: .82, centro: .75,
   seduto: [.86, 1.05, .92, 1.0], stringe: -.3, // chi e' seduto: da dove a dove passa dal bordo alle cinghie, e dove stanno le anche nei due casi; davanti a stringe la coperta e' piu' stretta [m]
   lungo: LUNGO, xTim, xPro, inPunta,
   possibile, // quanti nodi puo' fare, a ogni vento e andatura: misurato col marinaio al computer (js/polare.js)

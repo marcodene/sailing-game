@@ -30,7 +30,7 @@ export const versoPrua = (b, c, f, nuovo, dt = 0, o = {}) => { const a = b.aftC,
 // tasto lasciato: ci si ferma dove si e', tranne che a meta' fra sartia e albero
 export const lasciato = (b, c) => (Math.min(b.aftC, c.aftC) >= -1 || b.aftC <= -2 ? b.aftC : c.aftC);
 // i comandi. aft muove tutti e due insieme avanti (-1) e indietro (1); aftH e aftC uno alla volta
-const comandi = () => ({ rud: 0, main: .6, jib: .75, gen: .35, out: .5, vang: .4, helmY: 0, crewY: 0, trap: false, trapExt: 1, gen_up: false, boomPull: 0, get aft() { return (this.aftH + this.aftC) / 2; }, set aft(v) { this.aftH = this.aftC = v; }, aftH: 0, aftC: 0, cun: 0, der: 1, farf: false }); // cun: cunningham, der: deriva (1 tutta giu', 0 tutta su)
+const comandi = () => ({ rud: 0, main: .6, jib: .75, gen: .35, out: .5, vang: .4, helmY: 0, crewY: 0, trap: false, trapExt: 1, trapH: false, trapExtH: 1, gen_up: false, boomPull: 0, get aft() { return (this.aftH + this.aftC) / 2; }, set aft(v) { this.aftH = this.aftC = v; }, aftH: 0, aftC: 0, cun: 0, der: 1, farf: false }); // cun: cunningham, der: deriva (1 tutta giu', 0 tutta su)
 const giro = a => { a = wrap(a); return a < -Math.PI / 2 ? a + 2 * Math.PI : a; }; // angolo dal lato della vela, da -90 a 270: in poppa piena, con aria che passa di qua e di la' della poppa, non salta di un giro
 const bodyMove = (y, want, v, dt) => y + clamp(want - y, -v * dt, v * dt);
 
@@ -43,12 +43,12 @@ export class Boat {
     this.cmd = comandi();
     // stato reale di mani e corpi
     this.rud = 0; this.sMain = .6; this.sJib = .75; this.sGen = .35; this.out = .5; this.vang = .4; this.cun = 0; this.der = 1; this.alzo = 0; // alzo: di quanto il boma sale in fondo (rad) quando ne' vang ne' scotta lo tirano giu'
-    this.helmY = 0; this.crewY = 0; this.trap = 0; this.trapPhase = 'in'; this.trapT = 0; // trap 0..1 quanto e' fuori
+    this.helmY = 0; this.crewY = 0; this.trap = 0; this.trapPhase = 'in'; this.trapT = 0; this.trapH = 0; this.trapPhaseH = 'in'; this.trapTH = 0; // trap 0..1 quanto e' fuori il prodiere, trapH il timoniere: solo sulle barche con due trapezi (scheda.trapezi), se no resta zero
     this.holder = K.due ? 'crew' : 'helm'; this.passT = 0; this.passTo = null;
     this.tela = this.zuppa = this.colpoA = this.bagn = 0; // tela: quanto gennaker e' fuori dalla calza, anche quando l'albero non c'e' piu'; zuppa: quanta acqua ci sta sopra; colpoA: quanto forte l'albero sta per battere sull'acqua; bagn: quanta randa e' sott'acqua (0..1)
     this.hoist = 0; this.curl = per(K.ng, 1); this.gmem = per(K.ng, 14); this.fill = { main: 1, jib: 1, gen: 0 };
     this.mode = 'sail'; this.capT = 0; this.wet = 0; this.rightT = 0; this.righting = null; this.wantR = false; this.abH = 1; this.abC = K.due ? 1 : 0; this.gat = null; this.gatOpen = 0; this.mob = null;
-    this.scivola = { helm: 0, crew: 0 }; this.bagno = { crew: 0, helm: 0 }; this.cede = this.cedeV = this.tira = this.preme = this.nT = 0; this.cavo = null; this.uomo = { helm: null, crew: null }; this.timona = 'helm'; // corpi e acqua (js/corpi.js): quanto sono bagnati i due, di quanto l'acqua porta indietro chi e' al trapezio; cavo: ha perso i piedi ed e' appeso al filo (js/cavo.js); uomo: chi e' libero nel lago (js/inacqua.js); timona: chi ha la barra
+    this.scivola = { helm: 0, crew: 0 }; this.bagno = { crew: 0, helm: 0 }; this.cede = this.cedeV = this.tira = this.preme = this.nT = 0; this.cavo = null; this.cedeH = this.cedeVH = this.tiraH = this.premeH = this.nTH = 0; this.cavoH = null; this.uomo = { helm: null, crew: null }; this.timona = 'helm'; // corpi e acqua (js/corpi.js): quanto sono bagnati i due, di quanto l'acqua porta indietro chi e' al trapezio; cavo: ha perso i piedi ed e' appeso al filo (js/cavo.js); con la H gli stessi per il timoniere al trapezio; uomo: chi e' libero nel lago (js/inacqua.js); timona: chi ha la barra
     if (!K.due) this.solo = null; // chi va da solo, quando la barca si rovescia: dov'e' e che cosa fa (js/moto.js)
     this.ev = []; this.hist = []; this.histT = 0; this.cause = null; this.capsizes = 0; this.dist = 0;
     this.w = { tws: 0, twd: 0, g: 0 }; this.wave = { h: 0, sx: 0, sy: 0 };
@@ -112,7 +112,7 @@ export class Boat {
   // quanto e' piegato l'albero da vang e cunningham, 0..1
   get piega() { return clamp(.45 * this.vang + .55 * this.cun, 0, 1); }
   // albero in acqua: niente vele, niente trapezio. I due stanno bassi e tengono la barca in piedi col peso, il vento la porta dove vuole
-  disalberata(dt, c) { if (this.giuA >= 1 && this.mode === 'sail' && this.aboard > .4) this.ammaina(dt); const L = this.dn.latoA, y = clamp(-(this.sb - L * .07) * 3.0 - this.vsb * 1.1, -.72, .72); this.giuA = Math.min(1, (this.giuA || 0) + dt / 1.2); c.gen_up = c.trap = c.farf = false; c.boomPull = 0; this.hoist = 0; if (this.passT > 0) { this.passT = 0; this.passTo = null; } c.helmY = y - L * .06; c.crewY = y - L * .12; c.aftH = .1; c.aftC = -.1; }
+  disalberata(dt, c) { if (this.giuA >= 1 && this.mode === 'sail' && this.aboard > .4) this.ammaina(dt); const L = this.dn.latoA, y = clamp(-(this.sb - L * .07) * 3.0 - this.vsb * 1.1, -.72, .72); this.giuA = Math.min(1, (this.giuA || 0) + dt / 1.2); c.gen_up = c.trap = c.trapH = c.farf = false; c.boomPull = 0; this.hoist = 0; if (this.passT > 0) { this.passT = 0; this.passTo = null; } c.helmY = y - L * .06; c.crewY = y - L * .12; c.aftH = .1; c.aftC = -.1; }
 
   // appoggia la barca sull'acqua che c'e' in questo punto: alla partenza, o quando la si sposta
   // la randa coricata resta dov'e' l'acqua: ogni pezzo si muove col boma, con l'albero che scende o sale e con la barca che avanza, e l'acqua lo frena col quadrato della velocita'
@@ -184,7 +184,7 @@ export class Boat {
     this.al.main = al; this.fill.main += (fl - this.fill.main) * Math.min(1, dt * 10); if (this.mode === 'sail') dn.vela(dt, 'main', CA.main, this.AWS, smooth(.45, .95, this.sMain), this.fill.main, this.ev);
     // boma: gira libero finche' la scotta non lo ferma
     // in strambata chi tiene la randa afferra il boma e lo porta di la': forza di una persona, solo se sta al centro
-    const who = this.holder === 'helm' ? this.helmY : this.crewPos; this.pulling = this.mode === 'sail' && c.boomPull && Math.abs(who) < .75 && Math.abs(this.boom) < 1.35;
+    const who = this.holder === 'helm' ? this.helmPos : this.crewPos; this.pulling = this.mode === 'sail' && c.boomPull && Math.abs(who) < K.centro && Math.abs(this.boom) < 1.35;
     if (this.pulling) tq += Math.sign(c.boomPull) * 260;
     // boma, vela e aria hanno un peso: a barca sbandata cadono dalla parte bassa, mentre girano spingono lo scafo dall'altra parte, e quando la scotta li ferma lo scafo si prende il colpo
     let ve = 0; for (let i = 0; i < nm; i++) ve += EF.main[i]; ve /= nm; const GIRA = K.gira, BOMA = P.boma, cb = Math.cos(this.boom), sb = Math.sin(this.boom), IB = GIRA.I + GIRA.aI * ve, b0 = this.boomV, Gg = GIRA.g + GIRA.ag * ve, Gz = GIRA.z + GIRA.az * ve; tq += GIRA.g * G * sph * cb * (1 - .85 * this.bagn);
@@ -228,9 +228,9 @@ export class Boat {
       X += Fx; Yh += Fy * cph; Kheel += Fy * z; { const q = GAL.sg * Math.max(0, Fx); Mb += Fx * z - q * cx; Zb += q; } N += cx * Fy * cph - (cy * cph + z * sph) * Fx; Ns -= z * sph * Fx; nGe += cx * Fy * cph - cy * cph * Fx; f.gen[0] += Fx; f.gen[1] += Fy;
     }); else { this.fill.gen = this._gcl = 0; this.curl.fill(1); }
     // l'albero regge tutto: vele, boma che si ferma di colpo in strambata, e quando la prua si pianta anche il peso dell'attrezzatura e di chi e' appeso al trapezio, che vogliono andare avanti
-    if (this.mode === 'sail') { if (!dn.albero) dn.latoV = -this.windSide; dn.regge(dt, Math.hypot(f.main[0] + f.jib[0] + f.gen[0], f.main[1] + f.jib[1] + f.gen[1]) + Math.abs(this.botta.y) / .07 + (P.albero.tira[0] + P.albero.tira[1] * this.trap) * Math.max(0, -this.acc), this.piega, this.ev); }
+    if (this.mode === 'sail') { if (!dn.albero) dn.latoV = -this.windSide; dn.regge(dt, Math.hypot(f.main[0] + f.jib[0] + f.gen[0], f.main[1] + f.jib[1] + f.gen[1]) + Math.abs(this.botta.y) / .07 + (P.albero.tira[0] + P.albero.tira[1] * (this.trap + this.trapH)) * Math.max(0, -this.acc), this.piega, this.ev); }
     // === aria su scafo, albero ed equipaggio ===
-    { const ax = this.aw.x, ay = K.H ? wy - this.v : this.aw.y / Math.max(.2, cph), V = K.H ? Math.hypot(ax, ay) : this.AWS, k = .5 * RA * V, q = P.aria, Ax = q.x + q.trap * this.trap, Ay = q.y;
+    { const ax = this.aw.x, ay = K.H ? wy - this.v : this.aw.y / Math.max(.2, cph), V = K.H ? Math.hypot(ax, ay) : this.AWS, k = .5 * RA * V, q = P.aria, Ax = q.x + q.trap * (this.trap + this.trapH), Ay = q.y;
       X += k * Ax * ax; Yh += k * Ay * ay; Kr += k * Ay * ay * q.z * cph; N += k * Ay * ay * q.a; }
     if (K.H) { avanza(this, dt, waves, { X, Y: Yh, Z: Zb - (f.main[1] + f.jib[1] + f.gen[1]) * sph, N, K: Kr + Kheel, M: -Mb * cph, Kv: Kheel }); this.capsize(dt); this.record(dt); return; } // pale, scafo e pesi dalle formule che valgono per tutte (js/moto.js). Il 29er ha le curve sue, qui sotto
 
@@ -275,7 +275,7 @@ export class Boat {
     if (dn.acqua > 1) Kh += s * dn.acqua * G * .20 * Math.tanh(ar / 7); // l'acqua dentro lo scafo corre dalla parte bassa: la barca non sta piu' su da sola
     // coricata: albero e ala tengono a galla la barca finche' non si riempiono
     if (deg > 80) Kh -= Math.sign(fi) * 620 * smooth(82, 98, deg) * (1 - .97 * this.wet) * Math.sin(Math.min(Math.PI, Math.abs(fi)));
-    const hy = this.helmY * this.abH, cy = this.crewPos * this.abC, m = P.mMan * G;
+    const hy = this.helmPos * this.abH, cy = this.crewPos * this.abC, m = P.mMan * G;
     let Kc = m * (hy * cg + P.zMan * sg * this.abH) + m * (cy * cg + P.zMan * sg * this.abC); if (ay) Kc -= ay * (P.mMan * (P.zMan * cg * (this.abH + this.abC) - (hy + cy) * sg) + P.mBoat * RO.zg * cg);
     if (BA) { X += BA.X; Yh += BA.Y; N += BA.N; Kc += BA.K; } this.dip = this.bagno.crew; // un corpo che tocca l'acqua: il freno sta dalla sua parte e porta la prua da quella parte, cioe' all'orza; e l'acqua lo regge, quindi raddrizza meno
     Kc += this.mobMoment(m, deg);
@@ -287,7 +287,7 @@ export class Boat {
     this.q.heel = (Kheel - (f.board * this.bd.d + f.rud * P.rud.d)); this.q.crew = Kc; this.q.hull = Kh;
     // valori per lo strumento: positivi = sottovento sbanda / sopravvento raddrizza
     const lee = -this.windSide; this.q.sb = this.q.heel * lee; this.q.ra = -(Kc + Kh) * lee;
-    this.rm = P.mMan * G * (P.yCinghie + P.yTrap) + 350;
+    this.rm = P.mMan * G * (K.fuoriH + K.fuoriC) + 350;
     Kr += Kheel + Kc + Kh + Kd + O.K + (this.extK || 0); // extK: solo per l'esercizio della scuffia
 
     // === INTEGRAZIONE === masse aggiunte: 5% avanti, ~55% di lato
@@ -343,7 +343,7 @@ export class Boat {
   camminano(dt) {
     const { lungo: L, xTim, xPro } = this.scheda, v = 1.67 * dt, q = this.cmd; this.aftH += clamp(clamp(q.aftH, L.H[0], L.H[1]) - this.aftH, -v, v); if (!this.K.due) return;
     const pr = q.aftC < -1 || this.aftC < -1, fermo = this.aftC <= -1 && this.trap < .05 && Math.abs(this.crewY) > .64, giu = fermo || (q.trap && this.trapPhase === 'in') || (!q.trap && this.trap > 0) || this.genBusy || this.passT > 0 || this.gat ? -1 : L.C[0], vC = pr ? v * .42 : v; this.aftC += clamp(clamp(q.aftC, giu, L.C[1]) - this.aftC, -vC, vC);
-    if (this.trap < .3 && this.helmY * this.crewY > 0 && this.aftH < L.H[1] && xPro(this.aftC, this.trap, this.sv) - xTim(this.aftH) < .42) this.aftH = Math.min(L.H[1], this.aftH + v * 1.2);
+    if ((this.trap < .3 || this.trapH > .3) && this.helmY * this.crewY > 0 && this.aftH < L.H[1] && xPro(this.aftC, this.trap, this.sv) - xTim(this.aftH) < .42) this.aftH = Math.min(L.H[1], this.aftH + v * 1.2);
   }
 
   // Planata: la prua esce, lo scafo si appoggia sulla sua onda e l'attrito crolla. Parte solo se tutto torna insieme:
@@ -405,6 +405,9 @@ export class Boat {
   get handsFree() { return this.holder === 'helm' && this.passT <= 0 && this.abC > .5; } // mani del prodiere libere per il gennaker
   get crewPos() { if (this.trap <= 0) return this.crewY; const P = this.scheda, y = Math.abs(this.crewY), t = P.yTrap - (this.aftC < -1 ? Math.max(0, .84 - this.K.bordoY(P.xPro(this.aftC, this.trap))) : 0); return (Math.sign(this.crewY) || 1) * (y + this.trap * (t - y)); } // a prua il bordo e' piu' vicino al centro: stesso filo, meno leva
 
+  // lo stesso per il timoniere. helmY resta il posto da seduto, da cui e' uscito
+  get helmPos() { if (this.trapH <= 0) return this.helmY; const y = Math.abs(this.helmY); return (Math.sign(this.helmY) || 1) * (y + this.trapH * (this.scheda.yTrapH - y)); }
+
   hands(dt, c) {
     if (this.dn.palo && c.gen_up) c.gen_up = false; if (this.dn.timone) this.noRud = true;
     const H = this.abH > .5, C = this.abC > .5, tm = this.mode !== 'sail' && this.mob ? this.mob.helm : null, orza = tm && (tm.st === 'posto' ? smooth(.4, 1.3, tm.t) : tm.st === 'bordo' ? 1 : 0); // chi si fa raccogliere tiene la barra all'orza finche' la barca non e' dritta: la prua va al vento e non riparte da sola
@@ -428,13 +431,13 @@ export class Boat {
   }
 
   bodies(dt, c) {
-    if (this.mode !== 'sail') { this.trap = Math.max(0, this.trap - dt * 1.5); this.trapPhase = 'in'; return; }
-    const P = this.scheda, mob = this.passT > 0 ? .5 : 1, v = P.vBody * mob;
-    if (this.abH > .5) this.helmY = bodyMove(this.helmY, clamp(c.helmY, -P.yCinghie, P.yCinghie), Math.min(v, c.vH || 9, Math.abs(this.helmY) > .82 && Math.abs(c.helmY) > .82 ? .9 : 9), dt);
+    if (this.mode !== 'sail') { this.trap = Math.max(0, this.trap - dt * 1.5); this.trapPhase = 'in'; this.trapH = Math.max(0, this.trapH - dt * 1.5); this.trapPhaseH = 'in'; return; }
+    const P = this.scheda, K = this.K, mob = this.passT > 0 ? .5 : 1, v = P.vBody * mob;
+    if (this.abH > .5 && !(K.dueFili && this.alFilo(dt, c))) this.helmY = bodyMove(this.helmY, clamp(c.helmY, -P.yCinghie, P.yCinghie), Math.min(v, c.vH || 9, Math.abs(this.helmY) > K.sporge && Math.abs(c.helmY) > K.sporge ? .9 : 9), dt);
     if (this.abC < .5) return; const side = Math.sign(this.crewY) || 1, sv = this.aftC < -1 && this.trap < .05 && (c.farf || this.crewY * this.jibA > 0) ? smooth(.08, .30, Math.abs(this.crewY)) : 0; this.sv += clamp(sv - this.sv, -1.5 * dt, 1.5 * dt); // il fiocco e' venuto dalla sua parte: si fa indietro accanto all'albero
     if (this.trapPhase === 'in') {
       const pr = clamp(-this.aftC - 1, 0, 1), l0 = lerp(P.dentro, lerp(.40, .62, this.sv), pr), lm = pr > 0 || (c.aftC < -1 && !c.trap) ? Math.min(.6, l0) : l0; this.crewY = bodyMove(this.crewY, clamp(c.crewY, -lm, lm), pr > .05 ? .52 : v, dt); // davanti all'albero lo spazio e' poco: ci si sposta bassi, senza scatti
-      if (c.trap && Math.abs(this.crewY) > .72) { this.trapPhase = 'hook'; this.trapT = .35; this.ev.push(['hook']); }
+      if (c.trap && Math.abs(this.crewY) > K.aggancia) { this.trapPhase = 'hook'; this.trapT = .35; this.ev.push(['hook']); }
     } else if (this.trapPhase === 'hook') {
       this.trapT -= dt; if (!c.trap) this.trapPhase = 'in';
       else if (this.trapT <= 0) { this.trapPhase = 'out'; this.ev.push(['trapout']); }
@@ -445,6 +448,15 @@ export class Boat {
     } else { this.trapT -= dt; if (this.trapT <= 0) { this.trapPhase = 'in'; this.ev.push(['trapin']); } }
     this.crewY = Math.abs(this.crewY) < .001 && this.trap > 0 ? side * .8 : this.crewY;
   }
+  // Il timoniere al suo filo, dove ce n'e' uno anche per lui: gli stessi gesti del prodiere (aggancio, fuori, dentro, sgancio) e gli stessi tempi. Vero finche' e' appeso o ci sta andando: intanto il posto da cui e' uscito non cambia
+  alFilo(dt, c) {
+    const f = this.trapPhaseH;
+    if (f === 'in') { if (!c.trapH || Math.abs(this.helmY) <= this.K.agganciaH) return false; this.trapPhaseH = 'hook'; this.trapTH = .35; this.ev.push(['hookH']); }
+    else if (f === 'hook') { this.trapTH -= dt; if (!c.trapH) { this.trapPhaseH = 'in'; return false; } if (this.trapTH <= 0) { this.trapPhaseH = 'out'; this.ev.push(['trapoutH']); } }
+    else if (f === 'out') { const want = c.trapH ? clamp(c.trapExtH, .12, 1) : 0; this.trapH += clamp(want - this.trapH, -1.45 * dt, .92 * dt); if (!c.trapH && this.trapH <= .001) { this.trapH = 0; this.trapPhaseH = 'unhook'; this.trapTH = .3; } }
+    else if ((this.trapTH -= dt) <= 0) { this.trapPhaseH = 'in'; this.ev.push(['trapinH']); }
+    return true;
+  }
 
   capsize(dt) {
     if (!this.K.due) return rovescia(this, dt, diagnose); // chi va da solo (js/moto.js)
@@ -453,7 +465,7 @@ export class Boat {
       if (deg > 63 || tuffo < -.95 || (this.gat && this.gat.t >= this.gat.d)) { // oltre 55 gradi di prua sotto si va per occhio
         this.mode = 'capsized'; this.capT = 0; this.wet = 0; this.righting = null; this.wantR = false; this.capsizes++;
         this.capSide = Math.sign(this.sb) || 1; if (tuffo < -.95) { this.ingT = 0; this.p += this.capSide * 1.6; } this.cause = diagnose(this); this.ev.push(['capsize', this.cause]); this.colpoA = Math.max(Math.abs(this.p), Math.abs(this.pitchV) * 1.2); this.overboard();
-        this.cmd.trap = false; this.cmd.gen_up = false; this.cmd.aft = 0; this.aft = this.sv = 0; if (this.passT > 0) { this.passT = 0; this.passTo = null; }
+        this.cmd.trap = this.cmd.trapH = false; this.cmd.gen_up = false; this.cmd.aft = 0; this.aft = this.sv = 0; if (this.passT > 0) { this.passT = 0; this.passTo = null; }
       }
       return;
     }
@@ -484,7 +496,7 @@ export class Boat {
   // si finisce in acqua: da che punto si cade, e verso dove si nuota
   overboard() {
     const xPro = this.scheda.xPro, s = this.capSide, mk = (st, a, b, d) => ({ st, t: 0, d, a, b, s: 0, len: 0, path: null, cat: false }), wind = this.heelLee < 0; this.dry = false;
-    const hy = this.helmY, cy = this.crewPos, su = !wind && cy * s < -.3 && this.trap < .3 && this.trapPhase === 'in'; this.mob = { helm: mk('cade', [-1.0, hy * .4], [-1.02, s * .95], .75), crew: mk('cade', [-.3, cy * .4], [.55, s * (this.gat ? 0 : 1.95)], .85) };
+    const hy = this.helmPos, cy = this.crewPos, su = !wind && cy * s < -.3 && this.trap < .3 && this.trapPhase === 'in'; this.mob = { helm: mk('cade', [-1.0, hy * .4], [-1.02, s * .95], .75), crew: mk('cade', [-.3, cy * .4], [.55, s * (this.gat ? 0 : 1.95)], .85) };
     if (this.ingT === 0 && this.trap > .3) this.mob.crew = mk('cade', [xPro(this.aftC, this.trap, this.sv), cy], [3.15, Math.sign(cy) * .95], .75); // prua piantata: chi e' al trapezio vola avanti, attorno allo strallo
     if (this.gat) { this.mob.crew.st = 'gatto'; if (!wind) { this.mob.helm.st = 'dentro'; } } else if (su) { this.mob.crew.st = 'appeso'; this.mob.helm.st = hy * s < -.2 ? 'appeso' : 'cade'; } // per un attimo ci si aggrappa alla falchetta alta: e' l'ultimo momento buono per scavalcarla // con un prodiere gia' sulla deriva il timoniere resta in piedi nel pozzetto e si fa raccogliere
     this.fallT = 0; { const o = [0, 0, 0], c = this.cavo; if (c) { allaBarca(this, c.p[0], c.p[1], c.p[2], o); const y = Math.sign(o[1]) * Math.max(1.35, Math.abs(o[1])); this.mob.crew = mk('cade', [o[0], y], [o[0], y], .4); this.abC = 0; this.cavo = null; } } for (const k of ['helm', 'crew']) if (this.uomo[k]) { this.mob[k] = mk('lontano', [0, 0], [0, 0], 0); this[k === 'helm' ? 'abH' : 'abC'] = 0; } this.timona = 'helm'; // chi era gia' in acqua arriva a nuoto da dove si trova
@@ -531,7 +543,7 @@ export class Boat {
 
   record(dt) { // ultimi 5 s, per spiegare la scuffia
     this.histT -= dt; if (this.histT > 0 || this.mode !== 'sail') return; this.histT = .1;
-    this.hist.push({ t: this.t, va: this.vw, phi: this.sb, fr: this.fr * this.frV, TWA: this.TWA, AWA: this.AWA, tws: this.w.tws, trap: this.trap, crew: this.crewPos, helm: this.helmY, main: this.sMain, gen: this.hoist, r: this.r, u: this.u, al: this.al.main, fill: this.fill.gen });
+    this.hist.push({ t: this.t, va: this.vw, phi: this.sb, fr: this.fr * this.frV, TWA: this.TWA, AWA: this.AWA, tws: this.w.tws, trap: this.trap, crew: this.crewPos, helm: this.helmPos, main: this.sMain, gen: this.hoist, r: this.r, u: this.u, al: this.al.main, fill: this.fill.gen });
     if (this.hist.length > 130) this.hist.shift();
   }
 }

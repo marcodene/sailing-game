@@ -29,8 +29,8 @@ export const S49 = {
   resiste: { main: 150, jib: 360, gen: 130, albero: 6500, schianto: 2.3 }, allaga: { siede: 4100, sotto: .14, pieno: 260, avvisi: [25, 90, 190] },
   urti: { contorno: [[2.49, .02], [2.2, .11], [1.7, .29], [1.2, .47], [.7, .63], [.3, .75], [.09, 1.40], [-.6, 1.446], [-1.6, 1.446], [-2.47, 1.44], [-2.495, .75]], zb: .43, zf: -.14, I: [620, .9], roll: 1500, prua: 2, spigolo: [-2.4, 1.3], specchio: [-2.3, .7], palo: 2.7, alberi: [8.4, 6.5, 4.5, 2.5], cima: 8.7, vele: 8.8 },
 
-  // --- equipaggio --- il timoniere va al trapezio anche lui: qui e' dentro yCinghie, perche' non deve lasciare niente per uscire. Metri dalla mezzeria, coi piedi sul bordo dell'ala a 1,446 [m] e il peso un metro scarso piu' fuori [s]
-  yCinghie: 2.25, yTrap: 2.40, zMan: .75, vBody: 1.9, dentro: 1.38,
+  // --- equipaggio --- vanno al trapezio tutti e due. Metri dalla mezzeria: seduti sull'ala le anche arrivano poco dentro il suo bordo, che sta a 1,446 [m]; appesi, coi piedi sul bordo, il peso sta un metro scarso piu' fuori [s]. Il timoniere ha lo stick in mano e sta un filo meno disteso
+  trapezi: 2, yCinghie: 1.42, yTrap: 2.40, yTrapH: 2.36, zMan: .75, vBody: 1.9, dentro: 1.38, dentroH: 1.38, aggancia: 1.10, agganciaH: 1.10, sporge: 1.30, centro: 1.10,
   seduto: [1.3, 1.6, 1.38, 1.5], stringe: -.6,
   lungo: { H: [-1, 1.4], C: [-1, 1.4] }, xTim: f => (f >= 0 ? lerp(-1.25, -1.95, Math.min(1.2, f)) : lerp(-1.25, -.95, -f)), xPro: f => (f >= 0 ? lerp(-.65, -1.50, Math.min(1.2, f)) : lerp(-.65, -.25, Math.min(1, -f))), inPunta: () => 0,
   possibile: (kn, a, gen) => 1.25 * possibile(kn, a, gen), // [s]
