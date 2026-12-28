@@ -127,8 +127,11 @@ export class Boat {
   // di quanto pende l'acqua sotto la barca in questo momento, e quanto in fretta: serve quando lo stato arriva da un altro computer
   pendi(waves) { const s = Math.sin(this.psi), c = Math.cos(this.psi), q = this._q || (this._q = {}), wl = this.wl = waves.lungo || 0, pe = d => { waves.lunga(this.x - (this.u * s + this.v * c) * d, this.y - (this.u * c - this.v * s) * d, this.t - d, q); return wl * Math.atan(q.pend * (waves.dx * c - waves.dy * s)); }; this.pende = pe(0); this.vpende = clamp((this.pende - pe(.05)) / .05, -3, 3); }
 
+  // tutti e due gia' sopravvento, da seduti (q: quanto in fuori, da 0 a 1) o, dove ci sono due fili, appesi
+  sporgono(q, appesi) { const P = this.scheda, w = this.windSide, c = this.cmd; c.helmY = this.helmY = w * lerp(.55, P.dentroH, q); c.crewY = this.crewY = w * lerp(.3, P.dentro, q); if (!appesi) return; this.trap = this.trapH = c.trapExt = c.trapExtH = 1; this.trapPhase = this.trapPhaseH = 'out'; c.trap = c.trapH = true; }
+
   // ferma ad aspettare il via: vele lasche che sbattono, boma gia' sottovento, i due seduti sopravvento quanto chiede il vento (m/s)
-  inAttesa(tws) { const w = this.windSide, y = clamp((tws / KN - 6) / 16, 0, 1), c = this.cmd; this.boom = -w * 54 * D; this.jibA = -w * 34 * D; c.helmY = this.helmY = w * lerp(.35, 1.0, y); c.crewY = this.crewY = w * lerp(.05, .85, y); }
+  inAttesa(tws) { const w = this.windSide, y = clamp((tws / KN - 6) / 16, 0, 1), c = this.cmd, l = this.K.largo; this.boom = -w * 54 * D; this.jibA = -w * 34 * D; c.helmY = this.helmY = w * Math.min(lerp(.35, 1.0, y) * l, this.K.dueFili ? this.scheda.dentroH : 9); c.crewY = this.crewY = w * Math.min(lerp(.05, .85, y) * l, this.K.dueFili ? this.scheda.dentro : 9); }
 
   step(dt, field, waves) {
     const P = this.scheda, K = this.K, NF = K.nf, SC = P.scafo, FETTE = K.fette, GAL = SC.gal, i8 = K.im * 8, i4 = K.im * 4, c = this.cmd, w = field.sample(this.x, this.y, this.t, this.w), spo = this.scie ? this.scie.su(this, w) : null; // spo: che cosa fanno al vento le altre barche (js/aria.js)
