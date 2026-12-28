@@ -31,7 +31,7 @@ export class Analisi {
 
   // ---------- il foglio ----------
   monta() {
-    const { A, X } = this, el = this.el = E('div', 'sheet'), F = E('div'), V = A.voci, L = this.classifica(); el.id = 'analisi'; el.tabIndex = -1; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', T('Analisi')); const testa = E('header'); testa.append(E('h2', null, L.titolo), E('p', null, this.conto(L, A)));
+    const { A, X } = this, el = this.el = E('div', 'sheet'), F = E('div'), V = A.voci, L = this.classifica(); el.id = 'analisi'; el.tabIndex = -1; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', T('Analisi')); const testa = E('header'); testa.append(E('h2', null, L.titolo), this.riga = E('p', null, this.conto(L, A))); if (L.chi && L.t === null) this.aspetta();
     const m = E('div', 'campo'), c = this.c = E('canvas'); c.setAttribute('aria-hidden', 'true'); m.append(c); const ol = E('ol'); this.righe = V.map((v, i) => { const si = this.rivedibile(v), li = E('li'), b = E('button'), t = E('span'); b.type = 'button'; b.disabled = !si; b.append(E('i', null, String(i + 1)), E('b', null, T('{0} s', Math.round(v.s))), t); t.append(E('em', null, dove(v, X.gara.laps)), E('span', null, grande(perche(v, id => this.nomi.get(id))))); if (si) b.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z"/></svg>'); b.onclick = () => this.rivedi(v); b.onfocus = b.onpointerenter = () => { this.scelta = i; this.disegna(); }; li.append(b); ol.append(li); return b; }); ol.onpointerleave = () => { this.scelta = -1; this.disegna(); }; this.scelta = -1;
     const p = E('div', 'btns'), x = E('button', 'indietro', T('Indietro')); x.type = 'button'; x.onclick = () => this.chiudi(); p.append(x); const lista = E('div', 'lista'); if (V.length) lista.append(ol); lista.append(p); F.append(testa, m, lista); el.append(F); this.righe = this.righe.filter(b => !b.disabled);
   }
@@ -40,6 +40,8 @@ export class Analisi {
     const { X } = this, S = this.G.S, f = this.a.folla?.(), R = f && [f.fatto, f.resto].find(r => r && r.C.o === S.o), io = X.tempo, k = X.paragone, q = X.altri.find(q => q.id === X.chi[k]) || (k >= 0 && X.chi[k] === 'fantasma' ? { nome: this.nomi.get('fantasma'), t: X.tFantasma } : null); let t = q?.t ?? null; if (q && t === null && R) t = R.ordine().find(r => r.nome === q.nome)?.t ?? null;
     return { io, chi: q?.nome || '', t, d: io !== null && t !== null ? io - t : null, titolo: io !== null ? mmss(io) : T('Non arrivati') };
   }
+  // chi arriva primo non sa ancora il tempo degli altri: la fine della loro regata si calcola intanto che si legge (js/flottaui.js), e la riga si completa da sola
+  aspetta() { const el = this.el; setTimeout(() => { if (this.el !== el || !el) return; const L = this.classifica(); if (L.t === null) return this.aspetta(); this.riga.textContent = this.conto(L, this.A); }, 700); }
   // una riga sola: quanto ci ha messo il primo degli altri, e quanti secondi persi ci sono qui sotto
   conto(L, A) {
     const p = A.persi, d = L.d === null ? null : Math.round(L.d), chi = d === null ? '' : (d >= 0 ? T('{0} {1}, {2} s prima.', L.chi, mmss(L.t), d) : T('{0} {1}, {2} s dopo.', L.chi, mmss(L.t), -d)) + ' '; return chi + (p ? T('Qui sotto {0} s persi', p) : T('Navigata bene: nessun errore costa più di {0} s', Math.ceil(A.soglia)));

@@ -148,7 +148,7 @@ export function analizza(X, spia) {
 // ---------- le voci ----------
 // Dai secondi alle poche righe che si leggono: una per causa, dalla piu' cara. Ogni voce dice quanti secondi, dove (gamba), perche' (i numeri per la frase), e i momenti: dove sta sulla mappa e da che istante rivederla
 const RIGHE = 5, GUARDA = 40; // righe al massimo; righe del diario (dieci secondi) del momento peggiore da rivedere
-export const soglia = T => Math.max(2, .008 * T); // secondi sotto i quali non si dice: non sarebbe piu' vero di quanto e' precisa la misura
+export const soglia = T => Math.max(3, .008 * T); // secondi sotto i quali non si dice: non sarebbe piu' vero di quanto e' precisa la misura
 function racconta(E) {
   const { C, R, P, n, z, a, rl, V, an, dt, S, W, G, B, bordi, partito, p, vm, q, X, media, gen } = E, V0 = [], ms = E.soglia = soglia(E.T), nodi = i => Math.abs(V[Math.max(0, Math.min(z, i))]) / KN, gamba = i => G[E.dove(i)];
   const voce = (c, s, momenti, x = {}, g) => { if (!(s >= ms && momenti.length)) return; g ??= gamba(momenti[0].i); V0.push({ c, s, x, g, giro: c === 'boa' || c === 'boa2' ? C.lap[Math.max(0, momenti[0].i - 1)] : g && (g.leg === 1 || g.leg === 2) ? g.lap : 0, momenti }); }, momento = (i, i0, i1, s) => ({ i, i0, i1, s });
