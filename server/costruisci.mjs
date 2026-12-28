@@ -1,6 +1,6 @@
 // npm run build: copia in dist/ solo quello che serve al gioco e accende la voce "Online". Niente prove, attrezzi, note.
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
-export const ELENCO = /^(index\.html|favicon\.ico|[\w-]+\.css|js\/([\w-]+\/)*[\w-]+\.js|lingue\/[\w-]+\.js|data\/[\w-]+\.(json|webp)|fonts\/[\w-]+\.(woff2|txt)|vendor\/[\w.-]+\.(js|txt))$/;
+export const ELENCO = /^(index\.html|prova\.html|favicon\.ico|[\w-]+\.css|js\/([\w-]+\/)*[\w-]+\.js|lingue\/[\w-]+\.js|data\/[\w-]+\.(json|webp)|fonts\/[\w-]+\.(woff2|txt)|vendor\/[\w.-]+\.(js|txt))$/;
 export const MIME = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', webp: 'image/webp', woff2: 'font/woff2', txt: 'text/plain; charset=utf-8', ico: 'image/x-icon' };
 // il gioco mostra la voce "Online" solo se trova questo segno: la copia che sta dentro Claude non ce l'ha e non prova nemmeno
 export const segna = t => { if (!t.includes('<meta charset="utf-8">')) throw new Error('index.html: manca il punto dove mettere il segno'); return t.replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="rete" content="1">'); };
