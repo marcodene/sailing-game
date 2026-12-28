@@ -93,10 +93,11 @@ export class Scia {
   // Schiuma dal contatto. Ogni zona lascia sull'acqua che passa una quantita' che non dipende dai fotogrammi: per = quanta ne tocca a questo fotogramma
   schiuma({ c, b, forza = 1 }, dt) {
     if (b.mode !== 'sail') return; const T = this.timbra, S = c.scafo, u = Math.abs(c.u), via = u * dt, pl = (b.plane || 0) * smooth(3.4, 7, u), F = c.F, per = L => via / (2 * L + via) * 1.18 * forza, qui = X => [b.x + c.fx * X, b.y + c.fy * X];
-    const poppa = Math.max(S[0].k, S[1].k); // lo specchio lascia un getto compatto, largo quanto e' bagnato; piano, solo un filo di merletto
-    if (poppa > .02 && u > .8) { const L = .5, [x, y] = qui(F.poppa - .35), k = poppa * per(L), C = lerp(.70 * smooth(1.8, 4.4, u), 1.75, pl); T.metti(x, y, c.fx * (L + via / 2), c.fy * (L + via / 2), lerp(.40, .56, pl), 2, b.t * .37 % 1, 0, 0, C * k, lerp(.55, 1, pl) * smooth(1, 3, u) * k, lerp(.8, .45, pl)); }
+    const poppa = Math.max(S[0].k, S[1].k), lar = F.spigolo[0] / .522; // lar: quanto lo specchio e' piu' largo di quello del 29er
+    // lo specchio lascia un getto compatto, largo quanto e' bagnato; piano, solo un filo di merletto
+    if (poppa > .02 && u > .8) { const L = .5, [x, y] = qui(F.poppa - .35), k = poppa * per(L), C = lerp(.70 * smooth(1.8, 4.4, u), 1.75, pl); T.metti(x, y, c.fx * (L + via / 2), c.fy * (L + via / 2), lerp(.40, .56, pl) * lar, 2, b.t * .37 % 1, 0, 0, C * k, lerp(.55, 1, pl) * smooth(1, 3, u) * k, lerp(.8, .45, pl)); }
     // dove passa lo scafo l'acqua resta liscia e rimescolata
-    if (c.bagnato > .05 && u > .8) { const a = c.coda, z = c.stacco, L = Math.max(.3, (z - a) / 2), [x, y] = qui((a + z) / 2); T.metti(x, y, c.fx * (L + via / 2), c.fy * (L + via / 2), lerp(.70, 1.0, pl), 1, 0, 0, smooth(.8, 3, u) * per(L), 0, .10 * pl * per(L), 0); }
+    if (c.bagnato > .05 && u > .8) { const a = c.coda, z = c.stacco, L = Math.max(.3, (z - a) / 2), [x, y] = qui((a + z) / 2); T.metti(x, y, c.fx * (L + via / 2), c.fy * (L + via / 2), lerp(.70, 1.0, pl) * lar, 1, 0, 0, smooth(.8, 3, u) * per(L), 0, .10 * pl * per(L), 0); }
     for (const q of S) { // lungo il bordo bagnato l'acqua si rompe dove lo scafo la spinge via in fretta
       if (!(q.k > .02)) continue; const f = q.din / q.lun, k = smooth(50, 420, f) * smooth(1.5, 4.5, u); if (k > .02) { const L = q.lun / 2, w = .10 + .10 * k; T.metti(q.bx + q.nx * w * .5, q.by + q.ny * w * .5, c.fx * (L + via / 2), c.fy * (L + via / 2), w, 1, q.i * .13 % 1, 0, 0, .75 * k * per(L), .4 * k * per(L), .7); }
       const B = q.colpo > .5 ? smooth(.9, 3.8, q.botta) * forza : 0; if (B > .02) { const R = .40 + .50 * B, g = B * Math.min(1, dt * 22); T.metti(q.bx + q.nx * R * .5, q.by + q.ny * R * .5, c.fx * R, c.fy * R, R, 0, q.i * .21 % 1, 0, 1.5 * g, 3.2 * g, 3.0 * g, .45); } }
@@ -134,7 +135,7 @@ class Traccia {
     const S = this.s, F = c.F, x = b.x + c.fx * F.poppa, y = b.y + c.fy * F.poppa, l = S[1] || S[0]; if (l && Math.hypot(x - l.x, y - l.y) > 25) S.length = 0;
     if (S.length < 2 || Math.hypot(x - S[1].x, y - S[1].y) > PASSO) { S.unshift({}); if (S.length > NT) S.pop(); }
     const u = Math.abs(c.u), pl = (b.plane || 0) * smooth(3.4, 7, u), vela = b.mode === 'sail', k = vela ? Math.max(c.scafo[0].k, c.scafo[1].k) : 0, v = Math.hypot(c.vx, c.vy) || 1; let r0 = 0, r1 = 0; if (vela) for (const q of c.scafo) if (q.lato < 0) r0 += q.din; else r1 += q.din;
-    Object.assign(S[0], { x, y, t: b.t, dx: v > .3 ? c.vx / v : c.fx, dy: v > .3 ? c.vy / v : c.fy, g: k * lerp(.50 * smooth(1.8, 4.4, u), 1.25, pl), s: smooth(120, 900, r0) * smooth(4, 7, u), d: smooth(120, 900, r1) * smooth(4, 7, u), y0: .55 + .13 * u, sp: vela ? Math.min(1, c.bagnato * 1.5) * smooth(.8, 3, u) : 0 });
+    Object.assign(S[0], { x, y, t: b.t, dx: v > .3 ? c.vx / v : c.fx, dy: v > .3 ? c.vy / v : c.fy, g: k * lerp(.50 * smooth(1.8, 4.4, u), 1.25, pl), s: smooth(120, 900, r0) * smooth(4, 7, u), d: smooth(120, 900, r1) * smooth(4, 7, u), y0: .55 * (F.spigolo[0] / .522) + .13 * u, sp: vela ? Math.min(1, c.bagnato * 1.5) * smooth(.8, 3, u) : 0 });
     const P = this.p.array, A = this.a.array, B = this.b.array; for (let i = 0; i < S.length; i++) { const q = S[i], e = b.t - q.t, w = q.y0 + 1.0 + .16 * e; for (let j = 0; j < 2; j++) { const g = j ? 1 : -1, k3 = (i * 2 + j) * 3, k4 = (i * 2 + j) * 4; P[k3] = q.x + q.dy * w * g; P[k3 + 1] = q.y - q.dx * w * g; P[k3 + 2] = 0; A[k4] = w * g; A[k4 + 1] = e; A[k4 + 2] = q.g; A[k4 + 3] = j ? q.d : q.s; B[k4] = q.y0; B[k4 + 1] = w; B[k4 + 2] = q.sp; B[k4 + 3] = altra; } }
     this.g.setDrawRange(0, Math.max(0, S.length - 1) * 6); this.p.needsUpdate = this.a.needsUpdate = this.b.needsUpdate = true;
   }
