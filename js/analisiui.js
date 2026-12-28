@@ -1,6 +1,6 @@
 // La schermata dell'analisi, una sola: a sinistra il campo visto dall'alto col vento in alto, la mia rotta e quella del primo degli altri, e sulla mia i punti dove si e' perso di piu'; a destra le stesse voci, dalla piu' cara. Toccando una riga si rivede quel momento, e chiuso il replay si torna qui.
 // I conti stanno in js/analisi.js. Tutto il DOM nasce qui, lo stile in analisi.css: in main.js ci sono solo i ganci.
-import { Diario, analizza, raccogli, dove, perche } from './analisi.js';
+import { Diario, analizza, raccogli, dove, perche, SALTO } from './analisi.js';
 import { T } from './lingua.js';
 import { clamp } from './wind.js';
 const $ = i => document.getElementById(i), E = (tag, cl, testo) => { const e = document.createElement(tag); if (cl) e.className = cl; if (testo != null) e.textContent = testo; return e; }, mmss = s => { const q = Math.round(s); return Math.floor(q / 60) + ':' + String(q % 60).padStart(2, '0'); };
@@ -43,7 +43,8 @@ export class Analisi {
   aspetta() { const el = this.el; setTimeout(() => { if (this.el !== el || !el) return; const L = this.classifica(); if (L.t === null) return this.aspetta(); this.riga.textContent = this.conto(L, this.A); }, 700); }
   // una riga sola: quanto ci ha messo il primo degli altri, e quanti secondi persi ci sono qui sotto
   conto(L, A) {
-    const p = A.persi, d = L.d === null ? null : Math.round(L.d), chi = d === null ? '' : (d >= 0 ? T('{0} {1}, {2} s prima.', L.chi, mmss(L.t), d) : T('{0} {1}, {2} s dopo.', L.chi, mmss(L.t), -d)) + ' '; return chi + (p ? T('Qui sotto {0} s persi', p) : T('Navigata bene: nessun errore costa più di {0} s', Math.ceil(A.soglia)));
+    const p = A.persi, r = Math.round(A.totale - p), d = L.d === null ? null : Math.round(L.d), m = Math.ceil(A.soglia), chi = d === null ? '' : (d >= 0 ? T('{0} {1}, {2} s prima.', grande(L.chi), mmss(L.t), d) : T('{0} {1}, {2} s dopo.', grande(L.chi), mmss(L.t), -d)) + ' ';
+    return chi + (p ? (r >= Math.max(8, .15 * p) ? T('Qui sotto {0} s persi, altri {1} un po’ alla volta', p, r) : T('Qui sotto {0} s persi', p)) : r > 2.5 * m ? T('Nessun errore sopra i {0} s: {1} s persi un po’ alla volta', m, r) : T('Navigata bene: nessun errore costa più di {0} s', m));
   }
 
   // ---------- la mappa ----------
@@ -55,7 +56,7 @@ export class Analisi {
     g.lineJoin = g.lineCap = 'round'; const linea = (L, cl, w) => { g.strokeStyle = cl; g.lineWidth = w; g.beginPath(); L.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.stroke(); };
     // il vento, la linea di partenza e le boe, coi colori che hanno in acqua
     { const [x, y] = [W / 2, 15]; g.fillStyle = 'rgba(242,247,246,.8)'; g.beginPath(); g.moveTo(x, y + 11); g.lineTo(x + 7, y - 9); g.lineTo(x, y - 5); g.lineTo(x - 7, y - 9); g.fill(); } g.setLineDash([5, 5]); linea([P(0, -R.w), P(0, R.w)], 'rgba(242,247,246,.6)', 1.5); g.setLineDash([]); const boa = (p, cl) => { g.fillStyle = cl; g.beginPath(); g.arc(...P(...R.ar(...p)), 5.5, 0, 7); g.fill(); }; boa(R.windMark, '#ff6a13'); boa(R.leeMark, '#ffd21f');
-    if (punti.length) linea(punti.map(p => P(...p)), 'rgba(3,30,38,.78)', 3.4); /* l'altra sempre scura e sottile: col colore della sua barca, rosso o arancio, si confonderebbe coi tratti persi */ const mia = (i0, i1, s = 1) => { const L = []; for (let i = i0; i <= i1; i += s) L.push(P(A.a[i], A.rl[i])); L.push(P(A.a[i1], A.rl[i1])); return L; }; linea(mia(A.via, n, 2), 'rgba(4,28,34,.6)', 6); linea(mia(A.via, n, 2), '#fff', 2.6);
+    if (punti.length) for (let i = 1, da = 0; i <= punti.length; i++) if (i === punti.length || Math.hypot(punti[i][0] - punti[i - 1][0], punti[i][1] - punti[i - 1][1]) > SALTO) { if (i - da > 1) linea(punti.slice(da, i).map(p => P(...p)), 'rgba(3,30,38,.78)', 3.4); da = i; } /* l'altra sempre scura e sottile: col colore della sua barca, rosso o arancio, si confonderebbe coi tratti persi */ const mia = (i0, i1, s = 1) => { const L = []; for (let i = i0; i <= i1; i += s) L.push(P(A.a[i], A.rl[i])); L.push(P(A.a[i1], A.rl[i1])); return L; }; linea(mia(A.via, n, 2), 'rgba(4,28,34,.6)', 6); linea(mia(A.via, n, 2), '#fff', 2.6);
     // dove si e' perso: il tratto in corallo, e il numero della riga. Il momento piu' caro col numero, gli altri con un punto
     const V = A.voci, forte = this.scelta; V.forEach((v, i) => { if (forte >= 0 && forte !== i) return; for (const m of v.momenti) if (m.i1 > m.i0 + 3) linea(mia(Math.max(A.via, m.i0), Math.min(n, m.i1)), forte === i ? '#ff6a4d' : 'rgba(255,106,77,.8)', forte === i ? 5 : 3.4); });
     const presi = []; const ordine = V.map((v, i) => i).sort((p, q) => (p === forte ? 1 : 0) - (q === forte ? 1 : 0) || q - p); for (const i of ordine) V[i].momenti.forEach((m, j) => { const p = P(A.a[m.i], A.rl[m.i]); if (j) { g.fillStyle = '#ff6a4d'; g.strokeStyle = '#041c22'; g.lineWidth = 1.5; g.beginPath(); g.arc(...p, 4.5, 0, 7); g.fill(); g.stroke(); } });
@@ -71,5 +72,8 @@ export class Analisi {
   rivedibile(v) { return this.a.replay().pronto && this.ora(v) !== null; }
   rivedi(v) { const r = this.a.replay(), t = this.ora(v), b = document.activeElement; if (t === null || !r.apri(true)) return; r.poi = () => { if (!this.visibile) return; this.disegna(); b?.focus?.({ preventScroll: true }); }; r.corre = true; r.salta(t - PRIMA); r.mostra(); }
 }
-// una barca che non c'era: il fantasma della regata del giorno, letto dal suo nastro come se fosse stata in acqua
-function fantasma(X, { nome, R, t }) { const Z = new Float32Array(X.na * 4), o = {}; for (let k = 0; k < X.na; k++) { const q = X.C.t[Math.min(X.n - 1, k * 2)] - X.scarto; if (q < R.da || q > R.a || !R.posa(0, q, o)) continue; const leg = ['via', 'bolina', 'poppa', 'arrivo', 'fine'].indexOf(R.gamba(0, q)); Z[k * 4] = o.x; Z[k * 4 + 1] = o.y; Z[k * 4 + 2] = Math.max(0, leg) + 8; Z[k * 4 + 3] = 1; } X.A = [...X.A, Z]; X.chi = [...X.chi, 'fantasma']; X.paragone = X.A.length - 1; X.tFantasma = t ?? null; }
+// una barca che non c'era: il fantasma della regata del giorno, letto dal suo nastro come se fosse stata in acqua. Il giro non sta nella gamba: si conta, ogni volta che dalla poppa si torna di bolina
+function fantasma(X, { nome, R, t }) {
+  const Z = new Float32Array(X.na * 4), o = {}; let prima = 0, giro = 1; for (let k = 0; k < X.na; k++) { const q = X.C.t[Math.min(X.n - 1, k * 2)] - X.scarto; if (q < R.da || q > R.a || !R.posa(0, q, o)) continue; const leg = Math.max(0, ['via', 'bolina', 'poppa', 'arrivo', 'fine'].indexOf(R.gamba(0, q))); if (leg === 1 && prima === 2) giro++; prima = leg; Z[k * 4] = o.x; Z[k * 4 + 1] = o.y; Z[k * 4 + 2] = leg + 8 * giro; Z[k * 4 + 3] = 1; }
+  X.A = [...X.A, Z]; X.chi = [...X.chi, 'fantasma']; X.paragone = X.A.length - 1; X.tFantasma = t ?? null;
+}
