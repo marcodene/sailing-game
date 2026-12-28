@@ -36,8 +36,8 @@ const D29 = {
   calza: { bocca: [1.60, .545, -.02], dentro: [1.46, .36, -.02] },
   fili: [{ s: -1, chi: 'crew' }, { s: 1, chi: 'crew' }], // i fili del trapezio: da che parte, e di chi
   // man: distanza fra anello e maniglia lungo il cavo; bordo: dove preme la suola di chi e' fuori; passi: secondi della clip in cui stacca e appoggia il piede di prua e quello di poppa, e quanto si alza in piu'
-  // per ognuno: corsa, dove sta il peso seduto sul bordo e tutto fuori (come nella fisica); riposo: dove l'elastico tiene l'anello libero, appena dietro la sartia. ala: null se dal pozzetto si passa subito al bordo
-  trap: { man: .58, bordo: x => Math.min(.885, K29.bordoY(x) + .033), passi: { prua: [.44, .66, .06], poppa: [.74, .95, .07] }, ala: null, crew: { corsa: () => [.88, 1.8], riposo: { x: -.15, y: .65, z: .80 } } },
+  // per ognuno: corsa, dove sta il peso seduto sul bordo e tutto fuori (come nella fisica); avanti: di quanto in piu' il piede di prua va avanti, quando esce e poi; riposo: dove l'elastico tiene l'anello libero, appena dietro la sartia; porta: da quando e in quanti secondi la mano porta l'anello al gancio. ala: null se dal pozzetto si passa subito al bordo
+  trap: { man: .58, porta: [.13, .19], bordo: x => Math.min(.885, K29.bordoY(x) + .033), passi: { prua: [.44, .66, .06], poppa: [.74, .95, .07] }, ala: null, crew: { corsa: () => [.88, 1.8], avanti: [0, 0], riposo: { x: -.15, y: .65, z: .80 } } },
   // dove la barca disegnata si appoggia sulle increspature: [avanti, a dritta, quanto conta (0: meno planando)]; lungo e largo: per farne un assetto; prua: dove si guarda se l'acqua sale
   fianco: { stampo: '', fondo: 0, numero: [1.22, .13, .74, .235], riga: [.345, .012, -1.7, 2.12] }, // numero sulla prua: dove comincia, quota, lunghezza, altezza; riga colorata: quota, onda, da dove a dove
   posa: { punti: [[1.7, 0, 0], [.7, -.42, 1], [.7, .42, 1], [-.6, -.62, 1.3], [-.6, .62, 1.3], [-1.8, -.5, 1.2], [-1.8, .5, 1.2]], lungo: 1.75, largo: .29, prua: 1.9 },
@@ -108,8 +108,8 @@ const D49 = {
   stick: { due: true, L: 2.4, presa: 2.32, ala: [.313, .100, .945] }, // ala: da che parte guarda quello lasciato, appoggiato sull'ala di dritta
   calza: { bocca: [1.865, .481, 0], dentro: [1.70, .40, 0] },
   fili: [{ s: -1, chi: 'crew' }, { s: 1, chi: 'crew' }, { s: -1, chi: 'helm' }, { s: 1, chi: 'helm' }],
-  // riposo.segue: l'anello libero sta tanto piu' a prua di chi e' seduto accanto, se no il filo dell'uno finirebbe addosso all'altro. ala.piede: dove stanno i piedi di chi siede con le anche a z metri dalla mezzeria: sul fondo finche' ci arriva, poi contro il fianco del pozzetto, poi sull'ala
-  trap: { man: .60, bordo: ORLO, passi: { prua: [.24, .48, .08], poppa: [.50, .80, .09] }, ala: { piede: PIEDE49 }, crew: { corsa: x => [ORLO(x) - .005, 2.40], riposo: { x: -.14, y: .96, z: 1.04, segue: .46 } }, helm: { corsa: x => [ORLO(x) - .005, 2.36], riposo: { x: -.80, y: .96, z: 1.20, segue: .42 } } },
+  // riposo.segue: l'anello libero sta tanto piu' a prua di chi e' seduto accanto, se no il filo dell'uno finirebbe addosso all'altro. ala.piede: dove stanno i piedi di chi siede con le anche a z metri dalla mezzeria: sul fondo finche' ci arriva, poi contro il fianco del pozzetto, poi sull'ala; ala.prua: oltre non ci si mette il piede, c'e' la sartia
+  trap: { man: .60, porta: [.165, .25], bordo: ORLO, passi: { prua: [.24, .48, .08], poppa: [.50, .80, .09] }, ala: { piede: PIEDE49, prua: -.42 }, crew: { corsa: x => [ORLO(x) - .005, 2.40], avanti: [.12, .05], riposo: { x: -.14, y: .96, z: 1.04, segue: .46 } }, helm: { corsa: x => [ORLO(x) - .005, 2.36], avanti: [.17, .08], riposo: { x: -.80, y: .96, z: 1.20, segue: .42 } } },
   fianco: { stampo: '49', fondo: .60, numero: [1.16, .115, .80, .235], riga: [.318, .010, -2.3, 2.22] },
   posa: { punti: [[1.95, 0, 0], [.85, -.42, 1], [.85, .42, 1], [-.65, -.62, 1.3], [-.65, .62, 1.3], [-2.05, -.58, 1.2], [-2.05, .58, 1.2]], lungo: 2.2, largo: .31, prua: 2.1 },
   punta: .51,

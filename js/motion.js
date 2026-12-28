@@ -76,9 +76,9 @@ export class Crewman {
   }
   // Quando il corpo passa dalle regole della barca a quelle del trapezio, o torna, il piede riparte da dove si vedeva: lo scarto si scioglie in due decimi
   salda(dt) {
-    const via = this.ap.on; for (const n of S2) { const g = this.q.foot[n], Z = (this.sal ||= {})[n] ||= { k: 0 }, B = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(V().crossVectors(g.up, g.toe).normalize(), V().crossVectors(g.toe, V().crossVectors(g.up, g.toe)).normalize(), g.toe.clone().normalize())), b = g.bend || 0;
-      if (dt > 0 && Z.p && this.viaP !== undefined && this.viaP !== via) { Z.k = 1; Z.dp = Z.p.clone().sub(g.p); if (Z.dp.length() > .25) Z.k = 0; Z.dq = Z.q.clone().multiply(B.clone().invert()); Z.db = Z.b - b; } else if (Z.k > 0) Z.k = Z.k < .004 ? 0 : Z.k * Math.exp(-dt * 13);
-      if (Z.k > 0) { g.p = g.p.clone().addScaledVector(Z.dp, Z.k); B.premultiply(new Quaternion().slerp(Z.dq, Z.k)); g.toe = V(0, 0, 1).applyQuaternion(B); g.up = V(0, 1, 0).applyQuaternion(B); g.bend = b + Z.db * Z.k; } Z.p = g.p.clone(); Z.q = B; Z.b = g.bend || 0; } this.viaP = via;
+    const via = this.ap.on, perno = q => (BD.trap.ala ? V(0, -this.s.ank, -.040) : V()).applyQuaternion(q); /* con le ali il piede gira attorno al tallone, che non si sposta */ for (const n of S2) { const g = this.q.foot[n], Z = (this.sal ||= {})[n] ||= { k: 0 }, B = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(V().crossVectors(g.up, g.toe).normalize(), V().crossVectors(g.toe, V().crossVectors(g.up, g.toe)).normalize(), g.toe.clone().normalize())), b = g.bend || 0;
+      if (dt > 0 && Z.p && this.viaP !== undefined && this.viaP !== via) { Z.k = 1; Z.dp = Z.p.clone().add(perno(Z.q)).sub(g.p).sub(perno(B)); if (Z.dp.length() > .25) Z.k = 0; Z.dq = Z.q.clone().multiply(B.clone().invert()); Z.db = Z.b - b; } else if (Z.k > 0) Z.k = Z.k < .004 ? 0 : Z.k * Math.exp(-dt * 13);
+      if (Z.k > 0) { const o = perno(B); g.p = g.p.clone().add(o).addScaledVector(Z.dp, Z.k); B.premultiply(new Quaternion().slerp(Z.dq, Z.k)); g.p.sub(perno(B)); g.toe = V(0, 0, 1).applyQuaternion(B); g.up = V(0, 1, 0).applyQuaternion(B); g.bend = b + Z.db * Z.k; } Z.p = g.p.clone(); Z.q = B; Z.b = g.bend || 0; } this.viaP = via;
   }
   // m: il modello della barca. Si ricorda dove stavano corpo, mani e piedi negli ultimi due fotogrammi, nel mondo e nella barca: chi cade o si tuffa parte con la velocita' che aveva (js/mare.js)
   done(dt, m) {
