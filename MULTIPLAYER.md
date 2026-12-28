@@ -94,6 +94,34 @@ The host chooses **Challenge** and picks one: the ones for a single player, and 
 
 Tested with `node test/rete/sfide.mjs` (three boats, line drops, reloads, a mate who vanishes, a series; with nobody at the keys the online boat is within 3 cm of the offline one after twelve seconds) and with three real pages, `python3 test/rete/pagine_sfida.py`.
 
+## Race of the day
+
+Menu: **Race**, then **Race of the day**. No room and no code: everybody sails it alone, as many times as he likes, from midnight to midnight in Rome.
+
+- Wind, gusts, waves and course come from the date (`js/giorni.js`): same date, same race on every page. Seven kinds of day, all seven every week in a different order. About five minutes a race; twelve at most.
+- Same boat, same mate and same damage for everybody. Role, who holds the mainsheet, help level and which controls the computer handles are free. Three rankings: helm, crew, two on one keyboard.
+- One line a person, his best. The menu shows the first five and yours.
+- The **ghost** is the first of the ranking, or your own best when there is no service. It does not touch the water, cast shadows or make dirty air, and it fades out within a few metres of your boat. Under the clock, how many seconds it is ahead or behind, counted along the course.
+
+**A time cannot be made up.** The page sends the commands, not the time: which key was down at which physics step (9 to 36 kB). The service sails the whole race again with the same physics (`rifai` in `js/giorno.js`), and the time in the ranking is the one it finds. The ghost comes from there too. A changed page can only send other commands, and they are sailed with the real rules. What this does not stop is a program that sails well.
+
+| Case | What happens |
+|---|---|
+| Nobody touched the controls (fewer than ten commands after the start) | Not in the ranking: the computer sailed |
+| Started before midnight | Twenty minutes to arrive in that day's ranking |
+| The page is older than the service and the race comes out different | "The game has changed: reload the page" |
+| Service unreachable, quota used up | The time stays on the sheet, with a key to send it again |
+| No `<meta name="rete">` in the page (the copy inside Claude) | Same race, no ranking; your own best and your own ghost, kept in the browser |
+| More than fifteen arrivals in ten minutes from one address | Wait |
+
+**What is kept, and for how long.** Name, time and the ghost of the first, for eight days, then everything is deleted. Whoever opens the menu can read names and times. A page is recognised by a random number in its browser; the service keeps only a hash of it and never sends it out. Internet addresses are used to count arrivals, in memory, and are not stored.
+
+**Inside.** One Durable Object a day keeps rankings and ghosts (`Giornata` in `server/giornata.js`, the same code for Cloudflare and Node). Six more do the sailing, so the ranking answers while a race is being checked. Without Cloudflare: `GIORNI=folder npm run locale`; the folder keeps the rankings.
+
+**Measured on the real service** (28 December 2026, preview of the branch): a race of 290 to 311 s is sailed again in 5 to 7 s, four at the same time in 5 to 10 s, and the time is the same to the millisecond. A ghost is 210 to 255 kB. Cost of one arrival on the free plan: 4 requests and about 1 GB-second of the 13,000 a day.
+
+Tested with `node test/giorno.test.mjs` (conditions, time, package, ranking), `node test/rete/giorno.mjs [address]` (against a real service) and `python3 test/rete/pagine_giorno.py` (real pages).
+
 ## Club series: several races, one table
 
 The host picks **Races**, 1 to 8. One race is as before. From two up the room keeps the standings, by crew, until the last race; then a small podium and **Copy the results**, a clean text to paste in a message.
