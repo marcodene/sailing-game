@@ -1,9 +1,10 @@
 // Quello che viaggia fra pagina e servitore. Lo stato di una barca sta in 113 byte: 1 mm, 0,01 gradi, 1 mm/s. Nessuna dipendenza dal browser.
 // Il tempo e' in passi di fisica (1/120 s) contati dal via: negativi prima della partenza, uguali per tutti.
 // Una spedizione binaria: [tipo][quante barche][barca][barca]... Tipo 1: stati. Tipo 2: la mano del prodiere, quando le due persone di una barca stanno su due computer.
-export const PROTOCOLLO = 12, BYTE = 113, TIPO_STATO = 1, TIPO_MANO = 2, TESTA = 2;
+// PROTOCOLLO si alza quando cambia quello che viaggia, e anche quando cambia una sfida o se ne aggiunge una (js/sfide.js): chi ha ancora la pagina vecchia ne farebbe un'altra, e i risultati finirebbero nella stessa classifica
+export const PROTOCOLLO = 14, BYTE = 113, TIPO_STATO = 1, TIPO_MANO = 2, TESTA = 2;
 export const COMPUTER = 200; // da qui in su i numeri delle barche portate dal computer di chi comanda la stanza
-const PI = Math.PI, FASI = ['in', 'hook', 'out', 'unhook'], GAMBE = ['via', 'bolina', 'poppa', 'arrivo', 'fine'], GENTE = ['cade', 'nuota', 'tiene', 'sale', 'deriva', 'scavalca', 'bordo', 'dentro', 'appeso', 'gatto'], VELE = [['main', 4], ['jib', 2], ['gen', 3]], LAGO = ['', 'tuffo', 'galla', 'nuota', 'tiene', 'sale'], CAVO = ['vola', 'traino', 'risale'];
+const PI = Math.PI, FASI = ['in', 'hook', 'out', 'unhook'], GAMBE = ['via', 'bolina', 'poppa', 'arrivo', 'fine'], GENTE = ['cade', 'nuota', 'tiene', 'sale', 'deriva', 'scavalca', 'bordo', 'dentro', 'appeso', 'gatto', 'posto'], VELE = [['main', 4], ['jib', 2], ['gen', 3]], LAGO = ['', 'tuffo', 'galla', 'nuota', 'tiene', 'sale'], CAVO = ['vola', 'traino', 'risale'];
 const lim = (v, a, b) => (v < a ? a : v > b ? b : v), i16 = v => lim(Math.round(v), -32767, 32767), i8 = v => lim(Math.round(v), -127, 127), u8 = v => lim(Math.round(v), 0, 255);
 export const giro = a => { a = (a + PI) % (2 * PI); if (a < 0) a += 2 * PI; return a - PI; };
 export const spedizione = quante => { const u = new Uint8Array(TESTA + quante * BYTE); u[0] = TIPO_STATO; u[1] = quante; return u; };
@@ -37,7 +38,7 @@ export function leggi(u, k) {
     if (C === 6) { const p = []; for (let i = 0; i < 9; i++) p.push(Bs() / 32 + (i % 3 === 0 ? s.x : i % 3 === 1 ? s.y : 0)); cavo = { st: CAVO[z & 3] || 'traino', s: z & 64 ? 1 : -1, p, t: B() / 20, q: F(), T: B() * 18 }; } else if (LAGO[C]) { crew = uno(LAGO[C], ((z >> 2) & 3) - 1); salta(1); } else salta(12); if (LAGO[T]) helm = uno(LAGO[T], ((z >> 4) & 3) - 1); else salta(11); s.persone = cavo || crew || helm || a & 64 || ce ? { cavo, crew, helm, timona: a & 64 ? 'crew' : 'helm', cede: ce } : null; } return s;
 }
 // il servitore guarda solo questi pochi campi, senza conoscere la fisica
-export function testata(u, k) { const v = new DataView(u.buffer, u.byteOffset + TESTA + k * BYTE, BYTE), q = v.getUint8(1), g = v.getUint8(63); return { n: v.getUint8(0), leg: GAMBE[q & 7], pen: q >> 6, passo: v.getInt32(2, true), x: v.getInt32(6, true) / 1000, y: v.getInt32(10, true) / 1000, psi: v.getInt16(14, true) / 1e4, phi: v.getInt16(16, true) / 1e4, u: v.getInt16(18, true) / 1000, v: v.getInt16(20, true) / 1000, r: v.getInt16(22, true) / 5000, scuffia: !!(v.getUint8(62) & 128), timone: !!(g & 64) }; }
+export function testata(u, k) { const v = new DataView(u.buffer, u.byteOffset + TESTA + k * BYTE, BYTE), q = v.getUint8(1), g = v.getUint8(63); return { n: v.getUint8(0), leg: GAMBE[q & 7], ocs: !!(q & 32), pen: q >> 6, lap: Math.max(1, v.getUint8(86)), passo: v.getInt32(2, true), x: v.getInt32(6, true) / 1000, y: v.getInt32(10, true) / 1000, psi: v.getInt16(14, true) / 1e4, phi: v.getInt16(16, true) / 1e4, u: v.getInt16(18, true) / 1000, v: v.getInt16(20, true) / 1000, r: v.getInt16(22, true) / 5000, scuffia: !!(v.getUint8(62) & 128), timone: !!(g & 64) }; }
 // --- la mano del prodiere: che cosa comanda adesso chi sta sulla stessa barca da un altro computer. 16 byte, piu' due per ogni colpo ---
 // M: { n barca, passo, vita: numero a caso di questa pagina, mie: quali comandi muove la persona e non il computer, issa: la drizza l'ha toccata lui da poco, c: comandi, az: [[numero, colpo]...] }
 export const MIE = ['corpo', 'fiocco', 'gennaker', 'randa', 'lungo', 'cun', 'deriva'], COLPI = ['', 'dai', 'pompa', 'gatto', 'raddrizza', 'ripara'], MANO = 18;
@@ -52,6 +53,9 @@ export function leggiMano(u) {
 }
 export const numero = (u, k) => u[TESTA + k * BYTE], pezzo = (u, k) => u.slice(TESTA + k * BYTE, TESTA + (k + 1) * BYTE);
 export const unisci = L => { const u = spedizione(L.length); L.forEach((p, k) => u.set(p, TESTA + k * BYTE)); return u; };
+
+// il risultato di una sfida (viaggia, js/sfide.js), ripulito: v il valore, k la chiave con cui si mette in ordine, p il perche', q i voti della coppia. Senza v non e' riuscita
+export function esitoPulito(e) { e = e && typeof e === 'object' ? e : {}; const z = (x, m) => (Number.isFinite(x) ? lim(x, -m, m) : null), v = z(e.v, 1e4), k = z(e.k, 1e4); return { v: k === null ? null : v, k: v === null ? null : k, p: lim(Math.trunc(z(e.p, 20) ?? 0), 0, 20), ...(Array.isArray(e.q) && e.q.length === 5 ? { q: e.q.map(x => z(x, 99) ?? 0) } : null) }; }
 
 // i danni che un urto puo' fare, in poche cifre: ['colpo', x, y, nx, ny, E, punta] ['strappa', vela, striscia, quanto, causa] ['spezza', cosa]. Chi riceve controlla sempre: da qui passa quello che arriva dalla rete
 const N = (v, a, b) => (Number.isFinite(+v) ? lim(+v, a, b) : 0), T = (v, k) => Math.round(v * k) / k;

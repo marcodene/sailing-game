@@ -5,6 +5,7 @@
 import { Boat, DT, FETTE } from './physics.js';
 import { WindField, Waves, clamp, wrap } from './wind.js';
 import { fotoGente, mettiGente, traGente } from './corpi.js';
+import { lama } from './forma.js';
 
 export const VERSIONE = 1, OGNI = 4, RADE = 2, VICINO = 60; // un campione ogni quattro passi di fisica (30 al secondo); le barche lontane un campione su due; metri dalla mia barca entro cui una barca e' vicina
 const PI2 = 2 * Math.PI, GIRO = 65536 / PI2, NS = FETTE.n;
@@ -26,10 +27,10 @@ export const CAMPI = [
     ['w.tws', 'n', 500], ['w.twd', 'a'], ['w.g', 's', 1], ['AWS', 'n', 500], ['AWA', 'a'], ['speedKn', 'n', 500],
     ['jibA', 'a'], ['rud', 'n', 20000], ['helmY', 'n', 10000], ['crewY', 'n', 10000], ['aftH', 'n', 10000], ['aftC', 'n', 10000], ['trap', 'b', 1], ['sv', 'b', 1], ['farf', 'b', 1], ['copJ', 'b', 1],
     ['sMain', 'b', 1], ['sJib', 'b', 1], ['sGen', 'b', 1], ['out', 'b', 1], ['vang', 'b', 1], ['cun', 'b', 1], ['der', 'b', 1], ['hoist', 'b', 1], ['tela', 'b', 1], ['twist', 'b', .9], ['alzo', 'b', .5], ['f.main.1', 'n', 4], ['f.jib.1', 'n', 4], ['load.main', 'n', 8], ['fill.main', 'b', 1], ['fill.jib', 'b', 1],
-    ...fila('tt.main.#.lu', 4, p => [p, 'b', 1]), ...fila('tt.main.#.st', 4, p => [p, 'b', 1]), ...fila('tt.main.#.V', 4, p => [p, 'b', 45]), ...fila('tt.jib.#.lu', 2, p => [p, 'b', 1]), ...fila('tt.jib.#.st', 2, p => [p, 'b', 1]), ...fila('tt.jib.#.V', 2, p => [p, 'b', 45]),
+    ...fila('tt.main.#.lu', 4, p => [p, 'b', 1]), ...fila('tt.main.#.st', 4, p => [p, 'b', 1]), ...fila('tt.main.#.V', 4, p => [p, 'b', 45]), ...fila('tt.jib.#.lu', 2, p => [p, 'b', 1]), ...fila('tt.jib.#.st', 2, p => [p, 'b', 1]), ...fila('tt.jib.#.V', 2, p => [p, 'b', 45]), ...fila('tt.main.#.lama', 4, p => [p, 's', 30]), ...fila('tt.jib.#.lama', 2, p => [p, 's', 30]),
     ['plane', 'b', 1], ['surf', 'b', 1], ['volo', 'b', 1], ['prua', 'n', 5000], ['varea', 'b', 1.3], ['fr', 'b', 1], ['aria', 'b', 4], ['vCad', 'b', 9], ['acc', 's', 9], ['passT', 'b', 1.1, 'passTo'], ['pumpT', 'b', .8, '+'], ['abH', 'b', 1], ['abC', 'b', 1],
     ['holder', 'nome'], ['passTo', 'nome'], ['trapPhase', 'nome'], ['righting', 'nome'], ['cmd.gen_up', 'si'], ['cmd.trap', 'si'], ['pulling', 'si'], ['noRud', 'si'], ['onPlane', 'si'], ['genSide', 'lato'], ['capSide', 'lato'] ] },
-  { id: 'gennaker', se: b => b.hoist > .004, vuoto: b => { b.genA = 1; b.genSwap = 1; b.ear = b.load.gen = 0; b.curl.fill(1); }, campi: [['genA', 'n', 10000], ['genSwap', 'b', 1, 'genSide'], ['curl.0', 'b', 1], ['curl.1', 'b', 1], ['curl.2', 'b', 1], ['ear', 'b', 1], ['load.gen', 'n', 8]] },
+  { id: 'gennaker', se: b => b.hoist > .004, vuoto: b => { b.genA = 1; b.genSwap = 1; b.ear = b.load.gen = b.shade = 0; b.curl.fill(1); }, campi: [['genA', 'n', 10000], ['genSwap', 'b', 1, 'genSide'], ['curl.0', 'b', 1], ['curl.1', 'b', 1], ['curl.2', 'b', 1], ['ear', 'b', 1], ['load.gen', 'n', 8], ['shade', 'b', 1], ...fila('tt.gen.#.lama', 3, p => [p, 's', 60])] },
   { id: 'gatto', se: b => !!b.gat, nuovo: b => { b.gat ||= { t: 0, d: 1, y0: 0, tr0: 0 }; }, vuoto: b => { b.gat = null; }, campi: [['gat.t', 'n', 1000], ['gat.d', 'n', 1000]] },
   persona('helm'), persona('crew'),
   { id: 'gara', da: 'e', se: (b, e) => !!e, campi: [['leg', 'nome'], ['lap', 'b', 255], ['pen', 'b', 255], ['ocs', 'si'], ['done', 'si']] },
@@ -52,7 +53,7 @@ const rimonta = (f, N, i) => (f === 0 ? N[i.n++] : Array.isArray(f) ? f.map(q =>
 
 // ---------- dal campo al nastro e ritorno ----------
 const chiavi = p => p.split('.').map(k => (/^\d+$/.test(k) ? +k : k));
-const legge = p => { const [a, c, d, e] = chiavi(p); return e !== undefined ? b => b[a][c][d][e] : d !== undefined ? b => b[a][c][d] : c !== undefined ? b => b[a][c] : b => b[a]; };
+const legge = p => { if (p.endsWith('.lama')) { const q = legge(p.slice(0, -5)); return b => lama(q(b)); } /* da che parte preme l'aria su una striscia di vela (forma.js) */ const [a, c, d, e] = chiavi(p); return e !== undefined ? b => b[a][c][d][e] : d !== undefined ? b => b[a][c][d] : c !== undefined ? b => b[a][c] : b => b[a]; };
 const mette = p => { const [a, c, d, e] = chiavi(p); return e !== undefined ? (b, v) => { b[a][c][d][e] = v; } : d !== undefined ? (b, v) => { b[a][c][d] = v; } : c !== undefined ? (b, v) => { b[a][c] = v; } : (b, v) => { b[a] = v; }; };
 // un elenco di gruppi diventa la disposizione dei numeri nel nastro: prima quelli da 16 bit, poi i byte, poi i vero-falso otto per byte
 class Forma {
@@ -87,7 +88,7 @@ export class Registro {
     const passo = S.step; S.step = (dt, i) => { this.dentro = true; this.prima(i); try { return passo.call(S, dt, i); } finally { this.dentro = false; this.passo(S); } }; this.via = () => { delete S.step; for (const f of this.sciogli) f(); };
   }
   stacca() { this.via?.(); this.via = null; }
-  descrivi(S) { const o = this.o0; return { wind: { ...S.field.cfg }, seed: o.seed, dir: S.field.dir, fasi: S.waves.c.map(c => c.p), mode: o.mode, len: o.len, laps: o.laps, role: o.role, due: !!S.duo, orologio: this.scarto0 }; }
+  descrivi(S) { const o = this.o0; return { wind: { ...S.field.cfg }, seed: o.seed, dir: S.field.dir, corsia: [S.field.dx, S.field.dy], fasi: S.waves.c.map(c => c.p), mode: o.mode, len: o.len, laps: o.laps, role: o.role, due: !!S.duo, orologio: this.scarto0 }; }
   passo(S) {
     if (this.fermo) return; this.eventi(S); if (this.n++ % OGNI) return; const t = S.b.t; if (t <= this.tU) return; // il tempo torna indietro solo in rete, quando si riprende una regata: si aspetta che ripassi da qui
     this.tU = t; this.campiona(S, t);
@@ -222,7 +223,7 @@ export class Registro {
     const tr = H.K.map(k => { const c = new Uint8Array(nb); let n = 0; for (let i = 0; i < nb; i++) n += c[i] = V.byte(); const m = new Int32Array(n); for (let i = 0; i < n; i++) m[i] = V.intero(); const g = []; { let v = []; for (let i = 0; i < n; i++) { if (!(m[i] & 0x800)) continue; const l = V.intero(); if (v.length !== l) v = new Array(l).fill(0); for (let e = 0; e < l; e++) v[e] = v[e] + V.intero() | 0; g.push(v.map(x => x / 1e4)); } } const G = F.g.map((g, j) => { const L = m.reduce((a, q) => a + (q >> j & 1), 0), nb2 = (g.lung - g.ns) * 2, co = new Set(g.F.filter(f => f.tipo === 'm').map(f => f.i)), S = new Int16Array(L * g.ns), X = new Uint8Array(L * nb2); for (let s = 0; s < g.ns; s++) { let v1 = 0, v2 = 0; const lungo = co.has(s); for (let i = 0; i < L; i++) { let v = V.intero() + 2 * v1 - v2; v = lungo ? v | 0 : v << 16 >> 16; S[i * g.ns + s] = v; if (lungo) S[i * g.ns + s + 1] = v >> 16; v2 = v1; v1 = v; } if (lungo) s++; } for (let s = 0; s < nb2; s++) { let v = 0; for (let i = 0; i < L; i++) { v = v + V.byte() & 255; X[i * nb2 + s] = v; } } return { g, S, X, nb2, i: 0 }; }); return { k, c, m, G, g, i: 0, ig: 0 }; });
     let N = 2; for (let i = 0; i < nb; i++) { N++; for (const q of tr) if (q.c[i]) { const m = q.m[q.i++]; N += F.lung[m & 0x7ff] + (m & 0x800 ? 1 + 2 * q.g[q.ig++].length : 0); } } for (const q of tr) q.i = q.ig = 0; R.D = new Int16Array(N); R.U = new Uint8Array(R.D.buffer); let o = 0; for (let i = 0; i < nb; i++) { const z = o++; let n = 0; R.P[i] = z; for (const q of tr) { if (!q.c[i]) continue; n++; const m = q.m[q.i++]; R.D[o++] = q.k | (m & 0x7ff) << 4 | (m & 0x800 ? 0x8000 : 0); for (let j = 0; j < F.g.length; j++) { if (!(m >> j & 1)) continue; const G = q.G[j], ns = G.g.ns; R.D.set(G.S.subarray(G.i * ns, (G.i + 1) * ns), o); R.U.set(G.X.subarray(G.i * G.nb2, (G.i + 1) * G.nb2), (o + ns) * 2); G.i++; o += G.g.lung; } if (m & 0x800) { const p = q.g[q.ig++]; R.D[o++] = p.length; for (const x of p) { F1[0] = x; R.D[o++] = S1[0]; R.D[o++] = S1[1]; } } } R.D[z] = n; }
     R.cap = Math.max(1, nb); R.nb = nb; R.primo = 0; R.testa = o; R.nomi = H.nomi; R.forme = H.forme || []; R.aperte = []; R.di = new Map(H.nomi.map((n, i) => [n, i])); R.tagli = []; H.K.forEach((k, i) => { R.tagli[k] = H.tagli[i]; }); R.ev = H.ev; R.copie = H.copie; R.ost = H.ost; R.testo = H.testo; R.fermo = true; if (H.com) R.com = { n: H.com.n, k: H.com.L.length, L: Float64Array.from(H.com.L), gesti: H.com.g, o: H.com.o };
-    const W = H.testo; R.campo = new WindField(W.wind, W.seed, W.dir); R.onde = new Waves(W.wind, W.seed, W.dir); W.fasi.forEach((f, i) => { R.onde.c[i].p = f; }); return R;
+    const W = H.testo; R.campo = new WindField(W.wind, W.seed, W.dir); [R.campo.dx, R.campo.dy] = W.corsia || [0, 0]; R.onde = new Waves(W.wind, W.seed, W.dir); W.fasi.forEach((f, i) => { R.onde.c[i].p = f; }); return R;
   }
   // rifa' la partita dai comandi: crea(o) costruisce la partita vuota com'era, dopo(S, passo) si chiama a ogni passo. Per chi deve controllare un tempo
   rigioca(crea, dopo) {

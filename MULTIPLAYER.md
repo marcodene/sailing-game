@@ -1,6 +1,6 @@
 # Online play
 
-The "Online" entry of the menu: races or free sailing between people on different computers, up to 6 boats, private rooms with a code or public ones. Races have 1 to 6 laps.
+The "Online" entry of the menu: races, free sailing or challenges between people on different computers, up to 6 boats, private rooms with a code or public ones. Races have 1 to 6 laps, and a room can sail a series of up to 8 races with one standings table.
 Two friends can also sail **the same boat**, one at the helm and one as crew, each from his own computer.
 "Measured" means measured on the development machine: two or three real Chrome pages, no graphics card, servers running locally. The first version also ran on the real site on 24 December 2026: two pages, about 40 ms round trip, 10 states a second, no errors.
 
@@ -30,6 +30,8 @@ Two friends can also sail **the same boat**, one at the helm and one as crew, ea
 | Page hidden or menu open | The race goes on and the computer sails. A Worker keeps the time when the browser stops the page |
 | Host gone for 4 s | Someone else becomes host. Seat lost after 60 s in a race, 20 s in the room |
 | Service restarted | Room, race and damage come back from storage, the pages reconnect |
+| Line down just as the race closes | The results sheet comes up when the line is back: the room remembers the last one until the next start |
+| Back when another race is already on | Races: in again, late. Challenges: in the room, until the next one |
 | Quota used up or service unreachable | "Online non disponibile adesso". The rest of the game is untouched |
 | No `<meta name="rete">` in the page | The entry does not appear and nothing is loaded. This is the copy inside Claude |
 
@@ -73,6 +75,59 @@ The host chooses **Race / Free sailing** in the room. Same wind and waves for ev
 
 Tested with `node test/rete/libera.mjs` (41 checks, among them a quarter of an hour with nobody at the keyboard and over an hour of room time) and with three real pages, `python3 test/rete/pagine_libera.py`.
 
+## Challenges together
+
+The host chooses **Challenge** and picks one: the ones for a single player, and the three for two people when every boat has two aboard, from one keyboard or from two computers. The perfect start is not there: online, that is the race itself.
+
+- Everybody starts the same challenge at the same instant, after three seconds of waiting with the boat already trimmed. Each boat has its own **lane** beside the others, 40 to 110 m away, with its own marks. The gusts are the same in every lane and are those of the offline challenge, so medals and personal records count the same. The sea is one, so each lane has its own waves.
+- Everybody has the boat of the offline challenge: same strength of mast and sails, damage always on, whatever the host has set.
+- No computer boats, no dirty air, no penalties. Whoever wanders into another lane can still collide.
+- Top right, how far everybody is: marks, gybes, knots, metres or points, once a second.
+- At the end everybody reads the same table, best result first. When the last one has finished the host can start it again for all with one key, unless it is a challenge for two and some boat has lost its second person.
+- The result comes from the page that carries the boat; on two computers the other page waits for it, so both people read the same number and the same synchrony marks.
+- Reloading the page ends that attempt: marks and gybes already done were in the page. A line that drops does not: the page goes on by itself and reports when it is back.
+- A boat carried by the computer for more than five seconds (menu open, page hidden, mate gone) has no result.
+- **Races** works here too: a series of challenges with one table. Between one and the next the host can change the challenge.
+- In a series, if nobody manages it the race does not count and is sailed again. Points: no result DNF, left RET.
+- Changing or adding a challenge in `js/sfide.js` needs a new `PROTOCOLLO`: a page still open from before would sail a different one.
+- Inside, it is again the state `regata`, with `conf.tipo = 'sfida'` and `conf.sfida` its name. The service does not know the challenges: it sorts by a key the page sends, lower is better. A challenge closes by itself after four minutes at most.
+
+Tested with `node test/rete/sfide.mjs` (three boats, line drops, reloads, a mate who vanishes, a series; with nobody at the keys the online boat is within 3 cm of the offline one after twelve seconds) and with three real pages, `python3 test/rete/pagine_sfida.py`.
+
+## Club series: several races, one table
+
+The host picks **Races**, 1 to 8. One race is as before. From two up the room keeps the standings, by crew, until the last race; then a small podium and **Copy the results**, a clean text to paste in a message.
+
+**Scoring** (`js/punti.js`, no network inside, the career can use it too): the Low Point System of the Racing Rules of Sailing 2025-2028, Appendix A.
+
+| Rule | Here |
+|---|---|
+| A4, A7 | 1, 2, 3...; boats finishing together share the points. Finishing times are to 0.01 s |
+| A5.2, A10 | No finish: one point more than the crews entered. DNC never seen, DNS never started, OCS over early and never back, RET retired, DNF still at sea when the race closes |
+| A2.1 | Worst score out from four races up, one only: the default of the Italian federation and of the 29er class. Of two equal worst scores, the earlier |
+| A8.1, A8.2 | Ties: best scores without the discard, then last race, discard included. Still equal: same place |
+| 35, 90.3 (a) | A race counts if one boat finishes. If nobody does, it is sailed again |
+
+- **A crew is a boat.** Two people in one boat, on two computers or on one keyboard, are one crew for the whole series and may swap roles. One person with the computer is a crew. Computer boats sail every race with the same name. Everybody keeps the same colours.
+- **Between races** the host can change wind, course and laps. The number of races can only go down; **End the series** closes it at once. Every race has a new wind seed.
+- **Computer boats never make people wait.** When the last crew has finished, those still at sea take the place they hold then, as 29er race officers may do with tail-enders. If the race is cut (time limit, or stopped by the host), everyone at sea is DNF.
+
+| Case | What happens |
+|---|---|
+| Line drops, page reloaded, tab closed | Same seat, crew and points. If the seat in the room is lost (20 s, 60 s in a race) the boat is still kept for ten minutes |
+| Back from another computer | In a private room the same name is enough, if the first one is gone |
+| Dropped just before the start | The boat is on the line anyway: a minute to come back |
+| Late arrival | Joins from the next race; the ones already sailed count as DNC. Or steps aboard with someone who is alone |
+| Leaves for good | Stays in the table, DNC from then on |
+| The host drops | Someone else commands until he is back. If he leaves on purpose, for good |
+| Nobody left, long break | The room waits three hours |
+| Service restarted, even in mid-race | Same race, same table |
+| A line hangs and lets go when the next race has begun | The old news is thrown away: every message carries the start it belongs to, and a position more than 3 s ahead of the clock is from another race |
+
+At most 12 crews in one series, counting those who left. The page works out the table by itself: the service sends only crews and finishing orders, and only when they change. Tokens never leave the service.
+
+Tested: `node test/torneo.test.mjs` recomputes five published results sheets (80 boats) cell by cell, plays a scripted five-race series with everything that can go wrong, 400 random series with checks after every move (12,000 were run once: 1.9 million moves, 20,765 restarts, no fault) and one whole series with the real boats over slow lines. `python3 test/rete/pagine_torneo.py` plays two races in four real pages: a pair on two computers, a phone that reloads in mid-race, a late arrival, the service killed and restarted during the last race.
+
 ## Files
 
 | File | Role |
@@ -80,10 +135,13 @@ Tested with `node test/rete/libera.mjs` (41 checks, among them a quarter of an h
 | `js/rete/messaggi.js` | What travels: the 113-byte state (with who is on the trapeze wire or in the water), the 16-byte "hand" of a crew on another computer, cleaning of incoming damage lists |
 | `js/rete/insieme.js` | Two people in one boat from two computers |
 | `js/rete/stanza.js` | Rules of rooms, codes and public list. No network, clock or disk inside |
+| `js/rete/torneo.js` | A series: crews, races sailed, who comes back, when it ends |
+| `js/punti.js` | Low-point scoring. No network, no page |
+| `js/tabellone.js`, `tabellone.css` | The standings sheet, the podium, the text to copy. No network |
 | `js/rete/arbitro.js` | The referee |
 | `js/rete/filo.js` | Connection, shared clock, reconnection |
 | `js/rete/fantasma.js` | A boat of someone else, re-computed here |
-| `js/rete/gara.js` | The race: `FlottaRete` replaces `Flotta` of `js/flotta.js` |
+| `js/rete/gara.js` | The race: `FlottaRete` replaces `Flotta` of `js/flotta.js`. Lanes and results of a challenge |
 | `js/rete/schermi.js`, `rete.css` | Screens, names over the boats, order, connection sign |
 | `js/lontane.js` | Simplified drawing of other boats, also offline |
 | `server/worker.js`, `wrangler.jsonc` | Cloudflare: one Durable Object per room, one for the list |
@@ -92,9 +150,9 @@ Tested with `node test/rete/libera.mjs` (41 checks, among them a quarter of an h
 
 ## Run, test, publish
 
-- Play at home: `npm install`, then `npm run locale` and open http://127.0.0.1:8080. With `HOST=0.0.0.0` other computers in the house can join.
+- Play at home: `npm install`, then `npm run locale` and open http://127.0.0.1:8080. With `HOST=0.0.0.0` other computers in the house can join; with `MEMORIA=rooms.json` rooms survive a restart.
 - Rules, wire, whole races, collisions and two people in one boat: `npm run prove-rete`. Against another server: `node test/rete/server.mjs http://127.0.0.1:8080`.
-- Whole races without a browser: `node test/rete/gara.mjs 6 100`, forced collisions: `node test/rete/urti.mjs 16`.
+- Whole races without a browser: `node test/rete/gara.mjs 6 100`, forced collisions: `node test/rete/urti.mjs 16`. Series: `node test/torneo.test.mjs`, in real pages `python3 test/rete/pagine_torneo.py` (it starts its own service).
 - Real pages: `PORTA=8151 npm run locale`, then `python3 test/rete/pagine.py`. Two people in one boat, with pictures: `PORTA=8131 npm run locale`, then `python3 test/rete/pagine_insieme.py`. Through a slow line that loses packets: `test/rete/lontano.sh 100 2`.
 - Cloudflare's own runtime on this machine: `npm run prova-cloudflare`.
 - Publish: Cloudflare, Workers & Pages, import the repository `sailing-game`, build command `npm run build`, deploy command `npx wrangler deploy`. The Worker must be called `sailing-game`, as in `wrangler.jsonc`. Leave builds for other branches off: Durable Objects need the full deploy.
@@ -111,7 +169,7 @@ Tested with `node test/rete/libera.mjs` (41 checks, among them a quarter of an h
 
 **Collisions.** The verdict arrives 70 to 100 ms after the contact on a fast line and about 190 ms after at 108 ms ping. In the forced crossings (port against starboard, simulated at 40, 100 and 200 ms) every contact got one verdict, the same damage on both pages, and the blame went to the port-tack boat every time.
 
-**Recovery.** Cut line: back in 0.3 s, 0.7 s at 108 ms ping. Reload: same place and same damage, in the time the game takes to load.
+**Recovery.** Cut line: back in 0.3 s, 0.7 s at 108 ms ping. Reload: same place and same damage, in the time the game takes to load. Service killed in mid-race and started again: four pages back in 4.7 s, half of it the service being off. The same on Cloudflare's own runtime, killed with no warning: same race, same table. A finish crossed while the line is down is told on return, with its own time.
 
 **Cost of one 8-minute race on the free plan** (30 s of countdown included). Measured for 40 s with simulated keyboard players and scaled up:
 
@@ -122,6 +180,16 @@ Tested with `node test/rete/libera.mjs` (41 checks, among them a quarter of an h
 | 6 | 33,629 | 1,688 | 59 |
 
 Time counted is about 65 GB-seconds a race, of 13,000 a day. Computer boats add no requests: they travel in the message of the page that sails them. A quiet room sleeps. Looking at the list of open rooms costs 6 requests a minute.
+
+**Cost of a series** is the cost of its races. Same race before and after series existed: 8,230 messages in, 24,712 out, 0.3 kB more out of 3.8 MB. In a five-race series the table is 24 messages of about 290 bytes: 7 kB out of 19.8 MB. It never adds an incoming message. The room is written to storage about 19 times a race (14 before), 3 kB at most. Between races it sleeps.
+
+| People | Requests, five races of 8 minutes | Series a day on the free plan |
+|---|---|---|
+| 2 | 2,780 | 35 |
+| 4 | 5,470 | 18 |
+| 6 | 8,440 | 11 |
+
+Computed from the table above, times five. Time counted: 325 GB-seconds a series, of 13,000 a day.
 
 **Drawing one more boat**
 
@@ -142,7 +210,8 @@ A picture with five other boats at 14, 28, 45, 70 and 120 m, all passes together
 - Each page is trusted with its own boat. The referee checks contacts and distances, but a determined cheat could still move his boat. Right for friends, not for prizes.
 - If a page freezes, the others see its boat stop and then jump to where it is.
 - People who enter during a race wait in the room; they cannot watch it.
-- On the Node server rooms live in memory: a restart closes them.
+- On the Node server rooms live in memory: a restart closes them, unless `MEMORIA` names a file.
+- A series asks for trust: in a private room whoever types the name of an absent crew gets his boat. No protests, no redress, no race officer: a finish cannot be corrected by hand.
 - Two people in one boat: above 250 ms ping the crew sees the heel corrected by a few degrees when the helm steers hard. If the helm's line drops, the boat sails without news for 2 to 3 seconds before the crew's page takes it.
 
 # Research of 24 December 2026
@@ -297,3 +366,16 @@ All requested on 24 December 2026. "Page date" is the date shown by the page its
 | itch.io | https://itch.io/docs/creators/html5 | none |
 | State synchronisation | https://gafferongames.com/post/state_synchronization/ | 5 Jan 2015 |
 | Hidden pages in Chrome | https://developer.chrome.com/blog/timer-throttling-in-chrome-88 | 18 Jan 2021 |
+
+### Sources for the scoring
+
+Read on 27 December 2026.
+
+| Subject | Source |
+|---|---|
+| Racing Rules of Sailing 2025-2028, Appendix A, rules 35 and 90.3 | https://static.cal-sailing.org/files/2025-2028-RRS-with-Changes-and-Corrections.pdf (a club's copy) |
+| What changed in scoring in 2025 | https://ussailing.org/wp-content/uploads/2025/01/Changes-to-RRS-2025-2028-that-affect-Race-Admin.pdf |
+| Discards, Italian federation: none up to three races, one from four | https://federvela.it/wp-content/uploads/2026/02/Norme-per-lattivita-sportiva-Nazionale.pdf , B.5.2 |
+| Discards and tail-enders, 29er class: one discard once four races are completed; boats still racing may be given the place they hold | https://www.29er.org/assets/29erMedia/29er RACE MANAGEMENT GUIDELINES 2024-2.pdf |
+| A 29er regatta at Riva: one discard after the fourth race, a second after the eighth | https://www.fragliavelariva.it/wp-content/uploads/2023/01/BDR-9er-2023-04122022.pdf |
+| Published results recomputed by the tests (numbers only, no names) | 29er Triple Crown 2018: https://www.sailwave.com/results/Lough_Ree_29er_Triple_Crown_Event_2018.htm ; ILCA Grand Prix: https://www.sailwave.com/results/DRSC%20ILCA%20Lakeland%20and%20Border%20Grand%20Prix.htm ; Poole Week 2025, two fleets: https://www.sailwave.com/results/Parkstone/pooleweek2025OrangeDivision.html ; RS200, 29 March 2025: https://hisc.co.uk/media/18433/rs200-29th-march.html |

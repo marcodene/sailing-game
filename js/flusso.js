@@ -20,10 +20,10 @@ export class Flusso {
   aggiorna(b, o = {}) { this.n = (this.n || 0) + 1;
     const w = b.w, W = this.W = { x: -w.tws * Math.cos(b.TWA), y: -w.tws * Math.sin(b.TWA), u: b.u, v: b.v, c: Math.cos(b.phi), s: Math.sin(b.phi) }, T = b.tt, att = this.att = {}; this.b = b;
     const lin = (L, k) => z => { let i = 0; while (i < L.length - 2 && P[k][i + 1].z < z) i++; const a = P[k][i].z, d = P[k][i + 1].z; return L[i] + (L[i + 1] - L[i]) * clamp((z - a) / (d - a), -.4, 1.4); };
-    const usa = k => !o.solo || o.solo.includes(k), G = k => T[k].map(t => t.G || 0), lato = (L, r) => { const g = L.reduce((a, x) => a + x, 0); return Math.abs(g) > .2 ? Math.sign(g) : r; };
+    const usa = k => !o.solo || o.solo.includes(k), G = k => T[k].map(t => t.G || 0), lato = (k, r) => { const g = T[k].reduce((a, t) => a + Math.sin((t.vento || 0) - (t.ang || 0)) * (t.V || 0) ** 2, 0); return Math.abs(g) > .05 ? Math.sign(g) : r; }; // da che parte e' gonfia: dove preme l'aria, come nella vela disegnata (forma.js). In poppa la circolazione e' quasi zero e il suo segno balla
     if (usa('main') && !b.dn.albero) att.main = { ang: lin(T.main.map(t => t.ang || 0), 'main'), G: G('main'), lato: 0, st: T.main.map(t => t.st), lu: T.main.map(t => t.lu), ef: b.dn.eff.main }; if (usa('jib') && !b.dn.albero) att.jib = { ang: lin(T.jib.map(t => t.ang || 0), 'jib'), G: G('jib'), lato: 0, st: T.jib.map(t => t.st), lu: T.jib.map(t => t.lu), ef: b.dn.eff.jib };
     if (usa('gen') && b.hoist > .7 && !b.dn.albero) att.gen = { ang: lin(T.gen.map(t => t.ang || 0), 'gen'), G: G('gen'), lato: 0, st: T.gen.map(t => t.st), lu: T.gen.map(t => t.lu), ef: b.dn.eff.gen };
-    for (const k in att) att[k].lato = lato(att[k].G, Math.sign(att[k].ang(2)) || 1);
+    for (const k in att) att[k].lato = lato(k, Math.sign(att[k].ang(2)) || 1);
     // reticolo: nodi sui bordi delle fette, alla posizione dei vortici e in balumina
     const nomi = Object.keys(att), F = []; let N = 0; const p = [0, 0, 0], U = [0, 0, 0]; for (const k of nomi) { const S = VELE[k], ns = S.z.length - 1, n = S.n, nodi = []; for (let e = 0; e <= ns; e++) { const r = []; for (let j = 0; j <= n; j++) { this.punto(k, S.z[e], j < n ? (j + .25) / n : 1, p); r.push([p[0], -p[1], p[2]]); } this.libero(S.z[e], U); const m = Math.hypot(U[0], U[1], U[2]) || 1; r.d = [U[0] / m, -U[1] / m, U[2] / m]; nodi.push(r); } F.push({ k, S, ns, n, nodi, i0: N }); N += ns * n; }
     this.F = F; if (!N) { this.cose(); return this; }

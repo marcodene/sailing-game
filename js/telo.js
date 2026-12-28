@@ -3,6 +3,7 @@ import { clamp, lerp, smooth } from './wind.js';
 import { V, mastX, SHOULDER } from './hull3d.js';
 import { P } from './physics.js';
 import { Rig, Sail, HEADGEN } from './sails.js';
+import { Forma } from './forma.js';
 const G = 9.81;
 export const passi = dt => clamp(Math.ceil((dt || 0) / .012), 1, 4); // in quanti passi si divide un fotogramma
 // pesi di Catmull-Rom per un punto a distanza x dall'inizio di una fila di N maglie
@@ -12,7 +13,7 @@ function base(x, N) { const i = Math.min(N - 1, Math.floor(x)), t = x - i, c = [
 export class Telo {
   // M: dove sta la barca adesso; prima: dov'era un fotogramma fa (dt secondi), cosi' la tela parte da dove si vedeva e con la velocita' che aveva; misure: le posizioni a riposo da cui prendere le lunghezze, se quelle di adesso non valgono
   constructor(S, nu, nv, M, o = {}) {
-    this.S = S; this.nu = nu; this.nv = nv; const n = this.n = (nu + 1) * (nv + 1), v = V(), p = this.p = new Float64Array(n * 3), l = this.l = new Float32Array(n * 3); this.o = new Float64Array(n * 3); this.q = new Float32Array(n * 3); this.w = new Float32Array(n).fill(1); this.h = new Float32Array(n); this.b = new Float32Array(n); this.a = new Float32Array(n); this.f = new Float32Array(n); this.leggera = !!o.leggera; this.colpi = []; const spinge = o.spinge ?? 1, dure = new Set((o.stecche || []).map(q => Math.round(q * nv)));
+    this.S = S; this.nu = nu; this.nv = nv; const n = this.n = (nu + 1) * (nv + 1), v = V(), p = this.p = new Float64Array(n * 3), l = this.l = new Float32Array(n * 3); this.o = new Float64Array(n * 3); this.q = new Float32Array(n * 3); this.w = new Float32Array(n).fill(1); this.h = new Float32Array(n); this.b = new Float32Array(n); this.a = new Float32Array(n); this.f = new Float32Array(n); this.leggera = !!o.leggera; const spinge = o.spinge ?? 1, dure = new Set((o.stecche || []).map(q => Math.round(q * nv)));
     const e = M.elements, z = o.dt > 0 && o.prima?.elements, r = 1 / passi(o.dt); for (let j = 0, k = 0; j <= nv; j++) for (let i = 0; i <= nu; i++, k += 3) { S.at(i / nu, j / nv, v); l[k] = v.x; l[k + 1] = v.y; l[k + 2] = v.z; for (let c = 0; c < 3; c++) { const x = e[c] * v.x + e[4 + c] * v.y + e[8 + c] * v.z + e[12 + c], era = z ? z[c] * v.x + z[4 + c] * v.y + z[8 + c] * v.z + z[12 + c] : x; p[k + c] = era; this.o[k + c] = era - clamp(x - era, -.4, .4) * r; } }
     const m = o.misure || l, L = [], id = (i, j) => j * (nu + 1) + i, lega = (a, b, k, dura) => L.push(a, b, Math.hypot(m[a * 3] - m[b * 3], m[a * 3 + 1] - m[b * 3 + 1], m[a * 3 + 2] - m[b * 3 + 2]), k, k < .3 ? k * (dura || spinge) : dura ? k : k * spinge);
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { if (i < nu) lega(id(i, j), id(i + 1, j), 1, dure.has(j)); if (j < nv) lega(id(i, j), id(i, j + 1), 1); if (i < nu && j < nv) { lega(id(i, j), id(i + 1, j + 1), .5); lega(id(i + 1, j), id(i, j + 1), .5); } if (i + 2 <= nu) lega(id(i, j), id(i + 2, j), .16); if (j + 2 <= nv) lega(id(i, j), id(i, j + 2), .10); }
@@ -26,7 +27,7 @@ export class Telo {
     const { p, o, w, n, h, b, nu } = this, W = F.vento, V2 = Math.hypot(W.x, W.z), N1 = nu + 1, asciutta = this.leggera, spinta = Math.min(26, .11 * V2 * V2) / Math.max(1, V2), q = dt * dt;
     for (let k = 0; k < n; k++) {
       if (!w[k]) continue; const a = k * 3, sotto = h[k] - p[a + 1], u = sotto > -.02, s = u ? .80 : .992; let vx = (p[a] - o[a]) * s, vy = (p[a + 1] - o[a + 1]) * (u ? .72 : .992), vz = (p[a + 2] - o[a + 2]) * s; o[a] = p[a]; o[a + 1] = p[a + 1]; o[a + 2] = p[a + 2];
-      if (u && b[k] < .3 && vy / dt < -1.3 && this.colpi.length < 12) this.colpi.push(p[a], -p[a + 2], -vy / dt); b[k] = clamp(b[k] + (u ? dt * 5 : -dt / 12), 0, 1); const f = this.f[k] = u ? .06 : 1 + .55 * Math.sin(F.t * (7 + k % 5) + k * 1.9);
+      b[k] = clamp(b[k] + (u ? dt * 5 : -dt / 12), 0, 1); const f = this.f[k] = u ? .06 : 1 + .55 * Math.sin(F.t * (7 + k % 5) + k * 1.9);
       if (!asciutta || u) { p[a] += vx + W.x * spinta * f * q; p[a + 1] += vy + (u ? asciutta ? 0 : 7 : -G + 2.2 * Math.sin(F.t * (6 + k % 7) + k)) * q; p[a + 2] += vz + W.z * spinta * f * q; continue; }
       // stoffa leggera in aria: il vento spinge la faccia che incontra, non il taglio. Bagnata pesa il triplo e ricade
       const i = k % N1, A = i < nu ? a + 3 : a, B = i ? a - 3 : a, C = k + N1 < n ? a + 3 * N1 : a, E = k >= N1 ? a - 3 * N1 : a, ux = p[A] - p[B], uy = p[A + 1] - p[B + 1], uz = p[A + 2] - p[B + 2], tx = p[C] - p[E], ty = p[C + 1] - p[E + 1], tz = p[C + 2] - p[E + 2]; let nx = uy * tz - uz * ty, ny = uz * tx - ux * tz, nz = ux * ty - uy * tx; const nl = Math.hypot(nx, ny, nz) + 1e-6; nx /= nl; ny /= nl; nz /= nl;
@@ -56,7 +57,7 @@ export class Telo {
 // il gennaker aperto e pieno, per sapere quanta tela c'e': serve anche a chi scuffia con la vela a mezz'asta
 const INTERO = {}; function intero(nu, nv) {
   const c = nu + 'x' + nv; if (INTERO[c]) return INTERO[c]; const S = Object.assign(Object.create(Sail.prototype), { nu, nv, p: new Float32Array((nu + 1) * (nv + 1) * 3), m: {}, done() { }, taglio() { } });
-  Rig.prototype.genSail.call({ gen: S, belly: { g: 1 }, curl: [0, 0, 0], puff: 1, ear: {} }, { hoist: 1, genSwap: 1, genSide: 1, curl: [0, 0, 0], ear: 0, AWS: 8, genA: 1.1, sGen: .5, dn: { intera: () => 1, tagli: { gen: null } } }, 9, 0, P.poleX, .5); return INTERO[c] = S;
+  const forma = new Forma(), R = Object.assign(Object.create(Rig.prototype), { gen: S, main: S, jib: S, forma, o1: {}, ear: {}, lato: 1, ap: 1 }); forma.gen.pf = 1; forma.gen.ang.fill(1.1); R.genSail({ hoist: 1, genSwap: 1, genSide: 1, sGen: .5, boom: 0, jibA: 0, AWS: 8, dn: { tagli: { gen: null } } }, 0, 0, P.poleX, .5); return INTERO[c] = S;
 }
 const BOCCA = V(1.60, .545, -.02), DENTRO = V(1.46, .36, -.02); // la bocca della calza, in coperta davanti all'albero
 
@@ -64,7 +65,7 @@ const BOCCA = V(1.60, .545, -.02), DENTRO = V(1.46, .36, -.02); // la bocca dell
 export class GenAcqua {
   constructor(M) { this.M = M; this.attivo = false; this.vento = V(); this.v = V(); this.t = 0; }
   inizio(b, M4, dt, inv) {
-    const M = this.M, S = M.rig.gen, grande = M.mio, nu = grande ? 12 : 8, nv = grande ? 14 : 9, R = intero(nu, nv); this.attivo = true; this.rt = M.rig.gen.m.material.roughness; this.res = null; if (!S.m.visible) { const q = M.rig; q.belly.g = b.genSide; q.puff = .6; q.genSail(b, 0, 0, M.poleX || P.poleX, .50); }
+    const M = this.M, S = M.rig.gen, grande = M.mio, nu = grande ? 12 : 8, nv = grande ? 14 : 9, R = intero(nu, nv); this.attivo = true; this.rt = M.rig.gen.m.material.roughness; this.res = null; if (!S.m.visible) { const q = M.rig; q.forma.passo(b, 0); q.forma.gen.pf = .6; q.lato = b.genSide; q.ap = 1; q.genSail(b, 0, 0, M.poleX || P.poleX, .50); }
     const T = this.T = new Telo(S, nu, nv, M4, { misure: R.p, prima: M.prima, dt: M.prima ? dt : 0, spinge: .07, leggera: true }); T.vincoli = h => this.tira(h); this.h0 = Math.max(.05, b.tela); this.d0 = 0; const c = V(), z = V(); R.at(.5, .40, c); this.g = new Float32Array(T.n); this.gm = 0; for (let k = 0; k < T.n; k++) { z.fromArray(R.p, k * 3); this.gm = Math.max(this.gm, this.g[k] = z.distanceTo(c)); }
     this.cima = Array.from({ length: nu + 1 }, (_, i) => nv * (nu + 1) + i); this.meta = Math.round(nv * .40) * (nu + 1) + (nu >> 1); this.bocca = V(); this.dentro = V(); this.testa = V(); this.mura = V(); this.blocco = V(); this.era = V().setFromMatrixPosition(M4); this.q = 0;
     { const p = S.p.slice(); T.disegna(M.prima && dt > 0 ? inv.clone().copy(M.prima).invert() : inv, S); for (let i = 0; i < p.length; i++) p[i] -= S.p[i]; this.resto = { p, t: 0, S }; } // la rete e' piu' larga della vela: la differenza si scioglie in un terzo di secondo invece di fare uno scatto
@@ -85,7 +86,7 @@ export class GenAcqua {
     if (h1 < 1 && !this.d0) { this.d0 = Math.max(.3, o.fromArray(T.p, this.meta * 3).distanceTo(this.bocca)); this.preso = new Uint8Array(T.n); } this.q = 1 - h1; const su = this.q <= 0, giu = this.q * 9;
     T.acqua(F); for (let k = 0; k < n; k++) {
       if (!this.preso?.[0] && this.d0 + this.g[0] - this.q * 1.05 * (this.d0 + this.gm) > 0 || this.q <= 0) T.fissa(0, this.mura); for (const c of this.cima) if (su) T.fissa(c, this.testa); else if (!this.preso[c]) T.libera(c); T.pezzi = [[T.nu, this.blocco, 3.1]]; if (!su) for (const c of this.cima) if (!this.preso[c]) T.pezzi.push([c, this.testa, giu]); T.passo(h, F); }
-    let u = 0; for (let k = 0; k < T.n; k++) u += T.b[k]; R.gen.m.material.roughness = lerp(this.rt, .20, u / T.n); R.gen.m.visible = true; R.ear.value = 0; this.forma(inv, dt); this.punti(); if (T.colpi.length) { (M.tocchi ||= []).push(...T.colpi); T.colpi.length = 0; }
+    let u = 0; for (let k = 0; k < T.n; k++) u += T.b[k]; R.gen.m.material.roughness = lerp(this.rt, .20, u / T.n); R.gen.m.visible = true; R.ear.value = 0; this.forma(inv, dt); this.punti();
   }
   forma(inv, dt) { const S = this.M.rig.gen, r = this.resto; this.T.disegna(inv, S); if (!r) return; r.t += dt / .35; if (r.t >= 1 || r.S !== S) { this.resto = null; return; } const k = 1 - smooth(0, 1, r.t); for (let i = 0; i < S.p.length; i++) S.p[i] += r.p[i] * k; S.done(); }
   punti() { const R = this.M.rig, S = R.gen; R.clew = S.at(1, 0); R.genHead = S.at(.5, 1); R.genMid = S.at(.5, .40); }

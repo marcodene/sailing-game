@@ -25,6 +25,15 @@ Che cosa dicono, in breve, le fonti lette per rendere la barca piu' vera. **29er
 - **29er** con vento forte si lasca il vang prima di poggiare alla boa di bolina; mai strambare forte col vang troppo cazzato (manuale australiano, Ovington). 49er: prima il vang, poi la randa insieme all'accostata, il cunningham non si tocca; col vang lasco del tutto si rischia di infilare la prua o di rollare sopravvento.
 - Nessuna fonte dice quanto pesa sul timone: il momento viene dalla fisica del gioco.
 
+## Raddrizzare: il timoniere si fa raccogliere
+- **29er** (manuale Ovington, 3.4) albero sopravvento: il prodiere sta sulla deriva con le scotte del gennaker come cima; il timoniere resta in acqua dentro la barca, barra e scotta in mano, pronto a navigare. Quando la punta dell'albero si stacca dall'acqua il prodiere rientra davanti alla sartia. Albero sottovento: tutti e due sulla deriva, il timoniere dietro; verso i 45 gradi entra lui e prende barra e scotta, l'altro continua a tirare. <https://www.dinghyshop.dk/userfiles/file/tuningguides/29er_ovington-rev_b.pdf>
+- **29er** (stesso manuale, regole d'oro, 5.7) il timoniere si raccoglie con la barca che si alza e si riparte subito; dopo una scuffia deve arrivare alla barra il prima possibile.
+- **29er** si rovescia in fretta, ma se uno viene raccolto e prende subito barra e randa non ricade (parere di un velista): <https://www.yachtsandyachting.com/Forum/forum_posts.asp?TID=2389&PID=67679&title=call-me-suicidal-but-please-help>. 14 piedi: chi si fa raccogliere tiene una mano sulla barra. <https://sites.google.com/a/washingtonyachtclub.org/beyondnovice/skiff-techniques/i14-tips>
+- Per tutte le barche a due e' il metodo insegnato («scoop»): uno raddrizza dalla deriva, l'altro si tiene dentro il pozzetto e viene su con la barca. <https://www.ussailing.org/news/seamanship-and-water-safety-capsize-recoveries/>
+- Nel gioco vale in tutti e due i casi: il timoniere galleggia col giubbotto fra coperta e boma, piedi sotto le cinghie, barra all'orza. Pesa sulla barca solo man mano che il fianco basso lo solleva (*stima*: fra 66 e 38 gradi). Se la barca si rovescia del tutto (oltre 112 gradi) esce di li', si tiene a poppa e torna al suo posto quando l'albero e' di nuovo a galla; il prodiere lo aspetta prima di alzarlo. Chi l'acqua ha strappato dalle cinghie, perche' la barca gli e' caduta addosso sopravvento, e' gia' accanto al suo posto e ci va diritto; chi arriva a nuoto da lontano fa lo stesso, girando da poppa se sta dall'altra parte.
+- Col gennaker in acqua il timoniere prima si alza in piedi, lo tira nella calza, poi torna a mollo al suo posto; se lui e' lontano lo fa il prodiere. Chi dei due lo faccia e' una scelta del gioco: nelle fonti qui sopra non c'e'.
+- Misure (test/gioco.test.mjs): da una scuffia normale si riparte in 15-17 secondi, con 8-22 nodi.
+
 ## In prima persona
 - La testa di chi cammina, corre o salta gira poco: meno di 20 gradi e di 140 gradi al secondo, e tiene un piano fermo vicino all'orizzonte (Pozzo, Berthoz, Lefort 1990). <https://www.doi.org/10.1007/BF00230842>. Nel gioco la vista ha lo stesso limite e lascia passare solo una parte dello sbandamento e dei colpi.
 - Dove si guarda: di bolina i filetti del fiocco e l'acqua davanti <https://northsails.com/sailing/en/2016/09/steering-upwind>; col gennaker l'inferitura, che deve stare sul punto di arricciarsi <https://www.yachtingworld.com/5-tips/how-to-asymmetric-trim-127124>; uno studio sugli sguardi dei velisti alla boa di bolina <https://research.vu.nl/en/publications/visual-search-movement-behaviour-and-boat-control-during-the-wind/>. Quanto si gira la testa e ogni quanto: *stima*.
@@ -44,16 +53,17 @@ Nessun angolo buono e' scritto nel codice. Ogni striscia di vela riceve il vento
 - 470: il fiocco fa il 40% della forza con il 30% della tela. <https://470.org/default/technical/content/id/470-aerodynamics> Nel gioco 31-45% di bolina.
 - Circolazione e svergolamento del vento: <https://onemetre.net/Design/Circulat/circulat.htm>. Vento piu' forte e piu' largo in alto: <https://sailing-blog.nauticed.org>.
 - Pressione sulle due facce: Viola e Flay, 2011. <https://www.pure.ed.ac.uk/ws/files/12967578/Viola_Flay_2011OE.pdf>
-- **Randa col gennaker.** Piu' vento apparente si fa, piu' la randa va cazzata; si cazza finche' sparisce il rovescio; vang morbido, boma vicino al centro, balumina aperta in alto (Stu Bithell, campione del mondo 49er). <https://www.yachtingworld.com/5-tips/how-to-asymmetric-trim-127124>
-- Boma sopra lo spigolo di poppa, vang e tesabase lascati per aprire in alto. <https://www.sailingworld.com/?p=65442> Si lasca finche' l'inferitura cede, poi si cazza finche' smette. <https://www.sailingworld.com/?p=67251> In alto il vento apparente e' piu' da poppa e il gennaker lo piega meno. <https://www.sailingworld.com/?p=65867>
+- **Randa col gennaker.** Piu' vento apparente si fa, piu' la randa va cazzata; si cazza finche' sparisce il rovescio; vang morbido, balumina aperta in alto (Stu Bithell, campione del mondo 49er). Il boma vicino al centro lo dice per le barche a chiglia. <https://www.yachtingworld.com/5-tips/how-to-asymmetric-trim-127124>
+- Boma sopra lo spigolo di poppa, vang e tesabase lascati per aprire in alto (Andy Horton: parla di barche grandi). <https://www.sailingworld.com/?p=65442> Si lasca finche' l'inferitura cede, poi si cazza finche' smette. <https://www.sailingworld.com/?p=67251> In alto il vento apparente e' piu' da poppa e il gennaker lo piega meno. <https://www.sailingworld.com/?p=65867>
 - Filetto in alto appena all'inizio dello stallo; stecca alta aperta di 3-10 gradi. <https://www.sailingworld.com/?p=64883> <https://www.sailingworld.com/?p=69222>
-- **29er** (Babbage, Mackay): di lasco randa vicino al centro. <https://mackayboats.com> Guida della classe: il fiocco che stalla e' lento. <https://29er.org.uk>
-- 29er (Bethwaite, Skiff Tips): col gennaker il boma all'incirca sopra lo spigolo di poppa, sul nostro scafo 18-22 gradi. <https://aus9ers.com.au/wp-content/uploads/2023/04/skiff-tips.pdf>
-- Misurato nel gioco, 12 nodi a 130 gradi dal vento: prima di planare (10 nodi) la randa rende di piu' col boma a 42-50 gradi, in planata (15 nodi) il vento apparente gira avanti e il boma torna a 22, sopra lo spigolo di poppa. A 110-120 gradi con 16 nodi la barca e' troppo carica: la randa si apre (boma a 45-50), piu' chiusa costa il 5-10%.
+- **29er** (Scott Babbage, Mackay): di lasco la randa sta vicino al centro, per tenere su l'albero, per l'inferitura del gennaker e per l'equilibrio al timone. <https://mackayboats.com/index.cfm/news/29er-tuning-tips-by-scott-babbage/> Guida della classe: il fiocco che stalla e' lento. <https://29er.org.uk>
+- **29er** (manuale Ovington): col gennaker la randa sta dentro almeno fino allo spigolo di poppa, soprattutto per la velocita', e aiuta l'albero (p. 15); in raffica non si apre mai, si poggia (p. 15 e 17). <https://www.dinghyshop.dk/userfiles/file/tuningguides/29er_ovington-rev_b.pdf>
+- **29er** (Julian Bethwaite, Skiff Tips): col gennaker, quando si scende larghi, il boma all'incirca sopra lo spigolo di poppa. <https://aus9ers.com.au/wp-content/uploads/2023/04/skiff-tips.pdf> *stima* Sul nostro scafo lo spigolo sta a 19-22 gradi: nessuna fonte da' gradi, ne' distingue per vento.
+- Quanto aprirla nel gioco, con quale vento: qui sotto, «La randa col gennaker».
 - *stima* La curva della portanza a piccoli angoli: la randa steccata tiene la forma e perde forza piano quando la si lasca, invece di spegnersi di colpo.
 
 ### La regolazione giusta (js/regola.js; prove in test/regola.test.mjs)
-Un giudizio solo per fasce verdi, finestra, filetti, assistente, compagno e marinaio al computer. Nessuna tabella: si provano le vele con le formule della fisica, nel vento e alla velocita' che la barca puo' tenere, e si conta in newton: spinta avanti, meno resistenza indotta della deriva e strada persa per lo scarroccio, meno quello che frena lo sbandamento quando i due sono gia' tutti fuori. Ogni forma si prova col vento medio, in un buco e in una raffica (+-14%), con l'angolo che oscilla quanto la barca sta davvero rollando e beccheggiando. Verde = tutto quello che costa meno dell'1,2-1,5% della spinta. Se il trapezio lo decide una persona e non e' ancora fuori, o se la barca resta sbandata oltre gli 8,5 gradi, si conta su meno raddrizzamento: vele piu' piatte e scotta piu' aperta. Con la prua al vento, o mentre si vira, valgono le regolazioni di quando si riparte.
+Un giudizio solo per fasce verdi, finestra, filetti, assistente, compagno e marinaio al computer. Nessuna tabella: si provano le vele con le formule della fisica, nel vento e alla velocita' che la barca puo' tenere, e si conta in newton: spinta avanti, meno resistenza indotta della deriva e strada persa per lo scarroccio, meno quello che frena lo sbandamento quando i due sono gia' tutti fuori. Ogni forma si prova col vento medio, in un buco e in una raffica (+-14%), con l'angolo che oscilla quanto la barca sta davvero rollando e beccheggiando. Verde = tutto quello che costa meno dell'1,2-1,5% della spinta. Se il trapezio lo decide una persona e non e' ancora fuori, o se la barca resta sbandata oltre gli 8,5 gradi, si conta su meno raddrizzamento: vele piu' piatte e scotta piu' aperta. Col gennaker mai piu' di quanto manca davvero. Con la prua al vento, o mentre si vira, valgono le regolazioni di quando si riparte.
 - Il vento cresce con l'altezza con esponente 0,11: misurato in mare 0,11 +- 0,03. Hsu, Meindl, Gilhousen 1994. <https://scilit.com/publications/9235203c9b53deccac82ede371481658>
 - Finche' la barca regge conviene la vela grassa e chiusa; quando il limite e' il raddrizzamento conviene quella svergolata, che abbassa il centro della spinta: su un'ala di classe C la forma svergolata vince da circa 10 nodi in su. Southampton. <https://eprints.soton.ac.uk/365259/>
 - Una deriva da una persona comincia a scaricare a circa 9 nodi, sopra 12 scaricano tutti; prima si porta piatta, poi con poco sbandamento. Day 2017. <https://strathprints.strath.ac.uk/59980/1/Day_OE_2017_Performance_prediction_for_sailing_dinghies.pdf>
@@ -73,10 +83,52 @@ Che cosa esce (punto migliore e verde), acqua di lago:
 | bolina 18-20 | .6 (.45-.8) | .95 (.7-1) | .9 (.6-1) | .8 | .75 | 18-20 |
 | traverso 8 | 0 (0-.3) | 0 (0-.35) | 0 (0-.15) | .35 | giu' | 23 |
 | traverso 16 | .9 (.6-1) | .85 (.25-1) | .65 (0-1) | .4 | giu' | 31 |
-| gennaker 12-18 | tutto va bene | tutto va bene | 0 (0-.75) | aperto | giu' | 13-30 |
+| gennaker 12-18 | tutto va bene | tutto va bene | .2-.65 (0-1) | aperto | giu' | 19-29 |
 
 Quanto costa sbagliare, misurato sulla barca intera (velocita' lungo il vento; al traverso velocita'): 8 nodi di bolina tesabase cazzata -3%, vang cazzato -2%; 14 nodi tutto mollato -5/7%; 18 nodi -9%; 16 nodi senza cunningham -4%, senza vang -4%; scotta spostata di 5 gradi, 15 nodi -20%. Chi segue il verde sta entro l'1% del meglio trovato a tentativi in otto condizioni diverse; in media, su 60 casi, seguirlo costa lo 0,5%.
 La guida di classe a 16 nodi dice vang al 75% e cunningham al massimo; a 11-12 nodi il vang che comincia a servire; sotto i 10 nodi niente vang e niente cunningham. Torna.
+
+### La randa col gennaker (js/regola.js, js/filetti.js; prove in test/randa.test.mjs)
+Acqua piatta, vento fermo, danni spenti, rotta scelta dal computer (127-141 gradi). Gradi del boma dalla mezzeria:
+
+| Vento (nodi) | Barca | Boma piu' veloce (si perde meno dell'1%) | Consigliato |
+|---|---|---|---|
+| 10 | 13,0 | 10 (8-14) | 10 |
+| 12 | 15,1 | 14 (6-19) | 19 |
+| 14 | 16,6 | 22 (9-26) | 25 |
+| 16 | 18,0 | 26 (13-29) | 29 |
+| 18 | 19,3 | 26 (21-32) | 28 |
+| 20 | 20,9 | 34 (20-39) | 37 |
+
+- Il boma si apre col vento, perche' la barca guadagna meno velocita' del vento e l'aria in faccia gira verso poppa. Circa: boma = angolo del vento apparente meno 36 gradi. A pari vento, un nodo di barca in piu' lo chiude di 4-7 gradi: chi parte da fermo comincia aperto (16 nodi di vento, barca a 10-13: boma a 60-45) e chiude mentre prende velocita'.
+- Con raffiche e onde la barca e' piu' lenta e serve piu' aperta: 12, 20, 36, 40 e 40 gradi a 12, 14, 16, 18 e 20 nodi. Stretta come di bolina costa quasi il 4% da 14 nodi in su; ferma allo spigolo di poppa (22 gradi) fra lo 0,3 e il 3%.
+- Piu' orzati la barca e' troppo carica e la randa si apre: 16 nodi a 110-120 gradi, il migliore e' 38; a 32 si perde il 6-13%, a 26 l'11-18%.
+- Acqua piatta, dieci gradi troppo aperta costano dal 2,5 al 7%; dieci gradi troppo chiusa meno dell'1%, il 3 a 18 nodi.
+- *incerto* Quanto costi la randa molto stretta: a 6 gradi il gioco perde l'1-5%, una simulazione separata a vortici il 9-12%, con l'angolo migliore 1-10 gradi piu' aperto. Nessuna misura pubblicata su una barca cosi' decide fra le due.
+- Una spinta dell'1% in piu' vale 0,15-0,4% di velocita' col gennaker, 0,4-0,6% di velocita' lungo il vento di bolina.
+- Lo sbandamento si conta in gradi: quello medio, piu' e meno 5, perche' fra raffiche e onde si scosta dalla media di 5,0-6,5 gradi, da 12 a 20 nodi (4,7-5,4 prima che l'acqua tirasse chi la tocca). Contarne 6 non cambia la velocita' fra le onde e ne toglie un poco su acqua piatta. Di bolina resta il margine di 280 Nm: toglierlo costa il 2,3-2,5% lungo il vento a 15 nodi. Quando la barca resta sbandata oltre gli 8,5 gradi si toglie il raddrizzamento che manca davvero: quello che lo scafo tiene a quella sbandata, meno quello che avanza nel conto con le vele di adesso (misurati 50-190 Nm). Senza, a 100-120 gradi dal vento il consiglio chiudeva troppo e si perdeva fino al 4%.
+- Il consiglio segue la velocita' in 0,8 secondi. Piu' svelto non rende: a 16 nodi, con onde di 45 cm, l'aria in testa d'albero gira di 14 gradi ogni secondo o poco meno, e inseguirla con la scotta non serve. Si seguono i cambi di 3-5 secondi: partenza in planata, raffica, buco.
+
+## La vela che si vede (js/forma.js, js/sails.js; prove in test/forma.test.mjs)
+La forma disegnata viene tutta dalla fisica, striscia per striscia: da che parte e' gonfia, quanto, con che angolo, se sbatte. `js/forma.js` legge la barca e non la cambia, `js/sails.js` disegna e basta. Lo stesso conto serve al rumore delle vele e al lato dell'aria disegnata.
+- **Da che parte.** La pancia sta dove preme l'aria di quella striscia: segno di sin(vento - vela). Prima decideva la forza di lato di tutta la vela, che in poppa e' quasi zero: con 20 nodi la randa era gonfia al contrario per il 57% del tempo.
+- **Quando sbatte.** Una striscia scarica, da sola, trema di 2-5 cm: stecche, balumina e strisce vicine la tengono. E' la bolla dietro il fiocco, e di bolina sopra i 15 nodi c'e' anche con la barca regolata bene. La vela scarica quasi tutta sbatte di 25 cm. Presa di piatto dal lato sbagliato (fiocco a collo) si gonfia al contrario e non sbatte. Prima, con 15 nodi di bolina, la randa sventolava per piu' di 5 cm il 58% del tempo con le vele a posto; ora lo 0,3%.
+- **Grasso e svergolamento** sono quelli di `js/regola.js` e della finestra: 4,5-13% della corda, meno col vento forte se si tirano vang e cunningham. Il tessuto non si allunga: piu' e' gonfio, piu' la balumina viene avanti.
+- **Base.** Fra la tela e il boma 7 cm tutta tirata, 21 mollata. La guida di classe dice 5-15 (due-sei pollici) secondo il vento. <https://29er.org.uk/29ermedia/docs/29er%20Best%20Practice%20Guide-v1.pdf>
+- **Gennaker.** Pancia 21-27% della corda quando tira giusto. Troppo cazzato e' piatto, 15-17%, e si appoggia alla randa invece di attraversarla; troppo lasco l'inferitura si chiude; in poppa piena, coperto dalla randa, pende. Misure al vero sullo spinnaker di un J/80, lungo 8 metri: 15-27% con l'apparente a 64 gradi, 18-31% a 124, svergolato fino a 26 gradi. Deparday e altri, Ocean Engineering 2016. <https://sam.ensam.eu/bitstream/10985/11250/3/IRENAV_OE_BOT_2016.pdf> Di uno skiff non ho trovato misure.
+- **Le parole dei filetti.** «Corrono tutti dritti» solo se corrono: di bolina, da 17 nodi in su, dietro il fiocco e in penna la randa si scarica anche se e' regolata giusta, e la frase era falsa per il 40-96% del tempo. Adesso dice che balla un po' in alto e che va bene cosi'. «Poggia» solo se lo dicono anche i filetti del fiocco: a 20 nodi lo diceva fino a meta' del tempo sulla rotta che rende di piu' (48-52 gradi dal vento), col fiocco che diceva di tenerla. (test/randa.test.mjs)
+- **Onde e raffiche.** Beccheggio e rollio cambiano il vento in testa d'albero, e la penna si apre e si chiude. Quando la pressione sale di colpo la balumina cede, fino a 3,5 gradi, poi torna. La cima dell'albero dondola, e una botta sull'acqua la fa tremare.
+- **In acqua e nel replay.** Coricata, la randa si distende sull'acqua. Il nastro del replay porta i comandi e, per ogni striscia, da che parte preme l'aria e di quanto non arriva di taglio (sei byte a campione): bastano a rifare la vela che si e' vista, entro mezzo grado. Quando il boma passa dall'altra parte la penna lo segue in un decimo di secondo.
+- **Poca aria.** Conta anche il peso della tela: sbandata sottovento la vela cade in forma, sbandata sopravvento si svuota.
+- *stima* Le ampiezze: tremolio, balumina che cede, molla dell'albero (due oscillazioni e mezza al secondo), forza delle pieghe.
+
+Le pieghe dicono che una regolazione non va col vento che c'e'. Escono nelle stesse occasioni in cui la finestra dice «Ancora» o «Troppo», e spariscono quando va bene:
+
+| Regolazione | Troppo molle col vento | Troppo tirata con poca aria |
+|---|---|---|
+| Cunningham | righe corte, orizzontali, dall'inferitura | un solco lungo l'albero |
+| Tesabase | righe che salgono dal boma, base fonda | una riga lungo il boma, base piatta |
+| Vang | la penna si apre, il boma sale | raggi dall'albero alla bugna |
 
 ## L'assistente (js/aiuto.js; prove in test/aiuto.test.mjs)
 - Parla solo di cio' che comanda chi gioca, una frase col suo tasto, finche' non e' fatta. Con una barca portata bene parla meno di una volta al minuto.
@@ -149,14 +201,6 @@ Il modello e i confronti stanno in docs/ARIA.md. *misurato* = galleria del vento
 - *regola* In poppa chi sta dietro mette la sua ombra un po' davanti alla barca da prendere, non addosso. Dellenbaugh. <https://www.sail-world.com/-53264>
 - Barche che volano (AC75): stime e simulazioni di un forum, 8-16% di vento in meno e un giro molto piu' importante del calo. <https://www.boatdesign.net/goto/post?id=902947>
 - Non trovato: misure su 29er o 49er. Non letto, perche' la pagina non si apre: l'articolo di Auckland con le misure in galleria (Richards, Le Pelley e altri, 2012).
-
-## Scafo e acqua (js/scafo.js, js/water.js, js/lame.js; prove in test/contatto.test.mjs)
-Come funziona sta in docs/ACQUA.md. Qui da dove vengono i numeri.
-- **Baffo di prua.** L'altezza cresce col quadrato della velocita' e con quanto e' larga l'entrata dello scafo, e cala se lo scafo pesca poco: Zb g / V2 = 2,2 (tan a / cos a) / (1 + Fd). Noblesse e altri. <https://actesjh.ec-nantes.fr/images/12JH/Annexe/noblesse_jh12.pdf>. E' il metro con cui si e' misurata l'onda del gioco, non e' dentro il gioco.
-- **Da dove parte lo spruzzo.** Dalla linea dove l'acqua si ferma contro lo scafo; la corrente ci rimbalza sopra come uno specchio, e il velo parte al doppio della velocita' con cui quella linea corre in fuori. Savitsky e Morabito, 2011. <https://trid.trb.org/View/1108662>
-- **La schiuma sul lago dura meno che in mare.** In acqua dolce cala a un terzo in 2,5 secondi, in acqua salata in 3,9: Monahan e Zietlow 1969, riportati da Wu 2000 <https://data-ww3.ifremer.fr/BIB/Wu_JPO2000.pdf>. In mare aperto si va da 1,4 a 4,8 secondi: Callaghan e altri 2012 <https://data-ww3.ifremer.fr/BIB/Callaghan_etal_JGR2012.pdf>.
-- **Onde fatte dallo scafo.** Acqua profonda: velocita' al quadrato = g x lunghezza / 6,28. Da mezzo metro a venti metri l'errore e' sotto il 4%.
-- *Scelte del gioco*, non misure: da quanta energia in su l'acqua diventa gocce, quante gocce si disegnano e quanto sono grandi, quanto e' lungo il solco dietro lo specchio.
 
 ## La flotta: linea di partenza e avversari (js/ai.js, js/personaggi.js; prove in test/personaggi.test.mjs)
 - *regola* Lunghezza della linea = barche x lunghezza x fattore. Per il 29er il fattore e' 2 (ILCA 7 e 470: 1,5), quindi 8,8 m a barca. World Sailing, Race Management Policies, Fleet Racing, gennaio 2024, punto 6.2. <https://arbitrage.ffvoile.fr/media/5ifbdg42/ws-race-management-policies-fleet-racing-january-2024.pdf>. I giudici di un forum dicono 1,1-2, fino a 3 per gli skiff. <https://www.racingrulesofsailing.org/posts/1330-the-length-of-the-starting-line>. Nel gioco: 64 m fino a sette barche, 97 m in undici.

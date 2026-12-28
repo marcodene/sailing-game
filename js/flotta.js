@@ -97,9 +97,9 @@ export class Flotta {
 }
 const riga = (F, q) => ({ io: q === F.S.io, nome: q.nome, colore: tinte(q.livrea).segno, t: q.e.done ? q.e.time : null, via: !!q.ritirata, s: F.strada(q.e) }), inOrdine = L => L.sort((p, q) => (p.t ?? 1e7) + (p.via ? 1e8 : 0) - (q.t ?? 1e7) - (q.via ? 1e8 : 0) || q.s - p.s);
 
-// Una copia di oggetti che si tengono fra loro, con le loro classi; gia: quello che non si copia, si tiene in comune
+// Una copia di oggetti che si tengono fra loro, con le loro classi; gia: quello che non si copia, si tiene in comune; e cosi' cio' che e' congelato, come le schede delle barche
 export function copia(o, gia = new Map()) {
-  if (o === null || typeof o !== 'object') return o; const c0 = gia.get(o); if (c0) return c0; if (ArrayBuffer.isView(o)) { const c = o.slice(); gia.set(o, c); return c; }
+  if (o === null || typeof o !== 'object' || Object.isFrozen(o)) return o; const c0 = gia.get(o); if (c0) return c0; if (ArrayBuffer.isView(o)) { const c = o.slice(); gia.set(o, c); return c; }
   if (o instanceof Map) { const c = new Map(); gia.set(o, c); for (const [k, v] of o) c.set(copia(k, gia), copia(v, gia)); return c; } if (o instanceof Set) { const c = new Set(); gia.set(o, c); for (const v of o) c.add(copia(v, gia)); return c; }
   const c = Array.isArray(o) ? [] : Object.create(Object.getPrototypeOf(o)); gia.set(o, c); for (const k of Object.keys(o)) c[k] = copia(o[k], gia); return c;
 }

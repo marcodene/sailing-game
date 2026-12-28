@@ -4,8 +4,7 @@ import { clamp, lerp, smooth } from './wind.js';
 import { P } from './physics.js';
 import { Sailor } from './sailor3d.js';
 import { Mare } from './mare.js';
-import { sagoma, Contatto } from './scafo.js';
-import { V, pelle, part, stuff, materials, decalTex, Ropes, deckY, mastX, trackX, trackY, BOOM, HOUNDS, RUDX, SHOULDER, ACQ, dnUni, segna } from './hull3d.js';
+import { V, part, stuff, materials, decalTex, Ropes, deckY, mastX, trackX, trackY, BOOM, HOUNDS, RUDX, SHOULDER, ACQ, dnUni, segna } from './hull3d.js';
 import { Rig, HEADGEN, SAILTOP, FLEX } from './sails.js';
 import { People } from './motion.js';
 import { RIPOSO } from './trapezio.js';
@@ -13,7 +12,6 @@ import { Caduto } from './caduto.js';
 import { GenAcqua } from './telo.js';
 const D = Math.PI / 180, UP = V(0, 1, 0), S2 = ['L', 'R'];
 const COL = { main: '#dfe6ec', jib: '#d8402f', gen: '#2fcf8a', drizza: '#e8d75a', stay: '#aeb6bd', trap: '#c9ced4', elastic: '#23262c', vang: '#e8c34a', cun: '#e2503c' };
-let sezioni = null; const ONDA = { h: 0, sx: 0, sy: 0 };
 const ALZATA = .80; // corsa della deriva, metri: tutta su ne restano 12 cm in acqua
 
 // Meno lavoro per il processore, stessa immagine. three rifa' i conti dello shader ogni volta che lo stesso materiale passa da un pezzo che si deforma a uno rigido, e per ogni faccia di una superficie trasparente vista da due parti: con sei barche erano duecentotrenta volte a fotogramma.
@@ -37,12 +35,7 @@ export class BoatModel {
     const vane = this.vane = new THREE.Group(); vane.position.set(mastX(SAILTOP) - .012, SAILTOP + .20, 0); this.root.add(vane); { const st = cyl(.0025, M.black, 6); st.position.set(0, -.065, 0); st.scale.set(1, .17, 1); vane.add(st); const sh = new THREE.Shape(); sh.moveTo(.17, 0); sh.lineTo(.09, .018); sh.lineTo(.09, .004); sh.lineTo(-.08, .004); sh.lineTo(-.14, .045); sh.lineTo(-.20, .045); sh.lineTo(-.15, 0); sh.lineTo(-.20, -.045); sh.lineTo(-.14, -.045); sh.lineTo(-.08, -.004); sh.lineTo(.09, -.004); sh.lineTo(.09, -.018); const a = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: '#ff3b1f', side: THREE.DoubleSide })); a.rotation.x = -Math.PI / 2; const a2 = a.clone(); a2.rotation.x = 0; vane.add(a, a2); }
     this.rig = new Rig(this.root, { num: o.num || '2947', naz: o.naz, gen: o.gen, big: o.big }); this.main = this.rig.main; this.jib = this.rig.jib; this.gen = this.rig.gen; this.ropes = new Ropes(this.root, nz);
     this.helm = new Sailor('timoniere', o.helm || '#129c8c', o.helmA || '#0f6f69'); this.crew = new Sailor('prodiere', o.crew || '#f0a916', o.crewA || '#c98a10'); this.root.add(this.helm.root, this.crew.root); this.root.userData.gente = [this.helm.mesh, this.crew.mesh]; this.people = new People(this); this.mare = new Mare(this);
-    this.gx = mastX(BOOM); this.t = 0; this.m4 = new THREE.Matrix4(); this.water = () => 0; this.corte = () => 0; this.mio = o.big !== false; this.urto = 0; this.touch = []; this.wasSail = false; this.wu = V(0, 1, 0); this.carZ = 0; this.sheetSl = 0; snellisci(this.root);
-  }
-  // dove e come lo scafo tocca l'acqua (js/scafo.js). Si calcola una volta a istante, la prima volta che serve; le increspature sotto i tre metri contano solo per la mia barca
-  tocca(b) {
-    const c = this.contatto ||= new Contatto(sezioni ||= sagoma(...pelle()), P.mBoat + 2 * P.mMan); if (c.t === b.t && c.di === b) return c; const dt = c.di === b ? b.t - c.t : 0; if (!(dt > 0 && dt < .25)) c.ok = false; c.t = b.t; c.di = b;
-    return c.passo(b, this.root.matrixWorld.elements, this.mio || !b.mare ? this.water : (x, y) => b.mare.at(x, y, b.t, ONDA).h, clamp(dt, 1 / 240, .1));
+    this.gx = mastX(BOOM); this.t = 0; this.m4 = new THREE.Matrix4(); this.water = () => 0; this.corte = () => 0; this.mio = o.big !== false; this.urto = 0; this.wasSail = false; this.wu = V(0, 1, 0); this.carZ = 0; this.sheetSl = 0; snellisci(this.root);
   }
   seg(m, a, b) { const d = V().subVectors(b, a), l = d.length() || 1e-4; m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(UP, d.divideScalar(l)); m.scale.set(1, l, 1); m.visible = true; }
   reset() { this.fatto = false; this.prima = null; if (this.genAcqua) { this.genAcqua.via(); this.genAcqua.res = null; } this.people.reset(); this.helm.p = this.crew.p = null; for (const s of [this.helm, this.crew]) { s.sm = { L: {}, R: {} }; s.mz = {}; s.cont = null; } this.wasSail = this.wasGat = false; this.fuori = { helm: false, crew: false }; this.mare.reset(); }
@@ -79,8 +72,6 @@ export class BoatModel {
       this.people.senza = b.gat && this.wasGat ? { ...via, crew: true } : via; /* chi scavalca lo muove solo il mare: in due sullo stesso corpo si tiravano a vicenda */ this.people.update(b, dt, t, wu, this.a); this.wasSail = true; if (via.helm || via.crew) this.mare.update(b, dt, t, [via.helm && 'helm', via.crew && 'crew'].filter(Boolean)); if (b.gat) { if (!this.wasGat) this.mare.inizio('crew', this.people.crew, this.crew); this.mare.update(b, dt, t, ['crew']); } else if (this.wasGat) { const q = this.people.crew, p = this.mare.fine('crew'); if (p) { q.y = 0; q.ok = false; q.from = p; } } this.wasGat = !!b.gat;
     } else { if (this.wasSail) { if (this.people.helm.ok && !this.fuori.helm) this.mare.inizio('helm', this.people.helm, this.helm); if (this.people.crew.ok && !this.wasGat && !this.fuori.crew) this.mare.inizio('crew', this.people.crew, this.crew); this.wasSail = this.wasGat = false; } this.mare.update(b, dt, t); }
     this.trapezi(b, dt, t); this.lines(b, dt, t);
-    // punti che toccano l'acqua: corpi fuori bordo, ala sottovento, boma
-    this.touch = []; if (b.mode === 'sail') { const tp = (v, r) => { const p = v.clone().applyMatrix4(R.matrixWorld), d = this.water(p.x, -p.z) + r - p.y; if (d > 0) this.touch.push([p.x, -p.z, p.y + d - r + .03, clamp(d * 5, 0, 1)]); }; tp(V(-1.2, .43, Math.sign(b.phi) * .88), .02); tp(V(-.3, .45, Math.sign(b.phi) * .88), .02); }
   }
   // anelli, maniglie e cavi dei due trapezi. In acqua e sulla deriva tornano al loro posto; chi ha perso i piedi e pende dal filo ne ha uno al gancio
   trapezi(b, dt, t) {
@@ -102,7 +93,7 @@ export class BoatModel {
     const br = V(-1.58, .455, 0), e1 = this.onBoom(-1.86, -.072), ld = clamp(b.load.main / 260, 0, 1), load = this.tesaR = (this.tesaR ?? ld) + (ld - (this.tesaR ?? ld)) * (1 - Math.exp(-dt * 9)), sl = 1 - load; /* mentre la scotta scorre il carico va e viene a ogni passo: la cima no */ R.line(br.clone().add(V(0, 0, .010)), e1.clone().add(V(0, 0, .010)), .0036, COL.main, sl * .03); R.line(br.clone().add(V(0, 0, -.010)), this.onBoom(-1.92, -.03), .0036, COL.main, sl * .03); R.line(this.onBoom(-1.84, -.040), this.onBoom(-1.04, -.052), .0036, COL.main, .004);
     if (sail && S.main) { const [h1, h2] = S.main, due = h1 !== h2, s0 = .012 + sl * .10, d = V().subVectors(a.mid, h2), tesa = u => h2.clone().addScaledVector(d, u).addScaledVector(dn, s0 * 4 * u * (1 - u)), q = this.presa ||= { k: 0, u: .4, o: V() }; q.k = clamp(q.k + (due && S.mainPresa ? dt : -dt) / .10, 0, 1); if (due && q.k > 0) { q.u = clamp(V().subVectors(h1, h2).dot(d) / d.lengthSq(), .02, .9); q.o.subVectors(h1, tesa(q.u)); } // passa dalla mano davanti solo quando quella l'ha presa; se la lascia, in un decimo si tende
       if (q.k > 0) { const p = tesa(q.u).addScaledVector(q.o, smooth(0, 1, q.k)); R.line(a.mid, p, .0036, COL.main, s0 * (1 - q.u) ** 2); R.line(p, h2, .0036, COL.main, s0 * q.u ** 2); } else R.line(a.mid, h2, .0036, COL.main, s0); const s = Math.sign(h2.z) || 1, out = Math.abs(h2.z) > .9, f1 = fl(-.78, s * .20), f2 = fl(-1.02, s * .02), f3 = fl(-.70, -s * .16), pts = out ? [h2, V().lerpVectors(h2, V(-.55, .53, s * .84), .55).addScaledVector(dn, .10), V(-.56, .50, s * .80), f1, f2, f3] : [h2, h2.clone().addScaledVector(dn, .16).add(V(.02, 0, -s * .04)), fl(h2.x + .02, clamp(h2.z - s * .12, -.6, .6), .02), f1, f2, f3]; R.path(pts, .0036, COL.main); }
-    else R.path([a.mid, a.mid.clone().addScaledVector(dn, .35), fl(-.75, .1), fl(-1.1, -.1)], .0036, COL.main);
+    else { const h = this.mare.barra?.e > .5 ? this.mare.scotta : null; R.path(h ? [a.mid, V().lerpVectors(a.mid, h, .5).addScaledVector(dn, .08), h, h.clone().addScaledVector(dn, .22), fl(-.75, .1), fl(-1.1, -.1)] : [a.mid, a.mid.clone().addScaledVector(dn, .35), fl(-.75, .1), fl(-1.1, -.1)], .0036, COL.main); } // chi si fa raccogliere tiene barra e scotta
     // fiocco: bugna, carrello, piede d'albero
     const cr = this.car.position.clone().add(V(0, .055, 0)); R.line(this.rig.jibClew, cr, .0028, COL.jib, .004); R.line(cr, V(.46, .285, 0), .0028, COL.jib, .003); if (this.people.bugna) R.line(this.people.bugna, this.rig.jibClew, .0028, COL.jib, .002);
     // gennaker
@@ -123,7 +114,7 @@ export class BoatModel {
       const mu = V(mastX(BOOM) - .055, BOOM + .15 - .07 * b.cun, 0); for (const s of [-1, 1]) R.line(mu.clone().add(V(0, 0, s * .022)), V(mastX(.42) - .045, .33, s * .05), .0030, COL.cun, .001 + .02 * (1 - b.cun)); }
     R.line(this.rig.clewM, this.onBoom(-2.30, .030), .0034, COL.main, .002);
     // stick: dallo snodo della barra attraverso la mano
-    if (sail && S.stick) { const dir = V().subVectors(S.stick, a.tip).normalize(), L = Math.max(1.06, S.stick.distanceTo(a.tip) + .05); this.seg(this.ext, a.tip, a.tip.clone().addScaledVector(dir, L)); this.seg(this.extG, a.tip.clone().addScaledVector(dir, L - .30), a.tip.clone().addScaledVector(dir, L + .004)); } else { const e = V(-.62, .30, .36); this.seg(this.ext, a.tip, e); this.extG.visible = false; }
+    { const mano = sail ? S.stick : this.mare.barra?.mano, vuole = mano ? V().subVectors(mano, a.tip) : V(-.62, .30, .36).sub(a.tip), L = Math.max(1.06, mano ? vuole.length() + .05 : 0); vuole.normalize(); const dir = sail || !this.versoStick ? vuole : this.versoStick.lerp(vuole, 1 - Math.exp(-dt * 7)).normalize(); this.versoStick = dir.clone(); /* in acqua lo stick va da una mano all'altra senza scatti */ this.seg(this.ext, a.tip, a.tip.clone().addScaledVector(dir, L)); this.seg(this.extG, a.tip.clone().addScaledVector(dir, L - .30), a.tip.clone().addScaledVector(dir, L + .004)); }
     const cd = !sail && this.mare.corda; if (cd) { const h = this.crew.hands, d1 = cd.G.clone().applyMatrix4(this.inv), pr = h.L.distanceTo(d1) < h.R.distanceTo(d1) ? [h.L, h.R] : [h.R, h.L]; R.line(d1, pr[0], .0045, COL.gen, .002); R.line(pr[0], pr[1], .0045, COL.gen, .004); R.path([pr[1], pr[1].clone().addScaledVector(dn, .30).add(V(.10, 0, 0)), pr[1].clone().addScaledVector(dn, .62).add(V(-.06, 0, 0))], .0045, COL.gen); } R.end();
   }
 }

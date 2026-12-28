@@ -37,7 +37,7 @@ const LAYERS = [{ k: 1, speed: 1.05 }, { k: 2, speed: .80 }]; // raffiche, buchi
 
 export class WindField {
   constructor(cfg, seed = 1, dir = 180) {
-    this.cfg = { ...PRESETS.medio, ...cfg }; this.seed = seed | 0; this.dir = dir;
+    this.cfg = { ...PRESETS.medio, ...cfg }; this.seed = seed | 0; this.dir = dir; this.dx = this.dy = 0; // di quanto e' spostato: nelle sfide in rete ogni corsia ha lo stesso vento, raffica per raffica
     this.setup();
   }
   setup() {
@@ -67,7 +67,7 @@ export class WindField {
   }
   // somma delle chiazze in (x,y): out.g (intensita' con segno), out.turn (gradi)
   patchesAt(x, y, t, out) {
-    const a = x * this.ax + y * this.ay, b = x * this.bx + y * this.by;
+    x -= this.dx; y -= this.dy; const a = x * this.ax + y * this.ay, b = x * this.bx + y * this.by;
     let g = 0, l = 1, turn = 0;
     for (let L = 0; L < 2; L++) {
       const af = a - this.U * LAYERS[L].speed * t, i0 = Math.floor(af / CA), j0 = Math.floor(b / CB);
@@ -85,7 +85,7 @@ export class WindField {
   base(t) { return 1 + .035 * Math.sin(t / 17 + this.p1) + .025 * Math.sin(t / 7.3 + this.p2); }
   swing(t) { return this.cfg.shift * (.55 * Math.sin(t / 15 + this.p2) + .35 * Math.sin(t / 6.1 + this.p1)); }
   sample(x, y, t, out) {
-    this.patchesAt(x, y, t, out);
+    this.patchesAt(x, y, t, out); x -= this.dx; y -= this.dy;
     const a = x * this.ax + y * this.ay - this.U * .9 * t, b = x * this.bx + y * this.by;
     const k = .55 + 1.1 * Math.max(this.cfg.gust, this.cfg.lull); // turbolenza minuta
     const n1 = vnoise(a / 24, b / 20, this.seed) * .6 + vnoise(a / 9, b / 8, this.seed + 5) * .4;
@@ -96,14 +96,14 @@ export class WindField {
   }
   // chiazze vicine a (x,y) per il disegno: array piatto [cx,cy,ra,rb,s,inner]
   list(x, y, t, R, max, arr) {
-    const a = x * this.ax + y * this.ay, b = x * this.bx + y * this.by; const all = [];
+    x -= this.dx; y -= this.dy; const a = x * this.ax + y * this.ay, b = x * this.bx + y * this.by; const all = [];
     for (let L = 0; L < 2; L++) {
       const off = this.U * LAYERS[L].speed * t, af = a - off;
       for (let i = Math.floor((af - R) / CA); i <= Math.floor((af + R) / CA); i++)
         for (let j = Math.floor((b - R) / CB); j <= Math.floor((b + R) / CB); j++) {
           const c = this.cell(L, i, j); if (!c) continue;
           const ca = c.a + off, d = Math.hypot(ca - a, c.b - b); if (d > R + 80) continue;
-          all.push([ca * this.ax + c.b * this.bx, ca * this.ay + c.b * this.by, c.ra, c.rb, c.s, c.inner, d]);
+          all.push([ca * this.ax + c.b * this.bx + this.dx, ca * this.ay + c.b * this.by + this.dy, c.ra, c.rb, c.s, c.inner, d]);
         }
     }
     all.sort((p, q) => p[6] - q[6]); const n = Math.min(max, all.length);
@@ -157,7 +157,7 @@ export const oraTorbole = U => { const q = G0 * 9070 / (U * U); return { H: .283
 export const FITTE = 11, ONDA_MAX = 30, OGNI_MAX = 20; // la lunghezza piu' corta di un'onda, in altezze: una sola non si rompe fino a sette, un mare intero di onde cosi' si rompe prima
 // numero d'onda sopra un fondale di d metri: w2 = g k tanh(k d)
 const numero = (w, d) => { let k = Math.max(w * w / G0, w / Math.sqrt(G0 * Math.min(d, 1e5))); if (d > 1e4) return w * w / G0; for (let i = 0; i < 20; i++) { const t = Math.tanh(k * d); k -= (G0 * k * t - w * w) / (G0 * (t + k * d * (1 - t * t))); } return k; };
-const NF = 9, sB = new Float64Array(NF), cB = new Float64Array(NF), dB = new Float64Array(NF), eB = new Float64Array(NF), fB = new Float64Array(NF), gB = new Float64Array(NF), aB = new Float64Array(NF), bB = new Float64Array(NF), P0 = { h: 0, S: 0, C: 0, s: 0 }; // appoggio di fila(): niente memoria nuova a ogni passo
+const NF = 16, sB = new Float64Array(NF), cB = new Float64Array(NF), dB = new Float64Array(NF), eB = new Float64Array(NF), fB = new Float64Array(NF), gB = new Float64Array(NF), aB = new Float64Array(NF), bB = new Float64Array(NF), P0 = { h: 0, S: 0, C: 0, s: 0 }; // appoggio di fila(): niente memoria nuova a ogni passo
 export class Waves {
   constructor(cfg, seed = 1, dir = 180) {
     const U = Math.max(1.5, (cfg.mean || 10) * KN), o = oraTorbole(U), mia = this.mia = cfg.onda != null, H = this.H = mia ? cfg.onda : Waves.altezza(cfg), s = mia ? H / o.H : 2 * (cfg.waves || 0), T = this.T0 = Waves.periodo(cfg), w0 = 2 * Math.PI / T, fo = this.fondo = mia ? Waves.fondale(H) : 1e9, k0 = this.k0 = numero(w0, fo), L0 = this.L0 = 2 * Math.PI / k0; this.c = []; // H altezza, T0 periodo, L0 lunghezza delle onde da cavalcare

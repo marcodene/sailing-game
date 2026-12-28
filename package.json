@@ -7,7 +7,7 @@
     "build": "node server/costruisci.mjs",
     "locale": "node server/node.mjs",
     "prova-cloudflare": "npm run build && wrangler dev --port 8080",
-    "prove-rete": "node test/rete/stanza.mjs && node test/rete/server.mjs && node test/rete/gara.mjs 2 && node test/rete/urti.mjs 8 && node test/rete/insieme.mjs 1 && node test/rete/libera.mjs"
+    "prove-rete": "node test/rete/stanza.mjs && node test/torneo.test.mjs && node test/rete/server.mjs && node test/rete/gara.mjs 2 && node test/rete/urti.mjs 8 && node test/rete/insieme.mjs 1 && node test/rete/libera.mjs"
   },
   "devDependencies": {
     "wrangler": "4.177.0",

@@ -1,6 +1,5 @@
 // Uno e' in acqua e la barca la porta il computer: come si torna a prenderlo. Prima ci si ferma, vele in bando; se lui e' li' accanto arriva a nuoto. Altrimenti si torna: via al traverso quanto basta per girare, si vira (da soli non si stramba), si passa sottovento a lui e si risale di bolina larga, piano, fino a fermarsi con lui sopravvento.
 // E' il modo che si insegna sulle derive (docs/FONTI.md). step() decide la meta (ai.goal): il timone resta quello di sempre. porta() e' chi e' rimasto solo a bordo: peso, randa e fiocco per una barca pensata per due. Nessun codice grafico
-import { P } from './physics.js';
 import { clamp, lerp, smooth, wrap, KN } from './wind.js';
 const D = Math.PI / 180, G = 9.81;
 export const VICINO = 11; // metri: sotto questa distanza conviene fermarsi e aspettare che arrivi a nuoto
@@ -36,9 +35,9 @@ export class Recupero {
 
   // Da soli. Il peso segue la barca come su un singolo, senza posti fissi; la randa si cazza finche' la barca va quanto serve e si molla appena sbanda; il fiocco segue. Non si cerca la velocita', si resta in piedi
   porta(dt, s, c) {
-    const a = this.ai, b = a.b, w = Math.sign(s.TWA) || 1, heel = -s.phi * w / D, hr = -s.p * w / D, m = P.mMan * G, solo = b.abH > .5 ? 'helm' : 'crew', V = Math.max(0, s.u), Vt = this.Vt, gira = a.turning, x = Math.abs(s.TWA) / D, kn = a.twsF / KN;
+    const a = this.ai, b = a.b, w = Math.sign(s.TWA) || 1, heel = -s.phi * w / D, hr = -s.p * w / D, P = b.scheda, m = P.mMan * G, solo = b.abH > .5 ? 'helm' : 'crew', V = Math.max(0, s.u), Vt = this.Vt, gira = a.turning, x = Math.abs(s.TWA) / D, kn = a.twsF / KN;
     // --- peso: dove il momento delle vele e quello dello scafo si pareggiano a tre gradi sottovento, piu' quello che ferma la caduta
-    { const pt = gira ? 0 : -w * 3 * D, hull = -Math.sign(pt) * 220 * G * .44 * Math.tanh(Math.abs(pt) / D / 15) + 371 * Math.sin(pt); let K = a.kF; if (gira === 'virata') { const av = s.TWA - s.r * .75; K = Math.sign(av) !== w ? w * lerp(60, 460, smooth(6, 21, kn)) : K * .6; } this.need = -(K + hull) / m - (2.6 * (s.phi - pt) + 1.5 * s.p); }
+    { const pt = gira ? 0 : -w * 3 * D, hull = b.K.tiene(pt); let K = a.kF; if (gira === 'virata') { const av = s.TWA - s.r * .75; K = Math.sign(av) !== w ? w * lerp(60, 460, smooth(6, 21, kn)) : K * .6; } this.need = -(K + hull) / m - (2.6 * (s.phi - pt) + 1.5 * s.p); }
     if (solo === 'helm') { if (a.ctl.helmY) { c.vH = 0; c.helmY = clamp(this.need, -P.yCinghie, P.yCinghie); a.seat = null; } } else if (a.ctl.crewY) { c.trap = false; c.crewY = clamp(this.need, -.88, .88); }
     if (a.ctl.aft) { const l = clamp((s.prua + .24) / .16, -1, 1), q = Math.max(l, V > 3.4 ? .6 : 0); c.aftH = q; c.aftC = q; }
     // --- vele. x: quanta parte della forza che la randa puo' dare si usa

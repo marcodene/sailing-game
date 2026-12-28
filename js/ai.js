@@ -1,6 +1,6 @@
 // Il marinaio computer. Usa gli stessi comandi del giocatore (boat.cmd) e la stessa fisica:
 // vede la barca con ritardo, si muove con i limiti di mani e corpi, e sbaglia un po'.
-import { P, DT, advice, DEG as D } from './physics.js';
+import { DT, advice, DEG as D } from './physics.js';
 import { Oceano } from './oceano.js';
 import { Meglio, TIENE } from './regola.js';
 import { clamp, lerp, smooth, wrap, KN } from './wind.js';
@@ -21,7 +21,7 @@ export const LEGGE = { giu: { p: 8, k: .03, s: .12, v: 20 }, gen: { p: 5, k: .15
 export const MATE = { delay: 1.0, pred: 1, trim: .55, h: 4, slow: 7 };
 // I posti del timoniere, metri sopravvento: al centro, dentro, sul bordo, alle cinghie. Sta fermo e guida; a tenere piatta la barca pensa il prodiere,
 // che gli dice quando cambiare posto (guida di classe UK 29er: "crew in charge of balance, direct helm where to sit").
-export const POSTI = [.06, .42, .76, P.yCinghie];
+export const POSTI = [.06, .42, .76];
 export const upTWA = kn => (kn < 7 ? 45 : kn < 13 ? 44 : lerp(44, 49, clamp((kn - 13) / 7, 0, 1))) * D;
 // miglior angolo a rotta dritta sotto gennaker: con poco vento basso e diretto, quando si puo' planare un po' piu' alto, con tanto vento di nuovo giu'
 export const dnTWA = kn => (kn < 10 ? lerp(143, 127, smooth(7.6, 9.2, kn)) : lerp(127, 141, clamp((kn - 10) / 8, 0, 1))) * D;
@@ -43,13 +43,13 @@ const perVento = (tipo, kn, o) => { const A = PASSO[tipo], F = PASSO[tipo + 'F']
 // g0, g1: col gennaker si puo' star fermi sotto g0 nodi, sopra g1 no. c0, c1: in poppa si puo' star fermi finche' servono in media meno di c0 metri. r0, r1 (u0, u1 con una persona al timone): radianti al secondo di accostata da cui si sta all'erta. sc: di quanto si scarica il gennaker per ogni grado che si sta per poggiare. cade: gradi sopravvento, subito dopo una manovra, per cui si smette di aspettare e si rientra
 export const FERMO = {
   t: .5, tB: .9, tG: .8, tF: .25, tU: .2, tP: 3, svelto: .05, fG: .25, fS: .5, b: .14, via: 8, viaG: 16, viaP: 22, p: .35, pP: .1, lato: .15, tL: 1.1, grave: 26, sopravG: .15, cadeG: 18,
-  sotto: -.35, sopra: .5, lvl: .3, lv: .1, tim: 14, ks: .65, kg: .05, g0: 7, g1: 8.5, c0: .9, c1: 1.4, r0: .30, r1: .55, u0: .10, u1: .22, sc: .045, cade: 13,
+  sotto: -.35, sopra: .5, lvl: .3, lv: .1, tim: 14, ks: .65, kg: .05, g0: 7, g1: 8.5, c0: .9, c1: 1.4, r0: .08, r1: .20, u0: .06, u1: .16, sc: .045, cade: 13,
 };
 // Timone a una persona: gira a colpi e senza avvisare, e chi e' ancora fuori quando si poggia si tira la barca addosso. Il prodiere allora guarda la prua e non aspetta lo sbandamento.
 // pesi: gradi dal vento e metri sopravvento, tutti e due insieme, che il gennaker regge a quell'andatura (misurati a rotta ferma); forte: quanti in piu' a venti nodi; guarda: secondi di anticipo sulla prua che poggia. prua, gb: lo stesso di bolina, quando si punta quasi nel vento.
 // h0, kh: con vento forte, gradi di sbandamento sottovento oltre i quali il carico c'e' davvero, e metri in piu' per ogni grado. s1, s2: con vento forte, metri di peso medio da cui il timoniere sta sul secondo e sul terzo posto. d0, d1: gradi di dondolio sotto i quali non si insegue niente e sopra i quali si corre.
 // vera: secondi di accostata decisa prima di credere a una virata. primo, esce: dopo la strambata, metri a cui ci si ferma e metri al secondo con cui poi si va fuori. u0, u1: metri al secondo; chi vira piano resta quasi fermo, e di la' ci si mette piu' dentro. randa: secondi dell'assestamento in cui la randa smette di tenere su la barca
-export const SUA = { pesi: [[122, 3], [132, 1.7], [144, .45], [152, .2]], forte: 1, guarda: .9, prua: [[12, .3], [20, .8], [30, 2.2], [36, 3]], gb: .4, h0: 3, kh: .2, s1: .5, s2: .8, d0: 4, d1: 12, vera: .4, primo: .5, esce: .6, u0: .7, u1: 1.9, randa: 2 };
+export const SUA = { pesi: [[122, 3], [132, 1.7], [144, .45], [152, .2]], forte: 2.2, guarda: .9, prua: [[12, .3], [20, .8], [30, 2.2], [36, 3]], gb: .4, h0: 3, kh: .2, s1: .5, s2: .8, d0: 4, d1: 12, vera: .4, primo: .5, esce: .6, u0: .7, u1: 1.9, randa: 2 };
 const regge = (x, T) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) return lerp(T[i - 1][1], T[i][1], (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return T[T.length - 1][1]; };
 // In una virata o in una strambata fatta bene ogni corpo va da un lato all'altro una volta sola, prima il prodiere e subito dopo il timoniere, mentre le vele cambiano lato. La barca piatta la tengono timone e scotte.
 // Passaggio. resta: quanta parte del peso di prima resta fuori appena di la'. da, a: gradi prima e dopo la prua al vento (o la poppa) in cui avviene. pro: a che punto il prodiere e' gia' di la', tim: quando parte il timoniere. h, p: quanto lo sbandamento e la velocita' con cui cresce lo anticipano o lo ritardano; indietro non torna mai. min: secondi, piu' in fretta di cosi' non ci si muove.
@@ -65,7 +65,7 @@ export const costoGiro = (kn, su, gen) => (su ? lerp(3, 5, smooth(16, 21, kn)) :
 export class Computer {
   constructor(boat, field, o = {}) {
     this.b = boat; this.field = field; this.k = SKILL[o.skill || 'buono']; if (o.mate) { const m = this.k; this.k = { ...m, delay: m.delay * MATE.delay, pred: m.pred * MATE.pred, trim: m.trim * MATE.trim, hmax: m.hmax + MATE.h, slow: MATE.slow }; } // accanto al giocatore reagisce da persona: la raffica si deve sentire
-    this.solo = !!o.solo; this.m = o.meglio || new Meglio(); // solo = tutto computer (rivale); m: la regolazione giusta adesso (js/regola.js), la stessa che vede chi gioca
+    this.solo = !!o.solo; const P = this.P = boat.scheda; this.posti = [...POSTI, P.yCinghie]; this.m = o.meglio || new Meglio(P); // solo = tutto computer (rivale); m: la regolazione giusta adesso (js/regola.js), la stessa che vede chi gioca
     this.ctl = { rud: true, helmY: true, main: true, out: true, vang: true, crewY: true, jib: true, gen: true, hoist: true, aft: true, cun: true, der: true }; this.dW = this.dT = 0; this.gT = 0; this.wL = 0; this.wT = 0; this.giuP = 0; this.plan = false; this.planT = 0;
     this.goal = { mode: 'bolina', side: 1, twa: null, hold: false }; // bolina | lasco | libero(twa) | punto
     this.man = null; this.manReq = null; this.buf = []; this.bi = 0; this.n = 0; this.I = 0; this.ease = 0; this.trapWant = false; this.trapCall = null;
@@ -157,7 +157,7 @@ export class Computer {
     }
     let twa; const side = g.side; this.dAr += clamp(this.dA - this.dAr, -6 * D * dt, 6 * D * dt);
     if (this.man) { if (this.man.type === 'giro') { this.giro(dt, s, c); return; } this.manoeuvre(dt, s, c, kn, heel); this.turning = this.man && this.man.ph > 0 ? this.man.type : null; return; }
-    this.turning = null; const pieno = this.solo || b.crewPos * (Math.sign(s.TWA) || 1) > (this.trapWant || b.trap > .1 ? P.yTrap - .35 : .7); // finche' il prodiere ha ancora peso da portare fuori la prua non si tocca
+    this.turning = null; const pieno = this.solo || b.crewPos * (Math.sign(s.TWA) || 1) > (this.trapWant || b.trap > .1 ? this.P.yTrap - .35 : .7); // finche' il prodiere ha ancora peso da portare fuori la prua non si tocca
     if (g.mode === 'bolina') {
       twa = upTWA(kn) + (this.up0 || 0) * D; if (g.twa) twa = Math.max(twa, g.twa);
       const su = Math.abs(twa - upTWA(kn)) < .2 ? clamp((heel - (pieno ? 7 : 12)) * 1.0, 0, 11) * smooth(3, 7, kn) : 0; twa -= su * D; this.orzo = su;   // orza un po' in raffica
@@ -166,7 +166,7 @@ export class Computer {
       twa += this.dAr;
     } else if (g.mode === 'lasco') {
       const gen = b.hoist > .5, ks = this.twsS / KN; twa = g.twa || (gen ? dnTWA(ks) + (this.dn0 || 0) * D : 140 * D);
-      if (gen && !g.twa && this.onda) { const t = this.onda === 'poggia' ? ONDA.giu(ks) : ONDA.su(ks); this.ondaA = this.ondaA === undefined ? Math.abs(s.TWA) : this.ondaA + clamp(t - this.ondaA, -13 * D * dt, 10 * D * dt); twa = this.ondaA; } else this.ondaA = undefined;
+      if (gen && !g.twa && this.onda) { const t = this.onda === 'poggia' ? ONDA.giu(ks) : ONDA.su(ks) - (b.onPlane || ks < 7.9 || this.manT > 25 ? 0 : clamp((this.ondaT - 8) * 1.2, 0, 8) * D); /* appena strambato: se dopo otto secondi la planata non riparte si orza ancora un poco, finche' riparte */ this.ondaA = this.ondaA === undefined ? Math.abs(s.TWA) : this.ondaA + clamp(t - this.ondaA, -13 * D * dt, 10 * D * dt); twa = this.ondaA; } else this.ondaA = undefined;
       if (gen) twa += (clamp((heel - 9) * 1.7, 0, 24) - clamp((-heel - 4) * 1.1, 0, 16)) * D - clamp((Math.abs(s.AWA) / D - 97) * .55, 0, 20) * D; // poggia se sbanda troppo, orza se l'apparente scappa a poppa
       if (gen && !this.onda && (b.onPlane || this.plan)) twa -= clamp((4.5 - s.u) * 9, 0, 11) * D;         // vicino alla soglia orza per restare in planata
       twa += this.dAr; this.twaB = twa; twa = clamp(twa + this.dW, 100 * D, 165 * D);
@@ -179,7 +179,7 @@ export class Computer {
       const up = Math.abs(s.TWA) < 100 * D && Math.abs(s.TWA) + twa < 185 * D; this.man = { type: up ? 'virata' : 'strambata', ph: 0, t: 0, from: Math.sign(s.TWA) || 1 };
       this.say('timoniere', up ? 'Viro!' : 'Strambo!', 1); return;
     }
-    const e = wrap(want - s.psi) + this.nz.st * .008, kv = clamp(3.6 / Math.max(1, Math.abs(s.u)), .45, 2.0);
+    const e = wrap(want - s.psi) + this.nz.st * .008, kv = clamp(3.6 / Math.max(1, Math.abs(s.u)), .3, 2.0); // piu' si va forte, meno barra: la pala morde col quadrato della velocita'. Col minimo a 0,45 sopra i sedici nodi la barra era troppa e la barca serpeggiava: su acqua piatta 13-21 gradi al secondo di imbardata, con 0,3 meno di uno (test/randa.test.mjs)
     this.I = clamp(this.I + e * dt * .5, -.22, .22);
     const lim = heel > 22 && Math.abs(s.TWA) > 80 * D ? .5 : lerp((Math.abs(e) > .5 ? .38 : .26) * clamp(5 / Math.max(3, s.u), .4, 1), .5, grandi ? smooth(.22, .7, Math.abs(e)) : 0); // sta partendo all'orza: tutta la barra che c'e'
    
@@ -228,7 +228,7 @@ export class Computer {
   // un corpo parte e si ferma, non scatta: a ogni passo, con la velocita' e l'accelerazione di una persona. Y e X: dove vanno prodiere e timoniere, metri a dritta
   // Il comando dice dove si vuole arrivare ogni volta che si puo': chi guarda la barca da un'altra pagina la muove con quello, fra un messaggio e l'altro
   porta(dt) {
-    const b = this.b, c = b.cmd, C = this.corpi, va = (v, ora, dove, m) => v + clamp(clamp((dove - ora) * 7, -m, m) - v, -9 * dt, 9 * dt);
+    const b = this.b, P = this.P, c = b.cmd, C = this.corpi, va = (v, ora, dove, m) => v + clamp(clamp((dove - ora) * 7, -m, m) - v, -9 * dt, 9 * dt);
     if (this.ctl.crewY) { if (b.trapPhase === 'in' && !c.trap) { C.vc = va(C.vc, b.crewY, C.Y, P.vBody); c.crewY = Math.abs(C.vc) > P.vBody - .05 && C.vc * (C.Y - b.crewY) > 0 ? C.Y : b.crewY + C.vc * dt; } else C.vc = 0; }
     if (this.ctl.helmY) { C.vh = va(C.vh, b.helmY, C.X, 1.6); const avanti = C.vh * (C.X - b.helmY) > 0; c.vH = avanti ? Math.max(.01, Math.abs(C.vh)) : 0; c.helmY = avanti ? C.X : b.helmY + C.vh * dt; }
   }
@@ -237,7 +237,7 @@ export class Computer {
   siedi(dt, cw, fuori, ora, piano, min, cade) {
     const K = FERMO, G = this.b.hoist > .3, U = !this.ctl.rud, W = this.b.mare, g = W ? smooth(0, .3, W.lungo) : 0, q0 = K.svelto, via = lerp(G && !U ? lerp(K.viaG, K.via, this.forte) : K.via, K.viaP, piano), corre = smooth(via, via + 8, fuori), t = lerp(lerp(this.su ? K.tB : G ? lerp(U ? K.tU : K.tG, K.tF, this.forte) : K.t, K.tP, piano), q0, this.pronto);
     const m = this.cwF = this.cwF === undefined ? cw : this.cwF + (cw - this.cwF) * Math.min(1, dt / lerp(cw > this.cwF ? Math.min(t, lerp(G ? K.fG : K.fS, t, piano)) : t, q0, corre)), l = this.cwL = this.cwL === undefined || ora === null ? cw : this.cwL + (cw - this.cwL) * dt / Math.max(t, K.tL); if (ora === null) return m; if (ora < min) { this.cwF = Math.max(m, min); return this.cwF; }
-    if (m * ora < 0 && fuori < K.grave * (1 - .5 * this.forte) * Math.max(1 - this.pronto, U ? .4 : 0) && (l * ora > 0 || Math.abs(l) < K.lato)) return .04 * Math.sign(ora); // si passa dall'altra parte solo se serve davvero e da un po', non per un'oscillazione
+    if (m * ora < 0 && fuori < K.grave * (1 - .5 * this.forte) * (1 - this.pronto) && (l * ora > 0 || Math.abs(l) < K.lato)) return .04 * Math.sign(ora); // si passa dall'altra parte solo se serve davvero e da un po', non per un'oscillazione
     const b = lerp(K.b, .05, g) * (1 - corre) * (1 - .3 * this.pronto); if (G && !this.goal.hold && cade > -K.cadeG) { const q = Math.max(m, K.sopravG); return Math.abs(q - ora) < b && ora > K.sopravG - .05 ? ora : q; } // col gennaker il prodiere sta sopravvento: e' una scelta, non una conseguenza. Di la' ci va solo se la barca cade davvero
     return Math.abs(m - ora) < b ? ora : m;
   }
@@ -245,7 +245,7 @@ export class Computer {
   // Finche' dura la manovra i corpi non inseguono lo sbandamento: seguono la prua. q va da 0 (dalla parte vecchia) a 1 (appena di la') e va solo avanti; se la barca pende lo si anticipa o lo si ritarda.
   // Poi per qualche secondo (dopo) si va fuori man mano che le vele tirano, e solo verso fuori. Restituisce null quando non c'e' nessun passaggio in corso
   passa(dt, s) {
-    const b = this.b, k = this.k, w = Math.sign(s.TWA) || 1, F = this.fermi, m = this.man, C = this.corpi; let Q = this.pas;
+    const b = this.b, P = this.P, k = this.k, w = Math.sign(s.TWA) || 1, F = this.fermi, m = this.man, C = this.corpi; let Q = this.pas;
     if (!Q) {
       const a = Math.abs(s.TWA) / D, v = s.r * w / D; let tipo = m && m.type !== 'giro' ? m.type : null, da = m && tipo ? m.from : w; if (tipo && m.pas) tipo = null;
       else if (!tipo && (!this.ctl.rud || m)) { // timone a una persona, o giro di penalita': la manovra la si legge dalla barca. La virata un secondo prima, dalla prua; la strambata quando la poppa e' passata e il boma sta per venire, perche' fino ad allora si puo' ancora tornare indietro
@@ -270,14 +270,14 @@ export class Computer {
   // Il timoniere resta al suo posto; lo cambia solo se il prodiere, arrivato a fondo corsa, glielo chiede.
   posto(dt, nd, cNow, kn, cross, heel) {
     this.ndF = this.ndF === undefined || cross ? nd : this.ndF + (nd - this.ndF) * dt / 2.2; const x = Math.abs(this.b.TWA); this.aF = this.aF === undefined ? x : this.aF + (x - this.aF) * dt / 3; const inP = this.sua ? (kn < 10 ? 0 : kn < 15 ? 1 : 2) : kn < (x > 150 * D ? 12.5 : 10) ? 0 : 1, giu0 = this.poppa || this.sua; if (this.seat === null) this.seat = giu0 ? inP : this.goal.hold || nd < .7 ? 0 : kn < 6.5 ? 1 : 2; this.seatT += dt; if (cross) { this.outS = this.innS = 0; this.fretta = 0; this.sos = null; return; }
-    const b = this.b, h = POSTI[this.seat], cMax = b.abC < .5 ? 0 : b.trap > .3 || this.trapWant ? P.yTrap : .88, gen = b.hoist > .3, scelto = !this.ctl.rud && (gen || this.sua && kn > 9.5 && this.aF < 130 * D) && !this.goal.hold, nom = this.goal.hold ? 0 : kn < 6 ? 0 : kn < (gen ? 10 : 8.5) ? 1 : 2, su = (cNow > cMax - .16 && nd - h > cMax + .10) || (!scelto && this.seat < nom && this.ndF - h > (gen ? FERMO.ks : .2)), giu = !scelto && (cNow < -.20 && nd - h < -.30 && !(giu0 && this.seat <= Math.max(1, inP)) || gen && this.seat === 2 && this.ndF - h < FERMO.kg) || (this.seat === 3 && cNow < .95 && nd < POSTI[2] + .95);
+    const b = this.b, P = this.P, POSTI = this.posti, h = POSTI[this.seat], cMax = b.abC < .5 ? 0 : b.trap > .3 || this.trapWant ? P.yTrap : .88, gen = b.hoist > .3, scelto = !this.ctl.rud && (gen || this.sua && kn > 9.5 && this.aF < 130 * D) && !this.goal.hold, nom = this.goal.hold ? 0 : kn < 6 ? 0 : kn < (gen ? 10 : 8.5) ? 1 : 2, su = (cNow > cMax - .16 && nd - h > cMax + .10) || (!scelto && this.seat < nom && this.ndF - h > (gen ? FERMO.ks : .2)), giu = !scelto && (cNow < -.20 && nd - h < -.30 && !(giu0 && this.seat <= Math.max(1, inP)) || gen && this.seat === 2 && this.ndF - h < FERMO.kg) || (this.seat === 3 && cNow < .95 && nd < POSTI[2] + .95);
     this.fretta = Math.max(0, (this.fretta || 0) - dt); const muovi = (n, u) => { this.seat = n; this.seatT = 0; this.outS = this.innS = 0; if (u) this.fretta = 1.2; };
     // la barca gli sta cadendo addosso, o sta per partire sottovento: si sposta subito, senza aspettare la chiamata
     if (this.seat > 0 && nd - h < -.62 && (gen ? heel < -11 && cNow < (heel < -17 ? .6 : -.3) : giu0 ? heel < -FERMO.tim : heel < -5 || cNow < -.45)) { this.urg = (this.urg || 0) + dt; if (this.urg > this.k.tardi[3]) { let n = this.seat - 1; while (n > 0 && nd - POSTI[n] < -.35) n--; muovi(n, true); } return; }
     if (this.sos !== null && heel < 16) { this.seat = this.sos; this.sos = null; this.seatT = 2; this.fretta = 1; return; } // la barca torna su: il timoniere rientra subito dov'era, altrimenti cade dall'altra parte
     if (giu0 && !scelto && (this.seat < inP && heel > -7 || this.seat > inP && this.seatT > 2.5 && Math.abs(heel) < 8)) { muovi(inP, this.seat < inP); return; } // in poppa: al centro con poca aria, se no un passo sopravvento. Ci torna appena la barca smette di cadergli addosso
     // timone a una persona: il posto si sceglie perche' il prodiere lavori sempre dalla stessa parte. Quando tira poco, senza gennaker, sta sopravvento il timoniere e sottovento il prodiere; se no il timoniere sta dentro e il peso lo porta fuori il prodiere
-    if (scelto) { const t = this.ndF; this.basso = !gen && t < (this.basso ? .6 : .15); const f = gen ? smooth(12, 16, kn) : 0, v = this.basso || t > lerp(1.45, SUA.s2, f) - (h > .7 ? .25 : 0) ? 2 : t > lerp(1.05, SUA.s1, f) - (h > .3 ? .2 : 0) ? 1 : 0; this.voT = v === this.seat || Math.abs(heel) > 12 ? 0 : (this.voT || 0) + dt; if (this.voT > .8 && this.seatT > 2) { this.voT = 0; muovi(v, false); return; } }
+    if (scelto) { const t = this.ndF; this.basso = !gen && t < (this.basso ? .6 : .15); const f = gen ? smooth(12, 16, kn) : 0, v = gen && t > (this.seat === 3 ? 1.9 : 2.3) ? 3 : this.basso || t > lerp(1.45, SUA.s2, f) - (h > .7 ? .25 : 0) ? 2 : t > lerp(1.05, SUA.s1, f) - (h > .3 ? .2 : 0) ? 1 : 0; this.voT = v === this.seat || Math.abs(heel) > 12 ? 0 : (this.voT || 0) + dt; if (this.voT > .8 && this.seatT > 2) { this.voT = 0; muovi(v, false); return; } }
     if (this.seat < 3 && heel > 23 && -b.vsb * b.windSide / D > 3 && nd > h + .35) { this.sos = this.seat; muovi(3, true); return; }
     if (this.seat < 3 && nd - h > cMax + .45 && heel > 15) { this.urg = (this.urg || 0) + dt; if (this.urg > .3) muovi(this.seat + 1, true); return; } this.urg = 0;
     this.outS = clamp(this.outS + (su ? dt : -1.5 * dt), 0, 3); this.innS = clamp(this.innS + (giu ? dt : -1.5 * dt), 0, 5); if (this.seatT < 3.5 || this.man) return;
@@ -285,22 +285,22 @@ export class Computer {
     else if (this.innS > (this.seat === 3 ? 3 : 1.6) && this.seat > 0) muovi(this.seat - 1, false);
   }
   bodies(dt, s, c) {
-    const b = this.b, k = this.k, kn = this.twsF / KN, m = P.mMan * G, w = Math.sign(s.TWA) || 1, gen = b.hoist > .3;
+    const b = this.b, P = this.P, k = this.k, kn = this.twsF / KN, m = P.mMan * G, w = Math.sign(s.TWA) || 1, gen = b.hoist > .3;
     const Q = this.passa(dt, s), cross = !!Q; let tgt = gen ? 3 : lerp(6.5, 4, smooth(3.5, 7, kn)); this.dopo = Math.max(0, this.dopo - dt);
     const U = !this.ctl.rud; this.gira = Math.max((this.gira || 0) - (U ? .07 : .35) * dt, Math.abs(s.r)); this.pronto = cross ? 0 : Math.max(U ? smooth(FERMO.u0, FERMO.u1, this.gira) : smooth(FERMO.r0, FERMO.r1, this.gira), b.mare ? smooth(0, .3, b.mare.lungo) : 0); // pronto: la barca gira in fretta, l'onda e' grande, o chi timona e' una persona che non tiene la rotta: non e' il momento di star fermi
     const run = !gen && !cross && Math.abs(s.TWA) > 112 * D, vivo = U && gen && !cross ? smooth(SUA.d0, SUA.d1, Math.abs(s.phi * w / D + tgt) + .35 * Math.abs(s.p) / D) : 1; // vivo: con una persona al timone sotto gennaker, quanto la barca sta dondolando davvero
-    if (U && gen) this.pronto *= vivo; else if (U && run) this.pronto = Math.max(this.pronto, smooth(9, 12, kn)); this.poppa = run && this.pronto < .5; this.sua = U && run && !this.poppa; // poppa: senza gennaker, a rotta dritta. sua: lo stesso, ma timona una persona e c'e' vento, si sta attenti
+    if (U && gen) this.pronto *= vivo; else if (U && run) this.pronto = Math.max(this.pronto, smooth(9, 12, kn)); if (!cross && this.dopo <= 0) { this.runT = run && this.pronto < .5 ? (this.runT || 0) + dt : 0; this.runU = run ? (this.runU || 0) + dt : 0; } /* chi stramba in poppa resta in poppa */ this.poppa = run && this.runT > 5; this.sua = U && run && !this.poppa && this.runU > 9; // poppa: senza gennaker, a rotta dritta da cinque secondi. sua: lo stesso, ma timona una persona e c'e' vento, si sta attenti
     if (this.sbT != null) tgt = this.sbT; const dentro = this.poppa ? smooth(.75, .45, Math.abs(b.boom) / Math.max(.3, b.mainLim)) : 0; if (this.poppa) tgt = lerp(tgt, 0, smooth(10, 16, kn)) + 5 * dentro; if (cross) tgt = 0; else if (this.sfo > .3) tgt -= 5 * this.sfo; // dentro: il boma non esce da solo, lo fa cadere fuori la barca che pende un poco sottovento
-    const pt = -w * tgt * D, hull = -Math.sign(pt) * 220 * G * .44 * Math.tanh(Math.abs(pt) / D / 15) + 371 * Math.sin(pt);
+    const pt = -w * tgt * D, hull = b.K.tiene(pt);
     // Di bolina si decide dai nodi che si sentono in faccia: pesi fuori per la potenza disponibile, la randa rifinisce. Fermi con la prua al vento le vele sbattono e di potenza non ce n'e'.
     // Alle portanti si segue lo sbandamento che c'e'.
-    // Se la barca sta poggiando si guarda gia' dove sara' fra otto decimi: chi resta fuori mentre la vela si scarica la tira giu' sopravvento
-    const scende = gen && !cross ? clamp(-s.r * w - .12, 0, .5) * .8 / D * smooth(122, 142, Math.abs(s.TWA) / D) : 0, vele = this.kF * clamp(1 - FERMO.sc * scende, .15, 1), via = cross || gen || Math.abs(s.TWA) < 50 * D ? 0 : clamp(-s.r * w - .12, 0, 1) * .8, upw = Math.abs(s.TWA) + via < 100 * D && !gen, q = .5 * 1.225 * s.AWS * s.AWS, aw = Math.min(Math.PI, Math.abs(s.AWA) + via), ca = Math.cos(aw) + .3 * Math.sin(aw);
+    // Se la barca sta poggiando si guarda gia' dove sara' fra otto decimi: chi resta fuori mentre la vela si scarica la tira giu' sopravvento. Fra onde alte no: li' la prua scende e risale a ogni onda, e la vela con lei
+    const alte = !!b.mare && b.mare.lungo > .15, scende = gen && !cross && !(alte && !U) ? clamp(-s.r * w - .12, 0, .5) * .8 / D * smooth(122, 142, Math.abs(s.TWA) / D) : 0, vele = this.kF * clamp(1 - FERMO.sc * scende, .15, 1), via = cross || gen || Math.abs(s.TWA) < 50 * D ? 0 : clamp(-s.r * w - .12, 0, 1) * .8, upw = Math.abs(s.TWA) + via < 100 * D && !gen, q = .5 * 1.225 * s.AWS * s.AWS, aw = Math.min(Math.PI, Math.abs(s.AWA) + via), ca = Math.cos(aw) + .3 * Math.sin(aw);
     let pot = upw ? q * 46 * Math.max(0, ca) / m * (cross ? 1 : lerp(smooth(12, 32, Math.abs(s.TWA) / D), 1, smooth(1, 1.8, s.u))) - .5 : -(vele * w) / m - .3; const raw = pot; pot = clamp(pot, -.6, 2.9);
     { const v = upw ? clamp(raw - 2.75, 0, 3) : 0; this.overF = (this.overF || 0) + (v - (this.overF || 0)) * Math.min(1, dt / .5); this.overS = (this.overS ?? v) + (v - (this.overS ?? v)) * dt / 9; this.over = this.base ? Math.max(0, this.overF - this.overS) : this.overF; } // forza che i due non possono tenere. Quella di sempre la conta gia' il giudizio, qui resta il colpo della raffica
     this.pot = this.pot === undefined ? pot : this.pot + (pot - this.pot) * Math.min(1, dt / (.35 * lerp(k.slow || 1, .6, b.mare ? b.mare.lungo : 0))); const heel = -s.phi * w / D;
     let Y = upw && !this.goal.hold ? w * Math.min(this.pot, -(vele + hull) * w / m + lerp(1.85, .35, Math.max(smooth(7, 20, Math.abs(heel - tgt) + .45 * Math.abs(s.p) / D), this.mosso * smooth(62, 84, Math.abs(s.TWA) / D)))) : -(vele + hull) / m;
-    this.su = upw; this.forte = gen ? smooth(14, 18, kn) : 0; const calmi = 1 - this.pronto, piano = calmi * (run ? smooth(FERMO.c1, FERMO.c0, this.ndF ?? 0) : gen ? smooth(FERMO.g1, FERMO.g0, kn) : 0), va = piano ? 1 - piano * (1 - smooth(FERMO.viaP, FERMO.viaP + 8, Math.abs(heel - tgt) + FERMO.pP * Math.abs(s.p) / D)) : lerp(.2, 1, vivo); // piano: quanto si puo' star fermi. va: quanto si insegue il rollio, solo se la barca sta andando davvero
+    this.su = upw; this.forte = gen ? smooth(14, 18, kn) : 0; const calmi = 1 - this.pronto, piano = calmi * (run ? (this.poppa ? smooth(FERMO.c1, FERMO.c0, this.ndF ?? 0) : 0) : gen ? smooth(FERMO.g1, FERMO.g0, kn) : 0), va = piano ? 1 - piano * (1 - smooth(FERMO.viaP, FERMO.viaP + 8, Math.abs(heel - tgt) + FERMO.pP * Math.abs(s.p) / D)) : lerp(.2, 1, vivo); // piano: quanto si puo' star fermi. va: quanto si insegue il rollio, solo se la barca sta andando davvero
     if (run) Y = w * clamp(Y * w, this.poppa ? lerp(FERMO.sotto, FERMO.sopra, smooth(7, 19, kn)) - .25 * dentro : -.7, this.poppa ? 1.6 : .9) - k.gain * va * (.9 * (s.phi - pt) + 1.15 * s.p) - this.nz.h * .02; else
     { const f = gen && !cross ? 1 - (this.kr ?? .6) * smooth(.30, .85, this.oscilla) : 1; Y -= va * k.gain * ((heel < -2 ? 3.4 : 2.1) * (this.kp ?? lerp(.5, .15, this.mosso)) * f * (s.phi - pt) + (this.kd ?? lerp(2, 1.5, this.mosso)) * (.4 + .6 * f) * s.p) - this.nz.h * .02; } // se dondola forte chi corre da un lato all'altro arriva sempre tardi e peggiora: si sta fermi e la barca si calma
     if (cross) this.lvl *= 1 - dt; else { const q = lerp(run ? .6 - .5 * smooth(10, 24, Math.abs(heel)) : .6, FERMO.lvl * (1 - .8 * smooth(10, 24, Math.abs(heel))), piano); this.lvl = clamp(this.lvl - (s.phi - pt) * dt * lerp(.7, FERMO.lv, piano), -q, q); } Y += this.lvl;
@@ -310,13 +310,13 @@ export class Computer {
     const calma = b.mare && b.mare.lungo > 0 && !cross ? b.mare.lungo * smooth(9, 5, s.AWS / KN) : 0; if (calma > 0) { const l = .6 + .03 * Math.max(0, Math.abs(heel) - 20); Y = lerp(Y, clamp(Y, -l, l), calma); }
     // chi timona e' una persona: a quell'andatura, dove sara' la prua fra poco, la vela regge solo questi pesi. Chi e' piu' fuori rientra subito, prima che la barca cominci a cadere
     this.rientro = 0; let tieni = 9; if (U && !cross && upw && !gen && Math.abs(s.TWA) < 40 * D) { const x = Math.abs(s.TWA) / D - Math.max(0, s.r * w / D) * SUA.gb; tieni = regge(x, SUA.prua) + .15 * Math.max(0, heel - 3); this.rientro = smooth(.15, .5, (b.helmY + b.crewPos) * w - tieni); Y = w * Math.min(Y * w, tieni); } // con la prua quasi nel vento le vele sbattono e la barca e' quasi ferma
-    if (U && !cross && !upw) { const v = Math.max(0, -s.r * w / D, -b.rud * w / D * .27 * Math.abs(s.u)), x = Math.abs(s.TWA) / D + v * SUA.guarda, q14 = smooth(14, 17, kn); tieni = (gen ? regge(x, SUA.pesi) + SUA.forte * smooth(15, 20, kn) : lerp(3, .5, smooth(140, 156, x) * smooth(6, 12, v))) + lerp(.1, SUA.kh, q14) * Math.max(0, heel - lerp(10, SUA.h0, q14)); // se la barca pende sottovento il carico c'e', e si puo' stare fuori
+    if (U && !cross && !upw && !alte) { const v = Math.max(0, -s.r * w / D, -b.rud * w / D * .27 * Math.abs(s.u)), x = Math.abs(s.TWA) / D + v * SUA.guarda, q14 = smooth(14, 17, kn); tieni = (gen ? regge(x, SUA.pesi) + SUA.forte * smooth(15, 20, kn) : lerp(3, .5, smooth(140, 156, x) * smooth(6, 12, v))) + lerp(.1, SUA.kh, q14) * Math.max(0, heel - lerp(10, SUA.h0, q14)); // se la barca pende sottovento il carico c'e', e si puo' stare fuori
       this.rientro = smooth(.15, .5, (b.helmY + b.crewPos) * w - tieni); Y = w * Math.min(Y * w, tieni); }
     this.need = Y * w;                                        // >0 = serve peso sopravvento
     this.velF = this.velF === undefined || cross ? 0 : this.velF - (vele * w / m + this.velF) * dt; // quanto tirano le vele in media, in metri
     const nd = this.need, cNow = b.crewPos * b.abC * w, hNow = b.helmY * b.abH * w;
     const crewAI = this.ctl.crewY, helmAI = this.ctl.helmY, holderHelmHuman = b.holder === 'helm' && !this.ctl.rud && !this.solo && !this.compagno; // autoTrapHuman: in modalita' principiante trapCall e' gia' vero
-    if (helmAI) this.posto(dt, nd, cNow, kn, cross, heel); else this.seat = null; const hS = b.abH < .5 ? 0 : helmAI ? Math.min(POSTI[this.seat], this.rientro > 0 ? Math.max(.2, tieni * .45) : 9) : hNow, cn = nd - hS; // cn: quello che resta da fare al prodiere
+    if (helmAI) this.posto(dt, nd, cNow, kn, cross, heel); else this.seat = null; const hS = b.abH < .5 ? 0 : helmAI ? Math.min(this.posti[this.seat], this.rientro > 0 ? Math.max(.2, tieni * .45) : 9) : hNow, cn = nd - hS; // cn: quello che resta da fare al prodiere
     // chi decide il trapezio
     const settled = !cross && !(this.man && this.man.type === 'giro') && this.upT > 1.5 && Math.abs(s.TWA) > 30 * D && Math.abs(s.TWA) < 158 * D;
     if (cross || (this.man && this.man.type === 'giro')) { this.trapWant = false; this.trapT = 0; }
@@ -331,14 +331,16 @@ export class Computer {
     const quiet = !this.man && Math.abs(b.vsb) < .13, hold = (o, v, band) => (quiet && Math.abs(v - o) < band && Math.sign(v) === Math.sign(o) ? o : v); // in assetto non si insegue ogni oscillazione
     if (cross) return;                                        // i corpi li porta il passaggio
     const hp = -s.p * w / D; if (this.dopo > 0 && this.lato > 0) { // appena passati: fuori man mano che le vele tirano, non indietro. Se la barca pende un poco sopravvento si caricano le vele; se cade davvero si rientra, e solo se non basta l'assestamento finisce qui
-      const C = this.corpi, h1 = POSTI[Math.max(1, this.seat ?? 1)], h0 = helmAI ? .2 : hNow; this.cade = heel + (U ? .35 : .2) * hp < (U ? -17 : -FERMO.cade) ? (this.cade || 0) + dt : 0; if (this.cade > (U ? .1 : .2) || U && s.r * w < -.2 && Math.abs(s.TWA) > 138 * D) this.dopo = 0; // cade davvero, non e' solo il dondolio che sta gia' tornando; o chi timona sta poggiando verso un'altra strambata
+      const C = this.corpi, h1 = this.posti[Math.max(1, this.seat ?? 1)], h0 = helmAI ? .2 : hNow; this.cade = heel + (U ? .35 : .2) * hp < (U ? -17 : -FERMO.cade) ? (this.cade || 0) + dt : 0; if (this.cade > (U ? .1 : .2) || U && s.r * w < -.2 && Math.abs(s.TWA) > 138 * D) this.dopo = 0; // cade davvero, non e' solo il dondolio che sta gia' tornando; o chi timona sta poggiando verso un'altra strambata
       const piu = !U || heel - .25 * hp > 20, serve = piu ? nd : Math.min(nd, Math.max(SUA.primo, this.velF + .3)); // con una persona al timone la botta del boma non e' ancora carico: si esce piano, a meno che la barca si stia coricando
       const L = this.leva = Math.max(h0 + .15, this.leva - lerp(lerp(.2, .05, smooth(6, 12, kn)) + .25 * smooth(3.5, 1.5, this.dopo), 2.4, smooth(-8, -14, heel + hp * (U ? .3 : .15))) * dt, Math.min(serve, this.leva + (piu ? 1.8 : SUA.esce) * dt)), h = helmAI ? (U ? clamp(L - clamp(b.crewY * w, .15, .5), .1, Math.min(.38, h1)) : Math.min(L - .15, .38, h1)) + Math.max(0, h1 - .38) * smooth(.7, 1.9, L) : hNow; C.X = h * w;
       if (crewAI) { C.Y = clamp(L - h, .15, .88) * w; if (b.trap > 0 || (this.trapWant && Math.abs(b.crewY) > .7)) { if (!c.trap) c.crewY = .88 * w; c.trap = this.trapWant; } else c.trap = false; c.trapExt = clamp((nd - h - .85) / (P.yTrap - .85), Math.max(.15, b.trap), 1); }
-      if (this.dopo < dt * 1.5) { this.cwF = b.crewPos * w; this.lvl = 0; if (helmAI) this.seat = POSTI.reduce((p, q, i) => (Math.abs(q - b.helmY * w) < Math.abs(POSTI[p] - b.helmY * w) ? i : p), 0); }
+      if (this.dopo < dt * 1.5) { this.cwF = b.crewPos * w; this.lvl = 0; if (helmAI) this.seat = this.posti.reduce((p, q, i) => (Math.abs(q - b.helmY * w) < Math.abs(this.posti[p] - b.helmY * w) ? i : p), 0); }
       if (!crewAI && b.holder === 'helm' && this.ctl.rud && settled && b.trapPhase === 'in' && nd > 1.45 && !b.genBusy) { this.say('timoniere', 'Trapezio!', 6); this.trapCall = true; } return; }
     let cw = clamp(nd - hNow, -.8, P.yTrap);
-    cw = this.siedi(dt, cw, Math.abs(heel - tgt) + lerp(FERMO.p, FERMO.pP, piano) * Math.abs(s.p) / D + scende, b.trapPhase === 'in' ? c.crewY * w : null, piano, this.poppa && heel > -7 && !dentro ? lerp(-.55, .02, smooth(6, 19, kn)) : -9, heel + .35 * hp); if (this.trapWant && Math.abs(cw) < .86) cw = Math.max(cw, .86);
+    // fra le boe di uno slalom, fra onde grandi, appena si e' poggiato: la barca cambia di continuo e chi si siede arriva tardi. Li' il peso segue lo sbandamento, due decimi dopo
+    const segue = alte || this.pronto > .5 && !gen || run && !this.poppa && !this.sua; if (segue) { this.cwF = this.cwF === undefined || Math.sign(cw) !== Math.sign(this.cwF) ? cw : this.cwF + (cw - this.cwF) * Math.min(1, dt / .20); this.cwL = undefined; cw = b.trapPhase === 'in' && !c.trap ? hold(c.crewY * w, clamp(this.cwF, -.88, .88), .12) : this.cwF; }
+    else cw = this.siedi(dt, cw, Math.abs(heel - tgt) + lerp(FERMO.p, FERMO.pP, piano) * Math.abs(s.p) / D + scende, b.trapPhase === 'in' ? c.crewY * w : null, piano, this.poppa && heel > -7 && !dentro ? lerp(-.55, .02, smooth(6, 19, kn)) : -9, heel + .35 * hp); if (this.trapWant && Math.abs(cw) < .86) cw = Math.max(cw, .86);
     if (!helmAI) c.vH = 0; if (helmAI) { c.vH = this.fretta > 0 || this.rientro > .3 ? 0 : this.solo ? 1.0 : .75; c.helmY = hS * w; }
     if (crewAI && b.aftC < -1.02 && !this.trapWant) { // davanti all'albero: seduto sopravvento, oppure sottovento accanto all'albero col timoniere dall'altra parte. In virata aspetta che il fiocco passi, poi passa lui
       const v = Math.sign(b.crewY * w) || 1; if (this.dopo > 0) this.prL = v; else if (this.upT > .6 || this.prL === undefined) { const q = nd - (helmAI ? .22 : hNow); this.prL = q > (this.prL > 0 ? -.05 : .24) ? 1 : -1; }
@@ -387,7 +389,7 @@ export class Computer {
     const b = this.b, k = this.k, a = this.adv, w = Math.sign(s.TWA) || 1, heel = -s.phi * w / D + this.nz.h * .4, hr = -s.p * w / D, gen = b.hoist > .5, up = Math.abs(s.TWA) < 100 * D && !gen;
     const slow = (cur, want, rate) => cur + clamp(want - cur, -rate * dt, rate * dt);
     // Una correzione per volta: prima il peso del prodiere, poi la prua, e solo se non basta la scotta.
-    const crewMax = this.trapWant || b.trap > .1 ? P.yTrap : .88, res = b.abC < .5 ? 0 : clamp((crewMax - b.crewPos * w) / .9, 0, 1), lever = (b.helmY * b.abH + b.crewPos * b.abC) * w;
+    const crewMax = this.trapWant || b.trap > .1 ? this.P.yTrap : .88, res = b.abC < .5 ? 0 : clamp((crewMax - b.crewPos * w) / .9, 0, 1), lever = (b.helmY * b.abH + b.crewPos * b.abC) * w;
     const pwr = !gen && (b.onPlane || this.plan), hm = pwr ? 8 + 2 * res : k.hmax + (gen ? 2 : 0) + 3 * res;
     // solo nelle raffiche vere si aspetta l'altro: a vento costante la scotta lavora sempre
     const tocca = heel > hm - 1 && !this.turning && !this.man; const raf = this.twsF > this.twsS * 1.07; this.ovT = tocca && raf ? this.ovT + dt : Math.max(0, this.ovT - dt * .6); const orza = up && (this.ctl.rud ? (this.orzo || 0) > 1.5 : b.r * w > .035), aspetta = !up ? .25 : (this.solo ? .25 : this.ctl.rud ? .5 : this.pazienza ?? 1.15) + (orza ? this.solo ? .4 : .9 : 0);

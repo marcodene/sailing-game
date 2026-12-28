@@ -19,7 +19,6 @@ function geometry(d) {
 export const immagini = () => TEX, riquadro = () => { const T = B.tex; return [T[0], T[2], 1 / (T[1] - T[0]), 1 / (T[3] - T[2])]; };
 // sezioni dello scafo per l'acqua: mezza larghezza e quota della falchetta, chiglia, spigolo
 export function sectionTex() { const n = B.sec.length, d = new Float32Array(n * 4); B.sec.forEach((r, i) => d.set(r, i * 4)); const t = new THREE.DataTexture(Uint16Array.from(d, THREE.DataUtils.toHalfFloat), n, 1, THREE.RGBAFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }
-export const pelle = () => { const g = B.geo.hull.gel; return [g.attributes.position.array, g.index.array]; }; // vertici e triangoli dello scafo di fuori, per misurarne le sezioni (js/scafo.js)
 // quota di fondo, trave o falchetta sotto un punto della barca
 export function deckY(x, z) { const q = B.q, u = clamp((x - q.x[0]) / (q.x[1] - q.x[0]) * (q.w - 1), 0, q.w - 1.001), v = clamp((z - q.z[0]) / (q.z[1] - q.z[0]) * (q.h - 1), 0, q.h - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, d = (p, r) => q.d[r * q.w + p]; return lerp(q.lo, q.hi, lerp(lerp(d(i, j), d(i + 1, j), a), lerp(d(i, j + 1), d(i + 1, j + 1), a), b) / 255); }
 export const ZB = .815, trackX = z => .396 + .040 * (Math.min(Math.abs(z), .5) / .5) ** 2, trackY = z => .275 + .205 * (Math.abs(z) / ZB) ** 1.45, mastX = y => .300 - .046 * (y - .28) - .0030 * (y - .28) ** 2;

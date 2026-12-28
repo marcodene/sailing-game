@@ -100,7 +100,7 @@ export class Appeso {
 
     // le gambe non si allungano: se serve e' il bacino che cede
     const q = c.q; q.hip = c.hip.clone(); for (let i = 0; i < 2; i++) for (const n of S2) { const F = c.f[n], d = V().subVectors(c.jointOf(n, q.hip), F.p), L = d.length(), m = morbida(L, S.leg * .998, .014); if (m < L) q.hip.addScaledVector(d, (m - L) / L * (F.on ? 1 : .5)); else if (F.on && L < .205) q.hip.addScaledVector(d, (.205 - L) / (L || 1)); } // ne' il ginocchio si chiude oltre quello che puo'
-    q.pu = c.pu; q.pf = c.pf; q.cu = c.cu; q.cf = c.cf; q.look = c.look; for (const n of S2) { const F = c.f[n], g = q.foot[n]; g.p = F.p; g.toe = F.toe; g.up = F.up; g.bend = F.bend; q.knee[n].copy(this.polo(n)); }
+    q.pu = c.pu; q.pf = c.pf; q.cu = c.cu; q.cf = c.cf; q.look = c.look; for (const n of S2) { const F = c.f[n], g = q.foot[n]; g.libero = !F.on; g.p = F.p; g.toe = F.toe; g.up = F.up; g.bend = F.bend; q.knee[n].copy(this.polo(n)); }
     c.chest.copy(q.hip).addScaledVector(c.pu, .20).addScaledVector(c.cu, .27); c.belly = q.hip.clone().addScaledVector(c.pu, .12).addScaledVector(c.cu, .06); c.rt = V().crossVectors(c.cf, c.cu).normalize(); c.home ||= {}; c.ok = true;
   }
   polo(n) { return V(...((n === 'R') === (this.s > 0) ? CH.kp : CH.ka).map(c => this.leggi(c))).multiply(V(1, 1, this.s)).applyAxisAngle(Y, this.gi || 0).normalize(); }

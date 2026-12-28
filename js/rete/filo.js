@@ -12,10 +12,10 @@ export class Filo {
   async crea({ pubblica, conf }) { return (await this.chiedi('/api/crea', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pubblica, conf }) })).codice; }
   elenco() { return this.chiedi('/api/elenco'); }
   // --- collegamento ---
-  entra(codice, { nome, gettone, ruolo } = {}) { this.molla(); this.pulisci(); Object.assign(this, { codice, nome, ruolo, gettone: gettone || null, chiuso: false }); this.apri(); }
+  entra(codice, { nome, gettone, ricordo, ruolo } = {}) { this.molla(); this.pulisci(); Object.assign(this, { codice, nome, ruolo, gettone: gettone || null, ricordo: gettone ? null : ricordo || null, chiuso: false }); this.apri(); }
   apri() {
     let w; try { w = this.ws = new WebSocket(this.base.replace(/^http/, 'ws') + '/api/stanza/' + encodeURIComponent(this.codice)); } catch { return this.caduto(null, {}); } w.binaryType = 'arraybuffer'; clearTimeout(this.tA); this.tA = setTimeout(() => { if (this.ws === w && !this.su) { this.ws = null; try { w.close(); } catch { } this.caduto(w, {}); } }, 8000);
-    w.onopen = () => this.manda({ t: 'entra', v: PROTOCOLLO, nome: this.nome, gettone: this.gettone, ruolo: this.ruolo });
+    w.onopen = () => this.manda({ t: 'entra', v: PROTOCOLLO, nome: this.nome, gettone: this.gettone, ...(this.gettone || !this.ricordo ? null : { ricordo: this.ricordo }), ruolo: this.ruolo });
     w.onmessage = e => {
       if (this.ws !== w) return; const b = typeof e.data !== 'string'; this.tS = performance.now(); this.conta.inM++; this.conta.inB += b ? e.data.byteLength : e.data.length; if (b) return this.di('stati', new Uint8Array(e.data)); if (e.data === 'pong') return; const m = JSON.parse(e.data);
       if (m.t === 'ora') return this.ora(m); if (m.t === 'no' && !this.su) this.rifiuto = m.perche;

@@ -1,6 +1,6 @@
 # Sailing Game
 
-A sailing game that runs in the browser. You sail a 29er skiff on the northern end of Lake Garda, as helm or as crew. The computer does the other job, or a friend does it on the same keyboard. Races are against up to ten named opponents, each with their own way of sailing. Online, up to six boats race or just sail together, and two friends can sail the same boat from two computers.
+A sailing game that runs in the browser. You sail a 29er skiff on the northern end of Lake Garda, as helm or as crew. The computer does the other job, or a friend does it on the same keyboard. Races are against up to ten named opponents, each with their own way of sailing. Nine challenges of one to three minutes give bronze, silver and gold: six for anybody, three for two people, scored on how well they move together. Online, up to six boats race, sail together or try the same challenge, and two friends can sail the same boat from two computers. A room can also sail a club series: several races, low-point scoring with a discard, standings by crew to paste in a message.
 
 The physics is a real model: sail forces with their true centres, heel, leeway, planing, capsize and righting, wind shadow, gusts, waves. Hulls dent and break, sails rip. On the trapeze you can drop into the water, lose your feet and end up swimming: the boat has to come back for you. Capsize with the gennaker up and it stays in the water until one of you pulls it in: only then does the boat come up.
 
@@ -43,12 +43,13 @@ Then open http://127.0.0.1:8080. To put it on the internet, import this reposito
 | N | what shows the wind: dial, air, ribbons | same |
 | B | weight: me or automatic | weight: me or automatic |
 | Tab | change role | change role |
+| In a challenge: Enter | start again at once | same (two on one keyboard: both Shifts, at the end) |
 | In the water: ← →, W, S | turn, swim hard, stop | same |
 | In the replay: Space, ← →, Shift ← →, V, Esc | pause, 5 seconds, moments, camera, exit | same |
 
 Planing starts by itself when speed, heel, weight and sails are right. Weight too far forward in a breeze buries the bow; too far aft drags the transom. In light wind it pays forward and slightly to leeward.
 
-Wind goes from 2 to 50 knots, waves from flat to 6 metres. Above 25 knots expect capsizes and torn sails.
+Wind goes from 2 to 50 knots, waves from flat to ocean rollers of 30 metres. Above 25 knots expect capsizes and torn sails.
 
 Press H in the game for a reminder, Esc for the full list. Two people on one keyboard have their own keys, shown on a card before the start: see [DUO.md](DUO.md).
 
@@ -57,12 +58,17 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | Folder | Content |
 |---|---|
 | `js/physics.js`, `wind.js`, `danni.js`, `urti.js` | Boat, wind and waves, damage, collisions. No graphics, 120 steps a second, repeatable |
+| `js/barche/`, `scheda.js`, `vele.js`, `pale.js`, `carena.js`, `moto.js` | What makes one boat different from another (the sheets), and the laws that are the same for all: sails, foils, hull, motion |
 | `js/corpi.js`, `cavo.js`, `inacqua.js`, `recupero.js` | Bodies in the water, hanging on the trapeze wire, swimming, picked up again |
 | `js/ai.js`, `session.js`, `flotta.js`, `personaggi.js` | The computer sailor, rules of the race, other boats and who sails them |
 | `js/registro.js`, `regia.js`, `replay.js`, `clip.js`, `mp4.js` | Recorder, camera direction, replay, video |
 | `js/duo.js`, `duoui.js` | Two people on one keyboard |
-| `js/rete/`, `server/` | Online races: messages, rooms, referee, screens; the service for Cloudflare and for Node |
-| `js/world.js`, `water.js`, `scafo.js`, `lame.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `sailor3d.js`, `motion.js`, `mosse.js`, `trapezio.js`, `ingombri.js`, `mare.js`, `lontane.js`, `leggera.js`, `telo.js`, `fx.js`, `post.js` | Everything you see |
+| `js/sfide.js`, `sfideui.js` | The nine challenges: conditions, how each is measured, medals, synchrony. No graphics in the first |
+| `js/rete/`, `server/` | Online races: messages, rooms, series, referee, screens; the service for Cloudflare and for Node |
+| `js/punti.js`, `js/tabellone.js` | Scoring of a series of races (Racing Rules of Sailing, Appendix A) and its results sheet. No network |
+| `js/forma.js` | The shape of the sails at this instant, read from the physics. No graphics: `sails.js` only draws it |
+| `js/world.js`, `water.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `sailor3d.js`, `motion.js`, `mosse.js`, `trapezio.js`, `ingombri.js`, `mare.js`, `lontane.js`, `leggera.js`, `telo.js`, `fx.js`, `post.js` | Everything you see |
+| `js/contatto.js`, `scia.js`, `lame.js` | What touches the water, and how the water answers: waves, foam, sheets of spray |
 | `js/ui.js`, `input.js`, `audio.js`, `lingua.js`, `lingue/` | Interface, controls, sound, languages |
 | `data/` | Boat, crew and terrain, made by the scripts in `tools/` |
 | `data/barche/` | Three more boats, 49er, ILCA 7 and Optimist: 3D models and measures, not used by the game yet |
@@ -71,31 +77,39 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 
 Names and comments in the code are in Italian.
 
-How waves, weight and the boom work, with the numbers: [docs/ONDE.md](docs/ONDE.md). How the hull makes bow wave, spray and wake: [docs/ACQUA.md](docs/ACQUA.md). What the sources say about the boat's controls: [docs/FONTI.md](docs/FONTI.md). The other boats: [docs/BARCHE.md](docs/BARCHE.md). Movements of the sailors, gesture by gesture, and how to film references: [docs/manovre](docs/manovre).
+How waves, weight and the boom work, with the numbers: [docs/ONDE.md](docs/ONDE.md). How the water answers the boat: [docs/ACQUA.md](docs/ACQUA.md). What the sources say about the boat's controls: [docs/FONTI.md](docs/FONTI.md). How to write another boat, and how close the ones written so far are to real measurements: [docs/BARCA.md](docs/BARCA.md); their 3D models: [docs/BARCHE.md](docs/BARCHE.md). Movements of the sailors, gesture by gesture, and how to film references: [docs/manovre](docs/manovre).
 
 ## Tests
 
 ```
 node test/physics.test.mjs    # speeds, angles, planing, capsize, balance of the boat
+node test/classe.test.mjs     # the general boat: ILCA 7 against tank and GPS, the 29er with the same formulas, 49er, Optimist, a foiling Moth
+node test/identica.mjs        # the 29er is the same as before, to the last digit, in 51 scenes; it says where it stops being so
+node test/velocita.mjs        # speeds and resistance of every boat: the tables of docs/BARCA.md
 node test/onde.test.mjs       # surfing, nosedives, jumps, weight fore and aft, weight of the boom
+node test/randa.test.mjs      # mainsail with the gennaker up: tell-tales, advice, the computer's rudder
+node test/forma.test.mjs      # the sails you see have the shape the physics is computing; every trim advice has something to see
 node test/session.test.mjs    # rules, messages
 node test/gioco.test.mjs      # whole games played by a simulated person
 node test/duo.test.mjs        # two people on one keyboard
+node test/sfide.test.mjs      # the challenges: same conditions every time, every ending, medals are earned and gold is possible
+node test/sfide_tara.mjs      # table: who gets which medal, computer and simulated people, alone and in two
 node test/lingue.test.mjs     # every text in every language
 node test/occhi.test.mjs      # first person: the eye stays in the head, nothing cuts through the face, water on the lens
 node test/trapezio.test.mjs   # the crew on the trapeze: feet, hands, wire and weight, measured on the real body
 node test/passaggi.test.mjs   # tacks and gybes: each sailor crosses the boat once, and the body stays on its weight
 node test/movimenti.test.mjs  # how the two sailors move: nobody passes through the other, nobody jumps from one instant to the next, on board and in the water
-node test/contatto.test.mjs   # boat and water: the drawn hull floats at its weight, and bow wave, spray and foam start where it meets the waves
 node test/barche.test.mjs     # the other boats: parts, pivots, weight, deck, crew places and sails agree with their data sheets
+node test/contatto.test.mjs   # what touches the water: weight, heel, jumps, landings, bodies, capsizes; reading it never changes the physics
 node test/race.mjs            # races at 8, 12 and 16 knots
 node test/personaggi.test.mjs # ten opponents: who they are, starts, marks, ranking
 node test/bustine.test.mjs    # bodies in the water: forces, wire, swimming, recovery
 node test/registro.test.mjs   # the recorder gives back the same game
+node test/torneo.test.mjs     # club series: published results recomputed, crews, drops, restarts, a whole series
 npm run prove-rete            # rooms, referee, whole online races
 ```
 
-`test/scenes.py` with `test/play.py` takes pictures of the real page. `test/occhi.py` does the same through the eyes of the sailors. `test/scuffia.py` capsizes in nine ways and watches every frame, live and in the replay. It needs Python, Playwright and Chrome.
+`test/scenes.py` with `test/play.py` takes pictures of the real page. `test/occhi.py` does the same through the eyes of the sailors, `test/acqua_foto.py` takes pictures and films of the water in repeatable scenes, `test/scuffia.py` capsizes in nine ways and watches every frame, live and in the replay, `test/sfide_mani.py` plays the challenges with real keys and clicks. They need Python, Playwright and Chrome. `test/misura.html` measures the cost of a frame on your own machine; both can put another copy of the game beside this one.
 
 ## Credits
 

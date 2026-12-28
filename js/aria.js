@@ -6,10 +6,10 @@
 // Fonti, numeri e confronti: docs/ARIA.md. Prove: test/aria.test.mjs
 import { clamp, lerp, smooth, wrap, KN } from './wind.js';
 const RO = 1.225, R2P = Math.sqrt(2 * Math.PI), PI4 = 4 * Math.PI;
-// h: quota del vortice di testa, tre quarti dell'attrezzatura (e' li' che si arrotola); hs: quanto e' alta la scia lenta; n, nk: nucleo del vortice (m) e quanto si gonfia per metro; leg: quanto conta il vortice in piedi accanto alla barca
-// cx: scafo, albero e persone (m2); k: quanto si allarga la scia per metro, con poco e con tanto vento; l: metri dopo cui il giro del vento si riduce a un terzo, con poco e con tanto vento; b: mezza larghezza di chi ascolta: una vela non e' un punto
-export const ARIA = { h: 4.7, hs: 5.9, n: 2.2, nk: .05, leg: .7, cx: .9, k: [.030, .055], l: [38, 20], b: 1.2, turb: .40, tau: .5, lontano: 72 };
-const A = ARIA, ZB = 1.6, ZA = 4.5, ZC = 3;
+// Quanto e' alto il vortice di testa, quanto la scia lenta e quanto frenano scafo e persone lo dice la scheda di chi la lascia (scheda.scia). n, nk: nucleo del vortice (m) e quanto si gonfia per metro; leg: quanto conta il vortice in piedi accanto alla barca
+// k: quanto si allarga la scia per metro, con poco e con tanto vento; l: metri dopo cui il giro del vento si riduce a un terzo, con poco e con tanto vento; b: mezza larghezza di chi ascolta: una vela non e' un punto
+export const ARIA = { n: 2.2, nk: .05, leg: .7, k: [.030, .055], l: [38, 20], b: 1.2, turb: .40, tau: .5, lontano: 72 };
+const A = ARIA, ZC = 3;
 
 // quello che una barca lascia nell'aria, com'e' adesso
 export class Scia {
@@ -19,10 +19,10 @@ export class Scia {
     const w = b.w, s = Math.sin(b.psi), c = Math.cos(b.psi), cf = Math.cos(b.phi), f = b.f; if (!(w.tws > 0)) { this.v = false; return this; }
     const vx = this.vx = b.u * s + b.v * c * cf, vy = this.vy = b.u * c - b.v * s * cf, ax = -w.tws * Math.sin(w.twd) - vx, ay = -w.tws * Math.cos(w.twd) - vy, V = Math.max(.8, Math.hypot(ax, ay)), ex = this.ex = ax / V, ey = this.ey = ay / V; this.V = V; { const q = this.v && dt > 0 ? Math.min(1, dt / (Math.abs(vx - this.mx) + Math.abs(vy - this.my) > 3 ? .5 : 2)) : 1; this.mx += (vx - this.mx) * q; this.my += (vy - this.my) * q; } // mx, my: velocita' media degli ultimi due secondi, per guardare avanti senza seguire ogni oscillazione
     // senza vele, o senza albero, niente vortice: resta solo la scia bassa di scafo e persone
-    const su = b.dn.albero ? 0 : 1, m = Math.hypot(f.main[0], f.main[1]) * su, j = Math.hypot(f.jib[0], f.jib[1]) * su, g = Math.hypot(f.gen[0], f.gen[1]) * su, X = (f.main[0] + f.jib[0] + f.gen[0]) * su, Y = (f.main[1] + f.jib[1] + f.gen[1]) * cf * su, wx = X * s + Y * c, wy = X * c - Y * s, D = Math.max(0, wx * ex + wy * ey), L = wy * ex - wx * ey, H = this.H = Math.max(.7, A.h * Math.abs(cf)), r = RO * V * V;
-    this.Hs = lerp(1.4, Math.max(1.4, A.hs * Math.abs(cf)), smooth(.02, .3, (m + j + g) / r)); this.tg = clamp(Math.tan(clamp(b.phi, -1.1, 1.1)), -1.2, 1.2); const xc = (-.3 * m + 1.3 * j + 1.9 * g) / (m + j + g + 5), yc = ZC * this.tg; this.x = b.x + xc * s + yc * c; this.y = b.y + xc * c - yc * s; this.rx = c; this.ry = -s; // il centro delle vele, a tre metri di quota
+    const su = b.dn.albero ? 0 : 1, m = Math.hypot(f.main[0], f.main[1]) * su, j = Math.hypot(f.jib[0], f.jib[1]) * su, g = Math.hypot(f.gen[0], f.gen[1]) * su, X = (f.main[0] + f.jib[0] + f.gen[0]) * su, Y = (f.main[1] + f.jib[1] + f.gen[1]) * cf * su, wx = X * s + Y * c, wy = X * c - Y * s, D = Math.max(0, wx * ex + wy * ey), L = wy * ex - wx * ey, Z = b.scheda.scia, H = this.H = Math.max(.7, Z.h * Math.abs(cf)), r = RO * V * V;
+    this.Hs = lerp(1.4, Math.max(1.4, Z.hs * Math.abs(cf)), smooth(.02, .3, (m + j + g) / r)); this.tg = clamp(Math.tan(clamp(b.phi, -1.1, 1.1)), -1.2, 1.2); const xc = (Z.x[0] * m + Z.x[1] * j + Z.x[2] * g) / (m + j + g + 5), yc = ZC * this.tg; this.x = b.x + xc * s + yc * c; this.y = b.y + xc * c - yc * s; this.rx = c; this.ry = -s; // il centro delle vele, a tre metri di quota
     // g: circolazione divisa per la velocita', metri; d: resistenza che resta nella scia divisa per rho V2, metri quadrati. Quella indotta e' gia' nel vortice
-    const G = L / (r * H), ind = L * L / (r * 5.1 * H * H), R = Math.max(D - ind, .03 * D) / r + .5 * A.cx, e = this.v ? Math.min(1, dt / A.tau) : dt > 0 ? 0 : 1; if (!this.v) { this.g = this.d = 0; this.v = true; } this.g += (clamp(G, -6, 6) - this.g) * e; this.d += (clamp(R, 0, 12) - this.d) * e;
+    const G = L / (r * H), ind = L * L / (r * 5.1 * H * H), R = Math.max(D - ind, .03 * D) / r + .5 * Z.cx, e = this.v ? Math.min(1, dt / A.tau) : dt > 0 ? 0 : 1; if (!this.v) { this.g = this.d = 0; this.v = true; } this.g += (clamp(G, -6, 6) - this.g) * e; this.d += (clamp(R, 0, 12) - this.d) * e;
     // quanto in fretta l'aria si rimescola: piu' vento, piu' turbolenza; e conta il tempo, non la strada: con l'apparente debole la scia va piano e si mescola prima
     const q = smooth(3.5, 9, w.tws), T = clamp(w.tws / V, .55, 2); this.l = lerp(A.l[0], A.l[1], q) / Math.sqrt(T); this.k = lerp(A.k[0], A.k[1], q) * T; this.s0 = .25 + this.d / (R2P * this.Hs * .345); this.t = b.t; return this;
   }
@@ -56,7 +56,7 @@ export class Scie {
   // La barca b ascolta: il vento del suo punto cambia. Due quote, un terzo e tre quarti dell'albero, dalla parte dove l'albero sbanda; quello che cambia salendo resta in b.ar per ogni striscia di vela
   su(b, w) {
     const r = b.ar; r.tws = w.tws; r.twd = w.twd; r.perso = r.giro = r.tb = r.gx = r.gy = r.fx = r.fy = 0; if (this.n < 2 && this.b[0] === b) return r;
-    const cf = Math.cos(b.phi), sf = Math.sin(b.phi), s = Math.sin(b.psi), c = Math.cos(b.psi); this.in(b.x + c * ZB * sf, b.y - s * ZB * sf, ZB * cf, b.t, b, O); this.in(b.x + c * ZA * sf, b.y - s * ZA * sf, ZA * cf, b.t, b, Q); const x = (O.x + Q.x) / 2, y = (O.y + Q.y) / 2; r.tb = (O.tb + Q.tb) / 2; if (Math.abs(x) + Math.abs(y) + r.tb < 1e-4) return r;
+    const [ZB, ZA] = b.scheda.scia.q, cf = Math.cos(b.phi), sf = Math.sin(b.phi), s = Math.sin(b.psi), c = Math.cos(b.psi); this.in(b.x + c * ZB * sf, b.y - s * ZB * sf, ZB * cf, b.t, b, O); this.in(b.x + c * ZA * sf, b.y - s * ZA * sf, ZA * cf, b.t, b, Q); const x = (O.x + Q.x) / 2, y = (O.y + Q.y) / 2; r.tb = (O.tb + Q.tb) / 2; if (Math.abs(x) + Math.abs(y) + r.tb < 1e-4) return r;
     r.gx = (Q.x - O.x) / (ZA - ZB); r.gy = (Q.y - O.y) / (ZA - ZB); { const v = w.tws, d = w.twd; somma(w, x, y, r); w.tws = r.tws; w.twd = r.twd; r.tws = v; r.twd = d; }
     // l'aria agitata: vortici di qualche metro che passano due o tre volte al secondo. Seni e non caso: ogni pagina sente gli stessi
     const t = b.t, k = A.turb * r.tb, i = (b.x + b.y) * .9; r.fx = k * (.8 * Math.sin(9.1 * t + i) + .6 * Math.sin(16.7 * t - 1.7 * i + 1)); r.fy = k * (.8 * Math.sin(7.7 * t - 1.3 * i + 2) + .6 * Math.sin(14.9 * t + 1.1 * i + 4)); return r;
