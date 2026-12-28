@@ -155,7 +155,7 @@ Tested: `node test/torneo.test.mjs` recomputes five published results sheets (80
 - Whole races without a browser: `node test/rete/gara.mjs 6 100`, forced collisions: `node test/rete/urti.mjs 16`. Series: `node test/torneo.test.mjs`, in real pages `python3 test/rete/pagine_torneo.py` (it starts its own service).
 - Real pages: `PORTA=8151 npm run locale`, then `python3 test/rete/pagine.py`. Two people in one boat, with pictures: `PORTA=8131 npm run locale`, then `python3 test/rete/pagine_insieme.py`. Through a slow line that loses packets: `test/rete/lontano.sh 100 2`.
 - Cloudflare's own runtime on this machine: `npm run prova-cloudflare`.
-- Publish: Cloudflare, Workers & Pages, import the repository `sailing-game`, build command `npm run build`, deploy command `npx wrangler deploy`. The Worker must be called `sailing-game`, as in `wrangler.jsonc`. Leave builds for other branches off: Durable Objects need the full deploy.
+- Publish: Cloudflare, Workers & Pages, import the repository `sailing-game`, build command `npm run build`, deploy command `npx wrangler deploy`. The Worker must be called `sailing-game`, as in `wrangler.jsonc`. Every other branch gets a preview at an address of its own, open to anyone who has it (deploy command for the other branches: `npx wrangler preview`). Its rooms are its own too: the `previews` block in `wrangler.jsonc` repeats the two Durable Objects, and nothing done there reaches the real rooms.
 
 ## Measured
 
