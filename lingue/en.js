@@ -960,4 +960,5 @@ export default {
 "mancata, ripresa {0} s dopo": "missed, taken {0} s later",
 "Randa strappata": "Main ripped",
 "Gennaker strappato": "Kite ripped",
+"{0}, sulla linea dopo {1} s": "{0}, on the line after {1} s",
 };

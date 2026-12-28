@@ -960,4 +960,5 @@ export default {
 "mancata, ripresa {0} s dopo": "错过了，{0} 秒后才绕过",
 "Randa strappata": "主帆破了",
 "Gennaker strappato": "球帆破了",
+"{0}, sulla linea dopo {1} s": "{0}，{1} 秒后过线",
 };

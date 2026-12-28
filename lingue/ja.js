@@ -960,4 +960,5 @@ export default {
 "mancata, ripresa {0} s dopo": "取り損ね、{0} 秒後に回航",
 "Randa strappata": "メインが破れた",
 "Gennaker strappato": "ジェネカーが破れた",
+"{0}, sulla linea dopo {1} s": "{0}、{1} 秒後にライン通過",
 };

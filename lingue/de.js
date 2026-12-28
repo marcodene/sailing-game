@@ -960,4 +960,5 @@ export default {
 "mancata, ripresa {0} s dopo": "verpasst, erst {0} s später gerundet",
 "Randa strappata": "Groß gerissen",
 "Gennaker strappato": "Gennaker gerissen",
+"{0}, sulla linea dopo {1} s": "{0}, nach {1} s an der Linie",
 };

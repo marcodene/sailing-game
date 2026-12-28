@@ -960,4 +960,5 @@ export default {
 "mancata, ripresa {0} s dopo": "놓침, {0}초 뒤에 다시 돎",
 "Randa strappata": "메인 찢어짐",
 "Gennaker strappato": "제네커 찢어짐",
+"{0}, sulla linea dopo {1} s": "{0}, {1}초 뒤 라인 통과",
 };
