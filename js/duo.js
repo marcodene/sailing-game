@@ -51,8 +51,8 @@ export const unisci = (a, b) => { if (!b) return a; const o = { ...a }; for (con
 export const GIOCHI = { regata: 'Regata', libera: 'Vela libera' };
 export const opzioniDuo = (id, base, chi) => ({ ...base, mode: id === 'libera' ? 'libera' : 'regata', role: 'timoniere', umani: { timoniere: true, prodiere: true }, remind: false, duo: { chi } });
 
-// posti dove ci si ferma, metri dal centro. Per il prodiere gli ultimi due sono al trapezio: ginocchia piegate, tutto fuori
-export const postiDi = P => ({ timoniere: [0, .42, .76, P.yCinghie], prodiere: [0, .45, .88, 1.34, P.yTrap] }), POSTI = postiDi(S29);
+// posti dove ci si ferma, metri dal centro (scheda.tasti). Gli ultimi due sono al trapezio, per il prodiere e, dove ce ne sono due, anche per il timoniere: ginocchia piegate, tutto fuori
+export const postiDi = P => P.tasti, POSTI = postiDi(S29);
 const posto = (L, i) => Math.sign(i) * L[Math.abs(i)], vicino = (L, y) => { let m = 9, k = 0; L.forEach((v, i) => { const d = Math.abs(Math.abs(y) - v); if (d < m) { m = d; k = i; } }); return k * (Math.sign(y) || 1); };
 export const VOLO = .45, INSIEME = .5, PERFETTI = .15, OFFERTA = 3.2; // secondi: presa al volo, corpi che passano insieme, cosi' insieme da farlo notare, quanto resta tesa la mano con la scotta
 
@@ -64,7 +64,7 @@ export class Duo {
     const p = () => ({ ritardo: 0, manovre: 0, vuoti: 0, mosse: 0, timonate: 0, colpe: 0, tuffi: 0, prese: 0 }); this.st = { sx: p(), dx: p(), manovre: [], passaggi: [], scuffie: [], piatta: [0, 0], gen: [0, 0], issate: [], insieme: 0, testate: 0, plan: 0, tim: 0 };
     s.ai.muto = true; s.ai.noPump = true;
   }
-  siedi() { const b = this.s.b; for (const r of RUOLI) { const q = this.peso[r]; q.i = vicino(this.posti[r], r === 'timoniere' ? b.helmY : b.crewPos); q.d = 0; } } // si riparte da dove sono i corpi
+  siedi() { const b = this.s.b; for (const r of RUOLI) { const q = this.peso[r]; q.i = vicino(this.posti[r], r === 'timoniere' ? b.helmPos : b.crewPos); q.d = 0; } } // si riparte da dove sono i corpi
   persona(r) { return this.st[this.chi[r]]; }
   // al computer resta solo cio' che nessuno dei due comanda: fiocco, tesabase, vang e i pesi avanti e indietro finche' non li tocca qualcuno
   sync() { const c = this.s.ai.ctl, m = this.s.manual; if (this.s.b.manca) { for (const k in c) c[k] = k !== 'rud'; this.s.ai.suoi = this.s.ai.rete = null; this.s.ai.umanoPro = false; return; } // uno e' in acqua: chi e' a bordo ha la barra, il resto lo fa il computer
@@ -97,13 +97,14 @@ export class Duo {
     for (const r of RUOLI) {
       const au = this.s.dati, fL = au.fisso('aft', r), fP = au.fisso('peso', r); if (fL && I[r]?.lungo) au.avvisa('aft', r); if (fP && I[r]?.peso) au.avvisa('peso', r);
       if (!fL) { const q = this.peso[r], l = I[r]?.lungo || 0, k = r === 'timoniere' ? 'aftH' : 'aftC'; if (l) { q.suo = true; c[k] = k === 'aftC' ? versoPrua(b, c, l, !q.l, dt, q) : clamp(b[k] - l * .3, b.scheda.lungo.H[0], b.scheda.lungo.H[1]); } else if (q.l) c[k] = k === 'aftC' ? lasciato(b, c) : b[k]; q.l = l; } // verso prua o verso poppa: ci si ferma dove si lascia il tasto
-      if (fP) continue; const q = this.peso[r], PO = this.posti[r], P = b.scheda, n = PO.length - 1, helm = r === 'timoniere', y = helm ? b.helmY : b.crewPos; q.fermo = Math.max(0, q.fermo - dt); const d = q.fermo > 0 ? 0 : Math.sign(I[r]?.peso || 0);
+      if (fP) continue; const q = this.peso[r], PO = this.posti[r], P = b.scheda, n = PO.length - 1, helm = r === 'timoniere', y = helm ? b.helmPos : b.crewPos, filo = P.tasti.filo[helm ? 0 : 1], bordo = helm ? P.yCinghie : P.dentro; q.fermo = Math.max(0, q.fermo - dt); const d = q.fermo > 0 ? 0 : Math.sign(I[r]?.peso || 0);
       if (d && d !== q.d) { q.da = q.i; this.persona(r).mosse++; } if (d) q.i = d * n; else if (q.d && q.da * q.d < 0 && this.attraversa) q.i = -q.da; else if (q.d) { let i = q.da + q.d; while (i * q.d < n && posto(PO, i) * q.d < y * q.d - .06) i += q.d; q.i = clamp(i, -n, n); } q.d = d; if (d) q.sua = q.prova = true; const solo = !!this.s.lez && !q.sua; if (solo) { const h = b.heelLee / D; q.alto = !helm && q.prova && (h > 9 || q.alto && h > 1); q.i = (q.alto ? n : 2) * w; } // nella lezione, finche' uno non prova a spostarsi, il suo corpo tiene in piedi la barca da solo; e dopo aver provato torna a farlo
       // gambe e busto lavorano da soli attorno al posto scelto: poco, quanto basta a non inseguire ogni onda
       // e quando la barca gli cade addosso nessuno resta appeso fuori, quando scappa sottovento nessuno resta seduto in mezzo: il corpo ci va d'istinto, tanto piu' quanto piu' cade, e poi torna dov'era
-      const m0 = posto(PO, q.i) * w, hr = -b.vsb * w / D, ist = solo || d || this.M && this.M.t < 2.5 ? 0 : Math.min(1, this.gambe), cade = ist * clamp((-b.heelLee / D - IST.c - hr * .35) / IST.cl, 0, 1), scappa = ist * clamp((b.heelLee / D - IST.s + hr * .35) / IST.sl, 0, 1), fuga = (scappa * Math.max(0, (helm ? P.yCinghie : .88) - m0) - cade * Math.max(0, m0 - .2)) * w;
-      const A = solo ? 1.5 : this.gambe * (helm ? .14 : .30), g = d || giro && !solo ? fuga : fuga + clamp(-(GA.kp * (b.sb + w * 3 * D) + GA.kd * b.vsb) * (solo ? 1.6 : helm ? .4 : 1), -A, A), m = solo ? clamp(posto(PO, q.i) + g, -.88, q.alto ? P.yTrap : .88) : posto(PO, q.i) + g;
-      if (helm) { c.helmY = m; c.vH = 0; } else { const f = Math.abs(q.i) > 2; c.trap = f && Math.sign(b.crewY || m) === Math.sign(m) && Math.abs(b.crewY) > .70 && !b.genBusy; c.crewY = clamp(m, -.88, .88); if (f) c.trapExt = clamp((Math.abs(m) - .88) / (P.yTrap - .88), .12, 1); }
+      const m0 = posto(PO, q.i) * w, hr = -b.vsb * w / D, ist = solo || d || this.M && this.M.t < 2.5 ? 0 : Math.min(1, this.gambe), cade = ist * clamp((-b.heelLee / D - IST.c - hr * .35) / IST.cl, 0, 1), scappa = ist * clamp((b.heelLee / D - IST.s + hr * .35) / IST.sl, 0, 1), fuga = (scappa * Math.max(0, bordo - m0) - cade * Math.max(0, m0 - .2)) * w;
+      const W = b.K.largo, A = (solo ? 1.5 : this.gambe * (helm ? .14 : .30)) * W, g = d || giro && !solo ? fuga : fuga + clamp(-(GA.kp * (b.sb + w * 3 * D) + GA.kd * b.vsb) * (solo ? 1.6 : helm ? .4 : 1) * W, -A, A), m = solo ? clamp(posto(PO, q.i) + g, -P.dentro, q.alto ? P.yTrap : P.dentro) : posto(PO, q.i) + g, f = Math.abs(q.i) > filo;
+      if (helm) { c.helmY = b.K.dueFili ? clamp(m, -P.dentroH, P.dentroH) : m; c.vH = 0; if (b.K.dueFili) { c.trapH = f && Math.sign(b.helmY || m) === Math.sign(m) && Math.abs(b.helmY) > b.K.agganciaH; if (f) c.trapExtH = clamp((Math.abs(m) - P.dentroH) / (P.yTrapH - P.dentroH), .12, 1); } } // al trapezio ci va da solo, come il prodiere
+      else { c.trap = f && Math.sign(b.crewY || m) === Math.sign(m) && Math.abs(b.crewY) > b.K.aggancia - .02 && !b.genBusy; c.crewY = clamp(m, -P.dentro, P.dentro); if (f) c.trapExt = clamp((Math.abs(m) - P.dentro) / (P.yTrap - P.dentro), .12, 1); }
     }
   }
 
@@ -136,7 +137,7 @@ export class Duo {
   evento(e) { if (e[0] === 'hoisted') { if (this.issaT !== undefined) this.st.issate.push(this.t - this.issaT); this.issaT = undefined; } }
   // quando ciascuno attraversa la barca, e se i due si scontrano a meta' strada
   corpi(dt) {
-    const b = this.s.b, y = { timoniere: b.helmY, prodiere: b.crewPos }, v = {}; for (const r of RUOLI) { const q = this.peso[r], l = y[r] > .06 ? 1 : y[r] < -.06 ? -1 : q.lato; v[r] = (y[r] - (q.y ?? y[r])) / dt; q.y = y[r]; if (l !== q.lato) { if (q.lato) q.passa = { t: this.t, a: l }; q.lato = l; } }
+    const b = this.s.b, y = { timoniere: b.helmPos, prodiere: b.crewPos }, v = {}; for (const r of RUOLI) { const q = this.peso[r], l = y[r] > .06 ? 1 : y[r] < -.06 ? -1 : q.lato; v[r] = (y[r] - (q.y ?? y[r])) / dt; q.y = y[r]; if (l !== q.lato) { if (q.lato) q.passa = { t: this.t, a: l }; q.lato = l; } }
     if (b.trap < .02 && this.peso.timoniere.d * this.peso.prodiere.d < 0 && v.timoniere * v.prodiere < -.8 && Math.abs(y.timoniere - y.prodiere) < .13 && Math.abs(y.prodiere) < .5 && this.t - (this.tt ?? -9) > 8) { this.tt = this.t; this.st.testate++; for (const r of RUOLI) { const q = this.peso[r]; q.fermo = .55; q.d = 0; q.i = vicino(this.posti[r], y[r]); } this.lampo = { txt: T('Testata!'), t: this.t, tipo: 'testata' }; this.ev.push(['testata']); }
   }
   // virate e strambate: i due pesi devono passare insieme. Si misura chi e' arrivato dopo e quanti metri sono costate
