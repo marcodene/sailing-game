@@ -201,7 +201,7 @@ export class People {
   anello(P, n, K, ap, dt) { const l = n === 'R' ? 1 : -1; P.hand(n, 'gancio', K.p.clone().addScaledVector(P.pf, .028).addScaledVector(P.pu, -.018), dt, { grip: .78, dir: P.pu.clone().multiplyScalar(-.55).addScaledVector(P.rt, -.75 * l), palm: P.pf.clone().negate(), pole: P.rt.clone().multiplyScalar(l * .38).addScaledVector(P.cu, -.85).addScaledVector(P.cf, -.30), d: ap.fi < AGG ? .23 : undefined }); }
   coscia(P, n) { const j = P.jointOf(n), k = P.s.knees[n], u = V().subVectors(k, j).normalize(), w = P.pf.clone().addScaledVector(u, -P.pf.dot(u)).normalize(); return j.addScaledVector(u, .135).addScaledVector(w, .088); } // palmo sulla coscia, dove arriva da sola a braccio sciolto
   // il boma si tira dalle cime sotto, non dal boma stesso: quando passa sopra la testa la mano resta piu' bassa del mento, e il braccio non attraversa la faccia
-  paranco(P, g) { const e = P.s.eye, d = Math.hypot(g.x - e.x, g.z - e.z), y = e.y - .24 + Math.max(0, d - .30) * .8; return g.y > y ? V(g.x, y, g.z) : g; }
+  paranco(P, g) { const e = P.s.eye, d = Math.hypot(g.x - e.x, g.z - e.z), y = e.y - (BD.trap.ala ? .46 : .24) + Math.max(0, d - .30) * .8; return g.y > y ? V(g.x, y, g.z) : g; }
   ginocchio(P, n) { const k = P.s.knees[n], c = P.s.wu; return k.clone().addScaledVector(c, .075).lerp(P.hip.clone().addScaledVector(c, .06), .16); } // palmo appoggiato sopra il ginocchio
   reach(P, n, p, q = 1) { const sh = P.at((n === 'R' ? 1 : -1) * .17, .06, .02), d = V().subVectors(p, sh), L = d.length(), m = (P.s.arm + .07) * q; return L > m ? sh.addScaledVector(d, m / L) : p.clone(); }
   after(b, a) { // chi tiene cosa, per disegnare le cime dove sono davvero le mani
