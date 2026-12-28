@@ -42,7 +42,7 @@ const LIVELLO = { principiante: { piu: .55, per: 1.15, mani: .5, via: -3 }, buon
 // veste il marinaio al computer: ai (Computer), p la persona, livello, kn il vento della regata
 export function indossa(ai, p, livello, kn) {
   const c = p.c, L = LIVELLO[livello] || LIVELLO.buono, S = SKILL[livello] || SKILL.buono, v = clamp(fra(c.vele, kn) * L.per + L.piu, 0, 1.6), q = clamp(fra(c.piatta, kn) * L.per + L.piu, 0, 1.6), m = clamp((c.mani || 0) + L.mani, -1, 1.5), forte = clamp((kn - 12) / 5, 0, 1) * (c.spinge || 0);
-  ai.k = { ...S, noise: S.noise * lerp(.8, 1.5, clamp((v + q) / 2, 0, 1)), hmax: S.hmax + 5 * forte, aria: c.aria ? { m: S.aria.m * c.aria.m, s: S.aria.s * c.aria.s, uso: Math.max(S.aria.uso * (c.aria.uso ? 1 : 0), c.aria.uso) } : S.aria };
+  ai.k = { ...S, delay: S.delay * (ai.uso?.pronti ?? 1), noise: S.noise * lerp(.8, 1.5, clamp((v + q) / 2, 0, 1)), hmax: S.hmax + 5 * forte, aria: c.aria ? { m: S.aria.m * c.aria.m, s: S.aria.s * c.aria.s, uso: Math.max(S.aria.uso * (c.aria.uso ? 1 : 0), c.aria.uso) } : S.aria };
   ai.cazza = -v * fra(MOLLA, kn) + .07 * forte; ai.sbT = q > .02 ? lerp(5, fra(SBANDA, kn), q) : null; ai.up0 = c.stringe || 0; ai.dn0 = (c.scende || 0) * (forte > 0 ? 1 + .5 * forte : 1); ai.osa = 2 * forte;
   // con tanto vento si manovra meno: i bordi si allungano e i salti piccoli si lasciano andare
   { const V = clamp((kn - 12) / 6, 0, 1), piu = q => { if (!q || q[1] - q[0] >= 1.5) return q; const d = (1.5 - q[1] + q[0]) * V; return q[0] + q[1] > 0 ? [q[0] - d, q[1]] : [q[0], q[1] + d]; }; ai.modo = { ...c, corsia: piu(c.corsia), poppa: piu(c.poppa), salto: (c.salto ?? 7) * (1 + .6 * V), pausa: (c.pausa ?? 18) * (1 + .5 * V) }; }
