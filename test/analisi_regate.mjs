@@ -1,10 +1,12 @@
 // Regate rifatte con lo stesso vento togliendo o mettendo un errore solo: il giudice dell'analisi (js/analisi.js). Un marinaio al computer bravo e senza sviste (esperto, noise 0, mani svelte, gennaker su presto e giu' tardi) porta la barca di chi gioca; ogni difetto gli cambia una cosa sola.
 // Lo usano test/analisi.test.mjs (poche regate) e test/analisi_giudice.mjs (la tabella intera)
-import { Session } from '../js/session.js'; import { SKILL, upTWA } from '../js/ai.js'; import { KN, clamp, lerp, WindField } from '../js/wind.js'; import { DT, DEG as D } from '../js/physics.js'; import { Diario, raccogli } from '../js/analisi.js'; import { S29 } from '../js/barche/29er.js'; import { Race } from '../js/ai.js'; import fs from 'node:fs';
+import { Session } from '../js/session.js'; import { SKILL, upTWA } from '../js/ai.js'; import { KN, clamp, lerp, WindField } from '../js/wind.js'; import { DT, DEG as D } from '../js/physics.js'; import { Diario, raccogli, analizza, CAUSE } from '../js/analisi.js'; import { S29 } from '../js/barche/29er.js'; import { Race } from '../js/ai.js'; import fs from 'node:fs';
 export { DT, D, KN, S29, WindField };
 export const vento = (kn, x = {}) => ({ mean: kn, gust: .25, gustFreq: .45, lull: .25, lullFreq: .35, shift: 5, waves: .45, ...x });
 const fisso = (o, k, v) => Object.defineProperty(o, k, { configurable: true, get: v, set() { } }), dopo = (o, k, f) => { const g = o[k].bind(o); o[k] = (...a) => { const r = g(...a); f(...a); return r; }; };
 const GIRO = (t0 = 40) => S => S.clock > t0;
+// qualcuno sopravvento per un pezzo: un quinto di vento in meno e tre gradi piu' da prua, dove la fisica mette l'aria sporca. da, a: secondi dal via, o dall'inizio della gamba
+const ombra = (S, da, a, gamba) => { const Q = S.b.scie, su = Q.su.bind(Q); let t0 = null; Q.su = (b, w) => { const r = su(b, w); if (b !== S.b) return r; if (gamba && t0 === null && S.me.leg === gamba) t0 = S.clock; const t = S.clock - (gamba ? t0 ?? 1e9 : 0); if (t > da && t < a) { r.tws = w.tws; r.twd = w.twd; w.tws *= .8; w.twd -= 3 * D * b.windSide; } return r; }; };
 // ogni difetto: [che cosa deve dire l'analisi, prepara(S, a), passo(S, a, b, c)]  passo: dopo che il marinaio ha deciso e prima della fisica
 export const DIFETTI = {
   pulita: ['', null, null],
@@ -28,11 +30,13 @@ export const DIFETTI = {
   deriva_su: ['deriva', null, (S, a, b, c) => { c.der = .3; }],
   seduto: ['peso', (S, a) => { a.noTrap = true; }],
   pesi_avanti: ['pesi', null, (S, a, b, c) => { c.aftH = Math.min(c.aftH, -.1); c.aftC = Math.min(c.aftC, -.1); }],
-  sbandata: ['sbandata', (S, a) => { a.sbT = 17; }],
+  sbandata: ['sbandata', (S, a) => { a.sbT = 13; }],
   fiocco_molle: ['fiocco', null, (S, a, b, c) => { c.jib = clamp(c.jib - .4, 0, 1); }],
-  destra: ['lato', (S, a) => { a.modo = { giu: .4, corsia: [.9, 1.3], salto: 40 }; }],
-  sinistra: ['lato', (S, a) => { a.modo = { giu: .4, corsia: [-1.3, -.9], salto: 40 }; }],
+  destra: ['lato', (S, a) => { a.modo = { giu: .4, corsia: [.35, .75], poppa: [.35, .8], salto: 40 }; }],
+  sinistra: ['lato', (S, a) => { a.modo = { giu: .4, corsia: [-.75, -.35], poppa: [-.8, -.35], salto: 40 }; }],
   layline: ['layline', (S, a) => { const R = S.race, g = {}; dopo(R, 'meta', (e, ai) => { if (ai !== a || e.leg !== 'bolina' || ai.man) return; const s = S.b.windSide, [A, r] = R.ar(S.b.x, S.b.y); if (ai.goal.side !== s && A > 40 && Math.abs(r) > 12 && r * s < 0 === false) { } if (ai.goal.side !== s && g.lap !== e.lap && A > R.len * .35) { g.t = (g.t || 0) + .1; if (g.t < 14) { ai.goal.side = s; ai.goal.mode = 'bolina'; ai.goal.twa = null; } else { g.lap = e.lap; g.t = 0; } } }); }],
+  coperta: ['aria', S => ombra(S, 20, 80)],
+  coperta_poppa: ['aria', S => ombra(S, 0, 40, 'poppa')],
   penale: ['penalita', null, S => { if (S.clock > 50 && !S._p) { S._p = 1; S.penalita(S.me, 'urto'); } }],
   ferma: ['virata', null, (S, a, b, c) => { const G = S._f ||= { t: 0 }; if (S.clock > 40 && G.t < 9 && b.mode === 'sail' && !a.man) { G.t += DT; c.rud = clamp(b.TWA * 1.6 - b.r * .8, -.6, .6) * (b.u < -.1 ? -1 : 1); } }],
   tante_virate: ['virata', null, (S, a) => { if (S.me.leg === 'bolina' && a.manT > 7 && !a.man && S.clock > 5) { const [A] = S.race.ar(S.b.x, S.b.y); if (A < S.race.len - 60) a.goal.side = -S.b.windSide; } }],
@@ -63,3 +67,9 @@ export function persona(o = {}) {
 // una regata su disco: quello che serve all'analisi, senza rifarla ogni volta
 export function salva(f, X, extra) { const H = { ...X, C: undefined, A: undefined, race: undefined, field: undefined, scheda: undefined, extra, nomi: Object.keys(X.C), nA: X.A.length }, h = Buffer.from(JSON.stringify(H)), L = [Buffer.from(new Uint32Array([h.length]).buffer), h, ...H.nomi.map(q => Buffer.from(X.C[q].slice(0, X.n).buffer)), ...X.A.map(a => Buffer.from(a.slice(0, X.na * 4).buffer))]; fs.writeFileSync(f, Buffer.concat(L)); }
 export function leggi(f) { const B = fs.readFileSync(f), n = B.readUInt32LE(0), H = JSON.parse(B.subarray(4, 4 + n)); let o = 4 + n; const prendi = k => { const a = new Float32Array(new Uint8Array(B.subarray(o, o + k * 4)).buffer); o += k * 4; return a; }; H.C = Object.fromEntries(H.nomi.map(q => [q, prendi(H.n)])); H.A = Array.from({ length: H.nA }, () => prendi(H.na * 4)); H.race = new Race({ len: H.gara.len, laps: H.gara.laps, halfWidth: H.gara.w }); H.field = new WindField(H.vento, H.seme); H.scheda = S29; return H; }
+// i secondi di ogni causa, tutta la regata: quelli dei tratti dritti piu' il di piu' dei fatti. giusti: quello che i fatti costano anche a farli bene. torna: di quanto la somma sbaglia il tempo vero
+export function somme(A) { const L = {}; CAUSE.forEach((c, k) => { let s = 0; for (const v of A.S[k]) s += v; L[c] = s; }); L.partenza = 0; let giusti = 0, tot = 0, vento = 0; for (const w of A.W) { const t = w.tipo === 'ammaina' || w.tipo === 'boa2' ? 'boa' : w.tipo; L[t] = (L[t] || 0) + w.piu; giusti += w.giusto; } for (const c in L) tot += L[c]; for (const g of A.G) vento += g.strada / g.pm - g.salti; return { L, giusti, vento, torna: A.T - (vento + tot + giusti) }; }
+// alla regata di uno si mette accanto la rotta di un altro che navigava nello stesso vento, come se ci fosse stato
+export function accanto(X, Y, nome = 'Freya') { const na = Math.min(X.na, Math.floor(Y.n / 2)), Z = new Float32Array(X.na * 4); for (let k = 0; k < na; k++) { const i = k * 2; Z[k * 4] = Y.C.x[i]; Z[k * 4 + 1] = Y.C.y[i]; Z[k * 4 + 2] = Y.C.leg[i] + 8 * Y.C.lap[i]; Z[k * 4 + 3] = 1; } return { ...X, A: [Z], chi: ['x'], paragone: 0, altri: [{ id: 'x', nome, t: Y.tempo }] }; }
+// Il giudice: la regata con l'errore X e la gemella senza Y, stesso vento e stesso marinaio. vera: secondi persi davvero all'arrivo; pari: la stessa differenza tolto il vento diverso che le due hanno incontrato perche' una era in ritardo; detta: i secondi che l'analisi da' alla causa giusta; posto: a che posto la mette
+export function giudica(X, Y, causa) { const A = analizza(X), B = analizza(Y), a = somme(A), b = somme(B), top = Object.entries(a.L).filter(([k]) => k !== 'altro').sort((x, y) => y[1] - x[1]); return { vera: X.tempo - Y.tempo, pari: X.tempo - Y.tempo - (a.vento - b.vento), detta: a.L[causa] || 0, posto: top.findIndex(q => q[0] === causa) + 1, top, A, B, a, b }; }
