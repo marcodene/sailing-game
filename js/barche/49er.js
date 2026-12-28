@@ -1,7 +1,7 @@
 // Il 49er in numeri. Due persone, tutte e due al trapezio, randa, fiocco e gennaker. Scafo e pale con le formule che valgono per tutte (js/moto.js). Che cosa vuol dire ogni voce: js/barche/29er.js
 // Misure, pesi e posti dalla scheda del modello 3D (ramo della grafica, data/barche/49er: regole di classe 2005 e in vigore, manuale, costruttori). [r] regola, [m] misura pubblica o dal modello, [s] stima, [29] come sul 29er, che ha lo stesso tipo di armo
 import { clamp, lerp, smooth } from '../wind.js';
-import { possibile } from '../polare.js';
+import { tabella } from '../polare.js';
 import { FORME } from './forme.js';
 const F = FORME['49er'];
 const LASCO = [[6, 128], [8, 132], [10, 136], [12, 140], [14, 144], [16, 150], [18, 155], [21, 157], [24, 159]], tra = (x, L) => { let i = 0; while (i < L.length - 2 && L[i + 1][0] < x) i++; const [a, b] = [L[i], L[i + 1]]; return lerp(a[1], b[1], clamp((x - a[0]) / (b[0] - a[0]), 0, 1)); }; // col gennaker: nodi di vento e gradi che rendono di piu', provati
@@ -38,7 +38,9 @@ export const S49 = {
   risale: { crew: [-.95, -.35], helm: [-1.80, -1.35], y: [1.40, 1.0] },
   ali: { da: -2.48, a: .09, y: 1.446, y0: .80, sotto: .36, apre: 3.5 }, // [m]: salgono di 16 gradi dalla falchetta al bordo
   lungo: { H: [-1, 1.5], C: [-1, 1.5] }, xTim: f => (f > 1 ? -1.95 - (f - 1) * .86 : f >= 0 ? lerp(-1.25, -1.95, f) : lerp(-1.25, -.95, -f)), xPro: f => (f > 1 ? -1.50 - (f - 1) * 1.0 : f >= 0 ? lerp(-.65, -1.50, f) : lerp(-.65, -.25, Math.min(1, -f))), inPunta: () => 0,
-  possibile: (kn, a, gen) => 1.25 * possibile(kn, a, gen), // [s]
+  // quanti nodi puo' fare, misurati col marinaio al computer (node test/polare.mjs <cartella> 49er). Righe: vento 4 6 8 10 12 15 18 22; colonne in js/polare.js. Dove il marinaio scuffiava, di poppa piena a 4 nodi e col gennaker sopra i 14, i numeri sono fra quelli vicini [s]
+  possibile: tabella([[3.3, 3.6, 3.9, 4.2, 4.4, 4.6, 4.8, 4.7, 4.1, 2.9, 2.5, 2.3], [4.4, 4.8, 5.1, 5.4, 5.8, 6.6, 7.6, 7.6, 6, 4.5, 3.5, 3.2], [5.3, 5.8, 6.4, 7, 7.4, 8.8, 9.7, 10.2, 8.8, 6, 4.8, 4.1], [5.8, 6.6, 7.5, 8, 8.5, 9.6, 11.2, 12, 11.6, 7.8, 6.3, 5], [6, 6.9, 7.6, 8.3, 8.8, 10.3, 11.8, 12.4, 12.7, 9.2, 6.6, 5.5], [6.2, 7.1, 8, 9, 9.6, 11.5, 12.6, 13.1, 13.4, 13, 9.4, 6.6], [6.3, 7.4, 8.4, 9.2, 10, 11.7, 13.2, 13.6, 13.9, 13.5, 11, 8.3], [6.3, 7.4, 8.4, 9.3, 10.1, 11.8, 13.3, 14, 14.4, 14.1, 13.3, 11]],
+    [[6.1, 5.9, 5.8, 5.5, 4.9, 4.2, 3.4], [10.2, 10.2, 9.6, 9, 6.6, 5.5, 4.7], [11.6, 12.1, 12.3, 12.2, 11.4, 6.6, 5.4], [12.2, 12.8, 13, 13.2, 13.1, 9.5, 6.8], [12.6, 13.4, 13.7, 13.9, 14, 12.4, 8], [12.8, 13.6, 14.3, 14.5, 14.5, 14.1, 9.5], [13, 13.8, 14.5, 14.8, 14.9, 14.7, 12], [13.2, 14, 14.8, 15.2, 15.3, 15.2, 14]]),
   marinaio: { // provato col marinaio al computer (js/ai.js)
     bolina: kn => lerp(44.5, 41.5, smooth(15, 20, kn)), lasco: kn => tra(kn, LASCO), basta: 18.5, giuPrima: 13.5, senza: kn => lerp(125, 135, smooth(14, 19, kn)), corre: 2.5, // senza gennaker non si va in poppa: piu' in giu' l'apparente passa dietro, la barca rolla e si corica. A 9 e a 14 nodi: a 140 gradi 3,2 e 2,9 nodi verso la boa e una scuffia ogni minuto, a 125 quattro e sei e nessuna. basta: nodi oltre i quali di testa sua non issa piu' il gennaker, come fa un equipaggio prudente: a 20 nodi con le onde si pianta ogni minuto, senza va quasi uguale. giuPrima: nodi da cui lo ammaina prima di strambare e lo riissa di la'. corre: quanto in fretta si muovono i corpi, in volte il 29er
    
