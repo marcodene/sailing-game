@@ -53,20 +53,28 @@ export function passoCavo(b, dt, waves, Q, N) {
   c.q = clamp(c.q + su * dt, 0, 1);
   if (c.t > .35 && c.tira < TRAINO.F && lontano < 4) { const t = alMondo(b, xg, s * I0.mani, gz + .12, [0, 0, 0]), d = [t[0] - p[0], t[1] - p[1], t[2] - p[2]], l = Math.hypot(...d) + 1e-6, f = (TRAINO.F - .5 * c.tira) * Math.min(1, l * 3), q = [0, 1, 2].map(e => f * d[e] / l - 60 * (v[e] - [b.u * sp + b.v * cp, b.u * cp - b.v * sp, b.heaveV][e]) * (l < .8 ? 1 : .3)); for (let e = 0; e < 3; e++) F[e] += q[e]; daiBarca(Q, xg, s * b.scheda.dentro, gz, -(q[0] * sp + q[1] * cp), -(q[0] * cp - q[1] * sp), -q[2]); }
   // --- il passo: velocita', posizioni, poi le misure del corpo e lo scafo che non si attraversa
-  _x0.set(p); for (let i = 0; i < 3; i++) for (let e = 0; e < 3; e++) { v[i * 3 + e] += F[i * 3 + e] / M3[i] * dt; p[i * 3 + e] += v[i * 3 + e] * dt; }
+  const ali = !!b.scheda.ali; if (ali) { _v0.set(v); _J.fill(0); } _x0.set(p); for (let i = 0; i < 3; i++) for (let e = 0; e < 3; e++) { v[i * 3 + e] += F[i * 3 + e] / M3[i] * dt; p[i * 3 + e] += v[i * 3 + e] * dt; }
   const Vb = [b.u * sp + b.v * cph * cp, b.u * cp - b.v * cph * sp, b.heaveV]; b.x += Vb[0] * dt; b.y += Vb[1] * dt; b.heave += Vb[2] * dt; // lo scafo com'e' alla fine del passo
   for (let g = 0; g < 6; g++) { tiene(M3, p, 0, 1, BUSTO, 0); tiene(M3, p, 0, 2, GAMBE, 0); tiene(M3, p, 1, 2, PIEGA, 1); for (let i = 0; i < 3; i++) scafo(b, p, i, g === 5 ? Q : null, dt); }
-  b.x -= Vb[0] * dt; b.y -= Vb[1] * dt; b.heave -= Vb[2] * dt; for (let e = 0; e < 9; e++) v[e] = clamp((p[e] - _x0[e]) / dt, -25, 25) * (1 - .12 * dt);
+  b.x -= Vb[0] * dt; b.y -= Vb[1] * dt; b.heave -= Vb[2] * dt; for (let e = 0; e < 9; e++) v[e] = clamp((p[e] - _x0[e]) / dt, -25, 25) * (1 - .12 * dt); if (ali) appoggia(M3, v, Vb, dt);
   // --- come va a finire
   c.giu = vw > TRAINO.vTesta && c.bag > .45 || testa > .8 && vw > 1 ? c.giu + dt : Math.max(0, c.giu - dt * .7); c.molle = T < 15 && c.bag > .3 && su <= 0 ? c.molle + dt : 0; c.st = c.q > .3 ? 'risale' : c.bag > .12 ? 'traino' : c.st === 'traino' && c.bag > .02 ? 'traino' : 'vola';
   if (c.q >= 1) return 'su'; if (c.giu > TRAINO.fiato || c.molle > TRAINO.molle) return 'via'; return null;
+}
+// Le ali sono sottili: un corpo puo' trovarcisi a cavallo, coi piedi sotto e le anche sopra, e ogni passo lo scafo lo spinge fuori. Una spinta che toglie una sovrapposizione ferma chi arriva, non lo lancia: _J e' tutta la spinta avuta in questo passo (kg m), e di velocita' ne puo' lasciare solo quella che serve a fermarsi, piu' un passo lento verso fuori
+const _v0 = new Float64Array(9), _J = [0, 0, 0];
+function appoggia(M3, v, Vb, dt) {
+  const M = M3[0] + M3[1] + M3[2], j = Math.hypot(_J[0], _J[1], _J[2]) / dt / M; if (j < 1e-6) return; const n = _J.map(x => x / dt / M / j); let prima = 0; for (let i = 0; i < 3; i++) for (let e = 0; e < 3; e++) prima += M3[i] / M * (_v0[i * 3 + e] - Vb[e]) * n[e];
+  const troppo = j - Math.max(0, .6 - prima); if (troppo > 0) for (let i = 0; i < 3; i++) for (let e = 0; e < 3; e++) v[i * 3 + e] -= n[e] * troppo;
+  for (let e = 0; e < 3; e++) { const m = (M3[0] * v[e] + M3[1] * v[3 + e] + M3[2] * v[6 + e]) / M; for (let i = 0; i < 3; i++) v[i * 3 + e] = m + clamp(v[i * 3 + e] - m, -3, 3); }
 }
 // due punti a distanza fissa, o almeno a quella distanza (min)
 function tiene(M3, p, i, j, L, min) { const a = i * 3, b = j * 3, dx = p[b] - p[a], dy = p[b + 1] - p[a + 1], dz = p[b + 2] - p[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-9; if (min && d >= L) return; const k = (d - L) / d / (1 / M3[i] + 1 / M3[j]), ka = k / M3[i], kb = k / M3[j]; p[a] += dx * ka; p[a + 1] += dy * ka; p[a + 2] += dz * ka; p[b] -= dx * kb; p[b + 1] -= dy * kb; p[b + 2] -= dz * kb; }
 // lo scafo e' pieno: chi ci va contro resta fuori, di fianco, dietro lo specchio o sopra il bordo. Q: la barca si prende la spinta
 const _s = [0, 0, 0], _t = [0, 0, 0];
 function scafo(b, p, i, Q, dt) {
-  const I = b.scheda.ingombro, M3 = b.K.corpo, k = i * 3, r = R3[i], o = allaBarca(b, p[k], p[k + 1], p[k + 2], _s), [x, y, z] = o; if (x < I.poppa - r || x > I.prua + r || z > I.alto + r || z < I.basso) return; const w = b.K.bordoY(clamp(x, b.K.fette.x0, I.stretto)) * (x > I.stretto ? clamp((I.prua - x) / I.punta, 0, 1) : 1), W = Math.max(lerp(w * .62, w, smooth(-.10, .34, z)), b.K.ala(x, z)) + r, a = Math.abs(y); if (a >= W) return;
-  const fuori = W - a, dietro = x - I.poppa + r, su = I.alto + r - z, s = Math.sign(y) || 1; if (su < fuori && su < dietro) o[2] += su; else if (dietro < fuori) o[0] -= dietro; else o[1] += s * fuori; const q = alMondo(b, o[0], o[1], o[2], _t), m = M3[i] / dt / dt, X = (q[0] - p[k]) * m, Y = (q[1] - p[k + 1]) * m, Z = (q[2] - p[k + 2]) * m; p[k] = q[0]; p[k + 1] = q[1]; p[k + 2] = q[2];
+  const I = b.scheda.ingombro, M3 = b.K.corpo, k = i * 3, r = R3[i], o = allaBarca(b, p[k], p[k + 1], p[k + 2], _s), [x, y, z] = o; if (x < I.poppa - r || x > I.prua + r || z > I.alto + r || z < I.basso) return; const w = b.K.bordoY(clamp(x, b.K.fette.x0, I.stretto)) * (x > I.stretto ? clamp((I.prua - x) / I.punta, 0, 1) : 1), W0 = lerp(w * .62, w, smooth(-.10, .34, z)), ala = b.K.ala(x, z), W = Math.max(W0, ala) + r, a = Math.abs(y); if (a >= W) return;
+  const fuori = W - a, dietro = x - I.poppa + r, su = I.alto + r - z, s = Math.sign(y) || 1, m1 = ala > W0 && a > W0 ? .006 : 9; if (su < fuori && su < dietro) o[2] += Math.min(su, m1); else if (dietro < fuori) o[0] -= Math.min(dietro, m1); else o[1] += s * Math.min(fuori, m1); // m1: l'ala e' sottile e ci si finisce dentro di colpo, passando dal suo bordo di dietro o da sotto. Se ne esce a pochi millimetri per volta: tutta insieme sarebbe una molla che spara il corpo a dieci metri
+  const q = alMondo(b, o[0], o[1], o[2], _t), m = M3[i] / dt / dt, X = (q[0] - p[k]) * m, Y = (q[1] - p[k + 1]) * m, Z = (q[2] - p[k + 2]) * m; if (b.scheda.ali) for (let e = 0; e < 3; e++) _J[e] += (q[e] - p[k + e]) * M3[i]; p[k] = q[0]; p[k + 1] = q[1]; p[k + 2] = q[2];
   if (Q) { const f = Math.min(1, 900 / (Math.hypot(X, Y, Z) + 1e-6)), dx = q[0] - b.x, dy = q[1] - b.y; daiBarca(Q, dx * Q.sp + dy * Q.cp, dx * Q.cp - dy * Q.sp, q[2] - b.heave, -f * (X * Q.sp + Y * Q.cp), -f * (X * Q.cp - Y * Q.sp), -f * Z); }
 }
