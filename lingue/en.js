@@ -904,4 +904,7 @@ export default {
 "Ha fatto tutto il computer: fuori classifica": "The computer did it all: not ranked",
 "Il gioco è cambiato: ricarica la pagina": "The game has changed: reload the page",
 "{0} alla pari": "{0} level",
+"Barca": "Boat",
+"Uno skiff 49er e due persone, tutte e due al trapezio: una la fai tu, l’altra il computer.": "A 49er skiff and two people, both on the trapeze: you are one, the computer is the other.",
+"Uno skiff 49er e voi due: uno al timone, l’altro alla scotta, tutti e due al trapezio.": "A 49er skiff and the two of you: one steers, one holds the sheet, both on the trapeze.",
 };

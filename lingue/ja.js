@@ -904,4 +904,7 @@ export default {
 "Ha fatto tutto il computer: fuori classifica": "すべてコンピューター任せ：順位対象外",
 "Il gioco è cambiato: ricarica la pagina": "ゲームが更新されました：再読み込みしてください",
 "{0} alla pari": "{0} と並走",
+"Barca": "艇種",
+"Uno skiff 49er e due persone, tutte e due al trapezio: una la fai tu, l’altra il computer.": "49er スキフに二人、どちらもトラピーズ。一人はあなた、もう一人はコンピューター。",
+"Uno skiff 49er e voi due: uno al timone, l’altro alla scotta, tutti e due al trapezio.": "49er スキフとふたり。一人が舵、一人がシート、どちらもトラピーズ。",
 };
