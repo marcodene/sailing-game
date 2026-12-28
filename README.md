@@ -2,6 +2,8 @@
 
 A sailing game that runs in the browser. You sail a 29er skiff on the northern end of Lake Garda, as helm or as crew. The computer does the other job, or a friend does it on the same keyboard. Races are against up to ten named opponents, each with their own way of sailing. Nine challenges of one to three minutes give bronze, silver and gold: six for anybody, three for two people, scored on how well they move together. Online, up to six boats race, sail together or try the same challenge, and two friends can sail the same boat from two computers. A room can also sail a club series: several races, low-point scoring with a discard, standings by crew to paste in a message.
 
+Every day there is a race of the day: same wind, same waves and same course for everybody, one boat against the clock, with the ghost of the fastest. The times in the ranking are not the ones the page sends: the service sails the race again from the commands and keeps its own.
+
 The physics is a real model: sail forces with their true centres, heel, leeway, planing, capsize and righting, wind shadow, gusts, waves. Hulls dent and break, sails rip. On the trapeze you can drop into the water, lose your feet and end up swimming: the boat has to come back for you. Capsize with the gennaker up and it stays in the water until one of you pulls it in: only then does the boat come up.
 
 Any game can be watched again with cameras that pick themselves, and saved as a video.
@@ -65,6 +67,7 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | `js/duo.js`, `duoui.js` | Two people on one keyboard |
 | `js/sfide.js`, `sfideui.js` | The nine challenges: conditions, how each is measured, medals, synchrony. No graphics in the first |
 | `js/rete/`, `server/` | Online races: messages, rooms, series, referee, screens; the service for Cloudflare and for Node |
+| `js/giorni.js`, `giorno.js`, `giornoui.js` | The race of the day: conditions from the date, exact time, the package of commands, the check, the ranking, the ghost |
 | `js/punti.js`, `js/tabellone.js` | Scoring of a series of races (Racing Rules of Sailing, Appendix A) and its results sheet. No network |
 | `js/forma.js` | The shape of the sails at this instant, read from the physics. No graphics: `sails.js` only draws it |
 | `js/world.js`, `water.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `sailor3d.js`, `motion.js`, `mosse.js`, `trapezio.js`, `ingombri.js`, `mare.js`, `lontane.js`, `leggera.js`, `telo.js`, `fx.js`, `post.js` | Everything you see |

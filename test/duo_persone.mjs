@@ -1,5 +1,5 @@
 // Due persone simulate alla stessa tastiera: vedono con 0,25-0,4 s di ritardo, premono tasti veri (KeyboardEvent.code) con dita vere e capiscono la manovra da come si muove la barca.
-import { Session } from '../js/session.js'; import { Duo, Tastiera, META, opzioniDuo, POSTI } from '../js/duo.js'; import { upTWA, dnTWA } from '../js/ai.js'; import { PRESETS, KN, clamp, wrap } from '../js/wind.js'; import { DT, DEG as D } from '../js/physics.js';
+import { Session } from '../js/session.js'; import { Duo, Tastiera, META, opzioniDuo, POSTI } from '../js/duo.js'; import { Computer, upTWA, dnTWA } from '../js/ai.js'; import { PRESETS, KN, clamp, wrap } from '../js/wind.js'; import { Boat, DT, DEG as D } from '../js/physics.js';
 export const FR = 1 / 60;
 const tastoDi = (lato, cmd) => Object.keys(META[lato]).find(c => META[lato][c] === cmd);
 export class Persona {
@@ -84,3 +84,6 @@ export function regista(g) {
   const s = g.s, P = g.piano, b = s.b; g.n = (g.n || 0) + 1; if (g.n % 6) return; s.race.steer(s.me, s.ai, s.clock, s.flotta.vicini(s.io)); const G = s.ai.goal, kn = (s.ai.twsF || b.w.tws) / KN; P.lato = G.side; P.aspetta = !!G.hold; P.gen = s.me.leg === 'poppa' && !s.ai.noGen && !s.b.dn.palo; P.trapezio = kn > 8.5;
   P.twa = G.twa ?? (G.mode === 'bolina' ? upTWA(kn) + 2 * D : dnTWA(kn)); if (P.aspetta) P.twa = 60 * D; P.randaAlProdiere = s.me.leg === 'bolina' && kn > 6.5; P.penale = s.me.pen > 0 && s.clock > 0 && b.hoist < .02 && s.me.leg !== 'fine'; if (s.me.pen > 0) { P.gen = false; P.lato = b.windSide; P.trapezio = false; } if (b.hoist < .5 && Math.abs(b.TWA) > 95 * D && P.gen) P.twa = 135 * D;
 }
+// lo stesso, ma guarda e basta: `regista` mette le mani nel computer della partita, e quelle mani nel registro non ci sono
+export const guarda = g => { const s = g.s, P = g.piano, b = s.b, a = g.occhio ||= new Computer(Object.create(b, { cmd: { value: new Boat().cmd, writable: true } }), s.field, { skill: 'buono', seed: 7 }), e = g.e ||= { ...s.me }; g.n = (g.n || 0) + 1; if (g.n % 6) return; if (e.leg !== s.me.leg || e.lap !== s.me.lap) e.wp = 0; Object.assign(e, { leg: s.me.leg, lap: s.me.lap, pen: s.me.pen }); a.man = null; s.race.steer(e, a, s.clock, []); const m = a.goal, kn = b.w.tws / KN;
+  P.lato = m.side; P.aspetta = !!m.hold; P.gen = e.leg === 'poppa' && !b.dn.palo; P.trapezio = kn > 8.5; P.twa = m.twa ?? (m.mode === 'bolina' ? upTWA(kn) + 2 * D : dnTWA(kn)); if (P.aspetta) P.twa = 60 * D; P.randaAlProdiere = e.leg === 'bolina' && kn > 6.5; P.penale = e.pen > 0 && s.clock > 0 && b.hoist < .02 && e.leg !== 'fine'; if (e.pen > 0) { P.gen = false; P.lato = b.windSide; P.trapezio = false; } if (b.hoist < .5 && Math.abs(b.TWA) > 95 * D && P.gen) P.twa = 135 * D; };
