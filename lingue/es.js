@@ -946,7 +946,6 @@ export default {
 "fuori dalla planata": "fuera del planeo",
 "aria sporca di {0}": "aire sucio de {0}",
 "aria sporca": "aire sucio",
-"vele strappate": "velas rasgadas",
 "più vento a destra, dov’era {0}": "más viento a la derecha, donde estaba {0}",
 "più vento a sinistra, dov’era {0}": "más viento a la izquierda, donde estaba {0}",
 "{0} ha trovato più vento": "{0} encontró más viento",
@@ -959,4 +958,6 @@ export default {
 "Navigata bene: nessun errore costa più di {0} s": "Bien navegada: ningún error cuesta más de {0} s",
 "passati sotto, girata {0} s dopo": "pasada por debajo, montada {0} s después",
 "mancata, ripresa {0} s dopo": "fallada, tomada {0} s después",
+"Randa strappata": "Mayor rasgada",
+"Gennaker strappato": "Gennaker rasgado",
 };

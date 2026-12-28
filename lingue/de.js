@@ -946,7 +946,6 @@ export default {
 "fuori dalla planata": "aus dem Gleiten gefallen",
 "aria sporca di {0}": "Abwind von {0}",
 "aria sporca": "Abwind",
-"vele strappate": "gerissene Segel",
 "più vento a destra, dov’era {0}": "rechts mehr Wind, wo {0} war",
 "più vento a sinistra, dov’era {0}": "links mehr Wind, wo {0} war",
 "{0} ha trovato più vento": "{0} hat mehr Wind gefunden",
@@ -959,4 +958,6 @@ export default {
 "Navigata bene: nessun errore costa più di {0} s": "Gut gesegelt: Kein Fehler kostet mehr als {0} s",
 "passati sotto, girata {0} s dopo": "darunter vorbei, erst {0} s später gerundet",
 "mancata, ripresa {0} s dopo": "verpasst, erst {0} s später gerundet",
+"Randa strappata": "Groß gerissen",
+"Gennaker strappato": "Gennaker gerissen",
 };

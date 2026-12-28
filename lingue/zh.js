@@ -946,7 +946,6 @@ export default {
 "fuori dalla planata": "掉出滑行",
 "aria sporca di {0}": "{0} 的脏风",
 "aria sporca": "脏风",
-"vele strappate": "帆破了",
 "più vento a destra, dov’era {0}": "右边风更大，{0} 就在那里",
 "più vento a sinistra, dov’era {0}": "左边风更大，{0} 就在那里",
 "{0} ha trovato più vento": "{0} 遇到更大的风",
@@ -959,4 +958,6 @@ export default {
 "Navigata bene: nessun errore costa più di {0} s": "航行得很好：没有哪个失误超过 {0} 秒",
 "passati sotto, girata {0} s dopo": "从标下方错过，{0} 秒后才绕过",
 "mancata, ripresa {0} s dopo": "错过了，{0} 秒后才绕过",
+"Randa strappata": "主帆破了",
+"Gennaker strappato": "球帆破了",
 };

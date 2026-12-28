@@ -946,7 +946,6 @@ export default {
 "fuori dalla planata": "sortis du planing",
 "aria sporca di {0}": "dévent de {0}",
 "aria sporca": "dévent",
-"vele strappate": "voiles déchirées",
 "più vento a destra, dov’era {0}": "plus de vent à droite, où était {0}",
 "più vento a sinistra, dov’era {0}": "plus de vent à gauche, où était {0}",
 "{0} ha trovato più vento": "{0} a trouvé plus de vent",
@@ -959,4 +958,6 @@ export default {
 "Navigata bene: nessun errore costa più di {0} s": "Bien navigué : aucune erreur ne coûte plus de {0} s",
 "passati sotto, girata {0} s dopo": "passés dessous, enroulée {0} s après",
 "mancata, ripresa {0} s dopo": "manquée, reprise {0} s après",
+"Randa strappata": "Grand-voile déchirée",
+"Gennaker strappato": "Spi déchiré",
 };

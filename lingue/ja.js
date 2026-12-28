@@ -946,7 +946,6 @@ export default {
 "fuori dalla planata": "プレーニングが止まった",
 "aria sporca di {0}": "{0} の乱れた風",
 "aria sporca": "乱れた風",
-"vele strappate": "セールが破れた",
 "più vento a destra, dov’era {0}": "右は風が強かった、{0} がいた側",
 "più vento a sinistra, dov’era {0}": "左は風が強かった、{0} がいた側",
 "{0} ha trovato più vento": "{0} のほうが強い風をつかんだ",
@@ -959,4 +958,6 @@ export default {
 "Navigata bene: nessun errore costa più di {0} s": "うまい走り：{0} 秒を超えるミスはなし",
 "passati sotto, girata {0} s dopo": "下を通過、{0} 秒後に回航",
 "mancata, ripresa {0} s dopo": "取り損ね、{0} 秒後に回航",
+"Randa strappata": "メインが破れた",
+"Gennaker strappato": "ジェネカーが破れた",
 };

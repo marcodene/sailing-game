@@ -946,7 +946,6 @@ export default {
 "fuori dalla planata": "플레이닝에서 떨어짐",
 "aria sporca di {0}": "{0}의 나쁜 바람",
 "aria sporca": "나쁜 바람",
-"vele strappate": "세일 찢어짐",
 "più vento a destra, dov’era {0}": "오른쪽에 바람이 더 셌음, {0} 쪽",
 "più vento a sinistra, dov’era {0}": "왼쪽에 바람이 더 셌음, {0} 쪽",
 "{0} ha trovato più vento": "{0}: 더 센 바람을 만남",
@@ -959,4 +958,6 @@ export default {
 "Navigata bene: nessun errore costa più di {0} s": "잘 탔음: {0}초 넘게 잃은 실수 없음",
 "passati sotto, girata {0} s dopo": "아래로 지나침, {0}초 뒤에 돎",
 "mancata, ripresa {0} s dopo": "놓침, {0}초 뒤에 다시 돎",
+"Randa strappata": "메인 찢어짐",
+"Gennaker strappato": "제네커 찢어짐",
 };

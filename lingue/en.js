@@ -946,7 +946,6 @@ export default {
 "fuori dalla planata": "fell off the plane",
 "aria sporca di {0}": "dirty air from {0}",
 "aria sporca": "dirty air",
-"vele strappate": "ripped sails",
 "più vento a destra, dov’era {0}": "more wind on the right, where {0} was",
 "più vento a sinistra, dov’era {0}": "more wind on the left, where {0} was",
 "{0} ha trovato più vento": "{0} found more wind",
@@ -959,4 +958,6 @@ export default {
 "Navigata bene: nessun errore costa più di {0} s": "Well sailed: no mistake cost more than {0} s",
 "passati sotto, girata {0} s dopo": "passed below it, rounded {0} s later",
 "mancata, ripresa {0} s dopo": "missed, taken {0} s later",
+"Randa strappata": "Main ripped",
+"Gennaker strappato": "Kite ripped",
 };
