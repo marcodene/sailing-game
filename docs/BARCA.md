@@ -141,15 +141,17 @@ Alone, with the computer in the other place, two people at one keyboard, against
 4. **Speeds it expects.** `possibile`, measured with `node test/polare.mjs <folder> 49er`.
 5. **Trims.** `js/regola.js` halves its step six times instead of four when it looks for the sheet, and lets the sheet follow the gusts at 92% instead of 70%: with this much sail a fifth of a degree of boom is a hundred newton metres, and with the 29er's numbers the green band of the vang was a finger wide and jumped from 0.13 to 0.75 between 15 and 16 knots. Now who follows the window goes from 2% slower to 6% faster than the trims found by trying them one by one, at five courses and four winds. One case stays wrong: at 110° in 18 knots without gennaker, holding exactly the sheet it asks for, the boat drops off the plane.
 
-Races sailed by the computer alone, five boats, one lap, sea and gusts of the game; seconds of the first, the middle and the last boat to finish, and capsizes per boat. Two races per wind, four at 16. Everybody finishes.
+6. **One in the water.** `js/recupero.js` reads from the sheet how a boat stops (`marinaio.uomo`). A 49er left with one sailor and two big sails kept going where a 29er stops, went past the swimmer at 5 knots and started again: at 13 knots half the rescues took more than 100 seconds. Now she luffs at once, sheets free, held at 24° from the wind by a little main, bearing off if she runs backwards, and waits for him: in the middle 10-14 seconds from 6 to 17 knots, 63 at worst in 184 falls upwind, the same with a person holding the tiller. Fallen at full speed under the gennaker he is 40-60 metres behind, and it takes 40-60 seconds, as for a 29er.
+
+Races sailed by the computer alone, five boats, one lap, sea and gusts of the game; seconds of the first, the middle and the last boat to finish, and capsizes per boat. Two races per wind, four at 16 and 20. Everybody finishes.
 
 | Wind, kn | 49er | Capsizes | 29er | Capsizes |
 |---|---|---|---|---|
 | 6 | 391, 480, 664 | 0 | 487, 518, 569 | 0 |
 | 9 | 249, 309, 512 | 0 | 359, 393, 459 | 0 |
 | 12 | 237, 285, 345 | 0 | 273, 305, 330 | 0 |
-| 16 | 231, 332, 483 | 0.7 | 215, 246, 258 | 0.1 |
-| 20 | 242, 407, 531 | 1.9 | 211, 231, 255 | 0.5 |
+| 16 | 231, 349, 504 | 0.9 | 214, 249, 265 | 0 |
+| 20 | 242, 375, 530 | 2.35 | 205, 236, 314 | 0.65 |
 
 What taught it not to capsize, each found by reading the last seconds before a capsize:
 - both bodies share the need off the wind and move together; when the bow digs in they crouch at once;
@@ -167,7 +169,7 @@ An ILCA needs its `possibile` measured and its own `marinaio`: `Computer` alread
 - Between 8 and 11 knots, before full planing, the formulas ask a skiff for 20-40% more force than the hand curves of the 29er. So 29er and 49er plane upwind two or three knots of wind later. No tank data on a skiff in numbers to say who is right.
 - 49er upwind in 12-15 knots: 14% slower than the target worked out from the class times (5.87 knots of VMG on lake waves, 6.8 wanted), 8% slower at 17. These two were measured before the trim window was corrected, which is worth 1-2% more. Righting moment is all used and the hull is where the drag is; moving `piena` would make it too fast downwind.
 - 49er on the short sea of the game: the computer sailor makes 4.2, 4.8, 5.1, 4.8 knots upwind at 7, 10, 13.5, 17 knots of wind, 25-30% less than the class times ask from 13 knots up. In a race at 16 knots and over it is slower than a 29er, for this, for the capsizes, and because the gennaker is up only a tenth of the time.
-- 49er over 18 knots: no gennaker, by choice of the computer sailor. Real crews carry it in more wind. With it up, in the waves of the game, it buries the bow about once a minute.
+- 49er over 18 knots: no gennaker, by choice of the computer sailor. Real crews carry it in more wind. With it up, in the waves of the game, it buries the bow about once a minute. Without it, two thirds of the capsizes at 20 knots are one thing: she heels, bears away, rolls back to windward and gybes by herself. Bearing away less was tried: 2.0 capsizes a boat instead of 2.35, and slower, so it was left out.
 - 49er jib and mainsail use the tuned aspect ratios of the 29er; pull upwards of jib and gennaker, weights, inertias and windage are estimates.
 - Getting a 49er up again takes 22 to 36 seconds from its side (29er 7 to 18) and 39 to 90 from upside down (29er 14 to 28): 120 capsizes each, 6 to 20 knots of wind. Nothing found in print to say whether it is right.
 - ILCA downwind in light air, 5-10% slow on flat water; with 15 knots on a reach a little fast.
