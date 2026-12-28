@@ -229,7 +229,9 @@ export class Sfida {
   chiudi(valore, perche = null) { const S = this.S; if (this.finita) return; if (this.altrui > 5) { valore = null; perche = 'La barca l’ha portata il computer'; } this.finita = true; this.meta = null; this.esito = { id: this.id, modo: this.modo, valore, medaglia: medaglia(this.id, this.modo, valore), perche, t: this.t, caps: S.stats.caps, top: S.stats.top, pena: this.pena || 0, voti: this.sincronia, causa: perche === 'Scuffia' ? S.lastCause?.txt || null : null, oltre: this.oltre ?? null, fatte: typeof this.fatte === 'number' ? this.fatte : null, mosse: this.mosse?.map(m => ({ tipo: m.tipo, punti: m.punti, d: m.d, chi: m.chi, h: m.h, voti: m.voti })) }; if (S.flotta.gioco) S.flotta.esito(this); else this.mostra(); }
   mostra() { const S = this.S; S.over = { sfida: this.esito }; S.ev.push([this.esito.valore === null ? 'blocked' : 'horn']); }
   // in due da due computer: chi non porta la barca legge il risultato dell'altro, e basta un numero solo a bordo
-  arriva({ v, p, q }) { if (!this.finita) this.chiudi(v, PERCHE[p]); Object.assign(this.esito, { valore: v, medaglia: medaglia(this.id, this.modo, v), perche: PERCHE[p] || null }); if (q && this.esito.voti) this.esito.voti = Object.fromEntries([...Object.keys(PESI), 'dopo'].map((k, i) => [k, q[i]])); this.mostra(); }
+  arriva(e) { if (!this.finita) this.chiudi(e.v, PERCHE[e.p]); this.prendi(e); this.mostra(); }
+  // il risultato com'e' arrotondato per viaggiare: cosi' i voti si leggono uguali sulle due pagine
+  prendi({ v, p, q }) { Object.assign(this.esito, { valore: v, medaglia: medaglia(this.id, this.modo, v), perche: PERCHE[p] || null }); if (q && this.esito.voti) this.esito.voti = Object.fromEntries([...Object.keys(PESI), 'dopo'].map((k, i) => [k, q[i]])); }
 }
 // ---------- in rete ----------
 // perche' e' finita prima, coi numeri: dalla rete non arrivano parole

@@ -40,7 +40,7 @@ export class FlottaRete extends Flotta {
   // prima del via si aspetta gia' in assetto, ognuno al suo posto, sull'acqua che si muove: tre, due, uno
   aspetto(x) { const S = this.S, s = Math.ceil(-x * DT); S.clock = x * DT; for (const q of this.tutti) { q.b.t = x * DT; q.b.posa(S.waves); } if (s !== this.conta && s < 4) { this.conta = s; S.ev.push(['tick', s]); } }
   // La mia sfida e' finita. Il risultato lo da' la pagina che porta la barca; l'altra aspetta il suo, o lo da' lei se la prende in mano
-  esito(Z) { if (!this.porto) return; const S = this.S; this.dico({ t: 'arrivo', n: S.io.id, esito: this.esiti[S.io.id] = viaggia(Z.esito) }); this.chiusa(); Z.mostra(); }
+  esito(Z) { if (!this.porto) return; const S = this.S, e = this.esiti[S.io.id] = viaggia(Z.esito); Z.prendi(e); this.dico({ t: 'arrivo', n: S.io.id, esito: e }); this.chiusa(); Z.mostra(); }
   chiusa() { const e = this.S.me; e.done = true; e.leg = 'fine'; }
   // di un altro, o della mia barca se la porta il compagno. Vale quello che ha sentito il servitore: se avevo finito senza linea e intanto il risultato l'ha dato il compagno, il numero a bordo e' il suo
   ricevuto(n, e) { const S = this.S, q = this.trova(n), gia = this.esiti[n], nuovo = !gia; if (!e || gia && q === S.io && gia.v === e.v) return; this.esiti[n] = e; if (!q) return; q.e.done = true; q.e.leg = 'fine'; if (q === S.io) { if (gia || !S.over && !S.ended) S.sfida.arriva(e); } else if (nuovo && !S.me.done) S.say(q.nome + ': ' + (e.v === null ? T('non riuscita') : inParole(this.gioco.id, e.v)), 2, 2.5); }
