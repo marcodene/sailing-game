@@ -7,5 +7,7 @@
   "workers_dev": true,
   "assets": { "directory": "./dist" },
   "durable_objects": { "bindings": [{ "name": "PORTO", "class_name": "PortoDO" }, { "name": "STANZE", "class_name": "StanzaDO" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PortoDO", "StanzaDO"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PortoDO", "StanzaDO"] }],
+  // Ogni ramo diverso da main ha la sua anteprima (`npx wrangler preview`), con un porto e delle stanze solo suoi: quelle vere non si toccano. Qui sotto niente si eredita da sopra, i collegamenti vanno ripetuti
+  "previews": { "durable_objects": { "bindings": [{ "name": "PORTO", "class_name": "PortoDO" }, { "name": "STANZE", "class_name": "StanzaDO" }] } }
 }
