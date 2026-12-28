@@ -15,6 +15,7 @@ export const DIFETTI = {
   randa_dura: ['randa', null, (S, a, b, c) => { if (S.me.leg !== 'poppa') c.main = clamp(c.main + .18, 0, 1); }],
   fiocco_duro: ['fiocco', null, (S, a, b, c) => { if (Math.abs(b.TWA) > 60 * D) c.jib = clamp(c.jib + .35, 0, 1); }],
   gen_duro: ['gennaker', null, (S, a, b, c) => { if (b.hoist > .9) c.gen = clamp(c.gen + .25, 0, 1); }],
+  randa8: ['randa', (S, a) => { a.cazza = -.08; }],
   largo8: ['largo', (S, a) => { a.up0 = 8; }],
   largo15: ['largo', (S, a) => { a.up0 = 15; }],
   stretto5: ['stretto', (S, a) => { a.up0 = -5; }],
