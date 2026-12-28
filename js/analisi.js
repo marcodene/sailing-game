@@ -59,7 +59,7 @@ const fra = (T, kn) => { let i = 0; while (i < T.length - 2 && T[i + 1][0] < kn)
 // quanto costa, in secondi, farli bene: [nodi, secondi]
 export const GIUSTI = { partenza: [[6, 2.5], [9, 2], [16, 2.2], [20, 2.8]], virata: [[6, 2.8], [9, 1.5], [12, 1.4], [16, 1.8], [20, 2]], strambata: [[6, .7], [9, 3], [12, 2], [16, 1.5], [20, 1]], boa: [[6, 15], [9, 11.5], [12, 10.5], [16, 7], [20, 5]], ammaina: [[6, 10], [9, 12.5], [12, 11.7], [14, 7], [16, 3.4], [20, 3.1]], boa2: [[6, 8.3], [9, 8.3], [12, 7.4], [16, 4.6], [20, 5]] };
 const POCO = .015; // un angolo che costa meno di cosi' e' buono: la polare non e' piu' precisa
-const BASTANO = 3, ISSA = 5, GIU = u => 24 + 3.6 * u; // secondi dopo la boa entro cui il gennaker sale; metri prima della boa di poppa a cui si ammaina (la stessa regola del prodiere al computer, js/session.js)
+const BASTANO = 3, ASSESTA = .8, ISSA = 5, GIU = u => 24 + 3.6 * u; // secondi dopo la boa entro cui il gennaker sale; metri prima della boa di poppa a cui si ammaina (la stessa regola del prodiere al computer, js/session.js)
 
 export function analizza(X, spia) {
   const { C, n, race: R } = X, P = X.scheda, M = meta(P), F = () => new Float32Array(n), giu = i => C.leg[i] === 2, z = n - 1; let via = 0; while (via < n && C.t[via] < 0) via++; if (z - via < 40) return null;
@@ -140,8 +140,8 @@ export function analizza(X, spia) {
     if (!forte) for (const i of righe) { if (manca[i]) { const y = (passo(C.kn0[i], 0, true, true) - passo(C.kn0[i], 0, true, false)) * dt[i] / pm[i]; S[manca[i]][i] += y; d += y; } else if (w.tipo !== 'ammaina') ritmo[giu(i) ? 1 : 0].forEach((r, c) => { if (r) { S[K[DURANO[c]]][i] += r * dt[i]; d += r * dt[i]; } }); }
     s += w.metri || 0; w.kn = media(C.kn0, w.i0, w.i1 + 1); w.s = s - d; w.giusto = GIUSTI[w.tipo] ? fra(GIUSTI[w.tipo], w.kn) : 0; w.piu = w.s - w.giusto;
   }
-  // virate e strambate di troppo: anche fatte bene costano, e chi ne fa molte piu' del necessario le paga per intero. BASTANO: quante ne servono in una gamba, contando un salto di vento o un incrocio
-  for (const g of G) for (const c of ['virata', 'strambata']) { const L = W.filter(w => w.tipo === c && w.i >= g.i0 && w.i < g.i1), m = g.leg === 3 ? 2 : BASTANO; if (L.length > m) L.sort((x, y) => x.piu - y.piu).slice(0, L.length - m).forEach(w => { w.piu += w.giusto; w.troppa = w.giusto; w.giusto = 0; }); }
+  // virate e strambate di troppo: anche fatte bene costano, e chi ne fa molte piu' del necessario le paga per intero, col tempo che ci vuole dopo per rimettersi in assetto (ASSESTA: chi vira di continuo non va mai quel filo piu' forte che va chi tira dritto). BASTANO: quante ne servono in una gamba, contando un salto di vento o un incrocio
+  for (const g of G) for (const c of ['virata', 'strambata']) { const L = W.filter(w => w.tipo === c && w.i >= g.i0 && w.i < g.i1), m = g.leg === 3 ? 2 : BASTANO; if (L.length > m) L.sort((x, y) => x.piu - y.piu).slice(0, L.length - m).forEach(w => { w.piu += w.giusto + ASSESTA; S[K.altro][w.i] -= ASSESTA; w.troppa = w.giusto + ASSESTA; w.giusto = 0; }); }
   // la virata (o la strambata) da cui si esce larghi per puntare la boa, perche' la layline era passata: il di piu' e' della layline
   for (const w of W) if (/^(virata|strambata)$/.test(w.tipo) && w.piu > 0) { const b = bordi.find(b => b.lay > 0 && b.i0 >= w.i1 && b.i0 < w.i1 + 12); if (b) { S[K.layline][w.i] += w.piu; b.lay += w.piu; w.s -= w.piu; w.piu = 0; } }
   // con la deriva alzata si vira e si gira la boa scivolando di lato: il di piu' e' suo
