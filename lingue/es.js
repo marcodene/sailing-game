@@ -983,4 +983,5 @@ export default {
 "{0} strambate, ne bastavano {1}": "{0} trasluchadas, bastaban {1}",
 "Qui sotto {0} s persi, altri {1} un po’ alla volta": "Aquí abajo, {0} s perdidos, otros {1} poco a poco",
 "Nessun errore sopra i {0} s: {1} s persi un po’ alla volta": "Ningún error de más de {0} s: {1} s perdidos poco a poco",
+"{0}, {1} volte": "{0}, {1} veces",
 };
