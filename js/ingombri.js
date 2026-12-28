@@ -1,6 +1,6 @@
 // Due persone in due metri di barca: nessuno passa dentro l'altro. Si misura sull'ultima posa disegnata, con una capsula per ogni parte del corpo, e ci si scosta: chi timona verso poppa, il prodiere verso prua, le ginocchia di lato.
 import { clamp, lerp } from './wind.js';
-import { V, deckY } from './hull3d.js';
+import { V, deckY, BD } from './hull3d.js';
 
 const RAGGI = { bacino: .095, tronco: .115, spalle: .075, testa: .11, braccioL: .042, braccioR: .042, avambraccioL: .034, avambraccioR: .034, cosciaL: .068, cosciaR: .068, stincoL: .046, stincoR: .046 }, NOMI = Object.keys(RAGGI), OSSO = { bacino: [['thighL', 0], ['thighR', 0]], tronco: [['spine', 0], ['neck', 0]], spalle: [['uarmL', 0], ['uarmR', 0]] };
 for (const s of ['L', 'R']) { OSSO['braccio' + s] = [['uarm' + s, 0], ['uarm' + s, 1]]; OSSO['avambraccio' + s] = [['farm' + s, 0], ['farm' + s, 1]]; OSSO['coscia' + s] = [['thigh' + s, 0], ['thigh' + s, 1]]; OSSO['stinco' + s] = [['shin' + s, 0], ['shin' + s, 1]]; }
@@ -39,13 +39,13 @@ export class Ingombri {
   insieme(dt) { let d = 0; if (this.okH && this.okC) for (const a of VISO) for (const b of VISO) { const A = this.ch[a], B = this.cc[b]; vicini(A[0], A[1], B[0], B[1]); d = Math.max(d, A[2] + B[2] + .02 - P.distanceTo(Q)); } this.x = clamp(this.x * Math.exp(-dt * .8) + d * .7 * (1 - Math.exp(-dt * 16)), 0, .26); }
   // lo stick: dallo snodo tip verso hp, gira attorno allo snodo finche' non tocca nessuno. verso: da che parte del busto di chi timona deve passare (+1 il busto gli resta a destra; un vettore: da quella parte), 0 dove capita. Le gambe le scavalca, verso su; il prodiere anche
   stick(tip, hp, dt, verso, mano, su = ALTO) {
-    const L0 = hp.distanceTo(tip), vuole = V().subVectors(hp, tip).divideScalar(L0 || 1), dir = vuole.clone(), lungo = Math.max(1.06, L0 + .05), a = V(), b = V(), u = V(), p = V();
+    const L0 = hp.distanceTo(tip), vuole = V().subVectors(hp, tip).divideScalar(L0 || 1), dir = vuole.clone(), lungo = Math.max(BD.stick.L, L0 + .05), a = V(), b = V(), u = V(), p = V();
     for (let k = 0; k < 4; k++) { let fermo = true; for (const [io, casa, ok, moto] of [[true, this.ch, this.okH, this.moto[0]], [false, this.cc, this.okC, this.moto[1]]]) { if (!ok) continue; for (const n of NOMI) { if (io && (n === 'braccio' + mano || n === 'avambraccio' + mano)) continue; const m = moto[n], c = [fra[0].copy(casa[n][0]).addScaledVector(m[0].v, SUBITO), fra[1].copy(casa[n][1]).addScaledVector(m[1].v, SUBITO)], r = casa[n][2] + .020; a.copy(tip).addScaledVector(dir, .16); b.copy(tip).addScaledVector(dir, lungo); const s = .16 + (lungo - .16) * vicini(a, b, c[0], c[1]); u.subVectors(P, Q); const l = u.length(), busto = io && (n === 'bacino' || n === 'tronco' || n === 'testa' || n === 'spalle');
           if (busto && verso) { if (verso.isVector3) p.copy(verso); else p.set(dir.z, 0, -dir.x).multiplyScalar(verso); } else { p.subVectors(c[1], c[0]); const v = p.lengthSq() > 1e-6 ? Math.abs(p.normalize().y) : 0; if (io) p.copy(su); else p.set(-v, 1 - v * .8, 0); } p.addScaledVector(dir, -p.dot(dir)).normalize(); // da che parte si scosta: sempre la stessa, cosi' non salta
           const g = u.dot(p); if (l >= r && !(busto && verso && g < 0 && l < r + .12)) continue; const t = Math.min(.28, -g + Math.sqrt(Math.max(0, g * g + r * r - l * l))); if (t < .001) continue; fermo = false; dir.addScaledVector(p, t / Math.max(s, .3)).normalize(); } } if (fermo) break; }
     // la mano arriva dove deve senza scatti
     const O = this.asta; if (!O || !(dt > 0)) this.asta = { d: dir.clone(), v: V() }; else { const w = 24, n = Math.max(1, Math.ceil(dt / .012)), h = dt / n, e = Math.exp(-2 * w * h); for (let i = 0; i < n; i++) { O.v.addScaledVector(u.subVectors(dir, O.d), w * w * h).multiplyScalar(e).clampLength(0, 9); O.d.addScaledVector(O.v, h); } O.d.normalize(); dir.copy(O.d); }
-    return tip.clone().addScaledVector(dir, clamp(V().subVectors(hp, tip).dot(dir), .34, 1.12));
+    return tip.clone().addScaledVector(dir, clamp(V().subVectors(hp, tip).dot(dir), .34, BD.stick.presa));
   }
 }
 

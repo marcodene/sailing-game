@@ -26,8 +26,8 @@ function geometry(d) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(dec(d.nor, Int8Array), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('aAO', new THREE.BufferAttribute(A, 1)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(new THREE.BufferAttribute(dec(d.idx, n > 65535 ? Uint32Array : Uint16Array), 1)); return g;
 }
 // per la barca leggera (leggera.js): le immagini della coperta e il rettangolo (x, z, 1/lunghezza, 1/larghezza) che coprono
-export const immagini = () => B.TEX, riquadro = () => { const T = B.tex; return [T[0], T[2], 1 / (T[1] - T[0]), 1 / (T[3] - T[2])]; };
-// sezioni dello scafo per l'acqua: mezza larghezza e quota della falchetta, chiglia, spigolo
+export const sezioni = () => B.sx, immagini = () => B.TEX, riquadro = () => { const T = B.tex; return [T[0], T[2], 1 / (T[1] - T[0]), 1 / (T[3] - T[2])]; };
+// sezioni: da che x a che x vanno. sectionTex, per l'acqua: mezza larghezza e quota della falchetta, chiglia, spigolo
 export function sectionTex() { const n = B.sec.length, d = new Float32Array(n * 4); B.sec.forEach((r, i) => d.set(r, i * 4)); const t = new THREE.DataTexture(Uint16Array.from(d, THREE.DataUtils.toHalfFloat), n, 1, THREE.RGBAFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }
 // quota di fondo, trave o falchetta sotto un punto della barca
 export function deckY(x, z) { const q = B.q, u = clamp((x - q.x[0]) / (q.x[1] - q.x[0]) * (q.w - 1), 0, q.w - 1.001), v = clamp((z - q.z[0]) / (q.z[1] - q.z[0]) * (q.h - 1), 0, q.h - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, d = (p, r) => q.d[r * q.w + p]; return lerp(q.lo, q.hi, lerp(lerp(d(i, j), d(i + 1, j), a), lerp(d(i, j + 1), d(i + 1, j + 1), a), b) / 255); }
