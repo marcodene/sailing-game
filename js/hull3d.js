@@ -1,14 +1,24 @@
-// Scafo, antenne e ferramenta modellati in Blender (tools/boat.py): caricamento, materiali, cime, quote di coperta
+// Scafo, antenne e ferramenta modellati in Blender (tools/boat.py, tools/barche): caricamento, materiali, cime, quote di coperta
 import * as THREE from '../vendor/three.module.min.js';
 import { clamp, lerp } from './wind.js';
+import { disegno } from './disegni.js';
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const dec = (s, A) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new A(u.buffer); };
 const LIN = Float32Array.from({ length: 256 }, (_, i) => { const c = i / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
-let B = null; const TEX = {};
+// La barca che si sta disegnando. arma(id) la cambia: BD e' la sua scheda (js/disegni.js), B quello che si e' scaricato, e i nomi di sempre (mastX, BOOM, deckY...) valgono per lei.
+// La chiama ogni modello prima di muovere qualcosa (boat3d.js): cosi' nella stessa scena possono stare barche diverse, e chi disegna una vela o un piede non deve sapere quale
+const CASA = {}; let B = null;
+export let BD, mastX, trackX, trackY, BOOM, HOUNDS, RUDX, SAILTOP, HEADGEN;
+export const SHOULDER = s => V(BD.SPALLA[0], BD.SPALLA[1], s * BD.SPALLA[2]);
+export function arma(id = '29er') { if (BD?.id === id) return BD; BD = disegno(id); B = CASA[BD.id] || null; ({ mastX, trackX, trackY, BOOM, HOUNDS, RUDX, SAILTOP, HEADGEN } = BD); return BD; }
+arma();
 async function image(url, srgb) { const im = await createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none' }); const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; }
-export async function loadBoat(dir = 'data/') {
-  const [j, a, m] = await Promise.all([fetch(dir + 'boat.json').then(r => r.json()), image(dir + 'deck.webp', true), image(dir + 'deck_m.webp', false)]); TEX.deck = a; TEX.deckM = m; B = { geo: {}, tex: j.tex, sec: j.sezioni };
-  for (const p in j.parts) { B.geo[p] = {}; for (const mt in j.parts[p]) B.geo[p][mt] = geometry(j.parts[p][mt]); } const q = j.quote; B.q = { ...q, d: dec(q.d, Uint8Array) }; return B;
+// si scarica una volta per barca, quando serve
+export function loadBoat(dir = 'data/', id = '29er') { return ATTESE[id] ||= scarica(dir, disegno(id)).catch(e => { delete ATTESE[id]; throw e; }); }
+const ATTESE = {}; export const caricata = id => !!CASA[id];
+async function scarica(dir, Z) {
+  const [j, a, m] = await Promise.all([fetch(dir + Z.file).then(r => r.json()), image(dir + Z.coperta[0], true), image(dir + Z.coperta[1], false)]), N = { geo: {}, tex: j.tex, sec: j.sezioni, sx: j.sx || [-2.20, 2.30], TEX: { deck: a, deckM: m } };
+  for (const p in j.parts) { N.geo[p] = {}; for (const mt in j.parts[p]) N.geo[p][mt] = geometry(j.parts[p][mt]); } const q = j.quote; N.q = { ...q, d: dec(q.d, Uint8Array) }; CASA[Z.id] = N; if (BD.id === Z.id) B = N; return N;
 }
 function geometry(d) {
   const n = d.n, q = dec(d.pos, Uint16Array), c = dec(d.col, Uint8Array), u = dec(d.uv, Uint16Array), P = new Float32Array(n * 3), C = new Float32Array(n * 3), A = new Float32Array(n), U = new Float32Array(n * 2);
@@ -16,13 +26,11 @@ function geometry(d) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(dec(d.nor, Int8Array), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('aAO', new THREE.BufferAttribute(A, 1)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(new THREE.BufferAttribute(dec(d.idx, n > 65535 ? Uint32Array : Uint16Array), 1)); return g;
 }
 // per la barca leggera (leggera.js): le immagini della coperta e il rettangolo (x, z, 1/lunghezza, 1/larghezza) che coprono
-export const immagini = () => TEX, riquadro = () => { const T = B.tex; return [T[0], T[2], 1 / (T[1] - T[0]), 1 / (T[3] - T[2])]; };
+export const immagini = () => B.TEX, riquadro = () => { const T = B.tex; return [T[0], T[2], 1 / (T[1] - T[0]), 1 / (T[3] - T[2])]; };
 // sezioni dello scafo per l'acqua: mezza larghezza e quota della falchetta, chiglia, spigolo
 export function sectionTex() { const n = B.sec.length, d = new Float32Array(n * 4); B.sec.forEach((r, i) => d.set(r, i * 4)); const t = new THREE.DataTexture(Uint16Array.from(d, THREE.DataUtils.toHalfFloat), n, 1, THREE.RGBAFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }
 // quota di fondo, trave o falchetta sotto un punto della barca
 export function deckY(x, z) { const q = B.q, u = clamp((x - q.x[0]) / (q.x[1] - q.x[0]) * (q.w - 1), 0, q.w - 1.001), v = clamp((z - q.z[0]) / (q.z[1] - q.z[0]) * (q.h - 1), 0, q.h - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, d = (p, r) => q.d[r * q.w + p]; return lerp(q.lo, q.hi, lerp(lerp(d(i, j), d(i + 1, j), a), lerp(d(i, j + 1), d(i + 1, j + 1), a), b) / 255); }
-export const ZB = .815, trackX = z => .396 + .040 * (Math.min(Math.abs(z), .5) / .5) ** 2, trackY = z => .275 + .205 * (Math.abs(z) / ZB) ** 1.45, mastX = y => .300 - .046 * (y - .28) - .0030 * (y - .28) ** 2;
-export const BOOM = 1.28, HOUNDS = 4.75, RUDX = -2.40, SHOULDER = s => V(-.045, .512, s * .765);
 
 // Sotto il pelo dell'acqua i colori si spengono verso il verde del lago: vale per scafo, deriva, persone e vele
 export const ACQUA = [.0065, .062, .070], ACQ = { value: new THREE.Vector4(-99, 0, 0, 0) }; // x quota dell'acqua alla barca, y pendenza verso prua (con z, w = direzione della prua)
@@ -42,15 +50,18 @@ const DN_F = `float dnR=0.; for(int i=0;i<6;i++){ if(float(i)>=uDnN) break; vec4
   if(b.y>1.5){ float st=0.; for(int j=0;j<7;j++){ float aj=float(j)*.8976+b.z+sin(float(j)*4.1+b.z)*.35, w=(n1-.5)*.9*u; float da=abs(sin((an-aj-w)*.5)); st=max(st,smoothstep(.0075,.0012,da*r)*smoothstep(1.1+.8*fract(sin(float(j)*7.7+b.z)*9.7),.15,u)*step(cos(an-aj-w),1.5)*step(0.,cos(an-aj-w))); } diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.06,.065),st*.85); diffuseColor.rgb*=1.-.22*smoothstep(1.2,.0,u); dnR=max(dnR,st*.6); }
   if(b.y>2.5&&b.y<3.5){ float c=q.x-(texture2D(uNz,vec2(q.y*2.2,b.z*.13)).r-.5)*.20-(n2-.5)*.03, l=smoothstep(R*1.5,R*1.1,abs(q.y)); float w=.0045*(.6+n2); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.90,.92,.90),smoothstep(w*4.,w*1.5,abs(c))*l); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.018,.02),smoothstep(w*1.3,w*.6,abs(c))*l); dnR=max(dnR,smoothstep(w*4.,w,abs(c))*l); }
   if(b.y>3.5){ float e=R*(.62+.55*(texture2D(uNz,vec2(an*.16+b.z,b.z*.3)).r-.35)+.16*(n2-.5)); float fo=smoothstep(e+R*.34,e+R*.20,r+(n1-.5)*.05), gl=smoothstep(e+R*.62,e+R*.30,r+(n2-.5)*.06); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.91,.88)*(.75+.4*n2),gl); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.66,.36)*(.65+.6*n1),fo); float bu=smoothstep(e+.006,e-.006,r); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.010,.016,.018)+vec3(.05,.045,.03)*smoothstep(0.,-R,q.y)*n1,bu); dnR=max(dnR,max(gl,bu)); } }`;
-export function gelcoat(hu, deck, decal) {
-  const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .24, clearcoat: .75, clearcoatRoughness: .10, envMapIntensity: 1.05 }); const T = B.tex, U = { ...hu, uDeck: { value: TEX.deck }, uDeckM: { value: TEX.deckM }, uIsD: { value: deck ? 1 : 0 }, uDec: { value: decal }, uR: { value: new THREE.Vector4(T[0], T[2], 1 / (T[1] - T[0]), 1 / (T[3] - T[2])) } }; m.customProgramCacheKey = () => 'gel';
+// modo: 'fianco' (lo scafo, con numero e filetto), 'coperta' (la sua texture), 'liscio' (pareti del pozzetto e sotto le ali: la stessa vetroresina, senza disegni)
+const G1 = v => (Number.isInteger(v) ? v + '.' : String(v)); // un numero scritto come lo vuole lo shader
+export function gelcoat(hu, modo, decal) {
+  const deck = modo === 'coperta', Z = BD.fianco, [nx, ny, nl, nh] = Z.numero.map(G1), [ry, ro, r0, r1] = Z.riga.map(G1), liscio = modo === 'liscio';
+  const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .24, clearcoat: .75, clearcoatRoughness: .10, envMapIntensity: 1.05 }); const T = B.tex, U = { ...hu, uDeck: { value: B.TEX.deck }, uDeckM: { value: B.TEX.deckM }, uIsD: { value: deck ? 1 : 0 }, uDec: { value: decal }, uR: { value: new THREE.Vector4(T[0], T[2], 1 / (T[1] - T[0]), 1 / (T[3] - T[2])) } }; m.customProgramCacheKey = () => 'gel' + Z.stampo + (liscio ? 'l' : '');
   m.onBeforeCompile = s => { bagna(s); Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aAO; varying float vAO; varying vec3 vM,vMW,vNW,vNM; uniform float uDnN; uniform vec4 uDnA[6],uDnB[6];').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + DN_V).replace('#include <project_vertex>', '#include <project_vertex>\n vAO=aAO; vM=position; vNM=objectNormal; vMW=(modelMatrix*vec4(transformed,1.)).xyz; vNW=normalize(mat3(modelMatrix)*objectNormal);');
     s.fragmentShader = `varying float vAO; varying vec3 vM,vMW,vNW,vNM; uniform float uDnN; uniform vec4 uDnA[6],uDnB[6]; uniform float uTm,uSpd,uIsD; uniform sampler2D uNz,uDeck,uDeckM,uDec; uniform vec3 uSunW; uniform vec4 uR;
       vec3 bmp(vec3 n, vec3 vp, float h){ vec3 sx=dFdx(vp), sy=dFdy(vp), r1=cross(sy,n), r2=cross(n,sx); float d=dot(sx,r1); return normalize(abs(d)*n-sign(d)*(dFdx(h)*r1+dFdy(h)*r2)); }\n` + s.fragmentShader.replace('#include <color_fragment>', `
       vec2 dU=(vM.xz-uR.xy)*uR.zw; vec3 dT=texture2D(uDeck,dU).rgb, dM=texture2D(uDeckM,dU).rgb; float az=abs(vM.z);
       float dirt=texture2D(uNz,vec2(vM.x*.55,vM.y*1.6+az*.4)).r, fin=texture2D(uNz,vM.xy*3.1).r; vec3 side=vec3(.86,.875,.87)*mix(.93,1.,dirt); side*=1.-.16*smoothstep(.20,.02,vM.y)*(.4+.9*fin)*step(.0,vM.y); // alone di lago sulla linea d'acqua
-      { float sg=vM.z>0.?1.:-1.; vec2 q=vec2((vM.x-1.22)/.74,(vM.y-.13)/.235); if(sg<0.) q.x=1.-q.x; if(uIsD<.5&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.&&az>.02){ vec4 d=texture2D(uDec,vec2(q.x,q.y)); side=mix(side,d.rgb,d.a); } }
-      side=mix(side,vec3(.055,.16,.30),(1.-smoothstep(.0045,.0045+max(fwidth(vM.y),.0008),abs(vM.y-(.345+.012*sin(vM.x*1.1)))))*step(-1.7,vM.x)*step(vM.x,2.12)*.9);
+      { float sg=vM.z>0.?1.:-1.; vec2 q=vec2((vM.x-${nx})/${nl},(vM.y-${ny})/${nh}); if(sg<0.) q.x=1.-q.x; if(${liscio ? 'false&&' : ''}uIsD<.5&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.&&az>.02){ vec4 d=texture2D(uDec,vec2(q.x,q.y)); side=mix(side,d.rgb,d.a); } }
+      side=mix(side,vec3(.055,.16,.30),(1.-smoothstep(.0045,.0045+max(fwidth(vM.y),.0008),abs(vM.y-(${ry}+${ro}*sin(vM.x*1.1)))))*step(${r0},vM.x)*step(vM.x,${r1})*${liscio ? '0.' : '.9'});
       diffuseColor.rgb=mix(side,dT,uIsD); float AOV=uIsD>.5?dM.b*mix(1.,vAO,.35):vAO;
       float qa=vMW.y-uAcq.x, wet=smoothstep(.24+.10*smoothstep(-.5,1.8,vM.x),.02,qa+(texture2D(uNz,vec2(vM.x*.9+uTm*.12,.3)).r-.5)*.30)*(1.-uIsD); diffuseColor.rgb*=1.-.13*wet-.30*exp(-abs(qa-.02)/.028)*(1.-uIsD); // fascia bagnata e filo scuro dove l'acqua tocca lo scafo
       ` + DN_F + `
@@ -59,7 +70,7 @@ export function gelcoat(hu, deck, decal) {
       { float h=uIsD*dM.r*.0022+(1.-uIsD)*(texture2D(uNz,vM.xy*vec2(.9,1.6)).r*.0011+wet*texture2D(uNz,vec2(vM.x*2.2+uTm*.5,vM.y*7.)).r*.0030); normal=bmp(normal,-vViewPosition,h); }`).replace('#include <clearcoat_normal_fragment_maps>', '').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.clearcoat*=(1.-uIsD*smoothstep(.45,.8,dM.g))*(1.-dnR);').replace('#include <aomap_fragment>', AOF).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float sd=smoothstep(.55,.0,vNW.y)*smoothstep(1.1,.05,vMW.y-uAcq.x); vec2 q=vec2(vMW.x-vMW.z,vMW.y*1.7+vMW.x*.3)*1.9; float c1=texture2D(uNz,q*.62+vec2(uTm*.10,-uTm*.16)).r,c2=texture2D(uNz,q*.81+vec2(-uTm*.13,-uTm*.11)+.4).r; float ca=pow(1.-min(abs(c1-c2)*9.,1.),2.)*smoothstep(.75,.10,vMW.y); totalEmissiveRadiance+=diffuseColor.rgb*(vec3(.010,.030,.034)+vec3(.30,.36,.30)*ca*.26)*sd*(1.-uIsD); }`); }; return m;
 }
-// --- tutto il resto: un solo shader, cambia il disegno (1 carbonio, 2 cima, 3 nastro, 4 schiuma, 5 tela a righe)
+// --- tutto il resto: un solo shader, cambia il disegno (1 carbonio, 2 cima, 3 nastro, 4 schiuma, 5 tela a righe, 6 telo spalmato con le sue grinze)
 export function stuff(o, nz) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, color: o.c ?? 0xffffff, roughness: o.r ?? .5, metalness: o.m ?? 0, envMapIntensity: o.e ?? 1, side: o.two ? THREE.DoubleSide : THREE.FrontSide }); const P = { value: o.pat || 0 }; m.customProgramCacheKey = () => 'pezzi';
   m.onBeforeCompile = s => { bagna(s); s.uniforms.uPat = P; s.uniforms.uNz = { value: nz }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aAO; varying float vAO; varying vec2 vU2; varying vec3 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vAO=aAO; vU2=uv; vM=position;');
@@ -70,12 +81,13 @@ export function stuff(o, nz) {
       else if(uPat>1.5&&uPat<2.5){ vec2 q=vec2(vU2.x*26.,vU2.y*5.); float fd=clamp(1.-fwidth(q.x)*.9,0.,1.); float a=abs(fract(q.x+q.y)-.5),b=abs(fract(q.x-q.y)-.5); float br=max(a,b); float fl=step(.80,fract(floor(q.x+q.y)*.371+floor(q.x-q.y)*.173)); diffuseColor.rgb*=mix(.80,.45+1.1*br,fd); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.25+.02,fl*fd*.55); pH=br*.0011*fd; }
       else if(uPat>2.5&&uPat<3.5){ float q=vU2.x*60.,fd=clamp(1.-fwidth(q)*.8,0.,1.); diffuseColor.rgb*=1.+fd*.35*sin(q*6.283); pH=fd*sin(q*6.283)*.0004; diffuseColor.rgb+=.05*step(.42,abs(fract(vU2.y*2.+.25)-.5)); }
       else if(uPat>3.5&&uPat<4.5){ float n=texture2D(uNz,vM.xz*21.+vM.y*9.).r; diffuseColor.rgb*=.72+.6*n; pH=n*.0016; }
+      else if(uPat>5.5){ float a=texture2D(uNz,vM.xz*vec2(1.9,3.1)+vM.y).r, c=texture2D(uNz,vM.xz*vec2(7.,11.)).r; diffuseColor.rgb*=.80+.34*a; pH=a*.016+c*.0035; pR=.10*c; }
       else if(uPat>4.5){ float q=vU2.y*24.; float fd=clamp(1.-fwidth(q)*.8,0.,1.); float ln=smoothstep(.30,.42,abs(fract(q)-.5)); float hem=max(smoothstep(.060,.050,vU2.y),smoothstep(.940,.950,vU2.y)); float u=vU2.x; float ue=min(min(abs(u),abs(u-.5)),min(abs(u-.78),min(abs(u-.80),abs(u-.98)))); hem=max(hem,smoothstep(.030,.026,ue)); vec2 z=abs(vec2((u-.10)/.075,(vU2.y-.42)/.26)); float zp=step(max(z.x,z.y),1.)*(1.-step(max(z.x,z.y),.93)); vec3 c=mix(vec3(.52,.58,.62),vec3(.15,.17,.20),ln*mix(.45,1.,fd)*.75); c*=.75+.5*texture2D(uNz,vM.xz*2.3).r; c=mix(c,vec3(.02),zp); diffuseColor.rgb=mix(c,vec3(.85,.105,.035),hem); pH=texture2D(uNz,vM.xz*1.7).r*.022+texture2D(uNz,vM.xz*6.).r*.004; pR=-.25*(1.-hem); }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=clamp(roughnessFactor+pR,.05,1.);').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if(uPat>1.5) normal=bmp(normal,-vViewPosition,pH);').replace('#include <aomap_fragment>', AOF); }; return m;
 }
 let MATS = null;
-export function materials(nz) { return MATS || (MATS = { black: stuff({ c: 0x16181b, r: .42 }, nz), carbon: stuff({ c: 0x1b1d21, r: .20, pat: 1, e: 1.15 }, nz), alu: stuff({ c: 0xb3bac0, r: .32, m: .9 }, nz), steel: stuff({ c: 0xc6cbd0, r: .18, m: 1 }, nz), grip: stuff({ c: 0x5b636a, r: .95, pat: 4 }, nz), strap: stuff({ c: 0x141518, r: .85, pat: 3 }, nz), cord: stuff({ c: 0xffffff, r: .80, pat: 2 }, nz), white: stuff({ c: 0xe9edee, r: .22 }, nz), orange: stuff({ c: 0xff4a26, r: .6 }, nz), sleeve: stuff({ c: 0xff4a26, r: .55 }, nz), mesh: stuff({ r: .42, pat: 5, two: true }, nz) }); }
+export function materials(nz) { return MATS || (MATS = { black: stuff({ c: 0x16181b, r: .42 }, nz), carbon: stuff({ c: 0x1b1d21, r: .20, pat: 1, e: 1.15 }, nz), alu: stuff({ c: 0xb3bac0, r: .32, m: .9 }, nz), steel: stuff({ c: 0xc6cbd0, r: .18, m: 1 }, nz), grip: stuff({ c: 0x5b636a, r: .95, pat: 4 }, nz), strap: stuff({ c: 0x141518, r: .85, pat: 3 }, nz), cord: stuff({ c: 0xffffff, r: .80, pat: 2 }, nz), white: stuff({ c: 0xe9edee, r: .22 }, nz), orange: stuff({ c: 0xff4a26, r: .6 }, nz), sleeve: stuff({ c: 0xff4a26, r: .55 }, nz), mesh: stuff({ r: .42, pat: 5, two: true }, nz), telo: stuff({ r: .78, pat: 6, two: true }, nz), rete: stuff({ r: .62, pat: 6, two: true }, nz) }); }
 export function part(name, hu, nz, decal) { // un pezzo intero come gruppo di mesh
-  const g = new THREE.Group(), M = materials(nz); for (const mt in B.geo[name]) { const m = new THREE.Mesh(B.geo[name][mt], mt === 'gel' ? gelcoat(hu, false, decal) : mt === 'deck' ? gelcoat(hu, true, decal) : M[mt]); m.castShadow = m.receiveShadow = true; m.name = mt; g.add(m); } return g;
+  const g = new THREE.Group(), M = materials(nz); for (const mt in B.geo[name]) { const m = new THREE.Mesh(B.geo[name][mt], mt === 'gel' ? gelcoat(hu, 'fianco', decal) : mt === 'deck' ? gelcoat(hu, 'coperta', decal) : mt === 'parete' ? gelcoat(hu, 'liscio', decal) : M[mt]); m.castShadow = m.receiveShadow = true; m.name = mt; g.add(m); } return g;
 }
 export function decalTex(num, naz = 'ITA') { const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#14233d'; g.font = '700 84px "Titillium Web",sans-serif'; g.textBaseline = 'middle'; g.fillText(naz + ' ' + num, 10, 82); g.fillStyle = '#ffd21f'; g.fillRect(392, 18, 112, 124); g.fillStyle = '#111'; g.font = '700 96px "Titillium Web",sans-serif'; g.textAlign = 'center'; g.fillText(num.slice(-2), 448, 84); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 
