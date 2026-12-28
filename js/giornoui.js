@@ -18,8 +18,8 @@ const cassetto = (come, f) => new Promise((si, no) => { try { const q = indexedD
 // E' una delle barche leggere della flotta, che in questa regata non serve a nessuno, con addosso un velo solo. Non tocca l'acqua, non fa ombra, non si specchia, non manda aria sporca: c'e' solo da vedere.
 const LONTANO = 11, VICINO = 4.5, OCCHIO = [5, 9]; // metri: piu' vicina di cosi' alla mia svanisce, altrimenti alla partenza sarebbero una dentro l'altra; e svanisce anche se passa addosso a chi guarda
 class Spettro {
-  constructor(f, R, nome) {
-    this.f = f; this.R = R; this.nome = nome; this.b = Registro.nuova(R.classe); this.e = { leg: '', lap: 1 }; this.k = 0; const velo = new THREE.MeshStandardMaterial({ color: '#e6f6ff', roughness: .85, metalness: 0, envMapIntensity: .9, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }); velo.forceSinglePass = true;
+  constructor(f, R, nome, t) {
+    this.f = f; this.R = R; this.nome = nome; this.t = t; /* in quanto ha finito */ this.b = Registro.nuova(R.classe); this.e = { leg: '', lap: 1 }; this.k = 0; const velo = new THREE.MeshStandardMaterial({ color: '#e6f6ff', roughness: .85, metalness: 0, envMapIntensity: .9, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }); velo.forceSinglePass = true;
     const V = f.m.rig, L = [f.l.corpo, V.rb?.m, ...[f.grandi, f.piccole].flatMap(S => Object.values(S).map(s => s.m))].filter(Boolean); this.vestiti = L.map(m => [m, m.material, m.renderOrder]); this.veli = L.map(m => { const v = velo.clone(); v.forceSinglePass = true; v.userData = m.material.userData; m.material = v; m.renderOrder = 30; if (m === V.rb?.m) v.visible = false; return v; }); /* niente filetti. Chi muove le vele scrive nelle manopole della loro stoffa: le manopole restano, anche se nessuno le guarda */
     f.reset(true); this.ombre = f.ombre; f.ombre = () => { }; f.om = null; for (const m of [f.sagoma, ...L]) m.castShadow = false;
   }
@@ -69,12 +69,14 @@ export class GiornoUI {
   // ---------- in acqua ----------
   nuova(base) { return partita(this.oggi, scelte({ ...base, tocco: this.a.tocco }), { det: base.det }); }
   parte(S) { this.S = S; this.togli(); this.fantasma(S).catch(e => console.warn(e)); }
+  // per l'analisi (js/analisiui.js): con chi ci si e' misurati
+  rivale() { const G = this.spettro; return G && this.finita && this.a.S() === this.finita ? { nome: G.nome, R: G.R, t: G.t } : null; }
   togli() { this.spettro?.via(); this.spettro = null; if (this.et) this.et.style.opacity = 0; }
   // il migliore del ruolo; se nessuno e' ancora arrivato, o se non c'e' rete, il proprio di prima
   async fantasma(S) {
-    const { classe: c, giorno: g } = S.giorno; let u = null, nome = ''; if (rete()) try { const v = !this.v[c] || Date.now() - this.v[c].letta > 6e4 ? await this.leggi(c) : this.v[c], f = v?.giorno === g && v.fantasma; if (f) { u = this.nastri.get(f.id); if (!u) { u = new Uint8Array(await (await this.chiedi(`${g}/${c}/${f.id}`)).arrayBuffer()); this.nastri.clear(); this.nastri.set(f.id, u); } nome = v.righe[0]?.io ? T('il tuo migliore') : f.nome; } } catch { u = null; }
-    if (!u && this.mio(c, g)) { u = this.nastri.get('mio ' + c) || await cassetto('readonly', s => s.get(c)).then(x => (x?.giorno === g ? x.u : null)).catch(() => null); nome = T('il tuo migliore'); } if (!u || this.S !== S) return;
-    const R = await Registro.leggi(u), e = { leg: '', lap: 1 }, b = Registro.nuova(R.classe); if (this.S !== S || S.over || S.b.t > R.a) return; const f = this.a.libera(); if (!f) return; const strada = t => { R.metti(0, t, b, e); return S.flotta.strada({ b, leg: e.leg || 'via', lap: e.lap || 1, time: 0 }); }; S.giorno.passoF = new Passo(strada, R.da, R.a); this.a.veste(f); this.spettro = new Spettro(f, R, nome); S.spettro = this.spettro.b;
+    const { classe: c, giorno: g } = S.giorno; let u = null, nome = '', fatto = null; if (rete()) try { const v = !this.v[c] || Date.now() - this.v[c].letta > 6e4 ? await this.leggi(c) : this.v[c], f = v?.giorno === g && v.fantasma; if (f) { fatto = f.t; u = this.nastri.get(f.id); if (!u) { u = new Uint8Array(await (await this.chiedi(`${g}/${c}/${f.id}`)).arrayBuffer()); this.nastri.clear(); this.nastri.set(f.id, u); } nome = v.righe[0]?.io ? T('il tuo migliore') : f.nome; } } catch { u = null; }
+    if (!u && this.mio(c, g)) { fatto = this.mio(c, g).t; u = this.nastri.get('mio ' + c) || await cassetto('readonly', s => s.get(c)).then(x => (x?.giorno === g ? x.u : null)).catch(() => null); nome = T('il tuo migliore'); } if (!u || this.S !== S) return;
+    const R = await Registro.leggi(u), e = { leg: '', lap: 1 }, b = Registro.nuova(R.classe); if (this.S !== S || S.over || S.b.t > R.a) return; const f = this.a.libera(); if (!f) return; const strada = t => { R.metti(0, t, b, e); return S.flotta.strada({ b, leg: e.leg || 'via', lap: e.lap || 1, time: 0 }); }; S.giorno.passoF = new Passo(strada, R.da, R.a); this.a.veste(f); this.spettro = new Spettro(f, R, nome, fatto); S.spettro = this.spettro.b;
   }
   // ogni fotogramma. acc: quanto manca al prossimo passo di fisica
   disegna(S, dt, acc, cam) {
@@ -87,7 +89,7 @@ export class GiornoUI {
   fine(S) {
     const o = S.over, G = S.giorno, c = G.classe, t = G.t, cg = this.a.cfg.giorno, prima = this.mio(c, G.giorno); $('eclas').replaceChildren(); $('end').classList.add('giorno'); if ($('emed')) $('emed').hidden = true; $('etit').textContent = t !== null ? tempo(t) : T(o.albero ? 'Albero rotto' : 'Tempo scaduto'); this.sotto(T('Regata del giorno'));
     if (t !== null && (!prima || t < prima.t)) { cg.migliori[c] = { giorno: G.giorno, t }; if (!rete()) this.tieni(c, G.giorno); } const m = this.mio(c, G.giorno), st = []; if (m && m.t !== t) st.push(['Il tuo migliore', tempo(m.t)]); else if (prima && t !== null) st.push(['Nuovo record', T('prima {0}', tempo(prima.t))]); st.push(['Velocità massima', T('{0} nodi', num(S.stats.top))], ['Scuffie', o.caps]); $('estat').innerHTML = st.map(([a, b]) => `<dt>${T(a)}</dt><dd>${b}</dd>`).join(''); this.a.store();
-    const t0 = performance.now(), via = f => () => { if (performance.now() - t0 > 350) f(); }; this.riprova = via(() => { if (S.duo) this.a.due.vai = true; this.a.begin(true); }); const bt = [B('Riprova', this.riprova, 'pri')]; if (this.a.puoRivedere) bt.push(B('Rivedi', () => this.a.rivedi())); bt.push(B('Menu', () => this.a.toMenu())); $('ebtn').replaceChildren(...bt); $('end').hidden = false; this.finita = S;
+    const t0 = performance.now(), via = f => () => { if (performance.now() - t0 > 350) f(); }; this.riprova = via(() => { if (S.duo) this.a.due.vai = true; this.a.begin(true); }); const bt = [B('Riprova', this.riprova, 'pri')]; if (this.a.puoRivedere) bt.push(B('Rivedi', () => this.a.rivedi())); bt.push(B('Menu', () => this.a.toMenu())); $('ebtn').replaceChildren(...bt); $('end').hidden = false; this.finita = S; this.a.analisi();
     if (t !== null && rete()) { const p = strizza(pacco(this.a.registro, S)); if (cg.nome) this.invia(S, p); else { const q = this.modulo('In classifica', () => { q.remove(); this.invia(S, p); bt[0].focus(); }); $('eclas').after(q); this.mod = q; q.querySelector('input').focus(); return; } } else if (rete()) this.leggi(c).then(v => { if (this.aperto(S) && v?.di) $('eclas').replaceChildren(...this.lista(v).children); }); bt[0].focus();
   }
   aperto(S) { return this.finita === S && !$('end').hidden; }
