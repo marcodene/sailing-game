@@ -3,7 +3,6 @@
 import { Diario, analizza, raccogli, dove, perche } from './analisi.js';
 import { T } from './lingua.js';
 import { clamp } from './wind.js';
-import { tinte } from './flotta.js';
 const $ = i => document.getElementById(i), E = (tag, cl, testo) => { const e = document.createElement(tag); if (cl) e.className = cl; if (testo != null) e.textContent = testo; return e; }, mmss = s => { const q = Math.round(s); return Math.floor(q / 60) + ':' + String(q % 60).padStart(2, '0'); };
 const grande = s => (s ? s[0].toLocaleUpperCase() + s.slice(1) : s); // maiuscola in testa: le frasi della fisica ce l'hanno gia'
 const PRIMA = 3; // secondi di rincorsa prima del momento da rivedere
@@ -49,14 +48,14 @@ export class Analisi {
 
   // ---------- la mappa ----------
   disegna() {
-    const { A, X, c } = this; if (!A || !c?.isConnected) return; const r = c.parentElement.getBoundingClientRect(), q = Math.min(2, devicePixelRatio || 1), W = Math.max(10, r.width), H = Math.max(10, r.height); if (c.width !== Math.round(W * q) || c.height !== Math.round(H * q)) { c.width = Math.round(W * q); c.height = Math.round(H * q); } const g = c.getContext('2d'), R = X.race, n = A.z, altra = X.paragone >= 0 ? X.A[X.paragone] : null, col = altra ? this.colore() : '#fff'; g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, W, H);
+    const { A, X, c } = this; if (!A || !c?.isConnected) return; const r = c.parentElement.getBoundingClientRect(), q = Math.min(2, devicePixelRatio || 1), W = Math.max(10, r.width), H = Math.max(10, r.height); if (c.width !== Math.round(W * q) || c.height !== Math.round(H * q)) { c.width = Math.round(W * q); c.height = Math.round(H * q); } const g = c.getContext('2d'), R = X.race, n = A.z, altra = X.paragone >= 0 ? X.A[X.paragone] : null; g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, W, H);
     // quanto campo si vede: le due rotte, le boe, la linea
     let x0 = -R.w - 8, x1 = R.w + 8, y0 = -R.low - 14, y1 = R.len + 14; const dentro = (a, r) => { x0 = Math.min(x0, r - 6); x1 = Math.max(x1, r + 6); y0 = Math.min(y0, a - 6); y1 = Math.max(y1, a + 6); }; for (let i = A.via; i <= n; i += 4) dentro(A.a[i], A.rl[i]); const punti = []; if (altra) for (let k = Math.ceil(A.via / 2); k < X.na; k++) { const s = altra[k * 4 + 3]; if (!s) continue; const [a, r] = R.ar(altra[k * 4], altra[k * 4 + 1]); if ((altra[k * 4 + 2] & 7) === 4) break; punti.push([a, r]); if (k % 2 === 0) dentro(a, r); }
     const M = 16, k = Math.min((W - 2 * M) / (x1 - x0), (H - 2 * M - 14) / (y1 - y0)), ox = (W - k * (x0 + x1)) / 2, oy = (H + 14 + k * (y0 + y1)) / 2, P = (a, r) => [ox + r * k, oy - a * k];
     g.lineJoin = g.lineCap = 'round'; const linea = (L, cl, w) => { g.strokeStyle = cl; g.lineWidth = w; g.beginPath(); L.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.stroke(); };
     // il vento, la linea di partenza e le boe, coi colori che hanno in acqua
     { const [x, y] = [W / 2, 15]; g.fillStyle = 'rgba(242,247,246,.8)'; g.beginPath(); g.moveTo(x, y + 11); g.lineTo(x + 7, y - 9); g.lineTo(x, y - 5); g.lineTo(x - 7, y - 9); g.fill(); } g.setLineDash([5, 5]); linea([P(0, -R.w), P(0, R.w)], 'rgba(242,247,246,.6)', 1.5); g.setLineDash([]); const boa = (p, cl) => { g.fillStyle = cl; g.beginPath(); g.arc(...P(...R.ar(...p)), 5.5, 0, 7); g.fill(); }; boa(R.windMark, '#ff6a13'); boa(R.leeMark, '#ffd21f');
-    if (punti.length) { linea(punti.map(p => P(...p)), 'rgba(242,247,246,.55)', 4.4); linea(punti.map(p => P(...p)), col, 2.6); } const mia = (i0, i1, s = 1) => { const L = []; for (let i = i0; i <= i1; i += s) L.push(P(A.a[i], A.rl[i])); L.push(P(A.a[i1], A.rl[i1])); return L; }; linea(mia(A.via, n, 2), 'rgba(4,28,34,.6)', 6); linea(mia(A.via, n, 2), '#fff', 2.6);
+    if (punti.length) linea(punti.map(p => P(...p)), 'rgba(3,30,38,.78)', 3.4); /* l'altra sempre scura e sottile: col colore della sua barca, rosso o arancio, si confonderebbe coi tratti persi */ const mia = (i0, i1, s = 1) => { const L = []; for (let i = i0; i <= i1; i += s) L.push(P(A.a[i], A.rl[i])); L.push(P(A.a[i1], A.rl[i1])); return L; }; linea(mia(A.via, n, 2), 'rgba(4,28,34,.6)', 6); linea(mia(A.via, n, 2), '#fff', 2.6);
     // dove si e' perso: il tratto in corallo, e il numero della riga. Il momento piu' caro col numero, gli altri con un punto
     const V = A.voci, forte = this.scelta; V.forEach((v, i) => { if (forte >= 0 && forte !== i) return; for (const m of v.momenti) if (m.i1 > m.i0 + 3) linea(mia(Math.max(A.via, m.i0), Math.min(n, m.i1)), forte === i ? '#ff6a4d' : 'rgba(255,106,77,.8)', forte === i ? 5 : 3.4); });
     const presi = []; const ordine = V.map((v, i) => i).sort((p, q) => (p === forte ? 1 : 0) - (q === forte ? 1 : 0) || q - p); for (const i of ordine) V[i].momenti.forEach((m, j) => { const p = P(A.a[m.i], A.rl[m.i]); if (j) { g.fillStyle = '#ff6a4d'; g.strokeStyle = '#041c22'; g.lineWidth = 1.5; g.beginPath(); g.arc(...p, 4.5, 0, 7); g.fill(); g.stroke(); } });
@@ -65,7 +64,6 @@ export class Analisi {
     // di chi e' l'altra rotta: il nome accanto, dove le due rotte sono piu' lontane
     if (punti.length > 20) { let d = -1, w = punti[0]; for (let j = 8; j < punti.length - 8; j += 3) { const p = P(...punti[j]); let s = 1e9; for (let i = A.via; i <= n; i += 12) { const z = P(A.a[i], A.rl[i]); s = Math.min(s, Math.hypot(z[0] - p[0], z[1] - p[1])); } for (const z of presi) s = Math.min(s, Math.hypot(z[0] - p[0], z[1] - p[1])); if (s > d) { d = s; w = punti[j]; } } const [x, y] = P(...w), nome = this.nomi.get(X.chi[X.paragone]) || ''; g.font = '600 14px "Titillium Web",sans-serif'; g.textBaseline = 'middle'; const l = g.measureText(nome).width, sx = x + 10 + l > W - 4 || x > W / 2 && x - 10 - l > 4 && w[1] < 0 ? -1 : 1; g.textAlign = sx > 0 ? 'left' : 'right'; g.lineWidth = 4; g.strokeStyle = 'rgba(4,28,34,.7)'; g.strokeText(nome, x + sx * 10, y); g.fillStyle = '#fff'; g.fillText(nome, x + sx * 10, y); }
   }
-  colore() { const q = this.X.altri.find(q => q.id === this.X.chi[this.X.paragone]); return q ? tinte(q.livrea ?? 0).segno : '#9fd8ff'; }
 
   // ---------- il replay ----------
   // l'ora del momento sul nastro; null se il nastro non arriva piu' fin li'
