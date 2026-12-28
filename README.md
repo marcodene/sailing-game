@@ -84,6 +84,7 @@ How waves, weight and the boom work, with the numbers: [docs/ONDE.md](docs/ONDE.
 ```
 node test/physics.test.mjs    # speeds, angles, planing, capsize, balance of the boat
 node test/classe.test.mjs     # the general boat: ILCA 7 against tank and GPS, the 29er with the same formulas, 49er, Optimist, a foiling Moth
+node test/due_trapezi.test.mjs # the 49er in the game: helm on the wire too, alone, with one person, in two, contact, races, mirrored, online; a word runs one group
 node test/identica.mjs        # the 29er is the same as before, to the last digit, in 51 scenes; it says where it stops being so
 node test/velocita.mjs        # speeds and resistance of every boat: the tables of docs/BARCA.md
 node test/onde.test.mjs       # surfing, nosedives, jumps, weight fore and aft, weight of the boom
