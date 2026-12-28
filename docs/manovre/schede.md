@@ -36,8 +36,9 @@ Corpo e peso restano sempre assieme, e in una virata o in una strambata ognuno a
 - Il timoniere passa una volta sola in tutte le prove. Nessuna scuffia.
 - Come ci si riesce: la prua gira al passo dei pesi, il prodiere passa per primo e il timoniere subito dopo, le vele tengono piatta la barca. Appena di la' ci si ferma, e si va fuori solo quando le vele tirano.
 - Anche la barca ci guadagna: una virata costa da 2 a 5 metri invece che da 4 a 7, una strambata col gennaker al massimo 27 invece di 38.
-- Il bacino disegnato sta di solito a 2 cm dal suo peso, quasi sempre entro 7. Appena sganciato dal trapezio puo' arrivare per un attimo a 27. Prima stava di solito a 10 cm, e nei passaggi a 24.
+- Il bacino disegnato sta di solito a 2-4 cm dal suo peso, quasi sempre entro 7 in strambata ed entro 14 in virata. Appena sganciato dal trapezio puo' arrivare per un attimo a 27. Prima stava di solito a 10 cm, e nei passaggi a 24.
 - Se timona una persona e gira male, il prodiere puo' ancora tornare indietro: succede quando la barca gli sta cadendo addosso.
+- Fra onde giganti, con una persona al timone, il prodiere segue la barca e puo' passare piu' volte: dietro ogni cresta il vento sparisce e la prua va e viene. Con un passaggio solo si scuffiava molto di piu': a Nazare', 44 volte contro 8 in ottanta uscite.
 - Lo controlla `test/passaggi.test.mjs`.
 
 ## Deciso: movimenti catturati come base
@@ -302,7 +303,9 @@ Video: [29er Righting Techniques, 2:32-2:38](https://www.youtube.com/watch?v=II5
 | | Prima | Adesso |
 |---|---|---|
 | Scatto piu' grande di un punto del corpo in 1/240 s, 17 manovre in barca | 4,3 cm | 1,7 cm |
-| Lo stesso, 11 fra scuffie, cadute e risalite | 34,7 cm | 3,9 cm |
+| Lo stesso, 11 fra scuffie, cadute e risalite | 34,7 cm | 2,8 cm |
+| Fra onde di 22 metri, quante volte al minuto un punto del corpo scatta di oltre 2 cm | 130-190 | 0-4 |
+| Tremolio: fotogrammi in cui un punto va avanti e indietro di oltre 3 mm, in 45 scene fra mezzo minuto e un minuto | 21.119 | 76 |
 | Per quanto due corpi si attraversano di oltre 3 cm, media di 12 manovre | 0,33 s | 0,13 s |
 | Per quanto lo stick attraversa un corpo di oltre 3 cm, media di 12 manovre | 2,9 s | 0,2 s |
 | In una scuffia, per quanto un corpo passa di oltre 3 cm dentro lo scafo, media di 9 | 5,1 s | 0,7 s |
@@ -313,6 +316,8 @@ Video: [29er Righting Techniques, 2:32-2:38](https://www.youtube.com/watch?v=II5
 | Triangoli di prodiere e timoniere | 35.722 e 34.555 | 34.933 e 34.135 |
 
 Quello che resta: per un attimo lo stick contro il bacino o la spalla di chi timona mentre cambia lato, fino a 8 cm, e il braccio che porge la randa contro la gamba del prodiere, fino a 11. Cadendo in acqua, per un paio di decimi una gamba o il busto possono passare dentro il bordo o il boma, fino a 15 cm. Lo misura `node test/movimenti.test.mjs`, a ogni modifica.
+
+**Perche' tremavano.** Il computer regola barra, scotte e pesi trenta volte al secondo, lo schermo ne disegna sessanta: un fotogramma si' e uno no la mano partiva e si fermava. Adesso il disegno segue la media di quei comandi. La fisica non cambia.
 
 **Scelte fatte dove nei video non si vede**
 - Rientro dal trapezio: entra per primo il piede di poppa.
