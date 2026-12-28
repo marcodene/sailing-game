@@ -1,6 +1,6 @@
 # Le altre barche: 49er, ILCA 7, Optimist
 
-Per ora sono solo oggetti: modello 3D e scheda con le misure. Il gioco non le usa ancora. Le prove sono in `test/barche.test.mjs`.
+Il 49er e' nel gioco (vedi sotto). ILCA 7 e Optimist per ora sono solo oggetti: modello 3D e scheda con le misure. Le prove dei modelli sono in `test/barche.test.mjs`.
 
 ## I file
 
@@ -46,6 +46,25 @@ Le stime vengono da foto guardate, non copiate. Le piu' importanti:
 - **Posti dell'equipaggio**: stimati per tutte e tre. Andranno provati con i corpi veri.
 
 La vela dell'ILCA risulta di 8,4 m2 contro i 7,06 dichiarati. Il numero dichiarato e' circa inferitura per base diviso due, senza la curva della balumina; il modello segue le larghezze massime scritte nelle regole.
+
+## Il 49er nel gioco
+
+| File | Contiene |
+|---|---|
+| `data/49er.json`, `49er_deck.webp`, `49er_deck_m.webp` | Il modello come lo legge il gioco: 1,41 MB, 0,69 compressi. Si scarica la prima volta che si sceglie il 49er. Lo scrive `tools/barche/49er.py` |
+| `js/disegni.js` | Una scheda del disegno per barca, `D29` e `D49`: attacchi, quote, bordo su cui si appoggiano i piedi, posti, passi dei velisti, scuffia e risalita, telecamere del replay. `arma(id)` la mette in `BD` (js/hull3d.js), e da li' la legge tutto quello che disegna |
+| `js/vele49.js` | Le tre vele: contorni, stecche, pannelli, finestre, sigla. La forma viene dalla fisica come sul 29er (`js/forma.js`) |
+
+La fisica sta in `js/barche/49er.js`: qui ci sono solo le cose che si vedono.
+
+- **Due trapezi.** `js/trapezio.js` vale per tutti e due i velisti: a ognuno il suo `Appeso` (il corpo) e il suo `Cavo` (anello, maniglia, filo).
+- **Due stick.** Quello che non serve sta appoggiato sulla sua ala. In virata il timoniere lascia il vecchio attraversando e prende il nuovo quando ci e' seduto accanto: in mezzo la barra e' libera.
+- **Ali.** Si sale e si scende con due passi in piu'; il busto passa dietro la sartia; dopo la scuffia il prodiere scavalca l'ala a cavalcioni, dietro la sartia.
+- **Il 29er e' rimasto uguale**, cifra per cifra: `node test/disegno29.mjs`. Le correzioni che servivano solo alle ali sono dietro `BD.trap.ala` o `BD.posti.ala`.
+
+Prove: `test/disegno49.test.mjs` (vele, acqua, barche lontane, nastro); `trapezio`, `passaggi` e `movimenti` girano su tutte e due le barche, o su una sola: `node test/trapezio.test.mjs 49er`.
+
+Per disegnarne un'altra servono: la sua scheda in `js/disegni.js`, i file in `data/`, le vele. Chi va da solo o non ha ali prende le regole del 29er.
 
 ## Rifarle
 

@@ -71,11 +71,12 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | `js/giorni.js`, `giorno.js`, `giornoui.js` | The race of the day: conditions from the date, exact time, the package of commands, the check, the ranking, the ghost |
 | `js/punti.js`, `js/tabellone.js` | Scoring of a series of races (Racing Rules of Sailing, Appendix A) and its results sheet. No network |
 | `js/forma.js` | The shape of the sails at this instant, read from the physics. No graphics: `sails.js` only draws it |
-| `js/world.js`, `water.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `sailor3d.js`, `motion.js`, `mosse.js`, `trapezio.js`, `ingombri.js`, `mare.js`, `lontane.js`, `leggera.js`, `telo.js`, `fx.js`, `post.js` | Everything you see |
+| `js/disegni.js` | What the drawing needs to know of each boat, 29er and 49er: attachments, heights, seats, steps, cameras |
+| `js/world.js`, `water.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `vele49.js`, `sailor3d.js`, `motion.js`, `mosse.js`, `trapezio.js`, `ingombri.js`, `mare.js`, `lontane.js`, `leggera.js`, `telo.js`, `fx.js`, `post.js` | Everything you see |
 | `js/contatto.js`, `scia.js`, `lame.js` | What touches the water, and how the water answers: waves, foam, sheets of spray |
 | `js/ui.js`, `input.js`, `audio.js`, `lingua.js`, `lingue/` | Interface, controls, sound, languages |
-| `data/` | Boat, crew and terrain, made by the scripts in `tools/` |
-| `data/barche/` | 49er, ILCA 7 and Optimist: 3D models and measures. The game reads its own light copy of the 49er, `data/49er.json`, only when somebody chooses that boat |
+| `data/` | Boats, crew and terrain, made by the scripts in `tools/`. The 49er (`49er.json` and two pictures, 1.4 MB) is downloaded only when somebody chooses it |
+| `data/barche/` | 3D models and measures of 49er, ILCA 7 and Optimist. The game uses the first, the other two not yet: [docs/BARCHE.md](docs/BARCHE.md) |
 | `vendor/` | three.js |
 | `test/` | Tests and tools for pictures |
 
@@ -89,6 +90,8 @@ How waves, weight and the boom work, with the numbers: [docs/ONDE.md](docs/ONDE.
 node test/physics.test.mjs    # speeds, angles, planing, capsize, balance of the boat
 node test/classe.test.mjs     # the general boat: ILCA 7 against tank and GPS, the 29er with the same formulas, 49er, Optimist, a foiling Moth
 node test/identica.mjs        # the 29er is the same as before, to the last digit, in 51 scenes; it says where it stops being so
+node test/disegno29.mjs       # the 29er is drawn as before, to the last digit, in 16 scenes: bones, sails, ropes, water touched
+node test/disegno49.test.mjs  # the 49er you see: sails and water as the physics says, far boats, replay, size of the download
 node test/velocita.mjs        # speeds and resistance of every boat: the tables of docs/BARCA.md
 node test/onde.test.mjs       # surfing, nosedives, jumps, weight fore and aft, weight of the boom
 node test/randa.test.mjs      # mainsail with the gennaker up: tell-tales, advice, the computer's rudder
@@ -100,7 +103,7 @@ node test/sfide.test.mjs      # the challenges: same conditions every time, ever
 node test/sfide_tara.mjs      # table: who gets which medal, computer and simulated people, alone and in two
 node test/lingue.test.mjs     # every text in every language
 node test/occhi.test.mjs      # first person: the eye stays in the head, nothing cuts through the face, water on the lens
-node test/trapezio.test.mjs   # the crew on the trapeze: feet, hands, wire and weight, measured on the real body
+node test/trapezio.test.mjs   # on the trapeze: feet, hands, wire and weight, measured on the real body; 29er crew, 49er crew and helm
 node test/passaggi.test.mjs   # tacks and gybes: each sailor crosses the boat once, and the body stays on its weight
 node test/movimenti.test.mjs  # how the two sailors move: nobody passes through the other, nobody jumps from one instant to the next or trembles from frame to frame, on board and in the water; in a capsize the helm keeps the tiller in hand and nobody passes through the hull
 node test/barche.test.mjs     # the other boats: parts, pivots, weight, deck, crew places and sails agree with their data sheets
