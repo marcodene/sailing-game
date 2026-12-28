@@ -64,6 +64,7 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | `js/corpi.js`, `cavo.js`, `inacqua.js`, `recupero.js` | Bodies in the water, hanging on the trapeze wire, swimming, picked up again |
 | `js/ai.js`, `session.js`, `flotta.js`, `personaggi.js` | The computer sailor, rules of the race, other boats and who sails them |
 | `js/registro.js`, `regia.js`, `replay.js`, `clip.js`, `mp4.js` | Recorder, camera direction, replay, video |
+| `js/analisi.js`, `analisiui.js` | After a race: where the seconds were lost and why. No graphics in the first |
 | `js/duo.js`, `duoui.js` | Two people on one keyboard |
 | `js/sfide.js`, `sfideui.js` | The nine challenges: conditions, how each is measured, medals, synchrony. No graphics in the first |
 | `js/rete/`, `server/` | Online races: messages, rooms, series, referee, screens; the service for Cloudflare and for Node |
@@ -108,6 +109,8 @@ node test/race.mjs            # races at 8, 12 and 16 knots
 node test/personaggi.test.mjs # ten opponents: who they are, starts, marks, ranking
 node test/bustine.test.mjs    # bodies in the water: forces, wire, swimming, recovery
 node test/registro.test.mjs   # the recorder gives back the same game
+node test/analisi.test.mjs    # the analysis tells the truth: the same race with one mistake at a time, good sailors, a person at the keyboard
+node test/analisi_giudice.mjs # table: every mistake, every wind, true seconds against the seconds it says (first `corri`, then `tabella`)
 node test/torneo.test.mjs     # club series: published results recomputed, crews, drops, restarts, a whole series
 npm run prove-rete            # rooms, referee, whole online races
 ```
