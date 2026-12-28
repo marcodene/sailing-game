@@ -16,6 +16,8 @@ export function vicini(a, b, c, d) {
   if (A < 1e-9) t = E < 1e-9 ? 0 : clamp(f / E, 0, 1); else { const g = d1.dot(rr); if (E < 1e-9) s = clamp(-g / A, 0, 1); else { const h = d1.dot(d2), den = A * E - h * h; s = den > 1e-9 ? clamp((h * f - g * E) / den, 0, 1) : 0; t = (h * s + f) / E; if (t < 0) { t = 0; s = clamp(-g / A, 0, 1); } else if (t > 1) { t = 1; s = clamp((h - g) / A, 0, 1); } } }
   P.copy(a).addScaledVector(d1, s); Q.copy(c).addScaledVector(d2, t); return s;
 }
+// da dove a dove passa il tratto piu' corto fra due segmenti, dal secondo verso il primo
+export const divario = (a, b, c, d, o) => { vicini(a, b, c, d); return o.subVectors(P, Q); };
 export const distanza = (a, b, c, d) => { vicini(a, b, c, d); return P.distanceTo(Q); };
 export const TRONCO = ['bacino', 'tronco', 'spalle', 'cosciaL', 'cosciaR'];
 const CORPO = ['bacino', 'tronco', 'spalle', 'cosciaL', 'cosciaR', 'braccioL', 'braccioR'];

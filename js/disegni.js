@@ -28,17 +28,17 @@ const D29 = {
   vang: {}, briglia: null, cime: 32, // cime: quante se ne disegnano al massimo
   stick: { L: 1.06, presa: 1.12, posa: [-.62, .30, .36], scuffia: [-1.36, .60, .10] }, // lunghezza; fin dove lo si impugna; dove guarda quando nessuno lo tiene, navigando e a barca coricata
   // --- dove si sta. siede: a che distanza dalla mezzeria si legge la quota di chi siede; cinghie: da dove a dove ci si sporge, bacino e poi busto, e dove finisce il bacino; piede: dove sono i piedi di chi e' seduto; largo: fin dove si va coi piedi; piano: quanto e' largo il fondo per chi sta in piedi, e davanti all'albero
-  // inciampi: [da x, a x, a che distanza dalla mezzeria, mezza larghezza, altezza]; boma: quanto e' lungo per chi ci passa sotto; gonna: la tela sotto il boma (lunghezza, da che quota, quanto alta, fra che quote conta); albero: dove si passa dietro la vela; indietro: il timoniere seduto dentro non va oltre
-  // passaH: di quanto va a poppa attraversando; issa: dove si mette chi issa; terra: dove si raccoglie la scotta nuova; mano: dove ci si aggrappa al bordo (dove si legge la quota, dove va la mano); sartia: x della sartia all'altezza della mano
+  // inciampi: [da x, a x, a che distanza dalla mezzeria, mezza larghezza, altezza]; pronto: chi sta per attraversare si prepara se e' piu' dentro di cosi' (sfumato), e da dove a dove e' sporto sulle cinghie; boma: quanto e' lungo per chi ci passa sotto; gonna: la tela sotto il boma (lunghezza, da che quota, quanto alta, fra che quote conta); albero: dove si passa dietro la vela; indietro: il timoniere seduto dentro non va oltre
+  // passaH: di quanto il timoniere va a poppa attraversando; centro: x a cui si attraversa, timoniere e prodiere, se a poppa c'e' qualcosa in mezzo; issa: dove si mette chi issa; terra: dove si raccoglie la scotta nuova; mano: dove ci si aggrappa al bordo (dove si legge la quota, dove va la mano); sartia: x della sartia all'altezza della mano
   posti: { ala: false, siede: () => .885 - .013, cinghie: [.85, 1.01, .90, 1.06, .92, 1.035], piede: (a, kH) => lerp(.395, .372, kH), largo: 1, piano: [.62, .70], inciampi: [[-1.9, -.28, .31, .06, .25], [-1.8, -.45, 0, .05, .185], [-.30, .08, 0, .05, .27]],
-    boma: 2.3, gonna: { l: .80, y: .66, h: .58, sotto: [.45, .62], sopra: [1.52, 1.38] }, albero: -.12, indietro: -1.32, passaH: .20, issa: -.52, terra: -.24, mano: [.872, .875], sartia: [-.12, -.10, lerp(-.16, .02, .22)] },
+    pronto: [1.0, .9, .88, 1.0], boma: 2.3, gonna: { l: .80, y: .66, h: .58, sotto: [.45, .62], sopra: [1.52, 1.38] }, albero: -.12, indietro: -1.32, passaH: .20, issa: -.52, terra: -.24, mano: [.872, .875], sartia: [-.12, -.10, lerp(-.16, .02, .22)] },
   calza: { bocca: [1.60, .545, -.02], dentro: [1.46, .36, -.02] },
   fili: [{ s: -1, chi: 'crew' }, { s: 1, chi: 'crew' }], // i fili del trapezio: da che parte, e di chi
   // man: distanza fra anello e maniglia lungo il cavo; bordo: dove preme la suola di chi e' fuori; passi: secondi della clip in cui stacca e appoggia il piede di prua e quello di poppa, e quanto si alza in piu'
   // per ognuno: corsa, dove sta il peso seduto sul bordo e tutto fuori (come nella fisica); riposo: dove l'elastico tiene l'anello libero, appena dietro la sartia. ala: null se dal pozzetto si passa subito al bordo
   trap: { man: .58, bordo: x => Math.min(.885, K29.bordoY(x) + .033), passi: { prua: [.44, .66, .06], poppa: [.74, .95, .07] }, ala: null, crew: { corsa: () => [.88, 1.8], riposo: { x: -.15, y: .65, z: .80 } } },
   // dove la barca disegnata si appoggia sulle increspature: [avanti, a dritta, quanto conta (0: meno planando)]; lungo e largo: per farne un assetto; prua: dove si guarda se l'acqua sale
-  fianco: { stampo: '', numero: [1.22, .13, .74, .235], riga: [.345, .012, -1.7, 2.12] }, // numero sulla prua: dove comincia, quota, lunghezza, altezza; riga colorata: quota, onda, da dove a dove
+  fianco: { stampo: '', fondo: 0, numero: [1.22, .13, .74, .235], riga: [.345, .012, -1.7, 2.12] }, // numero sulla prua: dove comincia, quota, lunghezza, altezza; riga colorata: quota, onda, da dove a dove
   posa: { punti: [[1.7, 0, 0], [.7, -.42, 1], [.7, .42, 1], [-.6, -.62, 1.3], [-.6, .62, 1.3], [-1.8, -.5, 1.2], [-1.8, .5, 1.2]], lungo: 1.75, largo: .29, prua: 1.9 },
   punta: .703, // quanto la testa cade indietro quando l'albero si flette, per metro sopra l'attacco delle sartie
   // --- vele. tela: film trasparente. corda a ogni altezza (0 base, 1 penna), dalle foto: penna stretta, balumina con allunamento. filetti: a che altezze ce n'e' uno in balumina
@@ -79,13 +79,13 @@ const D49 = {
   vang: { pezzo: true, boma: .92, sopra: .010, dietro: .064, testa: [-.152, 2.272], piede: [-.9991, 1.5267] },
   briglia: { apice: [-1.435, .719, 0], piedi: [[-1.075, .107, .47, .852], [-1.875, .098, .47, .897], [-1.075, .107, -.47, .852], [-1.875, .098, -.47, .897]] }, cime: 48, // piedi: dove sono legati i quattro rami, e quanto sono lunghi
   posti: { ala: true, siede: a => clamp(a, .872, 1.42), cinghie: [1.3, 1.6, 1.35, 1.65, 1.38, 1.5], piede: a => PIEDE49(a), largo: 1.5, piano: [.48, .50], inciampi: [[-.50, -.08, 0, .05, .28], [-1.95, -1.0, .47, .05, .16]],
-    boma: 2.98, gonna: { l: 1.02, y: .41, h: 1.10, sotto: [.20, .37], sopra: [1.75, 1.61] }, albero: -.28, indietro: -1.50, passaH: -.22, issa: -.68, terra: -.40, mano: [1.40, 1.42], sartia: [-.386, -.386, -.386] },
-  stick: { due: true, L: 2.4, presa: 2.32, posa: [-1.05, .60, 1.30], scuffia: [-1.36, .80, .10], ala: [-1.25, .59, 1.30], alzo: .5 }, // ala: dove passa quello di sottovento, appoggiato; alzo: quanto si solleva mentre cambia lato
+    pronto: [1.7, 1.6, 1.40, 1.55], boma: 2.98, gonna: { l: 1.02, y: .41, h: 1.10, sotto: [.20, .37], sopra: [1.75, 1.61] }, albero: -.28, indietro: -1.50, passaH: 0, centro: [-1.12, -.60], issa: -.68, terra: -.40, mano: [1.40, 1.42], sartia: [-.386, -.386, -.386] },
+  stick: { due: true, L: 2.4, presa: 2.32, ala: [.313, .100, .945] }, // ala: da che parte guarda quello lasciato, appoggiato sull'ala di dritta
   calza: { bocca: [1.865, .481, 0], dentro: [1.70, .40, 0] },
   fili: [{ s: -1, chi: 'crew' }, { s: 1, chi: 'crew' }, { s: -1, chi: 'helm' }, { s: 1, chi: 'helm' }],
-  // ala.piede: dove stanno i piedi di chi siede con le anche a z metri dalla mezzeria: sul fondo finche' ci arriva, poi contro il fianco del pozzetto, poi sull'ala
-  trap: { man: .60, bordo: ORLO, passi: { prua: [.40, .68, .08], poppa: [.76, 1.03, .09] }, ala: { piede: PIEDE49 }, crew: { corsa: x => [ORLO(x) - .005, 2.40], riposo: { x: -.36, y: .96, z: 1.10 } }, helm: { corsa: x => [ORLO(x) - .005, 2.36], riposo: { x: -.96, y: .96, z: 1.22 } } },
-  fianco: { stampo: '49', numero: [1.16, .115, .80, .235], riga: [.318, .010, -2.3, 2.22] },
+  // riposo.segue: l'anello libero sta tanto piu' a prua di chi e' seduto accanto, se no il filo dell'uno finirebbe addosso all'altro. ala.piede: dove stanno i piedi di chi siede con le anche a z metri dalla mezzeria: sul fondo finche' ci arriva, poi contro il fianco del pozzetto, poi sull'ala
+  trap: { man: .60, bordo: ORLO, passi: { prua: [.40, .68, .08], poppa: [.76, 1.03, .09] }, ala: { piede: PIEDE49 }, crew: { corsa: x => [ORLO(x) - .005, 2.40], riposo: { x: -.14, y: .96, z: 1.04, segue: .46 } }, helm: { corsa: x => [ORLO(x) - .005, 2.36], riposo: { x: -.80, y: .96, z: 1.20, segue: .42 } } },
+  fianco: { stampo: '49', fondo: .60, numero: [1.16, .115, .80, .235], riga: [.318, .010, -2.3, 2.22] },
   posa: { punti: [[1.95, 0, 0], [.85, -.42, 1], [.85, .42, 1], [-.65, -.62, 1.3], [-.65, .62, 1.3], [-2.05, -.58, 1.2], [-2.05, .58, 1.2]], lungo: 2.2, largo: .31, prua: 2.1 },
   punta: .51,
   // --- vele: fibra scura (js/vele49.js). La randa ha la testa quadra, sei stecche intere, e la bugna in fondo a tre metri di boma
