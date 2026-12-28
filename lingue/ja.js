@@ -957,4 +957,6 @@ export default {
 "{0} {1}, {2} s dopo.": "{0} {1}、{2} 秒遅い。",
 "Qui sotto {0} s persi": "下に、失った {0} 秒",
 "Navigata bene: nessun errore costa più di {0} s": "うまい走り：{0} 秒を超えるミスはなし",
+"passati sotto, girata {0} s dopo": "下を通過、{0} 秒後に回航",
+"mancata, ripresa {0} s dopo": "取り損ね、{0} 秒後に回航",
 };

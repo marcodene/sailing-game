@@ -957,4 +957,6 @@ export default {
 "{0} {1}, {2} s dopo.": "{0} {1}, {2} s après.",
 "Qui sotto {0} s persi": "Ci-dessous, {0} s perdues",
 "Navigata bene: nessun errore costa più di {0} s": "Bien navigué : aucune erreur ne coûte plus de {0} s",
+"passati sotto, girata {0} s dopo": "passés dessous, enroulée {0} s après",
+"mancata, ripresa {0} s dopo": "manquée, reprise {0} s après",
 };

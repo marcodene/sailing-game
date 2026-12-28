@@ -957,4 +957,6 @@ export default {
 "{0} {1}, {2} s dopo.": "{0} {1}, {2} s later.",
 "Qui sotto {0} s persi": "Below, {0} s lost",
 "Navigata bene: nessun errore costa più di {0} s": "Well sailed: no mistake cost more than {0} s",
+"passati sotto, girata {0} s dopo": "passed below it, rounded {0} s later",
+"mancata, ripresa {0} s dopo": "missed, taken {0} s later",
 };

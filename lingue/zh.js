@@ -957,4 +957,6 @@ export default {
 "{0} {1}, {2} s dopo.": "{0} {1}，晚 {2} 秒。",
 "Qui sotto {0} s persi": "下面是损失的 {0} 秒",
 "Navigata bene: nessun errore costa più di {0} s": "航行得很好：没有哪个失误超过 {0} 秒",
+"passati sotto, girata {0} s dopo": "从标下方错过，{0} 秒后才绕过",
+"mancata, ripresa {0} s dopo": "错过了，{0} 秒后才绕过",
 };

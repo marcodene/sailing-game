@@ -957,4 +957,6 @@ export default {
 "{0} {1}, {2} s dopo.": "{0} {1}, {2} s später.",
 "Qui sotto {0} s persi": "Hier unten {0} s verloren",
 "Navigata bene: nessun errore costa più di {0} s": "Gut gesegelt: Kein Fehler kostet mehr als {0} s",
+"passati sotto, girata {0} s dopo": "darunter vorbei, erst {0} s später gerundet",
+"mancata, ripresa {0} s dopo": "verpasst, erst {0} s später gerundet",
 };

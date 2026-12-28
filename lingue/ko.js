@@ -957,4 +957,6 @@ export default {
 "{0} {1}, {2} s dopo.": "{0} {1}, {2}초 늦음.",
 "Qui sotto {0} s persi": "아래에 잃은 {0}초",
 "Navigata bene: nessun errore costa più di {0} s": "잘 탔음: {0}초 넘게 잃은 실수 없음",
+"passati sotto, girata {0} s dopo": "아래로 지나침, {0}초 뒤에 돎",
+"mancata, ripresa {0} s dopo": "놓침, {0}초 뒤에 다시 돎",
 };
