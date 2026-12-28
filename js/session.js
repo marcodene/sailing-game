@@ -161,11 +161,11 @@ export class Session {
   // la barra: freccia, cursore o niente. La tiene il timoniere, o il prodiere quando a bordo e' rimasto solo lui
   barra(dt, i, f) {
     const b = this.b, c = b.cmd;
-    const u = Math.abs(b.u), mx = lerp(.66, .36, smooth(3.2, 8, u));
+    const u = Math.abs(b.u), due = b.K.dueFili, mx = due ? lerp(.62, .26, smooth(3, 8, u)) : lerp(.66, .36, smooth(3.2, 8, u)), q = due ? (Math.abs(b.TWA) > 100 * D ? .58 : .8) : 1; // con tutta quella vela e due appesi a poppa la stessa freccia fa girare piu' piano: a piena barra la pala frena di colpo e la prua va sotto
     if (i.rudAbs != null && Math.abs(i.rudAbs) > .03) { c.rud = i.rudAbs * mx; this.rk = c.rud; this.steerHold = null; }
     else if (i.rud) { const k = Math.sign(i.rud); this.rkT = k === this.rkS ? this.rkT + dt : 0; this.rkS = k; this.steerHold = null;
       if (this.help.hold) { // con gli aiuti la freccia chiede un'accostata, non un angolo di timone: un tocco sposta la prua di un paio di gradi, tenendo premuto gira sempre piu' in fretta
-        const via = k * b.windSide < 0 ? lerp(36, 66, smooth(145, 162, Math.abs(b.TWA) / D)) : 66, rT = k * lerp(17, via, smooth(.14, .95, this.rkT)) * D * f, // poggiando si gira piu' larghi: di colpo la vela si scarica coi pesi ancora fuori
+        const via = k * b.windSide < 0 ? lerp(36, 66, smooth(145, 162, Math.abs(b.TWA) / D)) : 66, rT = k * lerp(17, via * q, smooth(.14, .95, this.rkT)) * D * f, // poggiando si gira piu' larghi: di colpo la vela si scarica coi pesi ancora fuori
            w = clamp(rT * 2.5 / Math.max(1.2, u) + .55 * (rT - b.r), -mx, mx) * (b.u < -.1 ? -1 : 1); this.rk += clamp(w - this.rk, -3.4 * dt, 3.4 * dt); }
       else { const v = Math.sign(this.rk) !== k && Math.abs(this.rk) > .01 ? 3.4 : 1.25; this.rk = clamp(this.rk + i.rud * v * f * dt, -mx, mx); } c.rud = this.rk; }
     else { this.rkS = 0; const back = 2.8 * dt; this.rk -= clamp(this.rk, -back, back); if (this.help.hold && Math.sign(this.rk) === Math.sign(b.r)) this.rk *= 1 - Math.min(1, dt * 9); const h = this.help.hold;
