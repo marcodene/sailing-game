@@ -36,10 +36,10 @@ export class Replay {
     this.barche = R.tagli.map((q, k) => (!q ? null : k ? { k: k - 1, id: q[0].id, nome: q[0].nome, livrea: q[0].livrea ?? k - 1, b: Registro.nuova(R.classe), e: { leg: '' }, fantasma: null } : null)); return f;
   }
   // chiude senza rimettere niente a posto: sta cominciando un'altra partita
-  via() { if (!this.attivo) return; this.clip.chiudi(true); this.pulisci(); this.G.state = this.prima; this.vera = this.finta = null; }
+  via() { this.poi = null; if (!this.attivo) return; this.clip.chiudi(true); this.pulisci(); this.G.state = this.prima; this.vera = this.finta = null; }
   chiudi() {
     if (!this.attivo) return; const G = this.G, V = this.vera, c = this.camera0; this.clip.chiudi(true); this.corre = false; this.regia.fissa(this.al); this.prepara(this.al, true); this.pulisci(); G.S = V; G.state = this.prima; this.vera = this.finta = null; for (const q of V.altri) { const f = G.flotta[q.k]; if (f?.viva) { f.fatta = false; f.m.update(q.b, DOPO, G.SUN); } } for (let i = 0; i < 2; i++) G.model.update(V.b, 1e-4, G.SUN);
-    Object.assign(G.C, c.C, { fp: false }); G.C.init = !c.fp && c.C.init; Object.assign(G.orb, c.orb); G.fp = c.fp; G.occhi.mx = c.k[0]; G.occhi.my = c.k[1]; this.R.fermo = false; if (this.prima === 'pause') $('presume').focus(); else document.querySelector('#ebtn button, #due-pagella .pri')?.focus();
+    Object.assign(G.C, c.C, { fp: false }); G.C.init = !c.fp && c.C.init; Object.assign(G.orb, c.orb); G.fp = c.fp; G.occhi.mx = c.k[0]; G.occhi.my = c.k[1]; this.R.fermo = false; if (this.prima === 'pause') $('presume').focus(); else document.querySelector('#ebtn button, #due-pagella .pri')?.focus(); const poi = this.poi; this.poi = null; poi?.(); // poi: chi l'ha aperto riprende da dov'era (l'analisi)
   }
   pulisci() { const G = this.G; document.body.classList.remove('replay', 'fermo'); clearTimeout(this.tN); if (this.el) this.el.hidden = true; G.model.rig.mostra = this.rig; if (G.course && this.gara) G.course.race = this.gara; this.gara = null; G.fp = false; G.prua = false; this.suona = false; this.regia?.sagome(true); G.world.wu.uTele.value = 1; this.regia = null; G.snd.lento = 1; }
 
