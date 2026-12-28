@@ -28,7 +28,7 @@ export const S49 = {
   rollio: { zg: .80, I: 1340 }, imbarda: 241, beccheggio: 700, // dai pesi della scheda, con l'aria attorno alle vele [s]
 
   resiste: { main: 150, jib: 360, gen: 130, albero: 6500, schianto: 2.3 }, allaga: { siede: 4100, sotto: .14, pieno: 260, avvisi: [25, 90, 190] },
-  urti: { contorno: [[2.49, .02], [2.2, .11], [1.7, .29], [1.2, .47], [.7, .63], [.3, .75], [.09, 1.40], [-.6, 1.446], [-1.6, 1.446], [-2.47, 1.44], [-2.495, .75]], zb: .43, zf: -.14, I: [620, .9], roll: 1500, prua: 2, spigolo: [-2.4, 1.3], specchio: [-2.3, .7], palo: 2.7, alberi: [8.4, 6.5, 4.5, 2.5], cima: 8.7, vele: 8.8 },
+  acquaCon: [1.05, 1.73], urti: { contorno: [[2.49, .02], [2.2, .11], [1.7, .29], [1.2, .47], [.7, .63], [.3, .75], [.09, 1.40], [-.6, 1.446], [-1.6, 1.446], [-2.47, 1.44], [-2.495, .75]], zb: .43, zf: -.14, I: [620, .9], roll: 1500, prua: 2, spigolo: [-2.4, 1.3], specchio: [-2.3, .7], palo: 2.7, alberi: [8.4, 6.5, 4.5, 2.5], cima: 8.7, vele: 8.8 },
 
   // --- equipaggio --- vanno al trapezio tutti e due. Metri dalla mezzeria: seduti sull'ala le anche arrivano poco dentro il suo bordo, che sta a 1,446 [m]; appesi, coi piedi sul bordo, il peso sta un metro scarso piu' fuori [s]. Il timoniere ha lo stick in mano e sta un filo meno disteso. zMan: quota del peso di chi sta a y metri dalla mezzeria: accucciato dentro, seduto sull'ala, appeso
   trapezi: 2, yCinghie: 1.42, yTrap: 2.40, yTrapH: 2.36, zMan: y => (y < 1.42 ? lerp(.55, .80, smooth(.3, 1.2, y)) : lerp(.80, .75, smooth(1.42, 1.9, y))), vBody: 1.9, dentro: 1.38, dentroH: 1.38, aggancia: 1.10, agganciaH: 1.10, sporge: 1.30, centro: 1.10,
@@ -41,7 +41,7 @@ export const S49 = {
   marinaio: { // provato col marinaio al computer (js/ai.js)
     bolina: () => 40, lasco: kn => tra(kn, LASCO),
     onda: { su: () => 124, giu: () => 140, da: 99, a: 0 }, // carica e scarica: qui non rende, si va dritti
-    lasca: [9, .05, .015], tardi: .3, plana: { gen: 6.5, largo: 8, bolina: 99 }, poppa: kn => lerp(1, 1.5, smooth(12, 18, kn)), // poppa: quanto indietro si va col gennaker in planata
+    lasca: [9, .05, .015], tardi: .3, pronti: .6, ruota: [4, 3, 30, 0, 3, 24, .2], plana: { gen: 6.5, largo: 8, bolina: 99 }, poppa: kn => lerp(1, 1.5, smooth(9, 13, kn)), // poppa: quanto indietro si va col gennaker in planata
     giro: (kn, su, gen) => (su ? lerp(4, 7, smooth(16, 21, kn)) : gen ? lerp(4, 30, smooth(7, 14, kn)) - 10 * smooth(15, 20, kn) : lerp(3, 8, smooth(12, 18, kn))),
     sale: [[4, 25, 31], [6, 32, 41], [8, 40, 50], [10, 48, 60], [12, 56, 69], [15, 61, 73], [18, 60, 77], [22, 60, 81]], linea: 5.0,
   },
