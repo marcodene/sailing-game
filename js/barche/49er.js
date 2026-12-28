@@ -4,6 +4,7 @@ import { clamp, lerp, smooth } from '../wind.js';
 import { possibile } from '../polare.js';
 import { FORME } from './forme.js';
 const F = FORME['49er'];
+const LASCO = [[7, 126], [8, 131], [9, 133], [10, 138], [12, 143], [16, 145], [19, 150], [21, 153], [24, 157]], tra = (x, L) => { let i = 0; while (i < L.length - 2 && L[i + 1][0] < x) i++; const [a, b] = [L[i], L[i + 1]]; return lerp(a[1], b[1], clamp((x - a[0]) / (b[0] - a[0]), 0, 1)); }; // col gennaker: nodi di vento e gradi che rendono di piu', provati
 
 export const S49 = {
   id: '49er', nome: '49er', persone: 2, comandi: ['main', 'jib', 'gen', 'vang', 'out', 'cun', 'der'],
@@ -23,11 +24,11 @@ export const S49 = {
     { che: 'deriva', x: -.22, alto: -.14, basso: -1.34, c: .29, cd0: .0090, sp: .032, attaccata: true, resta: .13 },
     { che: 'timone', x: -2.93, alto: -.03, basso: -.82, c: .208, cd0: .0090, sp: .022, scia: .95 },
   ],
-  scafo: { tipo: 'formule', forma: F, gal: { sf: .25, sg: .35 } }, // [29] quanto tirano in su fiocco e gennaker
+  scafo: { tipo: 'formule', forma: F, ponte: .3, gal: { sf: .25, sg: .5 } }, // quanto tirano in su fiocco [29] e gennaker: la forza sta di traverso al filo della vela, che a un terzo della corda pende all'indietro di 28 gradi, e la tangente fa mezzo [s]. ponte: coperta liscia e prua sottile, l'acqua che ci passa sopra scivola via [s]
   rollio: { zg: .80, I: 1340 }, imbarda: 241, beccheggio: 700, // dai pesi della scheda, con l'aria attorno alle vele [s]
 
   resiste: { main: 150, jib: 360, gen: 130, albero: 6500, schianto: 2.3 }, allaga: { siede: 4100, sotto: .14, pieno: 260, avvisi: [25, 90, 190] },
-  urti: { contorno: [[2.49, .02], [2.2, .11], [1.7, .29], [1.2, .47], [.7, .63], [.3, .75], [.09, 1.40], [-.6, 1.446], [-1.6, 1.446], [-2.47, 1.44], [-2.495, .75]], zb: .43, zf: -.14, I: [620, .9], roll: 1500, prua: 2, spigolo: [-2.4, 1.3], specchio: [-2.3, .7], palo: 2.7, alberi: [8.4, 6.5, 4.5, 2.5], cima: 8.7, vele: 8.8 },
+  acquaCon: [1.05, 1.73], urti: { contorno: [[2.49, .02], [2.2, .11], [1.7, .29], [1.2, .47], [.7, .63], [.3, .75], [.09, 1.40], [-.6, 1.446], [-1.6, 1.446], [-2.47, 1.44], [-2.495, .75]], zb: .43, zf: -.14, I: [620, .9], roll: 1500, prua: 2, spigolo: [-2.4, 1.3], specchio: [-2.3, .7], palo: 2.7, alberi: [8.4, 6.5, 4.5, 2.5], cima: 8.7, vele: 8.8 },
 
   // --- equipaggio --- vanno al trapezio tutti e due. Metri dalla mezzeria: seduti sull'ala le anche arrivano poco dentro il suo bordo, che sta a 1,446 [m]; appesi, coi piedi sul bordo, il peso sta un metro scarso piu' fuori [s]. Il timoniere ha lo stick in mano e sta un filo meno disteso. zMan: quota del peso di chi sta a y metri dalla mezzeria: accucciato dentro, seduto sull'ala, appeso
   trapezi: 2, yCinghie: 1.42, yTrap: 2.40, yTrapH: 2.36, zMan: y => (y < 1.42 ? lerp(.55, .80, smooth(.3, 1.2, y)) : lerp(.80, .75, smooth(1.42, 1.9, y))), vBody: 1.9, dentro: 1.38, dentroH: 1.38, aggancia: 1.10, agganciaH: 1.10, sporge: 1.30, centro: 1.10,
@@ -35,12 +36,12 @@ export const S49 = {
   daX: { crew: [-.65, .85], helm: [-1.25, .70] }, seduto: [1.3, 1.6, 1.38, 1.5], stringe: .09,
   risale: { crew: [-.95, -.35], helm: [-1.80, -1.35], y: [1.40, 1.0] },
   ali: { da: -2.48, a: .09, y: 1.446, y0: .80, sotto: .36, apre: 3.5 }, // [m]: salgono di 16 gradi dalla falchetta al bordo
-  lungo: { H: [-1, 1.4], C: [-1, 1.4] }, xTim: f => (f >= 0 ? lerp(-1.25, -1.95, Math.min(1.2, f)) : lerp(-1.25, -.95, -f)), xPro: f => (f >= 0 ? lerp(-.65, -1.50, Math.min(1.2, f)) : lerp(-.65, -.25, Math.min(1, -f))), inPunta: () => 0,
+  lungo: { H: [-1, 1.5], C: [-1, 1.5] }, xTim: f => (f > 1 ? -1.95 - (f - 1) * .86 : f >= 0 ? lerp(-1.25, -1.95, f) : lerp(-1.25, -.95, -f)), xPro: f => (f > 1 ? -1.50 - (f - 1) * 1.0 : f >= 0 ? lerp(-.65, -1.50, f) : lerp(-.65, -.25, Math.min(1, -f))), inPunta: () => 0,
   possibile: (kn, a, gen) => 1.25 * possibile(kn, a, gen), // [s]
   marinaio: { // provato col marinaio al computer (js/ai.js)
-    bolina: () => 41, lasco: kn => lerp(134, 143, smooth(8, 14, kn)),
+    bolina: () => 40, lasco: kn => tra(kn, LASCO),
     onda: { su: () => 124, giu: () => 140, da: 99, a: 0 }, // carica e scarica: qui non rende, si va dritti
-    plana: { gen: 6.5, largo: 8, bolina: 12 }, poppa: kn => lerp(1, 1.2, smooth(12, 18, kn)), // poppa: quanto indietro si va col gennaker in planata
+    lasca: [9, .05, .015], tardi: .3, pronti: .6, ruota: [4, 3, 30, 0, 3, 24, .2], plana: { gen: 6.5, largo: 8, bolina: 99 }, poppa: kn => lerp(1, 1.5, smooth(9, 13, kn)), // poppa: quanto indietro si va col gennaker in planata
     giro: (kn, su, gen) => (su ? lerp(4, 7, smooth(16, 21, kn)) : gen ? lerp(4, 30, smooth(7, 14, kn)) - 10 * smooth(15, 20, kn) : lerp(3, 8, smooth(12, 18, kn))),
     sale: [[4, 25, 31], [6, 32, 41], [8, 40, 50], [10, 48, 60], [12, 56, 69], [15, 61, 73], [18, 60, 77], [22, 60, 81]], linea: 5.0,
   },
