@@ -36,6 +36,7 @@ export class Diario {
     if (S.me.done) this.finita = true;
   }
 }
+export const SALTO = 14; // metri fra due posti segnati di un'altra barca, mezzo secondo: di piu' non li fa nessuno, e' un buco (la pagina ricaricata in rete)
 const cresce = a => { const b = new Float32Array(a.length * 2); b.set(a); return b; };
 // ---------- quanto si puo' andare con quel vento ----------
 // SCARR: gradi di scarroccio di una barca portata bene. TIENE: quanto della polare tiene davvero un buon marinaio fra raffiche, buchi e onde (misurato sulle regate pulite: test/analisi_giudice.mjs)
@@ -183,8 +184,8 @@ function racconta(E) {
 function campo(E) {
   const { X, C, R, G, passo, rl } = E, j = X.paragone, Z = X.A[j]; if (!Z || !X.field?.sample) return null; const o = {}, gambe = [], t = k => C.t[Math.min(E.z, k * ALTRE)] - X.scarto, na = Math.min(X.na, Math.floor(E.z / ALTRE) + 1);
   for (const g of G) {
-    if (g.leg !== 1 && g.leg !== 2 || g.i1 - g.i0 < 60) continue; const cod = g.leg + 8 * g.lap, giu = g.leg === 2; let k0 = -1, k1 = -1; for (let k = 0; k < na; k++) if (Z[k * NA + 2] === cod) { if (k0 < 0) k0 = k; k1 = k; } if (k0 < 0 || k1 - k0 < 30 || k1 >= na - 1) continue; // la gamba deve esserci tutta
-    let m = 0, st = 0, kn = 0, lat = 0, n = 0; const P = []; for (let k = k0; k <= k1; k++) { const x = Z[k * NA], y = Z[k * NA + 1]; X.field.sample(x, y, t(k), o); const v = passo(o.tws / KN, 0, giu, true); P.push(v); m += v; kn += o.tws / KN; lat += R.ar(x, y)[1]; n++; if (k < k1) { const dx = Z[(k + 1) * NA] - x, dy = Z[(k + 1) * NA + 1] - y, s = giu ? -1 : 1; if (Math.hypot(dx, dy) < 12) st += s * (dx * R.up[0] + dy * R.up[1] - dx * Math.sin(o.twd) - dy * Math.cos(o.twd)); } } m /= n; st /= m; kn /= n; lat /= n;
+    if (g.leg !== 1 && g.leg !== 2 || g.i1 - g.i0 < 60 || g === G[0] && C.leg[E.via]) continue; let buco = false; const cod = g.leg + 8 * g.lap, giu = g.leg === 2; let k0 = -1, k1 = -1; for (let k = 0; k < na; k++) if (Z[k * NA + 2] === cod) { if (k0 < 0) k0 = k; k1 = k; } if (k0 < 0 || k1 - k0 < 30 || k1 >= na - 1) continue; // la gamba deve esserci tutta
+    let m = 0, st = 0, kn = 0, lat = 0, n = 0; for (let k = k0; k <= k1; k++) { const x = Z[k * NA], y = Z[k * NA + 1]; X.field.sample(x, y, t(k), o); const v = passo(o.tws / KN, 0, giu, true); m += v; kn += o.tws / KN; lat += R.ar(x, y)[1]; n++; if (k < k1) { const dx = Z[(k + 1) * NA] - x, dy = Z[(k + 1) * NA + 1] - y, s = giu ? -1 : 1; if (Math.hypot(dx, dy) > SALTO) buco = true; st += s * (dx * R.up[0] + dy * R.up[1] - dx * Math.sin(o.twd) - dy * Math.cos(o.twd)); } } if (buco) continue; m /= n; st /= m; kn /= n; lat /= n;
     const S = giu || g.lap > 1 ? R.len + R.low : R.len, mio = S / g.pm - g.salti, suo = S / m - st; let kn0 = 0, l0 = 0; for (let i = g.i0; i < g.i1; i++) { kn0 += C.kn0[i]; l0 += rl[i]; } kn0 /= g.i1 - g.i0; l0 /= g.i1 - g.i0; let i = g.i0, d = -1; for (let q = g.i0; q < g.i1; q++) if (Math.abs(rl[q] - lat) > d) { d = Math.abs(rl[q] - lat); i = q; }
     gambe.push({ g, i, s: mio - suo, forza: S / g.pm - S / m, salti: st - g.salti, nodi: kn - kn0, verso: Math.abs(lat - l0) > 25 ? Math.sign(lat - l0) : 0 });
   }
