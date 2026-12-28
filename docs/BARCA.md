@@ -185,7 +185,7 @@ The judge sails the same race twice, same wind, once with one mistake added. Tru
 | weight forward downwind | 5 | 19.9 | 0.6 | 0 |
 | heeled 13° on purpose (also at 10 knots) | 10 | 76.3 | 23.5 | 6 |
 
-Weight forward costs nothing at 8 knots; from 12 up it costs capsizes, and those rows do say "bow under, weight too far forward". From 12 knots the computer can only heel her by easing the main, and there the analysis says the main. Well sailed: in twelve races at 8 and 12 knots not one row about angles, sails or weight; six say something about a rounding or a layline. The sum of the seconds is never wrong by more than 0.25 s.
+Weight forward costs nothing at 8 knots; from 12 up it costs capsizes, and those rows do say "bow under, weight too far forward". From 12 knots the computer can only heel her by easing the main, and there the analysis says the main. Well sailed: in twelve races at 8 and 12 knots not one row about angles, sails or weight; seven say something about a rounding or a layline. The sum of the seconds is never wrong by more than 0.25 s.
 
 What it found out about the computer sailor, checked by racing it again with only that changed, four races per wind:
 - **Upwind from 14 knots one of the two stays in.** At 14 knots 433 seconds out of 650, 7-10% slower than with both out. Kept on the wire, it gains 17, 12 and 18 seconds upwind at 14, 16 and 20 knots and finishes 13, 27 and 29 seconds earlier, without more capsizes. Sheeting the main harder instead gains nothing at 14 and loses at 16: the weight comes first.
