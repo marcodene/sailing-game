@@ -23,7 +23,7 @@ export const DIFETTI = {
   parte10: ['partenza', (S, a) => { a.lateStart = -11; }],
   parte5: ['partenza', (S, a) => { a.lateStart = -6; }],
   vira_larga: ['virata', (S, a) => { fisso(a.come.virata, 'ang', () => 40); }],
-  vira_lenta: ['virata', (S, a) => { a.voce = 1.8; a.tk = .32; }],
+  vira_lenta: ['virata+boa', (S, a) => { a.voce = 1.8; a.tk = .32; }],
   stramba_bassa: ['strambata', (S, a) => { fisso(a.come.strambata, 'esce', () => 18); }],
   issa_tardi: ['issata', (S, a) => { a.issaT = 16; }],
   ammaina_presto: ['ammainata', (S, a) => { a.modo = { giu: 1.6 }; }],
@@ -59,5 +59,5 @@ export function leggi(f) { const B = fs.readFileSync(f), n = B.readUInt32LE(0), 
 export function somme(A) { const L = {}; CAUSE.forEach((c, k) => { let s = 0; for (const v of A.S[k]) s += v; L[c] = s; }); L.partenza = 0; let giusti = 0, tot = 0, vento = 0; for (const w of A.W) { const t = w.tipo === 'ammaina' || w.tipo === 'boa2' ? 'boa' : w.tipo; L[t] = (L[t] || 0) + w.piu; giusti += w.giusto; } for (const c in L) tot += L[c]; for (const g of A.G) vento += g.strada / g.pm - g.salti; return { L, giusti, vento, torna: A.T - (vento + tot + giusti) }; }
 // alla regata di uno si mette accanto la rotta di un altro che navigava nello stesso vento, come se ci fosse stato
 export function accanto(X, Y, nome = 'Freya') { const na = Math.min(X.na, Math.floor(Y.n / 2)), Z = new Float32Array(X.na * 4); for (let k = 0; k < na; k++) { const i = k * 2; Z[k * 4] = Y.C.x[i]; Z[k * 4 + 1] = Y.C.y[i]; Z[k * 4 + 2] = Y.C.leg[i] + 8 * Y.C.lap[i]; Z[k * 4 + 3] = 1; } return { ...X, A: [Z], chi: ['x'], paragone: 0, altri: [{ id: 'x', nome, t: Y.tempo }] }; }
-// Il giudice: la regata con l'errore X e la gemella senza Y, stesso vento e stesso marinaio. vera: secondi persi davvero all'arrivo; pari: la stessa differenza tolto il vento diverso che le due hanno incontrato perche' una era in ritardo; detta: i secondi che l'analisi da' alla causa giusta; posto: a che posto la mette
-export function giudica(X, Y, causa) { const A = analizza(X), B = analizza(Y), a = somme(A), b = somme(B), top = Object.entries(a.L).filter(([k]) => k !== 'altro').sort((x, y) => y[1] - x[1]); return { vera: X.tempo - Y.tempo, pari: X.tempo - Y.tempo - (a.vento - b.vento), detta: a.L[causa] || 0, posto: top.findIndex(q => q[0] === causa) + 1, top, A, B, a, b }; }
+// Il giudice: la regata con l'errore X e la gemella senza Y, stesso vento e stesso marinaio. vera: secondi persi davvero all'arrivo; pari: la stessa differenza tolto il vento diverso che le due hanno incontrato perche' una era in ritardo; detta: i secondi che l'analisi da' alla causa giusta (con piu' cause, «virata+boa», la somma: la virata in boa sta nella boa); posto: a che posto la mette
+export function giudica(X, Y, causa) { const sue = causa.split('+'), A = analizza(X), B = analizza(Y), a = somme(A), b = somme(B), top = Object.entries(a.L).filter(([k]) => k !== 'altro').sort((x, y) => y[1] - x[1]); return { vera: X.tempo - Y.tempo, pari: X.tempo - Y.tempo - (a.vento - b.vento), detta: sue.reduce((s, c) => s + (a.L[c] || 0), 0), posto: top.findIndex(q => sue.includes(q[0])) + 1, top, A, B, a, b }; }
