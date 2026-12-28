@@ -981,4 +981,9 @@ export default {
 "mancata, ripresa {0} s dopo": "错过了，{0} 秒后才绕过",
 "Randa strappata": "主帆破了",
 "Gennaker strappato": "球帆破了",
+"{0}, sulla linea dopo {1} s": "{0}，{1} 秒后过线",
+"{0} virate, ne bastavano {1}": "{0} 次换舷，{1} 次就够了",
+"{0} strambate, ne bastavano {1}": "{0} 次顺风换舷，{1} 次就够了",
+"Qui sotto {0} s persi, altri {1} un po’ alla volta": "下面是损失的 {0} 秒，另外 {1} 秒是一点点丢的",
+"Nessun errore sopra i {0} s: {1} s persi un po’ alla volta": "没有超过 {0} 秒的失误：一点点丢了 {1} 秒",
 };

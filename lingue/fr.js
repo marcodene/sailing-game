@@ -981,4 +981,9 @@ export default {
 "mancata, ripresa {0} s dopo": "manquée, reprise {0} s après",
 "Randa strappata": "Grand-voile déchirée",
 "Gennaker strappato": "Spi déchiré",
+"{0}, sulla linea dopo {1} s": "{0}, sur la ligne après {1} s",
+"{0} virate, ne bastavano {1}": "{0} virements, {1} suffisaient",
+"{0} strambate, ne bastavano {1}": "{0} empannages, {1} suffisaient",
+"Qui sotto {0} s persi, altri {1} un po’ alla volta": "Ci-dessous, {0} s perdues, {1} autres petit à petit",
+"Nessun errore sopra i {0} s: {1} s persi un po’ alla volta": "Aucune erreur de plus de {0} s : {1} s perdues petit à petit",
 };

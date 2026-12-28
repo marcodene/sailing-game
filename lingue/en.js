@@ -981,4 +981,9 @@ export default {
 "mancata, ripresa {0} s dopo": "missed, taken {0} s later",
 "Randa strappata": "Main ripped",
 "Gennaker strappato": "Kite ripped",
+"{0}, sulla linea dopo {1} s": "{0}, on the line after {1} s",
+"{0} virate, ne bastavano {1}": "{0} tacks, {1} were enough",
+"{0} strambate, ne bastavano {1}": "{0} gybes, {1} were enough",
+"Qui sotto {0} s persi, altri {1} un po’ alla volta": "Below, {0} s lost, another {1} bit by bit",
+"Nessun errore sopra i {0} s: {1} s persi un po’ alla volta": "No mistake over {0} s: {1} s lost bit by bit",
 };
