@@ -42,7 +42,7 @@ export class Analisi {
   }
   // una riga sola: quanto ci ha messo il primo degli altri, e quanti secondi persi ci sono qui sotto
   conto(L, A) {
-    const p = A.persi, d = L.d === null ? null : Math.round(L.d), chi = d === null ? '' : (d >= 0 ? T('{0} {1}, {2} secondi prima.', L.chi, mmss(L.t), d) : T('{0} {1}, {2} secondi dopo.', L.chi, mmss(L.t), -d)) + ' '; return chi + (p ? T('Qui sotto {0} secondi persi', p) : T('Navigata bene: nessun errore costa più di {0} secondi', Math.ceil(A.soglia)));
+    const p = A.persi, d = L.d === null ? null : Math.round(L.d), chi = d === null ? '' : (d >= 0 ? T('{0} {1}, {2} s prima.', L.chi, mmss(L.t), d) : T('{0} {1}, {2} s dopo.', L.chi, mmss(L.t), -d)) + ' '; return chi + (p ? T('Qui sotto {0} s persi', p) : T('Navigata bene: nessun errore costa più di {0} s', Math.ceil(A.soglia)));
   }
 
   // ---------- la mappa ----------
