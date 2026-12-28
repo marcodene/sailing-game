@@ -169,7 +169,7 @@ An ILCA needs its `possibile` measured and its own `marinaio`: `Computer` alread
 - 49er on the short sea of the game: the computer sailor makes 4.2, 4.8, 5.1, 4.8 knots upwind at 7, 10, 13.5, 17 knots of wind, 25-30% less than the class times ask from 13 knots up. In a race at 16 knots and over it is slower than a 29er, for this, for the capsizes, and because the gennaker is up only a tenth of the time.
 - 49er over 18 knots: no gennaker, by choice of the computer sailor. Real crews carry it in more wind. With it up, in the waves of the game, it buries the bow about once a minute.
 - 49er jib and mainsail use the tuned aspect ratios of the 29er; pull upwards of jib and gennaker, weights, inertias and windage are estimates.
-- 49er upside down: about 100 seconds to come up, against 25 for the 29er. Nothing found in print to say which is right.
+- Getting a 49er up again takes 22 to 36 seconds from its side (29er 7 to 18) and 39 to 90 from upside down (29er 14 to 28): 120 capsizes each, 6 to 20 knots of wind. Nothing found in print to say whether it is right.
 - ILCA downwind in light air, 5-10% slow on flat water; with 15 knots on a reach a little fast.
 - The Optimist's measured upwind VMG hardly changes with wind (children, tacks, Baltic chop); the model gives 10-20% more above 8 knots.
 - Weights and inertias of ILCA, 49er, Optimist and Moth are sums of estimated parts. The Moth's hull shape is an estimate.
