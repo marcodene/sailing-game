@@ -104,8 +104,8 @@ const D49 = {
   vang: { pezzo: true, boma: .92, sopra: .010, dietro: .064, testa: [-.152, 2.272], piede: [-.9991, 1.5267] },
   briglia: { apice: [-1.435, .719, 0], piedi: [[-1.075, .107, .47, .852], [-1.875, .098, .47, .897], [-1.075, .107, -.47, .852], [-1.875, .098, -.47, .897]] }, cime: 48, // piedi: dove sono legati i quattro rami, e quanto sono lunghi
   posti: { ala: true, siede: a => clamp(a, .872, 1.42), cinghie: [1.3, 1.6, 1.35, 1.65, 1.38, 1.5], piede: a => PIEDE49(a), largo: 1.5, piano: [.48, .50], inciampi: [[-.50, -.08, 0, .05, .28], [-1.95, -1.0, .47, .05, .16]],
-    pronto: [1.7, 1.6, 1.40, 1.55], boma: 2.98, gonna: { l: 1.02, y: .41, h: 1.10, sotto: [.20, .37], sopra: [1.75, 1.61] }, albero: -.28, indietro: -1.50, passaH: 0, centro: [-1.12, -.60], issa: -.68, terra: -.40, mano: [1.40, 1.42], sartia: [-.386, -.386, -.386] },
-  stick: { due: true, L: 2.4, presa: 2.32, ala: [.313, .100, .945] }, // ala: da che parte guarda quello lasciato, appoggiato sull'ala di dritta
+    pronto: [1.7, 1.6, 1.40, 1.55], boma: 2.98, gonna: { l: 1.02, y: .41, h: 1.10, sotto: [.20, .37], sopra: [1.75, 1.61] }, albero: -.28, indietro: -1.50, passaH: 0, centro: [-1.12, -.88], issa: -.68, terra: -.40, mano: [1.40, 1.42], sartia: [-.386, -.386, -.386] },
+  stick: { due: true, L: 2.4, presa: 2.32, ala: [.13, .100, .9865] }, // ala: da che parte guarda quello lasciato, appoggiato sull'ala di dritta
   calza: { bocca: [1.865, .481, 0], dentro: [1.70, .40, 0] },
   fili: [{ s: -1, chi: 'crew' }, { s: 1, chi: 'crew' }, { s: -1, chi: 'helm' }, { s: 1, chi: 'helm' }],
   // riposo.segue: l'anello libero sta tanto piu' a prua di chi e' seduto accanto, se no il filo dell'uno finirebbe addosso all'altro. ala.piede: dove stanno i piedi di chi siede con le anche a z metri dalla mezzeria: sul fondo finche' ci arriva, poi contro il fianco del pozzetto, poi sull'ala; ala.prua: oltre non ci si mette il piede, c'e' la sartia

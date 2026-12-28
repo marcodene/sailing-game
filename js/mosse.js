@@ -5,7 +5,7 @@ import { V, deckY, BD } from './hull3d.js';
 import { pianta } from './trapezio.js';
 import { MOSSE, PASSI } from './mosse_dati.js';
 
-const SEDE = .88, FONDO = .119, ALTRO = { L: 'R', R: 'L' }, S2 = ['L', 'R'], D = Math.PI / 180;
+const SU = V(0, 1, 0), SEDE = .88, FONDO = .119, ALTRO = { L: 'R', R: 'L' }, S2 = ['L', 'R'], D = Math.PI / 180;
 const sta = (A, f, n, k) => { const m = A.length / n - 1, x = clamp(f, 0, 1) * m, i = Math.min(m - 1, Math.floor(x)), u = x - i; return A[i * n + k] * (1 - u) + A[(i + 1) * n + k] * u; };
 const num = (A, f) => sta(A, f, 1, 0), vet = (A, f, s) => V(sta(A, f, 3, 0), sta(A, f, 3, 1), s * sta(A, f, 3, 2));
 
@@ -51,7 +51,7 @@ export class Traversata {
   posa(o, lead = .10) {
     const A = this.D, s = this.s, x = this.c.x, z = o.y, f = Math.max(this.f + this.v * lead, .05 * (o.passa || 0), .10 * this.alza), fo = clamp(f + this.fo - this.f, 0, 1), Z = BD.posti, GY = deckY(x, Z.siede(Math.abs(z))), q = n => (s > 0 ? n : ALTRO[n]), T = { f };
     T.hip = V(x + num(A.dx, f), FONDO + num(A.h, f) + (GY + .092 - .552) * smooth(.5, .85, Math.abs(z)), z + s * num(A.dz, f)); if (this.alza) T.hip.y = lerp(T.hip.y, Z.ala ? GY + .40 : .80, this.alza * smooth(.40, .05, this.f));
-    for (const k of ['pu', 'pf', 'cu', 'cf']) T[k] = vet(A[k], fo, s).normalize(); T.look = vet(A.g, fo, s).normalize(); T.k = {}; T.mano = {}; T.gomito = {};
+    for (const k of ['pu', 'pf', 'cu', 'cf']) T[k] = vet(A[k], fo, s).normalize(); T.look = vet(A.g, fo, s).normalize(); if (Z.ala) { const w = s * .70 * smooth(1.40, 1.15, z * s) * smooth(.25, .55, z * s); if (w) for (const k of ['pu', 'pf', 'cu', 'cf']) T[k].applyAxisAngle(SU, k[0] === 'p' ? w * .5 : w); } /* venendo dall'ala il busto guarda dentro la barca, non a prua: la sartia resta davanti alla testa */ T.k = {}; T.mano = {}; T.gomito = {};
     for (const n of S2) { T.k[n] = vet(A['k' + q(n)], f, s); const h = vet(A['h' + q(n)], f, 1), e = vet(A['e' + q(n)], f, 1); T.mano[n] = V(-s * h.x, h.y, h.z); T.gomito[n] = V(-s * e.x, e.y, e.z); } // rispetto al torace: destra, alto, avanti
     return this.T = T;
   }
