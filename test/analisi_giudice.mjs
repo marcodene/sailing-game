@@ -1,0 +1,6 @@
+// La tabella intera: ogni difetto, ogni vento, piu' semi. La stessa regata con e senza l'errore, e che cosa ne dice l'analisi.
+//   node test/analisi_giudice.mjs corri <cartella> [difetti,separati|tutti] [venti 6,9,12,16,20] [semi 1,2,3]    corre e mette da parte (qualche secondo a regata; quelle gia' fatte si saltano)
+//   node test/analisi_giudice.mjs tabella <cartella>                                                              rilegge tutto e stampa la tabella
+import fs from 'node:fs'; import { corri, salva, leggi, DIFETTI } from './analisi_regate.mjs'; import { raccogli } from '../js/analisi.js';
+const [, , che, dir = '/tmp/analisi/nastri', dif = 'tutti', venti = '6,9,12,16,20', semi = '1,2,3'] = process.argv; fs.mkdirSync(dir, { recursive: true });
+if (che === 'corri') { const t0 = Date.now(), fine = +(process.env.SEC || 540) * 1000; for (const seed of semi.split(',').map(Number)) for (const kn of venti.split(',').map(Number)) for (const d of dif === 'tutti' ? Object.keys(DIFETTI) : dif.split(',')) { const f = `${dir}/${d}-${kn}-${seed}.reg`; if (fs.existsSync(f)) continue; if (Date.now() - t0 > fine) { console.log('ancora da fare: rilancia'); process.exit(3); } const r = corri({ kn, seed, difetto: d }); salva(f, raccogli(r.G), { d, kn, seed, T: r.T, caps: r.caps }); console.log(d, kn, seed, r.T?.toFixed(1), r.caps || ''); } }
