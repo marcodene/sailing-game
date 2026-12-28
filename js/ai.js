@@ -113,7 +113,7 @@ export class Computer {
     this.mosso = b.mare ? smooth(.05, .30, b.mare.H) * (1 - b.mare.lungo) : 0; // quanto e' mosso il lago: con l'onda si tengono le vele un filo piu' dentro e non si va al trapezio per ogni sbandata
     if (this.man || this.pas || this.dopo > 0 || !this.ctl.rud) for (const q in this.come) perVento(q, this.twsF / KN * this.vq, this.come[q], this.passi);
     this.consiglio(dt); if (b.manca || this.rec?.fase) (this.rec ||= new Recupero(this)).step(dt); // uno e' in acqua: si torna a prenderlo
-    this.pressione(dt, s); this.guarda(dt, s); this.steer(dt, s, c); this.bodies(dt, s, c); this.planata(dt, s, c); this.lungo(dt, s, c); this.trims(dt, s, c); if (b.manca) this.rec.porta(dt, s, c); this.watch(dt, s);
+    this.pressione(dt, s); this.guarda(dt, s); this.steer(dt, s, c); this.bodies(dt, s, c); this.planata(dt, s, c); this.lungo(dt, s, c); const m0 = c.main, j0 = c.jib; this.trims(dt, s, c); if (b.manca) { if (b.K.dueFili) { if (this.ctl.main) c.main = m0; if (this.ctl.jib) c.jib = j0; } this.rec.porta(dt, s, c); } /* rimasto solo su una barca con tanta vela la scotta la decide solo chi torna a prenderlo */ this.watch(dt, s);
   }
 
   // Dove vanno le scotte. Il punto giusto lo da' js/regola.js col vento di questi secondi; quello che cambia piu' in fretta, girando la prua o su un'onda, lo si sente subito dall'aria che arriva alle vele
@@ -176,7 +176,7 @@ export class Computer {
       if (gen || this.uso.ruota) { const R = this.uso.ruota || RUOTA; twa += (clamp((heel + R[6] * -s.p * (Math.sign(s.TWA) || 1) / D - R[0]) * R[1], 0, R[2]) - clamp((-heel - R[6] * -s.p * (Math.sign(s.TWA) || 1) / D - R[3]) * R[4], 0, R[5])) * D - (gen ? clamp((Math.abs(s.AWA) / D - 97) * .55, 0, 20) * D : 0); } // poggia se sbanda troppo, orza se l'apparente scappa a poppa
       if (gen && !this.onda && (b.onPlane || this.plan)) twa -= clamp((4.5 - s.u) * 9, 0, 11) * D;         // vicino alla soglia orza per restare in planata
       twa += this.dAr; this.twaB = twa; twa = clamp(twa + this.dW, 100 * D, 165 * D);
-    } else { twa = g.twa; if (b.K.dueFili && twa) { const q = Math.abs(s.TWA); if (this.rottaL === undefined || kn < 9) this.rottaL = q; this.rottaL += clamp(twa - this.rottaL, -14 * D * dt, 26 * D * dt); if (kn >= 9) twa = this.rottaL; } if (twa > 100 * D && b.hoist > .5) twa += clamp((heel - 8) * 1.7, 0, 25) * D; else if (twa > 84 * D && this.uso.ruota) twa += (clamp((heel - 6) * 2, 0, 28) - clamp((-heel - 3) * 2, 0, 20)) * D; else twa -= clamp((heel - 12) * 1, 0, 14) * D; this.twaB = twa; twa += this.dW; }
+    } else { twa = g.twa; if (b.K.dueFili && twa && !b.manca) { const q = Math.abs(s.TWA); if (this.rottaL === undefined || kn < 9) this.rottaL = q; this.rottaL += clamp(twa - this.rottaL, -14 * D * dt, 26 * D * dt); if (kn >= 9) twa = this.rottaL; } if (twa > 100 * D && b.hoist > .5) twa += clamp((heel - 8) * 1.7, 0, 25) * D; else if (twa > 84 * D && this.uso.ruota) twa += (clamp((heel - 6) * 2, 0, 28) - clamp((-heel - 3) * 2, 0, 20)) * D; else twa -= clamp((heel - 12) * 1, 0, 14) * D; this.twaB = twa; twa += this.dW; }
     if (g.mode !== 'libero') this.rottaL = undefined; if (g.hold) twa = 58 * D; if (b.cmd.farf) twa = 173 * D;
     const W = b.mare, grandi = W && W.lungo > GRANDI && !g.hold; if (grandi) { const O = this.oce ||= new Oceano(), d = O.rotta(b, W, twa, side, dt, { min: Math.min(twa, upTWA(kn, this.P)) }); this.dO = (this.dO || 0) + clamp(d - (this.dO || 0), -32 * D * dt, 32 * D * dt); twa = clamp(twa + this.dO, Math.min(twa, upTWA(kn, this.P)), Math.max(twa, 167 * D)); } else this.dO = 0;
     let want = wrap(s.twd - side * twa);
@@ -191,8 +191,8 @@ export class Computer {
     this.I = clamp(this.I + e * dt * .5, -.22, .22);
     const lim = heel > 22 && Math.abs(s.TWA) > 80 * D ? .5 : lerp((Math.abs(e) > .5 ? .38 : .26) * clamp(5 / Math.max(3, s.u), .4, 1), .5, grandi ? smooth(.22, .7, Math.abs(e)) : 0); // sta partendo all'orza: tutta la barra che c'e'
    
-    const hr = -s.p * (Math.sign(s.TWA) || 1) / D, su = (Math.sign(s.TWA) || 1) * (Math.abs(s.TWA) > 70 * D ? smooth(9, 24, heel + .4 * hr) * smooth(2.5, 4, s.u) : 0); // chi orza forte sbanda verso fuori: se la barca va giu' si smette di accostare finche' torna piatta
-    c.rud = clamp((1.25 * e - .62 * s.r + this.I) * kv, su < 0 ? -lim * (1 + su) : -lim, su > 0 ? lim * (1 - su) : lim) * (s.u < -.15 ? -1 : 1);
+    const piena = b.K.dueFili && b.manca && Math.abs(s.u) < 1.8 ? .55 : lim, hr = -s.p * (Math.sign(s.TWA) || 1) / D, su = (Math.sign(s.TWA) || 1) * (Math.abs(s.TWA) > 70 * D ? smooth(9, 24, heel + .4 * hr) * smooth(2.5, 4, s.u) : 0); // chi orza forte sbanda verso fuori: se la barca va giu' si smette di accostare finche' torna piatta
+    c.rud = clamp((1.25 * e - .62 * s.r + this.I) * kv, su < 0 ? -piena * (1 + su) : -piena, su > 0 ? piena * (1 - su) : piena) * (s.u < -.15 ? -1 : 1); // piena: quasi fermi, da soli, con uno in acqua: tutta la barra che c'e'
   }
   // 360 di penalita': un giro solo, prima poggiando (la barca prende velocita'), strambata, poi orza e vira sull'abbrivio
   // Una barca stretta con tanta vela a girare tutta d'un colpo si corica: il giro si fa con una strambata, un'orzata e una virata, tutte dalla stessa parte

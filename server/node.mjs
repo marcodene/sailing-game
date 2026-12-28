@@ -2,11 +2,12 @@
 //   npm run locale                      http://127.0.0.1:8080
 //   HOST=0.0.0.0 PORTA=8080 npm run locale     anche dagli altri computer di casa
 //   MEMORIA=stanze.json npm run locale         le stanze si ritrovano anche se il programma si ferma e riparte
+//   OGGI=2026-12-30 npm run locale             come se fosse quel giorno: serve alle prove, perche' la regata del giorno ha ogni giorno un vento diverso
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { WebSocketServer } from 'ws';
 import { Worker } from 'node:worker_threads'; import { Stanza, Porto, nomePulito } from '../js/rete/stanza.js'; import { Giornata, TIENI } from './giornata.js';
 import { MIME, segna, ELENCO } from './costruisci.mjs';
 const RADICE = path.resolve(import.meta.dirname, '..'), PORTA = +(process.env.PORTA || 8080), CHI = process.env.HOST || '127.0.0.1', MEMORIA = process.env.MEMORIA;
-const ora = () => Date.now(), caso = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296, porto = new Porto({ ora, caso }), stanze = new Map(), CONTI = { entrati: 0, usciti: 0, byte: 0 };
+const SCARTO = process.env.OGGI ? Date.parse(process.env.OGGI + 'T12:00Z') - Date.now() : 0, ora = () => Date.now() + SCARTO, caso = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296, porto = new Porto({ ora, caso }), stanze = new Map(), CONTI = { entrati: 0, usciti: 0, byte: 0 };
 
 // quello che le stanze mettono da parte (Stanza.serbo) finisce in un file, al piu' cinque volte al secondo; il file si cambia tutto insieme, cosi' non resta mai a meta'
 let tM = null; const scrivi = () => { clearTimeout(tM); tM = null; try { fs.writeFileSync(MEMORIA + '~', JSON.stringify([...stanze.values()].map(S => S.serbo()))); fs.renameSync(MEMORIA + '~', MEMORIA); } catch (e) { console.error('MEMORIA: ' + e.message); } }, metti = () => { if (MEMORIA) tM ??= setTimeout(scrivi, 200); };
