@@ -6,6 +6,6 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "assets": { "directory": "./dist" },
-  "durable_objects": { "bindings": [{ "name": "PORTO", "class_name": "PortoDO" }, { "name": "STANZE", "class_name": "StanzaDO" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PortoDO", "StanzaDO"] }]
+  "durable_objects": { "bindings": [{ "name": "PORTO", "class_name": "PortoDO" }, { "name": "STANZE", "class_name": "StanzaDO" }, { "name": "GIORNI", "class_name": "GiornoDO" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PortoDO", "StanzaDO"] }, { "tag": "v2", "new_sqlite_classes": ["GiornoDO"] }]
 }
