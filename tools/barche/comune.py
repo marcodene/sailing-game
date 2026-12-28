@@ -8,6 +8,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from mathutils import Vector
 QUI = os.path.dirname(os.path.abspath(__file__)); DATI = os.path.join(QUI, '..', '..', 'data', 'barche'); D = math.pi / 180
+GIOCO = bool(os.environ.get('GIOCO')) # GIOCO=1: niente .glb e .blend, si scrive il file leggero che il gioco scarica (data/<id>.json e due immagini della coperta), come tools/boat.py fa per il 29er
 clamp = lambda x, a, b: max(a, min(b, x))
 lerp = lambda a, b, t: a + (b - a) * t
 def sm(a, b, x): t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
@@ -51,6 +52,14 @@ def box(name, c, size, mat, rx=(1, 0, 0), up=(0, 1, 0), b=.004, seg=2, taper=(1,
     o = obj(name, v, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], mat, **k); fix(o); return bevel(o, b, seg) if b else o
 def sweep(name, path, r, mat, n=10, cap=True, sq=1, up=(0, 1, 0), closed=False, prof=None, **k): # tubo lungo un cammino; r numero o funzione (alto, largo); prof: sezione qualunque, punti (alto, largo)
     P = [np.array(p, float) for p in path]; m = len(P); V = []; F = []; pf = np.array(prof, float) if prof is not None else None; n = len(pf) if pf is not None else n
+    if GIOCO and pf is None: # per il gioco i tubi hanno anche l'uv (sei per metro lungo il tubo, un giro attorno): serve al disegno di carbonio, cime e nastri
+        U = []; l = 0
+        for i, p in enumerate(P):
+            t = P[(i + 1) % m] - P[i - 1] if closed else P[min(i + 1, m - 1)] - P[max(i - 1, 0)]; d, s, u = frame(t, up); R = r(i / max(1, m - 1)) if callable(r) else r; R = R if isinstance(R, tuple) else (R, R * sq); l += np.linalg.norm(P[i] - P[i - 1]) if i else 0
+            for j in range(n + 1): a = 2 * math.pi * j / n; V.append(p + u * math.cos(a) * R[0] + s * math.sin(a) * R[1]); U.append((l * 6, j / n))
+        q = n + 1; F = [(i * q + j, i * q + j + 1, ((i + 1) % m) * q + j + 1, ((i + 1) % m) * q + j) for i in range(m if closed else m - 1) for j in range(n)]
+        if cap and not closed: F.append(list(range(n))[::-1]); F.append([(m - 1) * q + j for j in range(n)])
+        return obj(name, V, F, mat, uv=U, **k)
     for i, p in enumerate(P):
         t = P[(i + 1) % m] - P[i - 1] if closed else P[min(i + 1, m - 1)] - P[max(i - 1, 0)]; d, s, u = frame(t, up); R = r(i / max(1, m - 1)) if callable(r) else r; R = R if isinstance(R, tuple) else (R, R * sq)
         for j in range(n): a = 2 * math.pi * j / n; q = pf[j] if pf is not None else (math.cos(a), math.sin(a)); V.append(p + u * q[0] * R[0] + s * q[1] * R[1])
@@ -282,3 +291,19 @@ def tab(P, n=3): return [pt(p, n) for p in P]
 def area(P): P = np.array(P); a = 0; o = P[0]; return round(float(sum(np.linalg.norm(np.cross(P[i] - o, P[i + 1] - o)) / 2 for i in range(1, len(P) - 1))), 2)
 def sezioni(f, x0, x1, n=64): return dict(cosa="scafo a fette, come 'sezioni' in data/boat.json: per ogni x [mezza larghezza alla falchetta, quota falchetta, quota chiglia, mezza larghezza allo spigolo]", x=[round(x0, 4), round(x1, 4)], n=n, d=[pt(f(x), 4) for x in np.linspace(x0, x1, n)])
 ASSI = "x prua, y alto, z dritta, in metri; origine in mezzeria, a meta' della lunghezza, sul pelo dell'acqua con l'equipaggio a bordo"
+
+# ---------- il file del gioco ----------
+# Lo stesso formato di data/boat.json, che js/hull3d.js sa gia' leggere: posizioni in 16 bit fra lo e hi, normali in 8, colore e ombra degli angoli in 8, uv in 16. Le vele non ci sono: nel gioco si muovono
+# nomi: materiale del modello -> materiale del gioco; via: parti che il gioco disegna da se'
+def gioco(ident, M, perni, p, scheda, nomi={}, via=('main', 'jib', 'gen'), fuori=None, scuro=('gel', 'white', 'deck', 'parete')):
+    K = 24 if os.environ.get('BOZZA') else 96; ST = RayMeshIntersector(maglia([m for (q, _), m in M.items() if q in ('hull', 'board')])); b64 = lambda a: base64.b64encode(a.tobytes()).decode(); parti = {}; tri = {}
+    for nome in perni:
+        ms = {mt: m for (q, mt), m in M.items() if q == nome}
+        if not ms or nome in via: continue
+        R = ST if nome == 'hull' else RayMeshIntersector(maglia(list(ms.values()))); G = {}
+        for mt, (P, N, U, C, T) in ms.items(): A = np.clip(rimbalzo(np.clip(ombre(P, N, T, R, K, 1.0 if nome == 'hull' else .25), 0, 1), .8 if mt in scuro else .3), 0, 1); u = p.uv(P) if mt == 'deck' else U; G.setdefault(nomi.get(mt, mt), []).append((P - np.array(perni[nome]), N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9), u, np.c_[C, A], T))
+        for mt, L in G.items():
+            P, N, U, C = (np.vstack([q[i] for q in L]) for i in range(4)); T = np.vstack([q[4] + sum(len(r[0]) for r in L[:i]) for i, q in enumerate(L)]); lo, hi = P.min(0), np.maximum(P.max(0), P.min(0) + 1e-5); ul, uh = U.min(0), np.maximum(U.max(0), U.min(0) + 1e-5); tri[nome] = tri.get(nome, 0) + len(T)
+            parti.setdefault(nome, {})[mt] = dict(n=len(P), lo=lo.round(5).tolist(), hi=hi.round(5).tolist(), pos=b64(np.round((P - lo) / (hi - lo) * 65535).astype('<u2')), nor=b64(np.clip(np.round(N * 127), -127, 127).astype(np.int8)), col=b64(np.c_[srgb(C[:, :3]), np.round(C[:, 3] * 255)].astype(np.uint8)), ul=ul.round(5).tolist(), uh=uh.round(5).tolist(), uv=b64(np.round((U - ul) / (uh - ul) * 65535).astype('<u2')), idx=b64(T.astype('<u4' if len(P) > 65535 else '<u2')))
+    d = os.path.join(QUI, '..', '..', 'data'); ao = np.clip(rimbalzo(np.clip(p.ao, 0, 1)), 0, 1); cv2.imwrite(f'{d}/{ident}_deck.webp', srgb(p.rgb)[:, :, ::-1], [cv2.IMWRITE_WEBP_QUALITY, 86]); cv2.imwrite(f'{d}/{ident}_deck_m.webp', np.dstack([ao * 255, np.clip(p.ruv, .05, 1) * 255, np.clip(p.ril * 60 + 110, 0, 255)]).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88]) # opencv vuole blu, verde, rosso: rosso il rilievo, verde la ruvidita', blu l'ombra degli angoli, come li legge js/hull3d.js
+    q = scheda['quote']; json.dump(dict(sezioni=scheda['sezioni']['d'], sx=scheda['sezioni']['x'], parts=parti, perni={k: pt(v, 4) for k, v in perni.items() if k in parti}, tex=[p.x0, p.x1, p.z0, p.z1], quote=q, **(fuori or {})), open(f'{d}/{ident}.json', 'w'), separators=(',', ':')); print(ident, 'per il gioco', tri, sum(tri.values()), 'triangoli', {f: os.path.getsize(f'{d}/{ident}{f}') // 1024 for f in ('.json', '_deck.webp', '_deck_m.webp')}, 'KB')
