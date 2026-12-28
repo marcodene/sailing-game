@@ -41,6 +41,7 @@ const crease = () => CR || (CR = (() => { const t = tex(512, 512, (g, w, h) => {
 function fibra(f, lettere) {
   const r = (a, b) => { if (!f.includes(a)) throw new Error('fibra: ' + a.slice(0, 40)); f = f.replace(a, b); };
   r('diffuseColor.rgb=mix(mix(diffuseColor.rgb,vec3(.97,.99,1.),su*.80),vec3(.20,.26,.33),giu*.55); diffuseColor.a=clamp(diffuseColor.a+su*.46+giu*.16,0.,1.);', 'diffuseColor.rgb=mix(mix(diffuseColor.rgb,diffuseColor.rgb*2.1+.018,su*.75),diffuseColor.rgb*.42,giu*.60);'); r('vec3(.93,.95,.97),e*.85', 'vec3(.34,.35,.36),e*.75');
+  r('normal=bmp(normal,-vViewPosition,h);', 'vec3 nB=bmp(normal,-vViewPosition,h); if(dot(nB,nB)>.5) normal=nB;'); /* una vela vista proprio di taglio non da' una direzione alle pieghe: il numero storto diventava una macchia nera nel riflesso */
   if (lettere) { r('uniform float uThru', 'uniform sampler2D uLet; uniform float uThru'); r('if(uStr.y<1.){', '{ vec2 le=texture2D(uLet,vMapUv).rg; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.82,.83),gl_FrontFacing?le.r:le.g); }\n      if(uStr.y<1.){'); } return f;
 }
 // tela con due facce: luce che attraversa, pieghe, riflesso che rende il film piu' opaco di taglio
