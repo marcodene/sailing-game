@@ -52,7 +52,7 @@ export function ricava(S) {
 function formule(S, K, C, forma) {
   const P = S.persone, m = S.mBoat + P * S.mMan, hx = [S.xTim(0), P > 1 ? S.xPro(0) : 0], xg = (S.mBoat * S.xg + S.mMan * (hx[0] + hx[1])) / m, g = K.fette.g[C.n >> 1], q = riposo(C, m, xg); K.q0 = [q.quota, q.assetto];
   // il frangente: come sul 29er, in proporzione al fianco e alla prua che gli si mettono davanti
-  K.H = Object.freeze({ C, T: forma.onda, L: forma.L, S: forma.S, m0: forma.kg, ponte: S.scafo.ponte ?? .85, fra: { x: 34 * S.beam * g / .83, y: 150 * S.L * g / 2.08, z: .55 * g / .468, aria: .35 } }); K.v23 = Math.pow(forma.kg / RW, 2 / 3);
+  K.H = Object.freeze({ C, T: forma.onda, L: forma.L, S: forma.S, m0: forma.kg, ponte: S.scafo.ponte ?? .85, tara: S.scafo.tara || null, fra: { x: 34 * S.beam * g / .83, y: 150 * S.L * g / 2.08, z: .55 * g / .468, aria: .35 } }); K.v23 = Math.pow(forma.kg / RW, 2 / 3);
   // rollio: quello che smorza oltre a pale e vele. Onda e vortici dello scafo, gambe e busto di chi e' a bordo, velocita': in proporzione al 29er (stima); e quanto frena la vela sott'acqua a barca coricata
   { const s = m * (2 * Math.max(...C.l)) ** 2 / 251, z2 = S.main.reduce((a, q) => a + q.a * q.z * q.z, 0); K.smRol = [35 * s, 80 * P * S.mMan * S.yCinghie ** 2 / 143, 8 * s, 26 * z2]; K.smFuori = 80 * S.mMan / 143; /* con due trapezi conta dove sta ognuno: tanto di piu' quanto piu' e' fuori, al quadrato; mai meno che sul 29er */ K.smImb = 50 * (forma.L / 4.23) ** 3 * m / 220; }
   // la curva dei momenti: a ogni sbandamento la barca carica galleggia dove deve, e si guarda quanto raddrizza lo scafo. Ogni due gradi, N m, sopra zero raddrizza
