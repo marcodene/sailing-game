@@ -965,4 +965,5 @@ export default {
 "{0} strambate, ne bastavano {1}": "{0} Halsen, {1} hätten gereicht",
 "Qui sotto {0} s persi, altri {1} un po’ alla volta": "Hier unten {0} s verloren, weitere {1} nach und nach",
 "Nessun errore sopra i {0} s: {1} s persi un po’ alla volta": "Kein Fehler über {0} s: {1} s nach und nach verloren",
+"{0}, {1} volte": "{0}, {1} Mal",
 };
