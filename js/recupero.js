@@ -37,8 +37,8 @@ export class Recupero {
   porta(dt, s, c) {
     const a = this.ai, b = a.b, w = Math.sign(s.TWA) || 1, heel = -s.phi * w / D, hr = -s.p * w / D, P = b.scheda, m = P.mMan * G, solo = b.abH > .5 ? 'helm' : 'crew', V = Math.max(0, s.u), Vt = this.Vt, gira = a.turning, x = Math.abs(s.TWA) / D, kn = a.twsF / KN;
     // --- peso: dove il momento delle vele e quello dello scafo si pareggiano a tre gradi sottovento, piu' quello che ferma la caduta
-    { const pt = gira ? 0 : -w * 3 * D, hull = b.K.tiene(pt); let K = a.kF; if (gira === 'virata') { const av = s.TWA - s.r * .75; K = Math.sign(av) !== w ? w * lerp(60, 460, smooth(6, 21, kn)) : K * .6; } this.need = -(K + hull) / m - (2.6 * (s.phi - pt) + 1.5 * s.p); }
-    if (solo === 'helm') { if (a.ctl.helmY) { c.vH = 0; c.helmY = clamp(this.need, -P.yCinghie, P.yCinghie); a.seat = null; } } else if (a.ctl.crewY) { c.trap = false; c.crewY = clamp(this.need, -.88, .88); }
+    { const pt = gira ? 0 : -w * 3 * D, hull = b.K.tiene(pt); let K = a.kF; if (gira === 'virata') { const av = s.TWA - s.r * .75; K = Math.sign(av) !== w ? w * lerp(60, 460, smooth(6, 21, kn)) * a.mq : K * .6; } this.need = -(K + hull) / m - (2.6 * (s.phi - pt) + 1.5 * s.p); }
+    if (solo === 'helm') { if (a.ctl.helmY) { c.vH = 0; c.trapH = false; c.helmY = clamp(this.need, -P.yCinghie, P.yCinghie); a.seat = null; } } else if (a.ctl.crewY) { c.trap = false; c.crewY = clamp(this.need, -P.dentro, P.dentro); }
     if (a.ctl.aft) { const l = clamp((s.prua + .24) / .16, -1, 1), q = Math.max(l, V > 3.4 ? .6 : 0); c.aftH = q; c.aftC = q; }
     // --- vele. x: quanta parte della forza che la randa puo' dare si usa
     const ps = heel + .35 * hr, tira = clamp((Vt - V) * .55, -1.8, .42) - clamp((ps - 11) * .05, 0, .8), adv = a.adv, vuota = Math.max(0, adv.vuota - .05), apre = clamp((ps - 6) * .032, 0, 1); this.x = Vt <= 0 ? 0 : clamp(this.x + tira * dt, 0, 1); // apre: la randa risponde subito a ogni grado di troppo
