@@ -2,6 +2,7 @@
 // Mentre si gioca il Diario segna quattro volte al secondo dov'e' la barca, che vento sente, come sono messe vele e pesi, e quanto costa ogni regolazione secondo js/regola.js, che sta gia' lavorando. Non serve il nastro del replay, che dopo una ventina di minuti si copre: cosi' valgono anche le regate lunghe.
 import { clamp, lerp, smooth, wrap, KN } from './wind.js';
 import { DEG as D } from './physics.js';
+import { upTWA } from './ai.js';
 
 // ---------- il diario di bordo ----------
 export const PASSO = .25, ALTRE = 2; // secondi fra due righe; le altre barche una riga su due
@@ -10,10 +11,12 @@ const GAMBE = ['via', 'bolina', 'poppa', 'arrivo', 'fine'], w = b => b.windSide,
 export const COLONNE = {
   t: S => S.clock, x: S => S.b.x, y: S => S.b.y, psi: S => S.b.psi, u: S => S.b.u, v: S => S.b.vl * Math.cos(S.b.sb), r: S => S.b.r, sb: S => S.b.heelLee / D, twa: S => S.b.TWA / D, kn: S => k(S.b.w.tws), twd: S => S.b.w.twd,
   kn0: S => k(S.b.ar?.tws || S.b.w.tws), twd0: S => (S.b.ar?.tws ? S.b.ar.twd : S.b.w.twd), // il vento pulito, senza le altre barche
-  leg: S => GAMBE.indexOf(S.me.leg), lap: S => S.me.lap, pen: S => S.me.pen, su: S => (S.b.mode === 'sail' ? 1 : 0), acqua: S => (S.b.uomo?.helm ? 1 : 0) + (S.b.uomo?.crew || S.b.cavo ? 2 : 0),
+  leg: S => GAMBE.indexOf(S.me.leg), lap: S => S.me.lap, pen: S => S.me.pen, ocs: S => (S.me.ocs ? 1 : 0), su: S => (S.b.mode === 'sail' ? 1 : 0), acqua: S => (S.b.uomo?.helm ? 1 : 0) + (S.b.uomo?.crew || S.b.cavo ? 2 : 0),
   main: S => S.b.sMain, jib: S => S.b.sJib, gen: S => S.b.sGen, out: S => S.b.out, vang: S => S.b.vang, cun: S => S.b.cun, der: S => S.b.der, issa: S => S.b.hoist, pieno: S => S.b.fill.gen, boma: S => S.b.boom / D,
+  sana: S => Math.min(S.b.dn.intera('main'), S.b.dn.intera('jib')) * (S.b.dn.timone ? .5 : 1), genok: S => (S.b.scheda.gennaker && !S.b.dn.palo ? S.b.dn.intera('gen') : 0), rud: S => S.b.rud / D,
   trap: S => S.b.trap, tim: S => S.b.helmY * w(S.b), pro: S => S.b.crewPos * w(S.b), aft: S => S.b.aft, plana: S => S.b.plane, randa: S => (S.b.holder === 'helm' ? 1 : 0),
   pm: S => S.meglio.o.perde.main, pj: S => S.meglio.o.perde.jib, pv: S => S.meglio.o.perde.vang, po: S => S.meglio.o.perde.out, pc: S => S.meglio.o.perde.cun, pd: S => S.meglio.o.perde.der, resa: S => S.meglio.o.resa, troppo: S => (S.meglio.o.troppo ? 1 : 0), mm: S => S.meglio.o.main,
+  serve: S => (S.auto || S.ai).need || 0, mg: S => (S.auto || S.ai).adv?.gen || 0, pl: S => { const q = S.b.pl; return (q.vel ? 1 : 0) + (q.piatta ? 2 : 0) + (q.pesi ? 4 : 0) + (q.vele ? 8 : 0); }, // peso che serve sopravvento (metri), scotta del gennaker consigliata, che cosa c'e' per planare
 };
 const NOMI = Object.keys(COLONNE), LEGGE = Object.values(COLONNE), NA = 4; // delle altre: x, y, gamba e giro, tenuta (a vela, mure)
 export class Diario {
@@ -32,5 +35,96 @@ export class Diario {
   }
 }
 const cresce = a => { const b = new Float32Array(a.length * 2); b.set(a); return b; };
+// ---------- quanto si puo' andare con quel vento ----------
+// SCARR: gradi di scarroccio di una barca portata bene. TIENE: quanto della polare tiene davvero un buon marinaio fra raffiche, buchi e onde (misurato sulle regate pulite: test/analisi_giudice.mjs)
+const SCARR = 3.5, TIENE = { su: .95, giu: .95 }, GN = 24, mete = new WeakMap(); // GN: oltre questi nodi nessuno deve issare per forza
+// di bolina non si chiede di stringere piu' di quanto dicono l'assistente e il marinaio al computer (js/ai.js): con poco vento la polare renderebbe un filo di piu' ancora piu' stretti, ma nessuno in barca lo farebbe
+const stringe = (P, kn) => (P.id === '29er' ? Math.round(upTWA(kn) / D) : 32);
+// per ogni mezzo nodo di vento: la velocita' piu' alta verso il vento, e via dal vento col gennaker e senza (nodi), e a che angolo
+function meta(P) {
+  let M = mete.get(P); if (M) return M; const cerca = (gen, giu) => { const v = [], a = []; for (let kn = 0; kn <= 40; kn += .5) { let b = 0, x = giu ? 140 : 44; for (let q = giu ? (gen ? 100 : 120) : stringe(P, kn); q <= (giu ? (gen ? 155 : 170) : 72); q++) { const s = P.possibile(kn, q, gen) * verso(q, giu); if (s > b) { b = s; x = q; } } v.push(b); a.push(x); } return { v, a }; };
+  M = { su: cerca(false, false), g0: cerca(false, true) }; M.giu = P.gennaker ? cerca(true, true) : M.g0; mete.set(P, M); return M;
+}
+const verso = (q, giu) => (giu ? -Math.cos(q * D) : Math.cos((q + SCARR) * D)), da = (L, kn) => { const i = clamp(kn * 2, 0, 79.999), j = Math.floor(i); return lerp(L[j], L[j + 1], i - j); };
+
+// ---------- i conti ----------
+// Ogni secondo di regata e' strada fatta verso la prossima boa al passo di un buon marinaio, oppure un secondo perso; e ogni secondo perso va a una causa sola. La somma torna per costruzione: tempo = strada / passo + secondi persi - regalo dei salti di vento.
+// Il passo e' quello che il vento pulito di quel momento permette, preso dalla velocita' possibile della barca. Prima si ritagliano i fatti (partenza, boe, virate, strambate, scuffie, penalita'): quelli costano anche a farli bene (GIUSTI) e si conta solo il di piu'.
+// Nei tratti dritti quello che manca si divide: aria sporca, gennaker che non c'e', angolo; e quello che resta, cioe' la barca piu' lenta di quanto potrebbe a quell'andatura, fra le regolazioni e i pesi secondo quanto ognuno costa per la fisica.
+export const CAUSE = ['partenza', 'scuffia', 'acqua', 'penalita', 'virata', 'strambata', 'boa', 'issata', 'ammainata', 'senzagen', 'prua', 'largo', 'stretto', 'alto', 'basso', 'layline', 'randa', 'fiocco', 'gennaker', 'vang', 'base', 'cunn', 'deriva', 'peso', 'sbandata', 'pesi', 'planata', 'aria', 'danni', 'lato', 'altro'];
+const K = Object.fromEntries(CAUSE.map((c, i) => [c, i])), DURANO = ['randa', 'fiocco', 'gennaker', 'vang', 'base', 'cunn', 'deriva', 'peso', 'sbandata', 'pesi', 'danni']; // DURANO: chi le sbaglia le sbaglia anche mentre vira o gira una boa
+const fra = (T, kn) => { let i = 0; while (i < T.length - 2 && T[i + 1][0] < kn) i++; const a = T[i], b = T[i + 1]; return lerp(a[1], b[1], clamp((kn - a[0]) / (b[0] - a[0]), 0, 1)); };
+// quanto costa, in secondi, farli bene: [nodi, secondi]
+export const GIUSTI = { partenza: [[6, 2.5], [9, 2], [16, 2.2], [20, 2.8]], virata: [[6, 2.8], [9, 1.5], [12, 1.4], [16, 1.8], [20, 2]], strambata: [[6, .7], [9, 3], [12, 2], [16, 1.5], [20, 1]], boa: [[6, 7], [9, 6.5], [12, 7.5], [16, 4.6], [20, 3.2]], ammaina: [[6, 6.5], [9, 8.5], [12, 8.7], [14, 4], [16, 2.3], [20, 2.3]], boa2: [[6, 4], [9, .3], [12, .6], [16, 2.4], [20, 2.9]] };
+const POCO = .015; // un angolo che costa meno di cosi' e' buono: la polare non e' piu' precisa
+const ISSA = 5, GIU = u => 24 + 3.6 * u; // secondi dopo la boa entro cui il gennaker sale; metri prima della boa di poppa a cui si ammaina (la stessa regola del prodiere al computer, js/session.js)
+
+export function analizza(X, spia) {
+  const { C, n, race: R } = X, P = X.scheda, M = meta(P), F = () => new Float32Array(n), giu = i => C.leg[i] === 2, z = n - 1; let via = 0; while (via < n && C.t[via] < 0) via++; if (z - via < 40) return null;
+  const a = F(), rl = F(), V = F(), an = F(), lam = F(), lato = new Int8Array(n), vm = F(), p = F(), q = F(), dt = F(), gen = i => C.issa[i] > .5;
+  for (let i = 0; i < n; i++) { [a[i], rl[i]] = R.ar(C.x[i], C.y[i]); V[i] = Math.hypot(C.u[i], C.v[i]) * (Math.sign(C.u[i]) || 1); an[i] = Math.abs(C.twa[i]); lato[i] = Math.sign(C.twa[i]) || 1; lam[i] = clamp(Math.atan2(-C.v[i] * lato[i], Math.max(.6, Math.abs(C.u[i]))) / D, -5, 40); const w = wrap(C.twd0[i] - C.psi[i]); vm[i] = (giu(i) ? -1 : 1) * (C.u[i] * Math.cos(w) + C.v[i] * Math.sin(w)); dt[i] = i < z ? C.t[i + 1] - C.t[i] : 0; }
+  // il passo: metri al secondo. g: gradi di quanto l'aria degli altri e' piu' da prua
+  const passo = (kn, g, down, su) => { const L = down ? (su ? M.giu : M.g0) : M.su, x = da(L.a, kn); return (down ? TIENE.giu : TIENE.su) * KN * da(L.v, kn) * (g ? Math.max(0, verso(x + g, down)) / verso(x, down) : 1); }, conGen = i => M.giu !== M.g0 && C.genok[i] > .4 && (C.kn0[i] < GN || gen(i));
+  for (let i = 0; i < n; i++) p[i] = passo((C.kn0[Math.max(0, i - 1)] + C.kn0[i] + C.kn0[Math.min(z, i + 1)]) / 3, 0, giu(i), conGen(i)); for (let i = 0; i < n; i++) { let s = 0, m = 0; for (let j = Math.max(0, i - 2); j <= Math.min(z, i + 2); j++) { s += vm[j]; m += p[j]; } q[i] = s / m; } // q: quanto del passo si sta tenendo, media su un secondo
+  const cambi = []; for (let i = via + 1; i < n; i++) if (C.leg[i] !== C.leg[i - 1] || C.lap[i] !== C.lap[i - 1]) cambi.push(i);
+
+  // --- i fatti: da quando la barca esce dal suo passo a quando ci torna. suo: il passo che questa barca tiene di solito nei tratti dritti, di bolina e in poppa: chi ha la randa lasca non ritrova mai quello buono, e la finestra non finirebbe piu'
+  const ritaglia = suo => {
+    const W = [], N = new Uint16Array(n), ok = (i, k, sec) => { for (let j = i; j < Math.min(n, i + sec * 4); j++) if (!C.su[j] || q[j] < k * suo[giu(j) ? 1 : 0]) return false; return true; };
+    const avanti = (i, max, k = .85) => { const e = Math.min(z, i + max * 4); while (i < e && !ok(i, k, 1.5)) i++; return i; }, dietro = (i, max, k = .85) => { const e = Math.max(via, i - max * 4); while (i > e && !ok(i - 3, k, .75)) i--; return i; };
+    const mette = (tipo, i0, i1, o = {}) => { i0 = Math.max(via, i0); i1 = Math.min(z, i1); while (i0 <= i1 && N[i0]) i0++; while (i1 >= i0 && N[i1]) i1--; if (i1 <= i0) return null; const w = { tipo, i0, i1, s: 0, ...o }, id = W.push(w); for (let i = i0; i <= i1; i++) if (!N[i]) N[i] = id; return w; };
+    for (let i = via; i < n; i++) if (!C.su[i] && (i === via || C.su[i - 1])) { let j = i; while (j < z && !C.su[j]) j++; let k = i; while (k > via && i - k < 16 && Math.abs(C.sb[k]) > 25) k--; mette('scuffia', k, avanti(j, 45, .8), { i, su: C.t[j] - C.t[i] }); i = j; }
+    for (let i = via; i < n; i++) if (C.acqua[i] && !N[i] && !(i && C.acqua[i - 1])) { let j = i; while (j < z && C.acqua[j]) j++; if (C.t[j] - C.t[i] > .8) mette('acqua', dietro(i, 2), avanti(j, 40, .8), { i, chi: C.acqua[i] }); i = j; }
+    for (let i = via + 1; i < n; i++) if (C.pen[i] < C.pen[i - 1]) { let k = i; while (k > via && i - k < 160 && !ok(k - 8, .85, 2)) k--; mette('penalita', k, avanti(i, 40), { i }); }
+    for (const i of cambi) { const x = C.leg[i - 1];
+      if (x === 0) mette('partenza', via, avanti(i, 15), { i, t: C.t[i], v: V[i] / KN });
+      else if (x === 1) { let j = i - 1; const B = R.windMark; while (j > via && C.leg[j] === 1 && (a[j] > R.len + 1 || Math.hypot(C.x[j] - B[0], C.y[j] - B[1]) < 11)) j--; let far = 0; for (let k = j; k < Math.min(n, i + 24); k++) if (a[k] > R.len - 6) far = Math.max(far, Math.hypot(C.x[k] - B[0], C.y[k] - B[1])); let e = avanti(i, 30); mette('boa', j, e, { i, far }); }
+      else if (x === 2) { const B = R.leeMark, dist = k => Math.hypot(C.x[k] - B[0], C.y[k] - B[1]); let j = i - 1; while (j > via && C.leg[j] === 2 && (dist(j) < GIU(6) && C.issa[j] < .97 || dist(j) < 12 || a[j] < -R.low)) j--; let far = 0; for (let k = j; k < Math.min(n, i + 24); k++) if (a[k] < -R.low + 6) far = Math.max(far, dist(k)); mette('ammaina', j, i, { i, far }); mette('boa2', i, avanti(i, 20), { i, far }); } }
+    let ult = -99; for (let i = via + 2; i < n - 2; i++) { const v = an[i] < 90, gira = v ? lato[i] !== lato[i - 1] : Math.sign(C.boma[i]) !== Math.sign(C.boma[i - 1]) && an[i] > 100; if (!gira || !C.su[i] || N[i] || i - ult < 8) continue; ult = i; mette(v ? 'virata' : 'strambata', dietro(i - 3, v ? 4 : 5), avanti(i + 2, 16), { i }); }
+    // fermi con la prua al vento senza avere virato
+    for (let i = via; i < n; i++) if (!N[i] && C.leg[i] !== 0 && an[i] < 34 && V[i] < 1.3) { let j = i; while (j < z && !N[j] && (an[j] < 36 || V[j] < 1.3)) j++; if (C.t[j] - C.t[i] > 2.5) mette('prua', dietro(i, 4), avanti(j, 14), { i }); i = j; }
+    W.sort((x, y) => x.i0 - y.i0); N.fill(0); W.forEach((w, k) => { for (let i = w.i0; i <= w.i1; i++) if (!N[i]) N[i] = k + 1; }); return { W, N };
+  };
+  const mediana = L => (L.length ? L.sort((x, y) => x - y)[L.length >> 1] : 1); let { W, N } = ritaglia([1, 1]); const suo = [0, 1].map(g => { const L = []; for (let i = via; i < n; i++) if (!N[i] && C.leg[i] && giu(i) === !!g) L.push(q[i]); return L.length > 24 ? clamp(mediana(L), .4, 1) : 1; }); if (suo[0] < .93 || suo[1] < .93) ({ W, N } = ritaglia(suo));
+
+  // --- i secondi, gamba per gamba: pm e' il passo medio della gamba, il cambio fra metri e secondi
+  const S = CAUSE.map(F), pm = F(), G = []; let salti = 0; { let i0 = cambi.find(i => C.leg[i - 1] === 0) ?? z; const E = [...cambi.filter(i => i > i0), z]; for (let i = via; i < i0; i++) S[K.partenza][i] = dt[i]; for (const e of E) { if (e <= i0) continue; let m = 0, st = 0; for (let i = i0; i < e; i++) m += p[i]; m /= e - i0; const g = giu(i0) ? -1 : 1; for (let i = i0; i < e; i++) { pm[i] = m; st += (g * (a[i + 1] - a[i]) - vm[i] * dt[i]) / m; } salti += st; G.push({ i0, i1: e, leg: C.leg[i0], lap: C.lap[i0], pm: m, salti: st, strada: g * (a[e] - a[i0]), T: C.t[e] - C.t[i0] }); i0 = e; } }
+  const partito = G[0]?.i0 ?? z, dove = i => { for (let k = 0; k < G.length; k++) if (i < G[k].i1) return k; return G.length - 1; };
+  // il gennaker che non c'e'. Quando: prima di essere issato la prima volta dopo la boa, dopo l'ultima ammainata, o in mezzo (o mai: senza)
+  const manca = new Uint8Array(n); for (const g of G) if (g.leg === 2) { let su = g.i0, ul = -1, primo = -1; for (let i = g.i0; i < g.i1; i++) if (C.issa[i] > .03 && primo < 0 && (i === g.i0 || C.issa[i] >= C.issa[i - 1])) primo = i; for (let i = g.i1 - 1; i >= g.i0; i--) if (gen(i)) { ul = i; break; } g.primo = primo; g.ul = ul; const B = R.leeMark; for (let i = g.i0; i < g.i1; i++) if (!gen(i) && conGen(i) && C.kn0[i] < GN) { const c = ul < 0 ? K.senzagen : i > ul ? K.ammainata : i <= primo + 14 ? K.issata : K.senzagen, d = Math.hypot(C.x[i] - B[0], C.y[i] - B[1]); if (C.t[i] - C.t[g.i0] < ISSA + 3 || i > ul && ul >= 0 && d < GIU(Math.max(3, V[ul])) || d < 30) continue; manca[i] = c; } }
+
+  // --- i tratti dritti, cinque secondi alla volta
+  const mio = w => { const k = W.indexOf(w) + 1, L = []; for (let i = w.i0; i <= Math.min(w.i1, z - 1); i++) if (N[i] === k) L.push(i); return L; };
+  const media = (A, i, e) => { let s = 0; for (let j = i; j < e; j++) s += A[j]; return s / (e - i); }, FR = h => .55 * (h / 20) ** 2 * smooth(4, 14, h), Lx = P.yCinghie + (P.persone > 1 ? P.yTrap : 0), sed = P.yCinghie + (P.persone > 1 ? P.dentro : 0), tempo = [F(), F()], B = [];
+  const pezzo = (i, e) => {
+    const g = giu(i), kn = media(C.kn, i, e), kn0 = media(C.kn0, i, e), T = C.t[e] - C.t[i], k = T / pm[i], pp = media(p, i, e), s = lato[i]; let gm = 0; for (let j = i; j < e; j++) gm += wrap(C.twd0[j] - C.twd[j]) * s / D / (e - i); const Q = new Float64Array(CAUSE.length), su = media(C.issa, i, e) > .5, cg = conGen(i); let x = pp;
+    if (kn0 - kn > .06 || Math.abs(gm) > .4) { const y = passo(kn, gm, g, cg); Q[K.aria] += (passo(kn0, 0, g, cg) - y) * k; x -= passo(kn0, 0, g, cg) - y; }
+    if (g && cg && !su) { const y = passo(kn, gm, g, false) * x / Math.max(.1, passo(kn, gm, g, true)); Q[manca[i] || manca[e - 1] || K.altro] += (x - y) * k; x = y; }
+    // angolo: quello medio del pezzo, cosi' il serpeggiare non sembra una rotta sbagliata
+    const A = media(an, i, e), L = g ? (su ? M.giu : M.g0) : M.su, best = da(L.v, kn), ab = da(L.a, kn), ra = clamp(P.possibile(kn, A, g && su) * verso(A, g) / Math.max(.1, best), -1, 1), y = x * Math.min(1, ra + POCO); Q[g ? (A < ab ? K.alto : K.basso) : A > ab ? K.largo : K.stretto] += (x - y) * k; x = y;
+    // quello che resta: velocita' che manca a quell'andatura, scarroccio compreso. Diviso secondo quanto costa ogni cosa
+    const resto = (x - media(vm, i, e)) * k, W = new Float64Array(CAUSE.length), h = media(C.sb, i, e), leva = media(C.tim, i, e) + media(C.pro, i, e), serve = Math.min(media(C.serve, i, e), Lx), aft = media(C.aft, i, e), pl = media(C.plana, i, e), vp = P.possibile(kn, A, g && su), corto = !g && P.persone > 1 && media(C.trap, i, e) < .5 && serve > sed + .1 ? serve - leva : 0, kv = g && su ? 1.2 : .6; let m = media(C.pm, i, e);
+    W[K.randa] = kv * Math.min(.8, Math.abs(m)); if (corto > .15 && m > 0) W[K.randa] = 0; W[K.fiocco] = (g ? .2 : .6) * Math.abs(media(C.pj, i, e)); W[K.vang] = kv * Math.abs(media(C.pv, i, e)); W[K.base] = kv * Math.abs(media(C.po, i, e)); W[K.cunn] = kv * Math.abs(media(C.pc, i, e)); { const pd = Math.abs(media(C.pd, i, e)); W[K.deriva] = .35 * pd + (pd > .03 && !g ? Math.max(0, 1 - Math.cos((A + media(lam, i, e)) * D) / Math.cos((A + SCARR) * D)) : 0); }
+    if (corto > .15) W[K.peso] = .5 * corto / Lx; const f = .5 * FR(Math.abs(h)) + (h < -6 ? .03 : 0); W[h > 9 && m < -.03 ? K.randa : corto > .15 ? K.peso : K.sbandata] += f;
+    if (!pl) W[K.pesi] = kn < 8 ? .08 * clamp(aft + (g ? .6 : .8), 0, 2) * smooth(8, 6.5, kn) : g && su ? 0 : .09 * Math.max(0, aft); if (vp > 7.8 && pl < .5) W[aft < .5 ? K.pesi : h > 13 ? K.sbandata : K.planata] += .4;
+    if (g && su) { const e0 = media(C.gen, i, e) - media(C.mg, i, e), v = 1 - media(C.pieno, i, e); W[K.gennaker] = (e0 < -.06 ? .8 : .1) * Math.max(0, v - .2) + (e0 > .16 ? .5 * (e0 - .1) : 0); } if (media(C.sana, i, e) < .97) W[K.danni] += 1.2 * (1 - media(C.sana, i, e)); if (g && su && media(C.genok, i, e) < .97) W[K.danni] += 1.2 * (1 - media(C.genok, i, e));
+    let tot = 0; for (const c of W) tot += c; const d = resto / (Math.max(.1, x) * k); if (resto > 0) for (let c = 0; c < W.length; c++) if (W[c]) Q[c] += resto * W[c] / Math.max(tot, d); if (resto <= 0) Q[K.altro] += resto; else Q[K.altro] += resto * (1 - tot / Math.max(tot, d));
+    for (let c = 0; c < Q.length; c++) if (Q[c]) for (let j = i; j < e; j++) S[c][j] += Q[c] / (e - i); for (let j = i; j < e; j++) tempo[g ? 1 : 0][j] = 1; B.push({ i, e, kn, A, ab, h, aft, leva, corto, pl, m, su, T, resto, x: x * k });
+  };
+  const bordi = []; { let i = partito; while (i < z) { if (N[i]) { i++; continue; } let e = i; while (e < z && !N[e] && C.leg[e] === C.leg[i] && C.lap[e] === C.lap[i]) e++; if (e - i > 1) { bordi.push({ i0: i, i1: e, g: dove(i) }); const k = Math.max(1, Math.round((e - i) / 20)); for (let j = 0; j < k; j++) pezzo(i + Math.floor((e - i) * j / k), i + Math.floor((e - i) * (j + 1) / k)); } else for (let j = i; j < e; j++) S[K.altro][j] += (p[j] - vm[j]) * dt[j] / pm[j]; i = e; } }
+  // l'ultimo tratto verso la boa, se ci si va larghi puntandola: non e' una rotta sbagliata, e' la layline passata
+  for (const w of W) if (/^(boa|ammaina)$/.test(w.tipo)) { const b = bordi.filter(b => b.i1 <= w.i0 + 1 && b.i1 > w.i0 - 12).pop(); if (!b) continue; const B0 = w.tipo === 'boa' ? R.pt(R.len + 4, 4) : R.pt(-R.low - 2, 8), c = w.tipo === 'boa' ? [K.largo] : [K.alto]; let j = b.i1 - 1, s = 0; for (; j >= b.i0; j--) { const dx = B0[0] - C.x[j], dy = B0[1] - C.y[j], x = C.x[Math.min(z, j + 4)] - C.x[Math.max(0, j - 4)], y = C.y[Math.min(z, j + 4)] - C.y[Math.max(0, j - 4)], d = Math.hypot(dx, dy); if (d > 8 && Math.abs(wrap(Math.atan2(dx, dy) - Math.atan2(x, y))) > 16 * D) break; } for (let k = j + 1; k < b.i1; k++) for (const q of c) { s += S[q][k]; S[K.layline][k] += S[q][k]; S[q][k] = 0; } w.lay = s; }
+
+  // --- dentro i fatti: prima quello che durava anche fuori (regolazioni, pesi), poi il gennaker che manca, e il resto e' del fatto
+  const ritmo = [0, 1].map(g => DURANO.map(c => { let s = 0, t = 0; const A = S[K[c]]; for (let i = partito; i < z; i++) if (tempo[g][i]) { s += A[i]; t += dt[i]; } return t > 8 && s / t > .012 ? s / t : 0; }));
+  for (const w of W) {
+    let s = 0, d = 0; const righe = mio(w).filter(i => i >= partito); if (w.tipo === 'partenza') for (let i = via; i < partito; i++) s += dt[i]; for (const i of righe) s += (p[i] - vm[i]) * dt[i] / pm[i]; w.tot = s; const forte = /^(scuffia|acqua|penalita)$/.test(w.tipo);
+    if (!forte) for (const i of righe) { if (manca[i]) { const y = (passo(C.kn0[i], 0, true, true) - passo(C.kn0[i], 0, true, false)) * dt[i] / pm[i]; S[manca[i]][i] += y; d += y; } else if (w.tipo !== 'ammaina') ritmo[giu(i) ? 1 : 0].forEach((r, c) => { if (r) { S[K[DURANO[c]]][i] += r * dt[i]; d += r * dt[i]; } }); }
+    w.kn = media(C.kn0, w.i0, w.i1 + 1); w.s = s - d; w.giusto = GIUSTI[w.tipo] ? fra(GIUSTI[w.tipo], w.kn) : 0; w.piu = w.s - w.giusto;
+  }
+  if (spia) Object.assign(spia, { a, rl, p, vm, q, pm, N, S, B, bordi, suo, V, an });
+  return { W, G, S, salti, partito, via, z, T: X.tempo ?? C.t[z], giusti: W.reduce((s, w) => s + w.giusto, 0), bordi, B, pezzi: B };
+}
+
 // quello che serve per i conti, staccato dalla partita: cosi' si puo' anche mettere da parte
-export const raccogli = (G, S = G.S) => ({ C: G.C, n: G.n, A: G.A, na: G.na, chi: G.chi, fatti: G.fatti, race: S.race, field: S.field, scheda: S.b.scheda, seme: S.o.seed, vento: S.field.cfg, gara: { len: S.race.len, laps: S.race.laps, w: S.race.w }, tempo: S.me.done ? S.me.time : null, altri: S.altri.map(q => ({ id: q.id, nome: q.nome, livrea: q.livrea, t: q.e.done ? q.e.time : null, via: !!q.ritirata })), due: !!S.duo || !!S.insieme, ruolo: S.role });
+export const raccogli = (G, S = G.S) => ({ C: G.C, n: G.n, A: G.A, na: G.na, chi: G.chi, fatti: G.fatti, race: S.race, field: S.field, scarto: G.scarto, scheda: S.b.scheda, seme: S.o.seed, vento: S.field.cfg, gara: { len: S.race.len, laps: S.race.laps, w: S.race.w }, tempo: S.me.done ? S.me.time : null, altri: S.altri.map(q => ({ id: q.id, nome: q.nome, livrea: q.livrea, t: q.e.done ? q.e.time : null, via: !!q.ritirata })), due: !!S.duo || !!S.insieme, ruolo: S.role });

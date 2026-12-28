@@ -1,4 +1,4 @@
-// Regate rifatte con lo stesso vento togliendo o mettendo un errore solo: il giudice dell'analisi (js/analisi.js). Un marinaio al computer senza sviste (noise 0) porta la barca di chi gioca; ogni difetto gli cambia una cosa sola.
+// Regate rifatte con lo stesso vento togliendo o mettendo un errore solo: il giudice dell'analisi (js/analisi.js). Un marinaio al computer bravo e senza sviste (esperto, noise 0, mani svelte, gennaker su presto e giu' tardi) porta la barca di chi gioca; ogni difetto gli cambia una cosa sola.
 // Lo usano test/analisi.test.mjs (poche regate) e test/analisi_giudice.mjs (la tabella intera)
 import { Session } from '../js/session.js'; import { SKILL, upTWA } from '../js/ai.js'; import { KN, clamp, lerp, WindField } from '../js/wind.js'; import { DT, DEG as D } from '../js/physics.js'; import { Diario, raccogli } from '../js/analisi.js'; import { S29 } from '../js/barche/29er.js'; import { Race } from '../js/ai.js'; import fs from 'node:fs';
 export { DT, D, KN, S29, WindField };
@@ -17,10 +17,10 @@ export const DIFETTI = {
   parte10: ['partenza', (S, a) => { a.lateStart = -11; }],
   parte5: ['partenza', (S, a) => { a.lateStart = -6; }],
   vira_larga: ['virata', (S, a) => { fisso(a.come.virata, 'ang', () => 40); }],
-  vira_lenta: ['virata', (S, a) => { a.voce = 1.8; fisso(a.come.virata, 'tk', () => .30); }],
+  vira_lenta: ['virata', (S, a) => { a.voce = 1.8; a.tk = .32; }],
   stramba_bassa: ['strambata', (S, a) => { fisso(a.come.strambata, 'esce', () => 18); }],
   issa_tardi: ['issata', (S, a) => { a.issaT = 16; }],
-  ammaina_presto: ['ammainata', (S, a) => { a.modo = { giu: 1.9 }; }],
+  ammaina_presto: ['ammainata', (S, a) => { a.modo = { giu: 1.6 }; }],
   senza_gen: ['senzagen', (S, a) => { a.autoHoist = false; }],
   gen_molle: ['gennaker', null, (S, a, b, c) => { if (b.hoist > .9) c.gen = clamp(c.gen - .16, 0, 1); }],
   scuffia: ['scuffia', null, (S, a, b) => { const G = S._g ||= {}; if (S.clock > 45 && !G.fatto) { b.extK = -b.windSide * 2600; if (b.mode !== 'sail') G.fatto = true; } else b.extK = 0; }],
@@ -30,16 +30,16 @@ export const DIFETTI = {
   pesi_avanti: ['pesi', null, (S, a, b, c) => { c.aftH = Math.min(c.aftH, -.1); c.aftC = Math.min(c.aftC, -.1); }],
   sbandata: ['sbandata', (S, a) => { a.sbT = 17; }],
   fiocco_molle: ['fiocco', null, (S, a, b, c) => { c.jib = clamp(c.jib - .4, 0, 1); }],
-  destra: ['lato', (S, a) => { a.modo = { corsia: [.9, 1.3], salto: 40 }; }],
-  sinistra: ['lato', (S, a) => { a.modo = { corsia: [-1.3, -.9], salto: 40 }; }],
+  destra: ['lato', (S, a) => { a.modo = { giu: .4, corsia: [.9, 1.3], salto: 40 }; }],
+  sinistra: ['lato', (S, a) => { a.modo = { giu: .4, corsia: [-1.3, -.9], salto: 40 }; }],
   layline: ['layline', (S, a) => { const R = S.race, g = {}; dopo(R, 'meta', (e, ai) => { if (ai !== a || e.leg !== 'bolina' || ai.man) return; const s = S.b.windSide, [A, r] = R.ar(S.b.x, S.b.y); if (ai.goal.side !== s && A > 40 && Math.abs(r) > 12 && r * s < 0 === false) { } if (ai.goal.side !== s && g.lap !== e.lap && A > R.len * .35) { g.t = (g.t || 0) + .1; if (g.t < 14) { ai.goal.side = s; ai.goal.mode = 'bolina'; ai.goal.twa = null; } else { g.lap = e.lap; g.t = 0; } } }); }],
   penale: ['penalita', null, S => { if (S.clock > 50 && !S._p) { S._p = 1; S.penalita(S.me, 'urto'); } }],
   ferma: ['prua', null, (S, a, b, c) => { const G = S._f ||= { t: 0 }; if (S.clock > 40 && G.t < 9 && b.mode === 'sail' && !a.man) { G.t += DT; c.rud = clamp(b.TWA * 1.6 - b.r * .8, -.6, .6) * (b.u < -.1 ? -1 : 1); } }],
   tante_virate: ['virata', null, (S, a) => { if (S.me.leg === 'bolina' && a.manT > 7 && !a.man && S.clock > 5) { const [A] = S.race.ar(S.b.x, S.b.y); if (A < S.race.len - 60) a.goal.side = -S.b.windSide; } }],
 };
-export function corri({ kn = 12, seed = 1, laps = 1, len = 260, rivali = 0, avversari, difetto = 'pulita', max = 1500, wind, skill = 'buono', noise = 0, prepara, ingressi, opzioni = {} }) {
+export function corri({ kn = 12, seed = 1, laps = 1, len = 260, rivali = 0, avversari, difetto = 'pulita', max = 1500, wind, skill = 'esperto', noise = 0, prepara, ingressi, opzioni = {} }) {
   const S = new Session({ mode: 'regata', role: 'timoniere', holder: 'crew', wind: wind || vento(kn), seed, laps, len, help: 'normale', mate: 'buono', rival: rivali || avversari ? 'buono' : null, rivali, avversari, consigli: false, danni: false, ...opzioni }), G = new Diario(); G.nuovo(S);
-  const [, prima, poi] = DIFETTI[difetto]; if (!ingressi) { S.pilota(true); const a = S.auto, b = S.b; a.k = { ...SKILL[skill], noise: SKILL[skill].noise * noise }; a.lateStart = -1; prima?.(S, a, b); if (poi) dopo(a, 'step', () => poi(S, a, b, b.cmd)); }
+  const [, prima, poi] = DIFETTI[difetto]; if (!ingressi) { S.pilota(true); const a = S.auto, b = S.b; a.k = { ...SKILL[skill], noise: SKILL[skill].noise * noise }; a.lateStart = -1; a.modo = { giu: .4 }; a.issaT = .4; a.voce = .25; a.tk = .74; prima?.(S, a, b); if (poi) dopo(a, 'step', () => poi(S, a, b, b.cmd)); }
   prepara?.(S); while (!S.me.done && S.clock < max && !S.over) { S.step(DT, ingressi ? ingressi(S) : {}); S.ev.length = S.msgs.length = 0; S.msg = null; if (ingressi && S.b.mode === 'capsized' && S.b.capT > 2.5) S.righting(); }
   return { S, G, T: S.me.done ? S.me.time : null, caps: S.stats.caps };
 }
