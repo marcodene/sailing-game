@@ -4,7 +4,7 @@ import { clamp, lerp, smooth } from '../wind.js';
 import { possibile } from '../polare.js';
 import { FORME } from './forme.js';
 const F = FORME['49er'];
-const LASCO = [[7, 126], [8, 131], [9, 133], [10, 138], [12, 143], [16, 145], [19, 150], [21, 153], [24, 157]], tra = (x, L) => { let i = 0; while (i < L.length - 2 && L[i + 1][0] < x) i++; const [a, b] = [L[i], L[i + 1]]; return lerp(a[1], b[1], clamp((x - a[0]) / (b[0] - a[0]), 0, 1)); }; // col gennaker: nodi di vento e gradi che rendono di piu', provati
+const LASCO = [[6, 128], [8, 132], [10, 136], [12, 140], [14, 144], [16, 150], [18, 155], [21, 157], [24, 159]], tra = (x, L) => { let i = 0; while (i < L.length - 2 && L[i + 1][0] < x) i++; const [a, b] = [L[i], L[i + 1]]; return lerp(a[1], b[1], clamp((x - a[0]) / (b[0] - a[0]), 0, 1)); }; // col gennaker: nodi di vento e gradi che rendono di piu', provati
 
 export const S49 = {
   id: '49er', nome: '49er', persone: 2, comandi: ['main', 'jib', 'gen', 'vang', 'out', 'cun', 'der'],
@@ -17,14 +17,15 @@ export const S49 = {
   fiocco: { area: 5.1, AR: 9.5, bordi: F.fiocco.bordi, grasso: .5, chiuso: 11.5, corsa: 28, sv: [3, 8] },
   gennaker: { area: 37.2, AR: 5.2, bordi: [.49, 2.83, 5.23, 7.48], grasso: .9, a: 6.5, b: 10, buono: 13, riapre: 6, base: 5.6, largo: 3.0, scotta: [14, 66], su: 3.5, giu: 3.6, ce: 3.9 },
   boma: { L: 2.98, z: 1.5, d: .08, x: -.08, pezzi: [[4.5, 1.5, 1.5], [1.7, 1.35, 2.43], [1.5, 1.2, 4.16], [1.3, .95, 5.89], [1.0, .65, 7.58]], I: 3.5, giro: 22 },
-  aria: { x: .75, trap: .30, y: 2.1, z: .6, a: 0, sbanda: .75 }, scia: { h: 6.4, hs: 8, cx: 1.1, x: [-1, .9, 1.7], q: [2.2, 6.2] }, // [s]
+  aria: { x: .70, trap: .22, y: 2.1, z: .6, a: 0, sbanda: .75 }, scia: { h: 6.4, hs: 8, cx: 1.1, x: [-1, .9, 1.7], q: [2.2, 6.2] }, // [s]
   albero: { tira: [70, 95], sartia: { x: -.589, z: 6.379 }, sezione: .0032, riempie: 60 },
 
   pale: [ // 1,2 e 0,8 m sotto lo scafo [m]; corde dal modello [s]
     { che: 'deriva', x: -.22, alto: -.14, basso: -1.34, c: .29, cd0: .0090, sp: .032, attaccata: true, resta: .13 },
     { che: 'timone', x: -2.93, alto: -.03, basso: -.82, c: .208, cd0: .0090, sp: .022, scia: .95 },
   ],
-  scafo: { tipo: 'formule', forma: F, ponte: .3, gal: { sf: .25, sg: .5 } }, // quanto tirano in su fiocco [29] e gennaker: la forza sta di traverso al filo della vela, che a un terzo della corda pende all'indietro di 28 gradi, e la tangente fa mezzo [s]. ponte: coperta liscia e prua sottile, l'acqua che ci passa sopra scivola via [s]
+  // tara: i due numeri tarati (e non calcolati) di questa barca, sui tempi al miglio della classe 49er (docs/BARCA.md, «49er: tempi della classe»). gobba: quanta resta dell'onda prima della planata, che la formula, corretta sul Laser, esagera per uno scafo cosi' lungo e leggero; piena: quante volte di piu' frena in planata, dove la formula non vede spruzzo, baffi bagnati e onda corta
+  scafo: { tipo: 'formule', forma: F, tara: { gobba: .45, piena: 1.85 }, ponte: .3, gal: { sf: .25, sg: .5 } }, // quanto tirano in su fiocco [29] e gennaker: la forza sta di traverso al filo della vela, che a un terzo della corda pende all'indietro di 28 gradi, e la tangente fa mezzo [s]. ponte: coperta liscia e prua sottile, l'acqua che ci passa sopra scivola via [s]
   rollio: { zg: .80, I: 1340 }, imbarda: 241, beccheggio: 700, // dai pesi della scheda, con l'aria attorno alle vele [s]
 
   resiste: { main: 150, jib: 360, gen: 130, albero: 6500, schianto: 2.3 }, allaga: { siede: 4100, sotto: .14, pieno: 260, avvisi: [25, 90, 190] },
@@ -39,7 +40,7 @@ export const S49 = {
   lungo: { H: [-1, 1.5], C: [-1, 1.5] }, xTim: f => (f > 1 ? -1.95 - (f - 1) * .86 : f >= 0 ? lerp(-1.25, -1.95, f) : lerp(-1.25, -.95, -f)), xPro: f => (f > 1 ? -1.50 - (f - 1) * 1.0 : f >= 0 ? lerp(-.65, -1.50, f) : lerp(-.65, -.25, Math.min(1, -f))), inPunta: () => 0,
   possibile: (kn, a, gen) => 1.25 * possibile(kn, a, gen), // [s]
   marinaio: { // provato col marinaio al computer (js/ai.js)
-    bolina: () => 40, lasco: kn => tra(kn, LASCO), senza: 125, corre: 2.5, // senza gennaker non si va in poppa: piu' in giu' l'apparente passa dietro, la barca rolla e si corica. A 9 e a 14 nodi: a 140 gradi 3,2 e 2,9 nodi verso la boa e una scuffia ogni minuto, a 125 quattro e sei e nessuna. corre: quanto in fretta si muovono i corpi, in volte il 29er
+    bolina: kn => lerp(44.5, 41.5, smooth(15, 20, kn)), lasco: kn => tra(kn, LASCO), basta: 18.5, giuPrima: 13.5, senza: kn => lerp(125, 135, smooth(14, 19, kn)), corre: 2.5, // senza gennaker non si va in poppa: piu' in giu' l'apparente passa dietro, la barca rolla e si corica. A 9 e a 14 nodi: a 140 gradi 3,2 e 2,9 nodi verso la boa e una scuffia ogni minuto, a 125 quattro e sei e nessuna. basta: nodi oltre i quali di testa sua non issa piu' il gennaker, come fa un equipaggio prudente: a 20 nodi con le onde si pianta ogni minuto, senza va quasi uguale. giuPrima: nodi da cui lo ammaina prima di strambare e lo riissa di la'. corre: quanto in fretta si muovono i corpi, in volte il 29er
    
     onda: { su: () => 124, giu: () => 140, da: 99, a: 0 }, // carica e scarica: qui non rende, si va dritti
     lasca: [9, .05, .015], tardi: .3, pronti: .6, ruota: [4, 3, 30, 0, 3, 24, .2], passo: { strambata: { esce: 40, r2: 20 }, strambataF: { esce: 32, r2: 17 } }, plana: { gen: 6.5, largo: 8, bolina: 99 }, poppa: kn => lerp(1, 1.5, smooth(9, 13, kn)), // poppa: quanto indietro si va col gennaker in planata
