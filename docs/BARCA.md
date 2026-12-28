@@ -159,6 +159,39 @@ What taught it not to capsize, each found by reading the last seconds before a c
 - the 360 is a gybe, a slow luff and a tack; no second gybe within five seconds of the first;
 - stuck head to wind the main is let go: sheeted, it keeps her there.
 
+### What the analysis after a race says on a 49er
+`js/analisi.js` takes the best angles and speeds from `possibile`, the weights, the hoist and the wires from the sheet, and two tables of its own, one row per boat: `TIENE`, how much of the polar a good crew holds among gusts and waves, and `GIUSTI`, the seconds a well done start, tack, gybe or rounding costs. Both come from races of the computer: `BARCA=49er node test/analisi_giudice.mjs corri <folder> pulita 6,8,10,12,14,16,20 1,2,3,4,5,6`, then `node test/analisi_giudice.mjs misure <folder>`. To be done again when the boat changes; a boat without a row gets the 29er's.
+
+The judge sails the same race twice, same wind, once with one mistake added. True: seconds lost at the finish. Told: seconds the analysis gives to that cause. First: how often it is the biggest cause of all. 8, 12 and 16 knots, three seeds; pairs in which only one of the two capsized by itself are left out.
+
+| Mistake | Races | True | Told | First |
+|---|---|---|---|---|
+| main eased 20% / 8% | 7 / 6 | 73.0 / 17.2 | 51.5 / 10.1 | 7 / 3 |
+| jib eased | 6 | 27.3 | 20.0 | 6 |
+| gennaker eased / too tight | 6 / 6 | 73.3 / 47.3 | 45.2 / 24.9 | 6 / 6 |
+| daggerboard up | 7 | 39.0 | 31.9 | 7 |
+| ripped main | 3 | 308.5 | 200.3 | 3 |
+| crew / helm never on the wire | 7 / 6 | 18.8 / 28.6 | 12.1 / 10.0 | 3 / 4 |
+| dirty air for a minute | 7 | 12.9 | 8.6 | 5 |
+| start 10 s late | 6 | 9.1 | 10.7 | 4 |
+| ten tacks instead of two | 6 | 40.6 | 30.2 | 5 |
+| stuck head to wind | 8 | 26.4 | 11.3 | 5 |
+| gennaker up late / down early | 6 / 8 | 9.1 / 11.4 | 6.5 / 8.5 | 4 / 3 |
+| capsize upwind / downwind | 7 / 7 | 22.2 / 24.7 | 20.9 / 31.0 | 6 / 7 |
+| a 360 | 7 | 79.5 | 55.6 | 6 |
+| layline overstood upwind | 7 | 16.7 | 7.2 | 2 |
+| 8° too wide upwind | 9 | 8.9 | 3.5 | 2 |
+| 10° too low / 12° too high downwind | 7 / 5 | 10.7 / 0.0 | 5.1 / 2.1 | 3 / 1 |
+| weight forward downwind | 5 | 19.9 | 0.6 | 0 |
+| heeled 13° on purpose (also at 10 knots) | 10 | 76.3 | 23.5 | 6 |
+
+Weight forward costs nothing at 8 knots; from 12 up it costs capsizes, and those rows do say "bow under, weight too far forward". From 12 knots the computer can only heel her by easing the main, and there the analysis says the main. Well sailed: in twelve races at 8 and 12 knots not one row about angles, sails or weight; six say something about a rounding or a layline. The sum of the seconds is never wrong by more than 0.25 s.
+
+What it found out about the computer sailor, checked by racing it again with only that changed, four races per wind:
+- **Upwind from 14 knots one of the two stays in.** At 14 knots 433 seconds out of 650, 7-10% slower than with both out. Kept on the wire, it gains 17, 12 and 18 seconds upwind at 14, 16 and 20 knots and finishes 13, 27 and 29 seconds earlier, without more capsizes. Sheeting the main harder instead gains nothing at 14 and loses at 16: the weight comes first.
+- **With the gennaker, from 12 knots, it often gybes 40-60 m past the layline** (7 races of 18), 4-6 seconds each time.
+- **At the windward mark it tacks 10-14 m above it in 6 races of 42**, 4-7 seconds, and passes below it in 4 more, 8-12 seconds.
+
 An ILCA needs its `possibile` measured and its own `marinaio`: `Computer` already holds it upwind at 4.9 knots in 10 of wind, but luffs too much in 14 (2.3 knots). Its capsize states are in `b.solo`, not in `b.mob`: whoever draws or sends the people must read them there.
 
 ## What is weak
@@ -167,8 +200,10 @@ An ILCA needs its `possibile` measured and its own `marinaio`: `Computer` alread
 - Between 8 and 11 knots, before full planing, the formulas ask a skiff for 20-40% more force than the hand curves of the 29er. So 29er and 49er plane upwind two or three knots of wind later. No tank data on a skiff in numbers to say who is right.
 - 49er upwind in 12-15 knots: 14% slower than the target worked out from the class times (5.87 knots of VMG on lake waves, 6.8 wanted), 8% slower at 17. These two were measured before the trim window was corrected, which is worth 1-2% more. Righting moment is all used and the hull is where the drag is; moving `piena` would make it too fast downwind.
 - 49er on the short sea of the game: the computer sailor makes 4.2, 4.8, 5.1, 4.8 knots upwind at 7, 10, 13.5, 17 knots of wind, 25-30% less than the class times ask from 13 knots up. In a race at 16 knots and over it is slower than a 29er, for this, for the capsizes, and because the gennaker is up only a tenth of the time.
+- 49er upwind from 14 knots: the computer keeps one of the two in for more than half the beat, and that alone is worth 12-18 seconds a race (see the analysis, above).
 - 49er over 18 knots: no gennaker, by choice of the computer sailor. Real crews carry it in more wind. With it up, in the waves of the game, it buries the bow about once a minute.
 - 49er jib and mainsail use the tuned aspect ratios of the 29er; pull upwards of jib and gennaker, weights, inertias and windage are estimates.
+- The analysis on a 49er tells about two thirds of what is lost, a sitting helm and a too tight gennaker about half or less. In a race that short one bad rounding hides a small mistake.
 - 49er upside down: about 100 seconds to come up, against 25 for the 29er. Nothing found in print to say which is right.
 - ILCA downwind in light air, 5-10% slow on flat water; with 15 knots on a reach a little fast.
 - The Optimist's measured upwind VMG hardly changes with wind (children, tacks, Baltic chop); the model gives 10-20% more above 8 knots.
