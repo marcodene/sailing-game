@@ -961,4 +961,6 @@ export default {
 "Randa strappata": "Main ripped",
 "Gennaker strappato": "Kite ripped",
 "{0}, sulla linea dopo {1} s": "{0}, on the line after {1} s",
+"{0} virate, ne bastavano {1}": "{0} tacks, {1} were enough",
+"{0} strambate, ne bastavano {1}": "{0} gybes, {1} were enough",
 };

@@ -961,4 +961,6 @@ export default {
 "Randa strappata": "메인 찢어짐",
 "Gennaker strappato": "제네커 찢어짐",
 "{0}, sulla linea dopo {1} s": "{0}, {1}초 뒤 라인 통과",
+"{0} virate, ne bastavano {1}": "택 {0}번, {1}번이면 충분",
+"{0} strambate, ne bastavano {1}": "자이브 {0}번, {1}번이면 충분",
 };

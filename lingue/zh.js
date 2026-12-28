@@ -961,4 +961,6 @@ export default {
 "Randa strappata": "主帆破了",
 "Gennaker strappato": "球帆破了",
 "{0}, sulla linea dopo {1} s": "{0}，{1} 秒后过线",
+"{0} virate, ne bastavano {1}": "{0} 次换舷，{1} 次就够了",
+"{0} strambate, ne bastavano {1}": "{0} 次顺风换舷，{1} 次就够了",
 };

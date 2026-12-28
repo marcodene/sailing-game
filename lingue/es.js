@@ -961,4 +961,6 @@ export default {
 "Randa strappata": "Mayor rasgada",
 "Gennaker strappato": "Gennaker rasgado",
 "{0}, sulla linea dopo {1} s": "{0}, en la línea a los {1} s",
+"{0} virate, ne bastavano {1}": "{0} viradas, bastaban {1}",
+"{0} strambate, ne bastavano {1}": "{0} trasluchadas, bastaban {1}",
 };

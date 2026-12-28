@@ -961,4 +961,6 @@ export default {
 "Randa strappata": "Groß gerissen",
 "Gennaker strappato": "Gennaker gerissen",
 "{0}, sulla linea dopo {1} s": "{0}, nach {1} s an der Linie",
+"{0} virate, ne bastavano {1}": "{0} Wenden, {1} hätten gereicht",
+"{0} strambate, ne bastavano {1}": "{0} Halsen, {1} hätten gereicht",
 };

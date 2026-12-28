@@ -961,4 +961,6 @@ export default {
 "Randa strappata": "メインが破れた",
 "Gennaker strappato": "ジェネカーが破れた",
 "{0}, sulla linea dopo {1} s": "{0}、{1} 秒後にライン通過",
+"{0} virate, ne bastavano {1}": "タック{0}回、{1}回で足りた",
+"{0} strambate, ne bastavano {1}": "ジャイブ{0}回、{1}回で足りた",
 };

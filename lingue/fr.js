@@ -961,4 +961,6 @@ export default {
 "Randa strappata": "Grand-voile déchirée",
 "Gennaker strappato": "Spi déchiré",
 "{0}, sulla linea dopo {1} s": "{0}, sur la ligne après {1} s",
+"{0} virate, ne bastavano {1}": "{0} virements, {1} suffisaient",
+"{0} strambate, ne bastavano {1}": "{0} empannages, {1} suffisaient",
 };
