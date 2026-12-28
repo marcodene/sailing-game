@@ -1,6 +1,8 @@
 # Sailing Game
 
-A sailing game that runs in the browser. You sail a 29er skiff on the northern end of Lake Garda, as helm or as crew. The computer does the other job, or a friend does it on the same keyboard. Races are against up to ten named opponents, each with their own way of sailing. Nine challenges of one to three minutes give bronze, silver and gold: six for anybody, three for two people, scored on how well they move together. Online, up to six boats race, sail together or try the same challenge, and two friends can sail the same boat from two computers. A room can also sail a club series: several races, low-point scoring with a discard, standings by crew to paste in a message.
+A sailing game that runs in the browser. You sail a 29er or a 49er skiff on the northern end of Lake Garda, as helm or as crew. The computer does the other job, or a friend does it on the same keyboard. Races are against up to ten named opponents, each with their own way of sailing. Nine challenges of one to three minutes give bronze, silver and gold: six for anybody, three for two people, scored on how well they move together. Online, up to six boats race, sail together or try the same challenge, and two friends can sail the same boat from two computers. A room can also sail a club series: several races, low-point scoring with a discard, standings by crew to paste in a message.
+
+Every day there is a race of the day: same wind, same waves and same course for everybody, one boat against the clock, with the ghost of the fastest. The times in the ranking are not the ones the page sends: the service sails the race again from the commands and keeps its own.
 
 The physics is a real model: sail forces with their true centres, heel, leeway, planing, capsize and righting, wind shadow, gusts, waves. Hulls dent and break, sails rip. On the trapeze you can drop into the water, lose your feet and end up swimming: the boat has to come back for you. Capsize with the gennaker up and it stays in the water until one of you pulls it in: only then does the boat come up.
 
@@ -31,8 +33,8 @@ Then open http://127.0.0.1:8080. To put it on the internet, import this reposito
 |---|---|---|
 | ← → | tiller | ask to head up or bear away |
 | W S | mainsheet | the sheet in your hand |
-| A D | body weight | body weight |
-| T | trapeze | trapeze |
+| A D | body weight; on the 49er, past the wing, out on the trapeze | body weight, trapeze |
+| T | calls the crew out or in | trapeze |
 | G | pass the mainsheet | pass the mainsheet |
 | Space | gennaker up or down | gennaker up or down |
 | ↑ ↓ | both weights forward or aft | both weights forward or aft |
@@ -62,9 +64,11 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | `js/corpi.js`, `cavo.js`, `inacqua.js`, `recupero.js` | Bodies in the water, hanging on the trapeze wire, swimming, picked up again |
 | `js/ai.js`, `session.js`, `flotta.js`, `personaggi.js` | The computer sailor, rules of the race, other boats and who sails them |
 | `js/registro.js`, `regia.js`, `replay.js`, `clip.js`, `mp4.js` | Recorder, camera direction, replay, video |
+| `js/analisi.js`, `analisiui.js` | After a race: where the seconds were lost and why. No graphics in the first |
 | `js/duo.js`, `duoui.js` | Two people on one keyboard |
 | `js/sfide.js`, `sfideui.js` | The nine challenges: conditions, how each is measured, medals, synchrony. No graphics in the first |
 | `js/rete/`, `server/` | Online races: messages, rooms, series, referee, screens; the service for Cloudflare and for Node |
+| `js/giorni.js`, `giorno.js`, `giornoui.js` | The race of the day: conditions from the date, exact time, the package of commands, the check, the ranking, the ghost |
 | `js/punti.js`, `js/tabellone.js` | Scoring of a series of races (Racing Rules of Sailing, Appendix A) and its results sheet. No network |
 | `js/forma.js` | The shape of the sails at this instant, read from the physics. No graphics: `sails.js` only draws it |
 | `js/disegni.js` | What the drawing needs to know of each boat, 29er and 49er: attachments, heights, seats, steps, cameras |
@@ -85,6 +89,7 @@ How waves, weight and the boom work, with the numbers: [docs/ONDE.md](docs/ONDE.
 ```
 node test/physics.test.mjs    # speeds, angles, planing, capsize, balance of the boat
 node test/classe.test.mjs     # the general boat: ILCA 7 against tank and GPS, the 29er with the same formulas, 49er, Optimist, a foiling Moth
+node test/due_trapezi.test.mjs # the 49er in the game: helm on the wire too, alone, with one person, in two, contact, races, mirrored, online; a word runs one group
 node test/identica.mjs        # the 29er is the same as before, to the last digit, in 51 scenes; it says where it stops being so
 node test/disegno29.mjs       # the 29er is drawn as before, to the last digit, in 16 scenes: bones, sails, ropes, water touched
 node test/disegno49.test.mjs  # the 49er you see: sails and water as the physics says, far boats, replay, size of the download
@@ -108,6 +113,8 @@ node test/race.mjs            # races at 8, 12 and 16 knots
 node test/personaggi.test.mjs # ten opponents: who they are, starts, marks, ranking
 node test/bustine.test.mjs    # bodies in the water: forces, wire, swimming, recovery
 node test/registro.test.mjs   # the recorder gives back the same game
+node test/analisi.test.mjs    # the analysis tells the truth: the same race with one mistake at a time, good sailors, a person at the keyboard
+node test/analisi_giudice.mjs # table: every mistake, every wind, true seconds against the seconds it says (first `corri`, then `tabella`)
 node test/torneo.test.mjs     # club series: published results recomputed, crews, drops, restarts, a whole series
 npm run prove-rete            # rooms, referee, whole online races
 ```

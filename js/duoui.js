@@ -19,6 +19,7 @@ const CARTA = { sx: { 'sin des': ['KeyA', 'KeyD'], 'su giu': ['KeyW', 'KeyS'], '
 const FILE = [[1.5, 0, ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight']], [1.75, 1, ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote', 'Backslash']], [2.25, 2, ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash']]];
 
 const GESTO = (g, C, tim, w) => { const s = w > 0 ? 1 : 0, lato = C[tim ? 'asin ades' : 'sin des']; return { orza: C['sin des'][s], poggia: C['sin des'][1 - s], cazza: C['su giu'][0], lasca: C['su giu'][1], cazzaF: C['su giu'][0], lascaF: C['su giu'][1], fuori: lato[s], dentro: lato[1 - s], trapezio: lato[s], poppa: C['pop pru'][0], prua: C['pop pru'][1], issa: C['asin ades'][0], sin: C['sin des'][0], des: C['sin des'][1], randa: C.randa[0] }[g]; };
+const voci = (r, fili) => VOCI[r].map(q => (r === 'timoniere' && q[1] === 'peso' && fili > 1 ? [q[0], 'peso, trapezio'] : q)); // sul 49er oltre il bordo ci va anche lui
 export class DueUI {
   constructor(api) { // api: { cfg, store, begin, toMenu, act, snd, input, stato(), S(), folla(), rilascia }
     this.a = api; const c = api.cfg; c.duo = { ruolo: { sx: 'prodiere', dx: 'timoniere' }, best: {}, ...c.duo }; this.tast = new Tastiera(c.duo.ruolo); this.let = new Map(); this.padLato = {}; this.padSt = {}; this.duelli = {}; this.pronti = {}; this.u = 0;
@@ -69,7 +70,7 @@ export class DueUI {
   }
   luce(c, su) { const g = this.svg.querySelector(`g[data-c="${c}"]`); if (g) g.classList.toggle('on', su); for (const e of this.carta_.querySelectorAll(`.leg kbd[data-tasto="${c}"]`)) e.classList.toggle('on', su); }
   legenda(pad = this.pv || {}) {
-    this.pv = pad; if (this.carta_.hidden) return; for (const l of LATI) { const r = this.ruolo(l), conPad = Object.values(pad).includes(l), mo = this.topo && r === 'timoniere' ? { 0: ico('sin', 14) + T('mouse') + ico('des', 14), 1: T('rotella'), 4: T('clic') } : {}; this.carta_.querySelector('h2.' + l).textContent = T(NOME[r]); this.carta_.querySelector('.leg .' + l).innerHTML = VOCI[r].map(([q, t], i) => `<li><span>${mo[i] ? `<kbd class="gp">${mo[i]}</kbd>` : conPad ? PAD[r][i].split(' ').map(x => `<kbd class="gp">${x === 'L' ? ico('sin', 14) + ico('des', 14) : x === 'R' ? 'R ' + ico('su', 14) + ico('giu', 14) : x}</kbd>`).join('') : CARTA[l][q].map(c => `<kbd data-tasto="${c}"></kbd>`).join('')}</span>${T(t)}</li>`).join(''); }
+    this.pv = pad; if (this.carta_.hidden) return; for (const l of LATI) { const r = this.ruolo(l), conPad = Object.values(pad).includes(l), mo = this.topo && r === 'timoniere' ? { 0: ico('sin', 14) + T('mouse') + ico('des', 14), 1: T('rotella'), 4: T('clic') } : {}; this.carta_.querySelector('h2.' + l).textContent = T(NOME[r]); this.carta_.querySelector('.leg .' + l).innerHTML = voci(r, this.a.fili()).map(([q, t], i) => `<li><span>${mo[i] ? `<kbd class="gp">${mo[i]}</kbd>` : conPad ? PAD[r][i].split(' ').map(x => `<kbd class="gp">${x === 'L' ? ico('sin', 14) + ico('des', 14) : x === 'R' ? 'R ' + ico('su', 14) + ico('giu', 14) : x}</kbd>`).join('') : CARTA[l][q].map(c => `<kbd data-tasto="${c}"></kbd>`).join('')}</span>${T(t)}</li>`).join(''); }
     this.carta_.classList.toggle('inverti', this.ruolo('sx') === 'timoniere'); $('due-mouse').textContent = T('Mouse al timone'); $('due-mouse').setAttribute('aria-pressed', String(this.topo)); this.svg.setAttribute('class', this.ruolo('sx') === 'timoniere' ? 'inv' : ''); this.scriviTasti();
   }
 
@@ -77,7 +78,7 @@ export class DueUI {
   aggancia() { this.a.input.altro = () => (this.a.S()?.duo ? this.leggi() : null); }
   umani() { this.tast.ruolo = { ...this.a.cfg.duo.ruolo }; return opzioniDuo('regata', {}, this.chi()); } // in rete il resto lo decide la stanza
   chi() { return this.tast.ruolo.sx === 'timoniere' ? { timoniere: 'sx', prodiere: 'dx' } : { timoniere: 'dx', prodiere: 'sx' }; }
-  opzioni(seed) { const c = this.a.cfg; return opzioniDuo(c.mode, { holder: c.holder, help: c.help, mate: c.mate, rival: c.rival, rivali: c.rivali || 1, laps: c.laps, len: c.len, wind: c.wind, danni: c.danni !== false, consigli: c.aiuto !== false, auto: c.auto, seed }, this.chi()); }
+  opzioni(seed) { const c = this.a.cfg; return opzioniDuo(c.mode, { barca: c.barca, holder: c.holder, help: c.help, mate: c.mate, rival: c.rival, rivali: c.rivali || 1, laps: c.laps, len: c.len, wind: c.wind, danni: c.danni !== false, consigli: c.aiuto !== false, auto: c.auto, seed }, this.chi()); }
 
   // --- carta prima di partire: chi sta dove, quali tasti. Si parte quando tutti e due premono la maiuscola ---
   // dopo: che cosa fare quando sono pronti, se non e' una partenza (in rete la carta si guarda dalla stanza)
@@ -121,7 +122,7 @@ export class DueUI {
   pausa() { // al posto dell'elenco dei tasti per uno, le due meta'
     const q = $('phelp'), dati = this.a.S().dati, AU = { 'cazza, lasca': 'scotta', peso: 'peso', 'peso, trapezio': 'peso', 'a poppa, a prua': 'aft', tesabase: 'out', vang: 'vang', cunningham: 'cun', 'deriva su e giù': 'der' };
     const riga = (r, K, t) => { const a = AU[t], d = `<span>${K.map(k => `<kbd data-tasto="${k}"></kbd>`).join('')}</span>${T(t)}`; return a ? `<button type="button" class="v" data-a="${a}" data-r="${r}" aria-pressed="${dati.fisso(a, r)}">${d}<em>${T('automatico')}</em></button>` : `<div class="v">${d}</div>`; };
-    q.className = 'due-aiuto'; q.innerHTML = `<p class="nota">${T('Clicca un comando e lo fa il computer. Riclicca per riprenderlo.')}</p>` + LATI.map(l => { const r = this.ruolo(l); return `<div class="${r === 'timoniere' ? 'tim' : ''}"><h3>${T(NOME[r])}</h3>${VOCI[r].map(([c, t]) => riga(r, CARTA[l][c], t)).join('')}${(r === 'timoniere' ? ['tesabase', 'vang'] : ['cunningham', 'deriva su e giù']).map((t, n) => riga(r, (l === 'sx' ? [['Digit1', 'Digit2'], ['Digit3', 'Digit4']] : [['Digit9', 'Digit0'], ['Minus', 'Equal']])[n], t)).join('')}</div>`; }).join('');
+    q.className = 'due-aiuto'; q.innerHTML = `<p class="nota">${T('Clicca un comando e lo fa il computer. Riclicca per riprenderlo.')}</p>` + LATI.map(l => { const r = this.ruolo(l); return `<div class="${r === 'timoniere' ? 'tim' : ''}"><h3>${T(NOME[r])}</h3>${voci(r, this.a.S().b.scheda.trapezi).map(([c, t]) => riga(r, CARTA[l][c], t)).join('')}${(r === 'timoniere' ? ['tesabase', 'vang'] : ['cunningham', 'deriva su e giù']).map((t, n) => riga(r, (l === 'sx' ? [['Digit1', 'Digit2'], ['Digit3', 'Digit4']] : [['Digit9', 'Digit0'], ['Minus', 'Equal']])[n], t)).join('')}</div>`; }).join('');
     this.scriviTasti(); const B = $('pause').querySelector('.btns'); if (!$('due-fine')) { const p = el('button'); p.id = 'due-fine'; p.type = 'button'; B.append(p); p.onclick = () => { $('pause').hidden = true; this.a.fine({ caps: 0 }); }; } $('due-fine').textContent = T('Pagella');
   }
 

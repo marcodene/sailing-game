@@ -15,7 +15,8 @@ const lati = b => corpo(b).contorno.length * 2, PA = new Float64Array(96), PB = 
 // punto dell'attrezzatura (assi barca, quota z) nel mondo: [x, y, quota]
 export function punto(b, x, y, z, o = [0, 0, 0]) { const cp = Math.cos(b.phi), sp = Math.sin(b.phi), s = Math.sin(b.psi), c = Math.cos(b.psi), l = y * cp + z * sp; o[0] = b.x + x * s + l * c; o[1] = b.y + x * c - l * s; o[2] = z * cp - y * sp; return o; }
 const locale = (b, X, Y) => { const s = Math.sin(b.psi), c = Math.cos(b.psi), dx = X - b.x, dy = Y - b.y; return [dx * s + dy * c, dx * c - dy * s]; };
-const massa = b => { const P = b.scheda, m = P.mBoat + P.mMan * (b.abH + b.abC) + b.dn.acqua; return { mx: m * P.acquaCon[0], my: m * P.acquaCon[1], I: P.urti.I[0] + b.dn.acqua * P.urti.I[1], r: P.urti.roll }; };
+const CON = [1.05, 1.55]; // l'acqua che si muove insieme allo scafo, avanti e di lato, se la scheda non lo dice: in un urto conta come massa [s]
+const massa = b => { const P = b.scheda, A = P.acquaCon || CON, m = P.mBoat + P.mMan * (b.abH + b.abC) + b.dn.acqua; return { mx: m * A[0], my: m * A[1], I: P.urti.I[0] + b.dn.acqua * P.urti.I[1], r: P.urti.roll }; };
 // quanto cede la barca a un impulso unitario lungo n applicato in r (vettore dal baricentro). h: quota sopra il centro di rollio, 0 = niente rollio
 const cede = (b, m, nx, ny, rx, ry, h = 0) => { const s = Math.sin(b.psi), c = Math.cos(b.psi), a = nx * s + ny * c, d = nx * c - ny * s, t = ry * nx - rx * ny; return a * a / m.mx + d * d / m.my + t * t / m.I + d * d * h * h / m.r; };
 const spingi = (b, m, jx, jy, rx, ry, h) => { const s = Math.sin(b.psi), c = Math.cos(b.psi), d = jx * c - jy * s; b.u += (jx * s + jy * c) / m.mx; b.v += d / m.my; b.r += (ry * jx - rx * jy) / m.I; b.p += d * h / m.r; };
