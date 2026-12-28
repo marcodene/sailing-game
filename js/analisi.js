@@ -176,7 +176,7 @@ function racconta(E) {
   }
   // il lato del campo: quanto vento e quali salti ha trovato chi e' il termine di paragone, sulla stessa gamba
   if (E.lato) { const L = E.lato.gambe.filter(l => l.s > 0).sort((x, y) => y.s - x.s), l = L[0]; if (l) voce('lato', l.s, [momento(l.i, l.g.i0, l.g.i1, l.s)], { chi: E.lato.chi, forza: l.forza, salti: l.salti, nodi: l.nodi, verso: l.verso }, l.g); }
-  V0.sort((x, y) => y.s - x.s); const L = V0.slice(0, RIGHE); E.persi = L.reduce((t, v) => t + Math.round(v.s), 0); return L; // persi: la somma di quello che si legge, non un secondo di piu'
+  V0.sort((x, y) => y.s - x.s); const L = V0.slice(0, RIGHE); E.persi = L.reduce((t, v) => t + Math.round(v.s), 0); E.totale = (E.lato?.gambe.reduce((t, g) => Math.max(t, g.s), 0) || 0) + W.reduce((t, w) => t + w.piu, 0) + S.reduce((t, A, c) => (c === K.partenza ? t : t + A.reduce((x, y) => x + y, 0)), 0); return L; // persi: la somma di quello che si legge, non un secondo di piu'. totale: anche le briciole, e quello che resta senza una causa
 }
 // Il lato del campo. Il vento non e' uguale dappertutto: per ogni gamba si guarda quello che ha trovato lungo la sua rotta l'altra barca (X.paragone, il primo arrivato), con lo stesso passo di un buon marinaio, e si confronta col mio. s: secondi che il vento ha regalato a lei; forza: per i nodi, salti: per la direzione
 function campo(E) {

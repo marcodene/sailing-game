@@ -43,7 +43,8 @@ export class Analisi {
   aspetta() { const el = this.el; setTimeout(() => { if (this.el !== el || !el) return; const L = this.classifica(); if (L.t === null) return this.aspetta(); this.riga.textContent = this.conto(L, this.A); }, 700); }
   // una riga sola: quanto ci ha messo il primo degli altri, e quanti secondi persi ci sono qui sotto
   conto(L, A) {
-    const p = A.persi, d = L.d === null ? null : Math.round(L.d), chi = d === null ? '' : (d >= 0 ? T('{0} {1}, {2} s prima.', L.chi, mmss(L.t), d) : T('{0} {1}, {2} s dopo.', L.chi, mmss(L.t), -d)) + ' '; return chi + (p ? T('Qui sotto {0} s persi', p) : T('Navigata bene: nessun errore costa più di {0} s', Math.ceil(A.soglia)));
+    const p = A.persi, r = Math.round(A.totale - p), d = L.d === null ? null : Math.round(L.d), m = Math.ceil(A.soglia), chi = d === null ? '' : (d >= 0 ? T('{0} {1}, {2} s prima.', grande(L.chi), mmss(L.t), d) : T('{0} {1}, {2} s dopo.', grande(L.chi), mmss(L.t), -d)) + ' ';
+    return chi + (p ? (r >= Math.max(8, .15 * p) ? T('Qui sotto {0} s persi, altri {1} un po’ alla volta', p, r) : T('Qui sotto {0} s persi', p)) : r > 2.5 * m ? T('Nessun errore sopra i {0} s: {1} s persi un po’ alla volta', m, r) : T('Navigata bene: nessun errore costa più di {0} s', m));
   }
 
   // ---------- la mappa ----------
@@ -71,5 +72,8 @@ export class Analisi {
   rivedibile(v) { return this.a.replay().pronto && this.ora(v) !== null; }
   rivedi(v) { const r = this.a.replay(), t = this.ora(v), b = document.activeElement; if (t === null || !r.apri(true)) return; r.poi = () => { if (!this.visibile) return; this.disegna(); b?.focus?.({ preventScroll: true }); }; r.corre = true; r.salta(t - PRIMA); r.mostra(); }
 }
-// una barca che non c'era: il fantasma della regata del giorno, letto dal suo nastro come se fosse stata in acqua
-function fantasma(X, { nome, R, t }) { const Z = new Float32Array(X.na * 4), o = {}; for (let k = 0; k < X.na; k++) { const q = X.C.t[Math.min(X.n - 1, k * 2)] - X.scarto; if (q < R.da || q > R.a || !R.posa(0, q, o)) continue; const leg = ['via', 'bolina', 'poppa', 'arrivo', 'fine'].indexOf(R.gamba(0, q)); Z[k * 4] = o.x; Z[k * 4 + 1] = o.y; Z[k * 4 + 2] = Math.max(0, leg) + 8; Z[k * 4 + 3] = 1; } X.A = [...X.A, Z]; X.chi = [...X.chi, 'fantasma']; X.paragone = X.A.length - 1; X.tFantasma = t ?? null; }
+// una barca che non c'era: il fantasma della regata del giorno, letto dal suo nastro come se fosse stata in acqua. Il giro non sta nella gamba: si conta, ogni volta che dalla poppa si torna di bolina
+function fantasma(X, { nome, R, t }) {
+  const Z = new Float32Array(X.na * 4), o = {}; let prima = 0, giro = 1; for (let k = 0; k < X.na; k++) { const q = X.C.t[Math.min(X.n - 1, k * 2)] - X.scarto; if (q < R.da || q > R.a || !R.posa(0, q, o)) continue; const leg = Math.max(0, ['via', 'bolina', 'poppa', 'arrivo', 'fine'].indexOf(R.gamba(0, q))); if (leg === 1 && prima === 2) giro++; prima = leg; Z[k * 4] = o.x; Z[k * 4 + 1] = o.y; Z[k * 4 + 2] = leg + 8 * giro; Z[k * 4 + 3] = 1; }
+  X.A = [...X.A, Z]; X.chi = [...X.chi, 'fantasma']; X.paragone = X.A.length - 1; X.tFantasma = t ?? null;
+}

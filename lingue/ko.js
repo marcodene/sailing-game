@@ -963,4 +963,6 @@ export default {
 "{0}, sulla linea dopo {1} s": "{0}, {1}초 뒤 라인 통과",
 "{0} virate, ne bastavano {1}": "택 {0}번, {1}번이면 충분",
 "{0} strambate, ne bastavano {1}": "자이브 {0}번, {1}번이면 충분",
+"Qui sotto {0} s persi, altri {1} un po’ alla volta": "아래에 잃은 {0}초, 그 밖에 조금씩 {1}초",
+"Nessun errore sopra i {0} s: {1} s persi un po’ alla volta": "{0}초 넘는 실수 없음: 조금씩 {1}초 잃음",
 };
