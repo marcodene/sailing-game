@@ -124,7 +124,7 @@ The class gives race officers the minutes a good crew takes for one mile made go
 | 12-15 | 9, 9.5 | 6, 5.5 | 10.2 | 5.4 |
 | over 15 | 9, 10 | 5.5, 5.5 | 9.6 | 5.5 |
 
-Minutes per mile. The game: the test sailor going straight at 6.5, 10, 13.5 and 17 knots on lake waves (0.42 m, 1.8 s), no manoeuvres, so it should be a little faster than the class; downwind over 15 it is the computer sailor. `test/classe.test.mjs` keeps it within 15%.
+Minutes per mile. The game: the test sailor going straight at 6.5, 10, 13.5 and 17 knots on lake waves (0.42 m, 1.8 s), no manoeuvres, so it should be a little faster than the class; downwind over 15 it is the computer sailor. `test/classe.test.mjs` keeps it within 15% at 10 and 13.5 knots.
 
 With the formulas alone, on flat water, the 49er was 15-20% slower than these times ask upwind from 15 knots up and 17% slower downwind at 6, but 20-25% faster downwind from 10 knots up. Two numbers of its sheet were moved to meet them, `scafo.tara`:
 - `gobba: .45`, how much is left of the wave drag between Froude 0.36 and 0.56, the hump before planing. The factor that corrects Michell's integral comes from a Laser, four metres long and heavy for its length; on a hull of five metres that weighs as much with its crew it is too much.
@@ -139,9 +139,25 @@ Alone, with the computer in the other place, two people at one keyboard, against
 2. **Two wires.** `b.trap`, `trapPhase`, `cavo` are the crew's, the same names with an H the helm's. They hook on from the edge of the wing, swing out, come in; both can lose their feet. `b.helmPos` and `b.crewPos` say where the weight is, wire included. `K.dueFili` comes from `trapezi: 2` in the sheet; a 29er never goes that way, so it stays the same to the last digit.
 3. **Habits of the computer sailor.** All in the sheet, `marinaio`: angles by wind, both bodies sharing the weight, how fast it eases when the boat heels, when to hoist and drop, how far to come out of a gybe. Found by sailing it, in the sea and gusts of the game. It keeps the gennaker down above 18.5 knots and drops it before gybing above 13.5.
 4. **Speeds it expects.** `possibile`, measured with `node test/polare.mjs <folder> 49er`.
-5. **Trims.** `js/regola.js` halves its step six times instead of four when it looks for the sheet, and lets the sheet follow the gusts at 92% instead of 70%: with this much sail a fifth of a degree of boom is a hundred newton metres, and with the 29er's numbers the green band of the vang was a finger wide and jumped from 0.13 to 0.75 between 15 and 16 knots. Now who follows the window goes from 2% slower to 6% faster than the trims found by trying them one by one.
+5. **Trims.** `js/regola.js` halves its step six times instead of four when it looks for the sheet, and lets the sheet follow the gusts at 92% instead of 70%: with this much sail a fifth of a degree of boom is a hundred newton metres, and with the 29er's numbers the green band of the vang was a finger wide and jumped from 0.13 to 0.75 between 15 and 16 knots. Now who follows the window goes from 2% slower to 6% faster than the trims found by trying them one by one, at five courses and four winds. One case stays wrong: at 110° in 18 knots without gennaker, holding exactly the sheet it asks for, the boat drops off the plane.
 
-RACE_TABLE
+Races sailed by the computer alone, five boats, one lap, sea and gusts of the game; seconds of the first, the middle and the last boat to finish, and capsizes per boat. Two races per wind, four at 16. Everybody finishes.
+
+| Wind, kn | 49er | Capsizes | 29er | Capsizes |
+|---|---|---|---|---|
+| 6 | 391, 480, 664 | 0 | 487, 518, 569 | 0 |
+| 9 | 249, 309, 512 | 0 | 359, 393, 459 | 0 |
+| 12 | 237, 285, 345 | 0 | 273, 305, 330 | 0 |
+| 16 | 231, 332, 483 | 0.7 | 215, 246, 258 | 0.1 |
+| 20 | 242, 407, 531 | 1.9 | 211, 231, 255 | 0.5 |
+
+What taught it not to capsize, each found by reading the last seconds before a capsize:
+- both bodies share the need off the wind and move together; when the bow digs in they crouch at once;
+- in a broach the gennaker goes first, then the main;
+- a boat coming back upright fast, with both still outside, falls over the other way: they come in, and the main is taken back, while she is still returning;
+- bearing away to gybe without the gennaker, the main holds her up: sheeted at once it knocks her down, let go it drops her to windward;
+- the 360 is a gybe, a slow luff and a tack; no second gybe within five seconds of the first;
+- stuck head to wind the main is let go: sheeted, it keeps her there.
 
 An ILCA needs its `possibile` measured and its own `marinaio`: `Computer` already holds it upwind at 4.9 knots in 10 of wind, but luffs too much in 14 (2.3 knots). Its capsize states are in `b.solo`, not in `b.mob`: whoever draws or sends the people must read them there.
 
@@ -149,8 +165,8 @@ An ILCA needs its `possibile` measured and its own `marinaio`: `Computer` alread
 - Laser tank curve: the paper prints it as a graph. Here it is rebuilt with the paper's own formula and stated error, so ±3% of doubt under the calibration.
 - GPS data give a range of wind, not its mean, and no waves. 6.3, 10 and 15 knots are the middle of each range, a guess.
 - Between 8 and 11 knots, before full planing, the formulas ask a skiff for 20-40% more force than the hand curves of the 29er. So 29er and 49er plane upwind two or three knots of wind later. No tank data on a skiff in numbers to say who is right.
-- 49er upwind in 12-15 knots: 14% slower than the target worked out from the class times (5.87 knots of VMG on lake waves, 6.8 wanted), 8% slower at 17. Righting moment is all used and the hull is where the drag is; moving `piena` would make it too fast downwind.
-- 49er on the short sea of the game the computer sailor makes 4.1, 4.7, 4.9, 4.7 knots upwind at 7, 10, 13.5, 17 knots of wind: with waves it loses more than a 29er, and nothing measured says whether a real one does.
+- 49er upwind in 12-15 knots: 14% slower than the target worked out from the class times (5.87 knots of VMG on lake waves, 6.8 wanted), 8% slower at 17. These two were measured before the trim window was corrected, which is worth 1-2% more. Righting moment is all used and the hull is where the drag is; moving `piena` would make it too fast downwind.
+- 49er on the short sea of the game: the computer sailor makes 4.2, 4.8, 5.1, 4.8 knots upwind at 7, 10, 13.5, 17 knots of wind, 25-30% less than the class times ask from 13 knots up. In a race at 16 knots and over it is slower than a 29er, for this, for the capsizes, and because the gennaker is up only a tenth of the time.
 - 49er over 18 knots: no gennaker, by choice of the computer sailor. Real crews carry it in more wind. With it up, in the waves of the game, it buries the bow about once a minute.
 - 49er jib and mainsail use the tuned aspect ratios of the 29er; pull upwards of jib and gennaker, weights, inertias and windage are estimates.
 - 49er upside down: about 100 seconds to come up, against 25 for the 29er. Nothing found in print to say which is right.
