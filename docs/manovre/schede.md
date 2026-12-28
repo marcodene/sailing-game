@@ -307,9 +307,9 @@ Video: [29er Righting Techniques, 2:32-2:38](https://www.youtube.com/watch?v=II5
 | Per quanto lo stick attraversa un corpo di oltre 3 cm, media di 12 manovre | 2,9 s | 0,2 s |
 | In una scuffia, per quanto un corpo passa di oltre 3 cm dentro lo scafo, media di 9 | 5,1 s | 0,7 s |
 | In una scuffia, per quanto lo stick attraversa chi timona di oltre 3 cm, media di 9 | 7,9 s | 0,3 s |
-| Moto della barca | | identico, istante per istante |
-| Un fotogramma, con una barca e con sei (qui disegna il processore, vale solo il confronto) | 1142 e 1346 ms | 1145 e 1349 ms |
-| Muovere barca e velisti durante una strambata | 1,1 ms | 1,4 ms |
+| Moto della barca, se a bordo non c'e' il marinaio del computer | | identico, istante per istante |
+| Un fotogramma, con una barca e con sei (qui disegna il processore, vale solo il confronto) | 994 e 1229 ms | 1031 e 1223 ms |
+| Muovere barca e velisti durante una strambata | 1,2 ms | 1,5 ms |
 | Triangoli di prodiere e timoniere | 35.722 e 34.555 | 34.933 e 34.135 |
 
 Quello che resta: per un attimo lo stick contro il bacino o la spalla di chi timona mentre cambia lato, fino a 8 cm, e il braccio che porge la randa contro la gamba del prodiere, fino a 11. Cadendo in acqua, per un paio di decimi una gamba o il busto possono passare dentro il bordo o il boma, fino a 15 cm. Lo misura `node test/movimenti.test.mjs`, a ogni modifica.
