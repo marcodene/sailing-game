@@ -20,7 +20,7 @@ I video sono stati solo guardati su YouTube, non scaricati.
 | 10 | [Scuffia](#10-scuffia) | i piedi verso il bordo alto | 1,9-6,5 s da 45 a 90 gradi | 2,4 s |
 | 11 | [Caduta](#11-caduta) | il bacino | 1,2-2 s, poi sott'acqua 1,3-2,2 s | 0,8 s |
 | 12 | [Nuoto](#12-nuoto) | - | 2,1 s a ciclo lo stile, 1,1 s la rana | 1,0 s lo stile, 1,1 s la rana |
-| 13 | [Raddrizzata](#13-raddrizzata) | le mani alla scotta | 5-8 s | 5,5 s |
+| 13 | [Raddrizzata](#13-raddrizzata) | le mani alla scotta | 5-8 s | 6-7,5 s |
 | 14 | [Risalita](#14-risalita) | le mani | 5-6,5 s | 2,3-2,9 s |
 
 ## Deciso: un passaggio solo
@@ -203,7 +203,7 @@ Video: [29er fail compilation, 1:32-1:37](https://www.youtube.com/watch?v=EEUJpc
 | Lancia la prima gamba | 0,4 s | 0,25 | quello di poppa passa sopra | ferme | sul bordo | quasi sdraiato |
 | A cavallo | 0,4 s | 0,15 | uno fuori, sul fondo dello scafo | ferme | seduto sul bordo | si raddrizza, guarda la deriva |
 | Primo piede alla deriva | 1,0 s | 0,3-0,9 | scende lungo lo scafo e trova la deriva | ferme | scende fuori | verso lo scafo |
-| Seconda gamba | 1,3 s | nei primi 0,6 s della raddrizzata | passa sopra e raggiunge l'altra | ferme fino all'ultimo | sopra la deriva | dritto |
+| Seconda gamba | 1,3 s | nei primi 0,9 s della raddrizzata | passa sopra, la suola lungo lo scafo e il ginocchio in fuori, e raggiunge l'altra | ferme fino all'ultimo | sopra la deriva | dritto |
 
 - La fisica gli da' da 0,85 a 1,45 s: in quel tempo arriva con un piede sulla deriva e le mani sul bordo. La seconda gamba passa mentre comincia a tirare.
 - Se arriva tardi, resta sul bordo e cade: stessa partenza, poi la scheda 11.
@@ -258,13 +258,15 @@ Video: [Ovington #6, 1:28-1:41](https://www.youtube.com/watch?v=YK_8QPIlXLw&t=88
 | Fase | Barca | Video | Gioco | Piedi | Mani | Bacino e busto |
 |---|---|---|---|---|---|---|
 | Prende la scotta | 90 gradi | 1-2 s | 0,3 | sulla deriva, vicini, accanto allo scafo | dal bordo alla scotta del gennaker | dritto |
-| Si appende | 90-75 | 3-4 s | 2,0 | a 40-50 cm dallo scafo | braccia tese, una tira e l'altra bilancia | indietro 10-15 gradi, ginocchia 20-40 |
-| L'albero si stacca | 75-60 | 1-2 s | 1,0 | la deriva affonda, acqua alle caviglie | quella avanti passa **dalla scotta al bordo** | si avvicina allo scafo |
-| Scavalca | 60-30 | 2-5 s | 1,5 | **uno sul bordo, ginocchio al petto, l'altro ancora sulla deriva** | una al bordo, una alla scotta | accosciato sopra il bordo |
-| Dentro | 30-15 | 1-2 s | 0,7 | il secondo si stacca, un passo in coperta | al bordo e al ginocchio | basso, verso il centro |
+| Si appende | 90-75 | 3-4 s | 1,6 | a 40-50 cm dallo scafo | braccia tese, una tira e l'altra bilancia | indietro 10-15 gradi, ginocchia 20-40 |
+| L'albero si stacca | 75-60 | 1-2 s | 1,3 | la deriva affonda, acqua alle caviglie | quella avanti passa **dalla scotta al bordo** | si avvicina allo scafo |
+| Scavalca | 60-30 | 2-5 s | 1,8-2,6 | **uno sale lungo lo scafo fino al bordo, in un secondo, ginocchio in fuori; l'altro e' ancora sulla deriva** | una al bordo, una alla scotta | accosciato sopra il bordo |
+| Dentro | 30-15 | 1-2 s | 0,8 | il secondo si stacca, un passo in coperta | al bordo e al ginocchio | basso, verso il centro |
 
-- Il compagno, se e' nel pozzetto, si tiene al centro e la barca lo solleva girando: si ritrova sdraiato in coperta (**V** Ovington, 1:38, e [29er Righting Techniques, 3:04-3:16](https://www.youtube.com/watch?v=II5UqnOrl2I&t=184s)).
-- Non si vede: come arriva in fondo sul 29er, il video si ferma a cavallo del bordo. Dal Musto Skiff prendo il resto.
+- **Chi timona si fa raccogliere** (**V** Ovington, 1:38, e [29er Righting Techniques, 3:04-3:16](https://www.youtube.com/watch?v=II5UqnOrl2I&t=184s); perche' lo fa: [FONTI.md](../FONTI.md)). Resta al suo posto, seduto nell'acqua fra coperta e boma, i piedi sotto la cinghia bassa e lo sguardo al bordo alto. La mano di poppa tiene lo stick ritto accanto a se', con la barra all'orza; l'altra tiene la scotta.
+- La barca gli gira sotto: il fianco basso gli arriva da sotto e lo porta su seduto, mentre lui resta fermo. Sotto i 30 gradi si accoscia e va verso il centro; lo stick gli passa dietro la schiena, nella stessa mano. La mano la cambia dopo, seduto, come in una virata.
+- Col gennaker in acqua prima sta in piedi nel pozzetto e tira la vela nella calza, poi torna a sedersi.
+- Non si vede: come arriva in fondo sul 29er, il video si ferma a cavallo del bordo. Dal Musto Skiff prendo il resto. E dove tiene lo stick chi si fa raccogliere (*S*): ritto al suo fianco, perche' lo snodo della barra e' li' accanto.
 
 ## 14. Risalita
 Video: [29er Righting Techniques, 2:32-2:38](https://www.youtube.com/watch?v=II5UqnOrl2I&t=152s), sulla deriva, e [2:21-2:27](https://www.youtube.com/watch?v=II5UqnOrl2I&t=141s), dal bordo. [Capsize a 2 person sailboat, 3:53-4:07](https://www.youtube.com/watch?v=ou3eYAd7JlA&t=233s), da poppa.
@@ -289,7 +291,7 @@ Video: [29er Righting Techniques, 2:32-2:38](https://www.youtube.com/watch?v=II5
 | Corpo, piedi, mani e scotte in barca, passaggio della randa, cinghie, raffiche | `js/motion.js` |
 | Uscita e rientro dal trapezio | `js/trapezio.js` |
 | Scuffia, caduta, nuoto, passo del gatto, raddrizzata, risalite | `js/mare.js`, coi dati di `js/acqua_dati.js` |
-| Due persone in due metri: ci si scosta per non attraversarsi, e lo stick gira attorno ai corpi | `js/ingombri.js` |
+| Due persone in due metri: ci si scosta per non attraversarsi, lo stick gira attorno ai corpi, e nella scuffia nessuno passa dentro scafo e boma | `js/ingombri.js` |
 | Dal gesto alle ossa: gambe, braccia, testa | `js/sailor3d.js` |
 | Vestiti: quello che un capo copre si muove con lui, e non lo buca quando ci si piega | `tools/velista/strati.py` |
 
@@ -299,16 +301,18 @@ Video: [29er Righting Techniques, 2:32-2:38](https://www.youtube.com/watch?v=II5
 
 | | Prima | Adesso |
 |---|---|---|
-| Scatto piu' grande di un punto del corpo in 1/240 s, 17 manovre in barca | 4,3 cm | 2,3 cm |
-| Lo stesso, 11 fra scuffie, cadute e risalite | 34,7 cm | 3,0 cm |
-| Per quanto due corpi si attraversano di oltre 3 cm, media di 12 manovre | 0,33 s | 0,10 s |
+| Scatto piu' grande di un punto del corpo in 1/240 s, 17 manovre in barca | 4,3 cm | 1,7 cm |
+| Lo stesso, 11 fra scuffie, cadute e risalite | 34,7 cm | 3,9 cm |
+| Per quanto due corpi si attraversano di oltre 3 cm, media di 12 manovre | 0,33 s | 0,13 s |
 | Per quanto lo stick attraversa un corpo di oltre 3 cm, media di 12 manovre | 2,9 s | 0,2 s |
+| In una scuffia, per quanto un corpo passa di oltre 3 cm dentro lo scafo, media di 9 | 5,1 s | 0,7 s |
+| In una scuffia, per quanto lo stick attraversa chi timona di oltre 3 cm, media di 9 | 7,9 s | 0,3 s |
 | Moto della barca | | identico, istante per istante |
 | Un fotogramma, con una barca e con sei (qui disegna il processore, vale solo il confronto) | 1142 e 1346 ms | 1145 e 1349 ms |
 | Muovere barca e velisti durante una strambata | 1,1 ms | 1,4 ms |
 | Triangoli di prodiere e timoniere | 35.722 e 34.555 | 34.933 e 34.135 |
 
-Quello che resta: per un attimo lo stick contro il bacino o la spalla di chi timona mentre cambia lato, fino a 9 cm, e il braccio che porge la randa contro la gamba del prodiere, fino a 11. Lo misura `node test/movimenti.test.mjs`, a ogni modifica.
+Quello che resta: per un attimo lo stick contro il bacino o la spalla di chi timona mentre cambia lato, fino a 8 cm, e il braccio che porge la randa contro la gamba del prodiere, fino a 11. Cadendo in acqua, per un paio di decimi una gamba o il busto possono passare dentro il bordo o il boma, fino a 15 cm. Lo misura `node test/movimenti.test.mjs`, a ogni modifica.
 
 **Scelte fatte dove nei video non si vede**
 - Rientro dal trapezio: entra per primo il piede di poppa.
@@ -317,3 +321,4 @@ Quello che resta: per un attimo lo stick contro il bacino o la spalla di chi tim
 - Appesi al bordo: due mani larghe 38 cm, gambe che scalciano, viso verso la coperta.
 - Timoniere in acqua a poppa: si tiene allo specchio dalla parte dell'albero, di fianco al timone, che a barca coricata sporge a pelo d'acqua.
 - Risalita da poppa: ci si tira su in diagonale verso il centro, dove la coperta e' piatta.
+- Chi si fa raccogliere: tiene lo stick ritto al suo fianco, dalla parte di poppa.

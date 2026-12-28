@@ -21,6 +21,14 @@ export function stacco(S, anca, F, polo, r) {
 }
 export function sulla_punta(S, F, r, g) { const c = Math.cos(r), z = Math.sin(r), toe = F.toe.clone().multiplyScalar(c).addScaledVector(F.up, -z), up = F.up.clone().multiplyScalar(c).addScaledVector(F.toe, z); g.p = F.p.clone().addScaledVector(F.toe, PUNTA).addScaledVector(F.up, -S.ank).addScaledVector(toe, -PUNTA).addScaledVector(up, S.ank); g.toe = toe; g.up = up; g.bend += r; }
 
+// la suola segue la coperta: dove il fondo sale verso il bordo la punta si alza. H: piede appoggiato, con la punta in orizzontale
+export function suola(H, ank) { const a = deckY(H.p.x, H.p.z), r = Math.atan2(deckY(H.p.x + H.toe.x * PUNTA, H.p.z + H.toe.z * PUNTA) - a, PUNTA); if (r < .05 || r > 1) return; const c = Math.cos(r), z = Math.sin(r), t = V(H.toe.x, 0, H.toe.z).normalize(); H.toe.copy(t).multiplyScalar(c).setY(z); H.up.copy(t).multiplyScalar(-z).setY(c); H.p.y = a + ank / c; }
+// un piede in aria passa sopra la coperta anche con la punta. su: radianti di prima, torna quelli di adesso
+export function punta_su(g, ank, su, k) {
+  const x = g.p.x - g.up.x * ank + g.toe.x * PUNTA, y = g.p.y - g.up.y * ank + g.toe.y * PUNTA, z = g.p.z - g.up.z * ank + g.toe.z * PUNTA, m = Math.abs(z) < .87 && Math.abs(x) < 2.1 ? deckY(x, z) + .012 - y : 0; su += (Math.asin(clamp(m / PUNTA, 0, .75)) * smooth(.24, .14, m) - su) * k;
+  if (su > .004) { const c = Math.cos(su), s = Math.sin(su), t = g.toe; g.toe = t.clone().multiplyScalar(c).addScaledVector(g.up, s); g.up = g.up.clone().multiplyScalar(c).addScaledVector(t, -s); } return su;
+}
+
 export class Traversata {
   constructor(c) { this.c = c; this.D = MOSSE[c.s.who]; this.via(); }
   via() { this.m = 0; this.s = 1; this.f = this.fo = this.v = 0; this.da = 9; this.alza = 0; this.salto = this.va = false; this.T = null; } // va: si e' mosso davvero: fino ad allora i piedi aspettano
