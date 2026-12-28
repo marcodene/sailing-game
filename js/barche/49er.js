@@ -32,9 +32,9 @@ export const S49 = {
   // --- equipaggio --- vanno al trapezio tutti e due. Metri dalla mezzeria: seduti sull'ala le anche arrivano poco dentro il suo bordo, che sta a 1,446 [m]; appesi, coi piedi sul bordo, il peso sta un metro scarso piu' fuori [s]. Il timoniere ha lo stick in mano e sta un filo meno disteso. zMan: quota del peso di chi sta a y metri dalla mezzeria: accucciato dentro, seduto sull'ala, appeso
   trapezi: 2, yCinghie: 1.42, yTrap: 2.40, yTrapH: 2.36, zMan: y => (y < 1.42 ? lerp(.55, .80, smooth(.3, 1.2, y)) : lerp(.80, .75, smooth(1.42, 1.9, y))), vBody: 1.9, dentro: 1.38, dentroH: 1.38, aggancia: 1.10, agganciaH: 1.10, sporge: 1.30, centro: 1.10,
   tasti: { timoniere: [0, .60, 1.25, 1.87, 2.36], prodiere: [0, .65, 1.38, 1.89, 2.40], filo: [2, 2] },
-  daX: { crew: [-.65, .85], helm: [-1.25, .70] }, seduto: [1.3, 1.6, 1.38, 1.5], stringe: -.6,
+  daX: { crew: [-.65, .85], helm: [-1.25, .70] }, seduto: [1.3, 1.6, 1.38, 1.5], stringe: .09,
   risale: { crew: [-.95, -.35], helm: [-1.80, -1.35], y: [1.40, 1.0] },
-  ali: { da: -2.48, a: .15, y: 1.446, y0: .80, sotto: .36, apre: 3.5 }, // [m]: salgono di 16 gradi dalla falchetta al bordo
+  ali: { da: -2.48, a: .09, y: 1.446, y0: .80, sotto: .36, apre: 3.5 }, // [m]: salgono di 16 gradi dalla falchetta al bordo
   lungo: { H: [-1, 1.4], C: [-1, 1.4] }, xTim: f => (f >= 0 ? lerp(-1.25, -1.95, Math.min(1.2, f)) : lerp(-1.25, -.95, -f)), xPro: f => (f >= 0 ? lerp(-.65, -1.50, Math.min(1.2, f)) : lerp(-.65, -.25, Math.min(1, -f))), inPunta: () => 0,
   possibile: (kn, a, gen) => 1.25 * possibile(kn, a, gen), // [s]
   marinaio: { // provato col marinaio al computer (js/ai.js)
@@ -44,6 +44,6 @@ export const S49 = {
     giro: (kn, su, gen) => (su ? lerp(4, 7, smooth(16, 21, kn)) : gen ? lerp(4, 30, smooth(7, 14, kn)) - 10 * smooth(15, 20, kn) : lerp(3, 8, smooth(12, 18, kn))),
     sale: [[4, 25, 31], [6, 32, 41], [8, 40, 50], [10, 48, 60], [12, 56, 69], [15, 61, 73], [18, 60, 77], [22, 60, 81]], linea: 5.0,
   },
-  ingombro: { poppa: -2.52, prua: 2.52, alto: .58, basso: -.45, stretto: 2.1, punta: .37, specchio: -2.5, fianco: 1.3, dentro: 1.9, sale: [-2.2, .1], bordo: .56, presa: 1.81, mani: 1.71 },
+  ingombro: { poppa: -2.52, prua: 2.52, alto: .58, basso: -.45, stretto: 2.1, punta: .37, specchio: -2.5, fianco: 1.3, dentro: 1.9, sale: [-2.2, .1], bordo: .565, presa: 1.81, mani: 1.71 },
   posti: { poppa: s => [-3.1, s * .60], deriva: s => [-.2, -s * 1.6], pozzetto: s => [-1.2, s * .9], posto: s => [-1.3, s * 1.1], cade: [-1.3, -.6] },
 };

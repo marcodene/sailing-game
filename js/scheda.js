@@ -34,7 +34,8 @@ export function ricava(S) {
   { const l = K.largo = K.bordo / .885, dl = K.bordo - .885, dp = S.bowX - 2.30, ds = S.sternX + 2.15; K.giro = (x, y) => [x > .5 ? x + dp : x < -1.9 ? x + ds : x, Math.abs(y) > .9 ? y + Math.sign(y) * dl : y * l]; }
   K.corpo = [26, 27, 12].map(m => m * S.mMan / 65); // i chili di chi e' appeso al filo: anche, spalle con testa e braccia, gambe (js/cavo.js)
   // le ali: da dove a dove lungo la barca, quanto larghe, e fra che quote ci si sbatte contro. Chi e' in acqua si tiene al loro bordo, chi non ne ha alla falchetta
-  { const A = S.ali; K.ala = A ? (x, z) => (x > A.da && x < A.a && z > A.sotto ? Math.min(A.y, A.y0 + (z - A.sotto) * A.apre) : 0) : () => 0; K.latoY = A ? x => (x > A.da && x < A.a ? A.y : K.bordoY(x)) : K.bordoY; }
+  { const A = S.ali; K.ala = A ? (x, z) => (x > A.da && x < A.a && z > A.sotto ? Math.min(A.y, A.y0 + (z - A.sotto) * A.apre) : 0) : () => 0; K.latoY = A ? x => (x > A.da && x < A.a ? A.y : K.bordoY(x)) : K.bordoY;
+    K.bordoAlto = A ? x => (x > A.da && x < A.a ? S.ingombro.bordo : K.falchetta(x)) : K.falchetta; } // a che quota sta il bordo su cui ci si siede e si punta i piedi: quello dell'ala, o la falchetta
   K.dueFili = S.trapezi > 1; K.fuoriH = K.dueFili ? S.yTrapH : S.yCinghie; K.fuoriC = K.due ? S.yTrap : 0; // il timoniere va al trapezio anche lui? E fin dove arriva il peso di ognuno, tutto fuori
   K.aggancia = S.aggancia ?? .72; K.agganciaH = S.agganciaH ?? K.aggancia; K.sporge = S.sporge ?? .82; K.centro = S.centro ?? .75;
   K.quota = typeof S.zMan === 'function' ? y => S.zMan(Math.abs(y)) : () => S.zMan; // a che altezza sta il peso di chi e' seduto a y metri dalla mezzeria

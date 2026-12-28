@@ -29,12 +29,12 @@ export const FILO = {
 const DUE = ['helm', 'crew'], _o = {}, _pz = new Float64Array(NP * 3); // y verso fuori, z in su, quanto conta
 // i cinque pezzi di chi e' al trapezio: quanto fuori, quanto in alto. x: dove sta lungo la barca; K: i numeri di quella barca
 export function pezziTrap(t, al, x, z = _pz, K = K29) {
-  const WB = x > K.S.stringe ? Math.min(K.bordo, K.bordoY(x) + .035) : K.bordo, g = K.falchetta(x), o = posaTrap(t, al, _o), ca = Math.cos(o.al * D), sa = Math.sin(o.al * D), y = WB + o.L * ca, h = g - .01 + o.L * sa, cp = Math.cos(o.ap * D), sp = Math.sin(o.ap * D), cc = Math.cos(o.ac * D), sc = Math.sin(o.ac * D), m = (i, a, b, k) => { z[i * 3] = a; z[i * 3 + 1] = b; z[i * 3 + 2] = k; }, q = smooth(.3, .8, t);
+  const WB = x > K.S.stringe ? Math.min(K.bordo, K.bordoY(x) + .035) : K.bordo, g = K.bordoAlto(x), o = posaTrap(t, al, _o), ca = Math.cos(o.al * D), sa = Math.sin(o.al * D), y = WB + o.L * ca, h = g - .01 + o.L * sa, cp = Math.cos(o.ap * D), sp = Math.sin(o.ap * D), cc = Math.cos(o.ac * D), sc = Math.sin(o.ac * D), m = (i, a, b, k) => { z[i * 3] = a; z[i * 3 + 1] = b; z[i * 3 + 2] = k; }, q = smooth(.3, .8, t);
   m(0, WB + .28 * o.L * ca, g + .03 + .28 * o.L * sa, q); m(1, WB + .72 * o.L * ca, g + .02 + .72 * o.L * sa, q); m(2, y + .10 * cp, h + .10 * sp, 1); m(3, y + .20 * cp + .18 * cc, h + .20 * sp + .18 * sc, 1); m(4, y + .20 * cp + .54 * cc, h + .20 * sp + .54 * sc + .05, 1); _o.y = y; _o.z = h; _o.WB = WB; return z;
 }
 // e di chi e' seduto sul bordo o alle cinghie, a mezzo metro dal centro e oltre
 export function pezziSeduto(a, x, z = _pz, K = K29) {
-  const Q = K.S.seduto, kH = smooth(Q[0], Q[1], a), g = K.falchetta(x), y = lerp(Math.min(a, Q[2]), Q[3], kH), h = g + .092, ap = lerp(88, 63, kH) * D, ac = lerp(86, 50, kH) * D, cp = Math.cos(ap), sp = Math.sin(ap), cc = Math.cos(ac), sc = Math.sin(ac), k = smooth(.55, .85, a), m = (i, a, b, k) => { z[i * 3] = a; z[i * 3 + 1] = b; z[i * 3 + 2] = k; };
+  const Q = K.S.seduto, kH = smooth(Q[0], Q[1], a), g = K.bordoAlto(x), y = lerp(Math.min(a, Q[2]), Q[3], kH), h = g + .092, ap = lerp(88, 63, kH) * D, ac = lerp(86, 50, kH) * D, cp = Math.cos(ap), sp = Math.sin(ap), cc = Math.cos(ac), sc = Math.sin(ac), k = smooth(.55, .85, a), m = (i, a, b, k) => { z[i * 3] = a; z[i * 3 + 1] = b; z[i * 3 + 2] = k; };
   m(0, 0, 0, 0); m(1, 0, 0, 0); m(2, y + .10 * cp, h + .10 * sp, k); m(3, y + .20 * cp + .18 * cc, h + .20 * sp + .18 * sc, k); m(4, y + .20 * cp + .54 * cc, h + .20 * sp + .54 * sc + .05, k); return z;
 }
 const segm = q => (q <= 0 ? 0 : q >= 1 ? 1 : (Math.acos(1 - 2 * q) - (1 - 2 * q) * 2 * Math.sqrt(q - q * q)) / Math.PI); // parte di un cerchio sotto il pelo dell'acqua
