@@ -39,9 +39,10 @@ export const S49 = {
   lungo: { H: [-1, 1.5], C: [-1, 1.5] }, xTim: f => (f > 1 ? -1.95 - (f - 1) * .86 : f >= 0 ? lerp(-1.25, -1.95, f) : lerp(-1.25, -.95, -f)), xPro: f => (f > 1 ? -1.50 - (f - 1) * 1.0 : f >= 0 ? lerp(-.65, -1.50, f) : lerp(-.65, -.25, Math.min(1, -f))), inPunta: () => 0,
   possibile: (kn, a, gen) => 1.25 * possibile(kn, a, gen), // [s]
   marinaio: { // provato col marinaio al computer (js/ai.js)
-    bolina: () => 40, lasco: kn => tra(kn, LASCO),
+    bolina: () => 40, lasco: kn => tra(kn, LASCO), senza: 125, corre: 2.5, // senza gennaker non si va in poppa: piu' in giu' l'apparente passa dietro, la barca rolla e si corica. A 9 e a 14 nodi: a 140 gradi 3,2 e 2,9 nodi verso la boa e una scuffia ogni minuto, a 125 quattro e sei e nessuna. corre: quanto in fretta si muovono i corpi, in volte il 29er
+   
     onda: { su: () => 124, giu: () => 140, da: 99, a: 0 }, // carica e scarica: qui non rende, si va dritti
-    lasca: [9, .05, .015], tardi: .3, pronti: .6, ruota: [4, 3, 30, 0, 3, 24, .2], plana: { gen: 6.5, largo: 8, bolina: 99 }, poppa: kn => lerp(1, 1.5, smooth(9, 13, kn)), // poppa: quanto indietro si va col gennaker in planata
+    lasca: [9, .05, .015], tardi: .3, pronti: .6, ruota: [4, 3, 30, 0, 3, 24, .2], passo: { strambata: { esce: 40, r2: 20 }, strambataF: { esce: 32, r2: 17 } }, plana: { gen: 6.5, largo: 8, bolina: 99 }, poppa: kn => lerp(1, 1.5, smooth(9, 13, kn)), // poppa: quanto indietro si va col gennaker in planata
     giro: (kn, su, gen) => (su ? lerp(4, 7, smooth(16, 21, kn)) : gen ? lerp(4, 30, smooth(7, 14, kn)) - 10 * smooth(15, 20, kn) : lerp(3, 8, smooth(12, 18, kn))),
     sale: [[4, 25, 31], [6, 32, 41], [8, 40, 50], [10, 48, 60], [12, 56, 69], [15, 61, 73], [18, 60, 77], [22, 60, 81]], linea: 5.0,
   },

@@ -17,7 +17,7 @@ export class Lontana {
     this.intera = R.children; this.grandi = { main: V.main, skirt: V.skirt, jib: V.jib, gen: V.gen }; const p = (nu, nv, S) => { const q = new Sail(nu, nv, S.m.material); q.m.renderOrder = S.m.renderOrder; q.m.castShadow = false; q.m.parent = R; return q; }; this.piccole = { main: p(10, 14, V.main), skirt: p(2, 2, V.skirt), jib: p(6, 9, V.jib), gen: p(10, 10, V.gen) }; // da lontano le stesse vele su una griglia piu' larga
     const l = this.l = new Leggera(m, o), vele = q => [q.gen.m, q.main.m, q.skirt.m, q.jib.m]; l.corpo.parent = R; this.leggere = [[l.corpo, ...vele(this.grandi), V.rb.m], [l.corpo, ...vele(this.piccole)]];
     // l'ombra di una barca intera la fa la leggera, muta: un disegno invece di trenta
-    { const s = this.sagoma = new THREE.SkinnedMesh(forma(1), ombra); s.bindMode = 'detached'; s.bind(l.sk, l.corpo.bindMatrix); s.frustumCulled = false; s.castShadow = s.userData.muta = true; s.customDepthMaterial = l.corpo.customDepthMaterial; s.layers.set(1); s.matrixAutoUpdate = false; R.traverse(q => { if (q.isMesh) q.castShadow = false; }); R.add(s); }
+    { const s = this.sagoma = new THREE.SkinnedMesh(forma(1, m.Z.id), ombra); s.bindMode = 'detached'; s.bind(l.sk, l.corpo.bindMatrix); s.frustumCulled = false; s.castShadow = s.userData.muta = true; s.customDepthMaterial = l.corpo.customDepthMaterial; s.layers.set(1); s.matrixAutoUpdate = false; R.traverse(q => { if (q.isMesh) q.castShadow = false; }); R.add(s); }
     // le immagini che serviranno piu' avanti (gennaker, giubbini) vanno alla scheda grafica una per fotogramma, prima che servano: chi si avvicina non fa scattare niente
     this.fredde = [m.helm, m.crew].flatMap(s => Object.values(s.mats).flatMap(q => [q.map, q.bumpMap])).concat(V.gen.m.material.map).filter(Boolean);
     this.gente = [R.userData.gente, [l.corpo]]; R.children = [...this.intera, l.corpo, ...vele(this.piccole)]; // finche' non la disegna nessuno ci sono tutti i pezzi: l'avvio prepara gli shader di tutti
@@ -37,7 +37,7 @@ export class Lontana {
   // fresca: secondi fra le ultime due pose, solo nel fotogramma in cui ce n'e' una nuova: chi guarda dove sono i corpi (main.js: contatti) la legge e la azzera
   // b: la barca; mia: la mia; i: il suo posto nell'elenco, perche' i conti pesanti non cadano tutti nello stesso fotogramma. Torna true se e' vicina alla mia e si vede
   disegna(b, mia, dt, sole, i = 0) {
-    const m = this.m, R = m.root, d = Math.hypot(b.x - mia.x, b.y - mia.y), C = this.dc; this.n++; this.acc += dt; sf.center.set(b.x, 2.6 + (b.heave || 0), -b.y); const vede = fr.intersectsSphere(sf) || C < 13 || d < 13;
+    const m = this.m, R = m.root, d = Math.hypot(b.x - mia.x, b.y - mia.y), C = this.dc; this.n++; this.acc += dt; sf.center.set(b.x, m.Z.sfera[0] + (b.heave || 0), -b.y); sf.radius = m.Z.sfera[1]; const vede = fr.intersectsSphere(sf) || C < 13 || d < 13;
     if (!vede) { this.cieca += dt; if (this.vista) this.vista = R.visible = false; return false; }
     if (caldo && this.fredde.length) { caldo = false; this.world.r.initTexture(this.fredde.pop()); }
     this.ombre(d < 13); if (!this.vista) { this.vista = R.visible = true; if (this.cieca > .6 && b.mode === 'sail' && !b.gat && m.wasSail) m.reset(); this.cieca = 0; this.acc = Math.min(this.acc, .05); this.fatta = false; }

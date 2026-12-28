@@ -36,8 +36,8 @@ const D29 = {
   calza: { bocca: [1.60, .545, -.02], dentro: [1.46, .36, -.02] },
   fili: [{ s: -1, chi: 'crew' }, { s: 1, chi: 'crew' }], // i fili del trapezio: da che parte, e di chi
   // man: distanza fra anello e maniglia lungo il cavo; bordo: dove preme la suola di chi e' fuori; passi: secondi della clip in cui stacca e appoggia il piede di prua e quello di poppa, e quanto si alza in piu'
-  // per ognuno: corsa, dove sta il peso seduto sul bordo e tutto fuori (come nella fisica); riposo: dove l'elastico tiene l'anello libero, appena dietro la sartia. ala: null se dal pozzetto si passa subito al bordo
-  trap: { man: .58, bordo: x => Math.min(.885, K29.bordoY(x) + .033), passi: { prua: [.44, .66, .06], poppa: [.74, .95, .07] }, ala: null, crew: { corsa: () => [.88, 1.8], riposo: { x: -.15, y: .65, z: .80 } } },
+  // per ognuno: corsa, dove sta il peso seduto sul bordo e tutto fuori (come nella fisica); avanti: di quanto in piu' il piede di prua va avanti, quando esce e poi; riposo: dove l'elastico tiene l'anello libero, appena dietro la sartia; porta: da quando e in quanti secondi la mano porta l'anello al gancio. ala: null se dal pozzetto si passa subito al bordo
+  trap: { man: .58, porta: [.13, .19], bordo: x => Math.min(.885, K29.bordoY(x) + .033), passi: { prua: [.44, .66, .06], poppa: [.74, .95, .07] }, ala: null, crew: { corsa: () => [.88, 1.8], avanti: [0, 0], riposo: { x: -.15, y: .65, z: .80 } } },
   // dove la barca disegnata si appoggia sulle increspature: [avanti, a dritta, quanto conta (0: meno planando)]; lungo e largo: per farne un assetto; prua: dove si guarda se l'acqua sale
   fianco: { stampo: '', fondo: 0, numero: [1.22, .13, .74, .235], riga: [.345, .012, -1.7, 2.12] }, // numero sulla prua: dove comincia, quota, lunghezza, altezza; riga colorata: quota, onda, da dove a dove
   posa: { punti: [[1.7, 0, 0], [.7, -.42, 1], [.7, .42, 1], [-.6, -.62, 1.3], [-.6, .62, 1.3], [-1.8, -.5, 1.2], [-1.8, .5, 1.2]], lungo: 1.75, largo: .29, prua: 1.9 },
@@ -51,6 +51,14 @@ const D29 = {
   gen: { y0: .55, testa: .08, bugna: [.95, .55], avanti: [.74, .20, .55], base: 4.30, bocca: 1.9, alto: 5.5,
     riposo: [[.75, .52, .50], [1.35, .52, .22]], pigra: [[2.75, .95, .55], [2.28, .72, 0], [1.2, .58, -.42]], scotta: 3.1 }, // da dove passano le scotte a vela giu', quella di sopravvento a vela su, e quanta scotta resta fuori a barca coricata
   // albero rotto: dove si spezza, quanto il pezzo caduto sta fuori dallo scafo (metri, fino a quota 2; poi si puo' avvicinare in tanti metri), fra che x lo tengono le sartie, quanto il boma cala in fondo
+  // la telecamera del gioco (main.js): quanto lontana e a che altezza guarda, senza e col gennaker; dietro al menu; dove sta l'albero per l'occhio di chi gioca in prima persona. forze: da dove partono le frecce [avanti, su, sottovento]
+  vista: { r: [11.2, 12.8], ly: [1.75, 1.95], nasce: 10.4, menu: [11.5, 2.7], albero: .28, forze: { randa: .8, fiocco: [1.4, 2.0], gen: [2.3, 2.7, 1.3], deriva: [.1, -.45], timone: [-2.25, -.3], corpi: [-.9, -.2], coda: -2.3, peso: 638 } },
+  // telecamere del replay (js/regia.js): k: quanto piu' lontane che per il 29er; i punti che devono stare nell'immagine, [avanti, su] e per il gennaker anche quanto sottovento; fuori: quanto il trapezio porta fuori il prodiere, e un margine; boma: [mura, lunghezza, quota]; bordo: mezza larghezza coricata; cima: testa d'albero; fiocco: dove passa chi ci sta dietro
+  // camere: quelle attaccate alla barca: [dove stanno, dove guardano] (avanti, su, verso sopravvento). pruaG e paloG: col gennaker su
+  regia: { k: 1, prua: [2.3, .45], poppa: [-2.35, .3], fuori: [1.5, .3], testa: [-.05, 6.5], gen: [[3.85, .5, 0], [2.6, 3.4, 2.4], [.3, 1.5, 2.5]], boma: [.25, 2.2, 1.4], bordo: [-.4, .45, .88], cima: 6.2, mezza: 2.2,
+    vele: { corpi: [-.7, 1.2], gen: [[.3, 5.4, 0], [3.8, .5, 0], [.2, 1.3, 2.6]], randa: [.2, 6.3, .9, 2.2, 1.2] },
+    camere: { pruaG: [[2.8, 1.12, 1.25], [-1, .98, .55]], prua: [[2.1, 1.12, 1.95], [-.6, 1, 1.05]], palo: [[4.6, .72, .3], [-.4, 1.55, .25]], paloG: [[4.6, .72, 1.5], [-.4, 1.55, .25]], albero: [[-.9, 6.8, .5], [0, .3, .3]], sartia: [[.95, 1.5, 2.95], [-.5, .95, 1.2]], barra: [[-3.3, 1.35, .9], [.2, 1.2, .5]], spalla: [[-2.6, 1.6, 1.45], [1.2, 1.2, -.2]], giro: [[-3.35, 1.45, 0], [.4, 1.05, 0]] } },
+  sfera: [2.6, 6.2], // la sfera che contiene la barca intera, per sapere se si vede: quota del centro e raggio
   galla: a => .16 * Math.abs(Math.sin(a)) - .12 * smooth(110, 170, a / D), // coricata galleggia piu' alta di dove la mette la fisica, capovolta piu' bassa: metri, a tanti radianti di sbandamento
   caduto: { rotta: 2.36, largo: 1.55, per: 3.2, x: [-2.4, 2.9], cala: -.62 },
   // --- barca coricata e gente in acqua (js/mare.js). [y, z] quote e distanze dalla mezzeria sulla barca
@@ -69,7 +77,7 @@ const D29 = {
   // la barca vista da una tela che ci cade sopra: mezza larghezza a ogni x, da dove a dove, a che quota ci si posa
   sagoma: { lar: x => .92 * smooth(2.45, .1, x), x: [-2.35, 2.4], y: .50 },
   // lo scafo sul pelo dell'acqua per lo shader (world.js): [da dove si stringe, in quanto, mezza larghezza, curva]. Le prime due righe con un po' di margine e i bordi sfumati di poppa e prua, le altre il bordo vero, prua e poppa
-  acqua: [[.2, 2.5, .60, 2.2], [-2.45, -2.1, 2.35, 2.1], [.2, 2.45, .52, 2.3], [2.2, 2.12, 0, 0]],
+  acqua: [[.2, 2.5, .60, 2.2], [-2.45, -2.1, 2.35, 2.1], [.2, 2.45, .52, 2.3], [2.2, 2.12, 0, 0]], luce: 7.5,
   // il vento che si vede: nastri alle sartie (landa, e a che parte della sartia), a che quote corrono i fili sulle vele, fin dove il primo che incontrano e' il fiocco
   aria: { nastri: [-.16, .58, .838, .315], quote: [1.6, 3.1, 4.7], fiocco: 4.0 },
   // --- carrello del fiocco, bozzelli della scotta del gennaker
@@ -100,8 +108,8 @@ const D49 = {
   stick: { due: true, L: 2.4, presa: 2.32, ala: [.313, .100, .945] }, // ala: da che parte guarda quello lasciato, appoggiato sull'ala di dritta
   calza: { bocca: [1.865, .481, 0], dentro: [1.70, .40, 0] },
   fili: [{ s: -1, chi: 'crew' }, { s: 1, chi: 'crew' }, { s: -1, chi: 'helm' }, { s: 1, chi: 'helm' }],
-  // riposo.segue: l'anello libero sta tanto piu' a prua di chi e' seduto accanto, se no il filo dell'uno finirebbe addosso all'altro. ala.piede: dove stanno i piedi di chi siede con le anche a z metri dalla mezzeria: sul fondo finche' ci arriva, poi contro il fianco del pozzetto, poi sull'ala
-  trap: { man: .60, bordo: ORLO, passi: { prua: [.40, .68, .08], poppa: [.76, 1.03, .09] }, ala: { piede: PIEDE49 }, crew: { corsa: x => [ORLO(x) - .005, 2.40], riposo: { x: -.14, y: .96, z: 1.04, segue: .46 } }, helm: { corsa: x => [ORLO(x) - .005, 2.36], riposo: { x: -.80, y: .96, z: 1.20, segue: .42 } } },
+  // riposo.segue: l'anello libero sta tanto piu' a prua di chi e' seduto accanto, se no il filo dell'uno finirebbe addosso all'altro. ala.piede: dove stanno i piedi di chi siede con le anche a z metri dalla mezzeria: sul fondo finche' ci arriva, poi contro il fianco del pozzetto, poi sull'ala; ala.prua: oltre non ci si mette il piede, c'e' la sartia
+  trap: { man: .60, porta: [.165, .25], bordo: ORLO, passi: { prua: [.24, .48, .08], poppa: [.50, .80, .09] }, ala: { piede: PIEDE49, prua: -.42 }, crew: { corsa: x => [ORLO(x) - .005, 2.40], avanti: [.12, .05], riposo: { x: -.14, y: .96, z: 1.04, segue: .46 } }, helm: { corsa: x => [ORLO(x) - .005, 2.36], avanti: [.17, .08], riposo: { x: -.80, y: .96, z: 1.20, segue: .42 } } },
   fianco: { stampo: '49', fondo: .60, numero: [1.16, .115, .80, .235], riga: [.318, .010, -2.3, 2.22] },
   posa: { punti: [[1.95, 0, 0], [.85, -.42, 1], [.85, .42, 1], [-.65, -.62, 1.3], [-.65, .62, 1.3], [-2.05, -.58, 1.2], [-2.05, .58, 1.2]], lungo: 2.2, largo: .31, prua: 2.1 },
   punta: .51,
@@ -111,7 +119,11 @@ const D49 = {
   fiocco: { corda: liscia([[0, 1.64], [.125, 1.456], [.25, 1.27], [.375, 1.077], [.5, .88], [.625, .682], [.75, .48], [.875, .267], [1, .05]]), stecche: [.2, .42, .64, .84], y0: .526, y1: 6.175, x0: 2.283, dx: .041 },
   gen: { y0: .54, testa: .074, bugna: [1.15, .60], avanti: [.88, .30, .66], base: 6.5, bocca: 2.16, alto: 7.5, rinvio: [-.20, .433, .715],
     riposo: [[.30, .43, .76], [1.35, .47, .42]], pigra: [[2.95, .95, .55], [2.47, .72, 0], [1.2, .56, -.46]], scotta: 4.4 },
-  galla: () => 0, acquaVera: true, // acquaVera: dov'e' il pelo dell'acqua lo dicono le onde sotto lo scafo, non la quota della barca: coricata galleggia mezzo metro piu' su
+  vista: { r: [13.6, 15.6], ly: [2.25, 2.55], nasce: 12.6, menu: [14.2, 3.5], albero: .06, forze: { randa: 1.0, fiocco: [1.2, 2.5], gen: [2.4, 3.6, 1.8], deriva: [-.1, -.6], timone: [-2.93, -.4], corpi: [-1.25, -.65], coda: -2.6, peso: 809 } },
+  regia: { k: 1.22, prua: [2.5, .45], poppa: [-3.05, .3], fuori: [1.05, .5], testa: [-.95, 8.6], gen: [[4.345, .5, 0], [2.9, 4.6, 3.2], [-.3, 1.7, 3.5]], boma: [.06, 2.95, 1.6], bordo: [-.8, .55, 1.44], cima: 8.3, mezza: 2.5,
+    vele: { corpi: [-1.0, 1.2], gen: [[-.6, 7.4, 0], [4.3, .5, 0], [-.4, 1.6, 3.5]], randa: [-.7, 8.3, .9, 2.95, 1.45] },
+    camere: { pruaG: [[3.1, 1.25, 1.9], [-1.4, 1.0, 1.1]], prua: [[2.3, 1.2, 3.0], [-1.0, 1.0, 1.75]], palo: [[5.2, .80, .4], [-.7, 1.75, .5]], paloG: [[5.2, .80, 1.9], [-.7, 1.75, .6]], albero: [[-1.9, 8.9, .8], [-.5, .3, .7]], sartia: [[.7, 1.6, 4.3], [-1.0, .95, 1.8]], barra: [[-4.1, 1.55, 1.5], [-.2, 1.2, 1.1]], spalla: [[-3.2, 1.9, 2.5], [1.0, 1.2, .3]], giro: [[-4.1, 1.7, 0], [.2, 1.1, 0]] } },
+  sfera: [3.7, 7.6], galla: () => 0, acquaVera: true, // acquaVera: dov'e' il pelo dell'acqua lo dicono le onde sotto lo scafo, non la quota della barca: coricata galleggia mezzo metro piu' su
   caduto: { rotta: 2.60, largo: 2.2, per: 4.2, x: [-3.0, 3.4], cala: -.95 },
   mare: { salta: { hip: [1.64, 2.01], x: [2.6, 2.1], orlo: 1.44, alto: .57, via: [1.36, 1.68], a: [1.70, 1.50], ax: [2.6, 2.2], xd: 2.2, zd: 1.42, cima: .69, su: [.72, 1.10] },
     tiene: { x: [-2.3, -.1], y: .585, z: x => ORLO(x) - .02 }, cavallo: { hip: [.69, 1.45], dentro: [.55, 1.04], fuori: [.20, 1.66], filo: [1.46, 1.36], mano: [.585, 1.38] }, deriva: [-.38, -.06, -1.02], fianco: .56, specchio: [-2.46, .13, .14, -2.86],
@@ -120,7 +132,7 @@ const D49 = {
     sopra: a => a.y > (Math.abs(a.z) > .87 ? .50 : .28) && Math.abs(a.z) < 1.38 && Math.abs(a.x) < 2.35 },
   pieno: { x: [-2.50, 2.42], fetta: [-2.44, 2.36], sezione: pieno49 },
   sagoma: { lar: x => (x < .12 ? 1.46 : .90 * smooth(2.5, .1, x)), x: [-2.52, 2.46], y: .54 },
-  acqua: [[.6, 3.05, .70, 1.05], [-2.85, -2.45, 2.5, 2.25], [.6, 3.0, .61, 1.05], [2.36, 2.48, 0, 0]],
+  acqua: [[.6, 3.05, .70, 1.05], [-2.85, -2.45, 2.5, 2.25], [.6, 3.0, .61, 1.05], [2.36, 2.48, 0, 0]], luce: 8.8,
   aria: { nastri: [-.365, .46, .80, .245], quote: [2.1, 4.1, 6.3], fiocco: 5.4 },
   rotaia: { corsa: .42, pende: -.067, giu: [.24, .30, 0] },
   trackX: z => .565 - .105 * (z / .5) ** 2, trackY: z => .4435 - .020 * (z / .5) ** 2, SPALLA: [-.685, .46, .907],

@@ -163,7 +163,8 @@ export class World {
     this.mg = [g, null]; this.waterM = new THREE.Mesh(g, this.waterMat); this.waterM.frustumCulled = false; this.waterM.renderOrder = -5; this.scene.add(this.waterM);
   }
   // di che barca e' lo scafo che sta sull'acqua: le sue sezioni (dove l'acqua non si disegna) e la sua sagoma sul pelo (BD.acqua, js/disegni.js)
-  scafo(tex, [x0, x1], A) { const U = this.wu; U.uSec.value = tex; U.uSx.value.set(-x0, 1 / (x1 - x0)); A.forEach((q, i) => U.uSag.value[i].fromArray(q)); }
+  // luce: mezza larghezza di quello che la luce vede attorno alla barca per farne l'ombra: coricata, l'albero ci deve stare
+  scafo(tex, [x0, x1], A, luce = 7.5) { const c = this.sun.shadow.camera; if (c.right !== luce) { c.left = c.bottom = -luce; c.right = c.top = luce; c.updateProjectionMatrix(); } const h = this.shCam; h.left = h.bottom = -luce - 1.5; h.right = h.top = luce + 1.5; const U = this.wu; U.uSec.value = tex; U.uSx.value.set(-x0, 1 / (x1 - x0)); A.forEach((q, i) => U.uSag.value[i].fromArray(q)); }
   setWind(field, waves) {
     this.wf = field; this.waves = waves; const U = this.wu; waves.c.forEach((c, i) => { U.uW.value[i].set(c.kx, c.ky, c.w, c.a); U.uP.value[i] = c.p; }); U.uOn.value.set(waves.R, waves.ca, waves.sa, 2 / waves.Hr); U.uH.value = Math.max(.05, waves.H * .6); U.uRp.value = smooth(.018, .042, waves.H / waves.L0);
     const alte = waves.H > 1.2, L0 = waves.L0; U.uGr.value = smooth(1, 2.5, waves.H); this.waterM.geometry = this.mg[alte ? 1 : 0] ||= this.magliaGrande(); if (alte) U.uVF.value.set(clamp(4 * L0, 200, 1500), clamp(8 * L0, 560, 2600)); else U.uVF.value.set(clamp(1.2 * L0, 120, 300), clamp(5 * L0, 420, 1000)); // fin dove l'acqua disegnata ha la forma vera

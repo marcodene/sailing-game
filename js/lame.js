@@ -70,7 +70,7 @@ const poca = (sc, f, velo = 1) => { f.sc = sc; f.velo = velo; return f; }; // sc
 export function fianco(c, lato, s, t) {
   const o = c.bordo(lato, s, O), u = Math.abs(c.u); if (!(o.k > 0)) return null;
   // av: davanti, dove lo scafo incontra l'acqua, il foglio parte piu' alto. b: la sezione che ha appena picchiato lo manda lontano, tanto piu' quanto piu' in fretta cadeva
-  const av = 1 - smooth(0, .75, s), b = Math.max(0, Math.max(o.cad, o.botta) - .45), pulsa = 1 + .20 * Math.sin(t * 13.1 + s * 5 + lato) + .16 * Math.sin(t * 23.7 - s * 9 + lato * 2.1), preme = smooth(10, 230, o.din), colpo = smooth(.25, 2.8, b);
+  const av = 1 - smooth(0, .75, s), b = Math.max(0, Math.max(o.cad, o.botta) - .45), pulsa = 1 + .20 * Math.sin(t * 13.1 + s * 5 + lato) + .16 * Math.sin(t * 23.7 - s * 9 + lato * 2.1), preme = smooth(10, 230, o.din * c.F.lun), colpo = smooth(.25, 2.8, b);
   const fuori = (u * lerp(.20, .40, av) * lerp(.6, 1, preme) + 1.45 * b) * pulsa, su = (u * lerp(.12, .34, av) * lerp(.55, 1, preme) + .85 * b) * pulsa, avanti = u * lerp(.55, .38, av);
   U.x = o.x + o.nx * .02; U.y = o.y + o.ny * .02; U.q = o.q + .02; U.w = clamp(o.k * (preme * smooth(2.6, 6.2, u) * lerp(.45, 1.1, av) + 1.9 * colpo), 0, 2.4);
   U.vx = c.fx * avanti + o.nx * fuori; U.vy = c.fy * avanti + o.ny * fuori; U.vz = su + o.pt + avanti * o.pf + fuori * lato * o.ps; if (c.F.ala && o.X < c.F.ala[1] + .3) U.vz = Math.min(U.vz, 2.1 + o.pt); return U; // sotto l'ala non c'e' posto per salire. su: rispetto alla faccia dell'onda, non al piatto

@@ -1,7 +1,7 @@
 // Velisti: due corpi umani veri (MakeHuman con MPFB 2, CC0), vestiti in tools/velista e mossi osso per osso dalle pose del gioco
 import * as THREE from '../vendor/three.module.min.js';
 import { clamp, lerp, smooth } from './wind.js';
-import { bagna } from './hull3d.js';
+import { bagna, BD } from './hull3d.js';
 import { magra } from './magra.js';
 import { distanza, TRONCO } from './ingombri.js';
 const MUTO = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
@@ -64,7 +64,7 @@ export class Sailor {
   solve(q) {
     this.dts = q.dt; const B = this.d.bones, basis = (u, f) => { const y = u.clone().normalize(), z = f.clone().addScaledVector(y, -f.dot(y)).normalize(); return frame(V().crossVectors(y, z), y, z); }, Rh = basis(q.pu, q.pf), Rc = basis(q.cu, q.cf), qh = Q().setFromRotationMatrix(Rh), qc = Q().setFromRotationMatrix(Rc), up = q.cu.clone().normalize(), f = V().setFromMatrixColumn(Rc, 2), left = V().setFromMatrixColumn(Rc, 0), right = left.clone().negate();
     const mh = this.put('hips', q.hip, Rh, this.hc), Rs = M4().makeRotationFromQuaternion(qh.clone().slerp(qc, .52)), ms = this.put('spine', B.spine[0].clone().applyMatrix4(mh), Rs), mc = this.put('chest', B.chest[0].clone().applyMatrix4(ms), Rc); this.chestM.copy(mc);
-    const hu = up.clone().lerp(this.wu, .62).normalize(), hf = q.look.clone(); { const c = hf.dot(f) / (hf.length() || 1); if (c < .25) hf.normalize().addScaledVector(f, (.25 - c) * 1.25); } hf.addScaledVector(hu, -hf.dot(hu) * (1 - (q.capo ?? .25))).normalize(); const Rd = basis(hu.clone().addScaledVector(hf, -hu.dot(hf)), hf), Rn = M4().makeRotationFromQuaternion(qc.clone().slerp(Q().setFromRotationMatrix(Rd), .5)), mn = this.put('neck', B.neck[0].clone().applyMatrix4(mc), Rn), md = this.put('head', B.head[0].clone().applyMatrix4(mn), Rd); this.eye.copy(B.head[0]).add(V(0, .044, .094)).applyMatrix4(md); // il punto fra gli occhi, misurato sul viso
+    const hu = up.clone().lerp(this.wu, .62).normalize(), hf = q.look.clone(); { const c = hf.dot(f) / (hf.length() || 1), m = .25 - c, k = BD.trap.ala ? (m > .15 ? m : m < -.15 ? 0 : (m + .15) ** 2 / .6) : c < .25 ? m : 0; if (k > 0) hf.normalize().addScaledVector(f, k * 1.25); } hf.addScaledVector(hu, -hf.dot(hu) * (1 - (q.capo ?? .25))).normalize(); const Rd = basis(hu.clone().addScaledVector(hf, -hu.dot(hf)), hf), Rn = M4().makeRotationFromQuaternion(qc.clone().slerp(Q().setFromRotationMatrix(Rd), .5)), mn = this.put('neck', B.neck[0].clone().applyMatrix4(mc), Rn), md = this.put('head', B.head[0].clone().applyMatrix4(mn), Rd); this.eye.copy(B.head[0]).add(V(0, .044, .094)).applyMatrix4(md); // il punto fra gli occhi, misurato sul viso
     this.top = B.head[0].clone().add(V(0, .21, .02)).applyMatrix4(md); const capo = B.head[0].clone().add(V(0, .035, .045)).applyMatrix4(md);
     for (const [s, sd] of [['L', -1], ['R', 1]]) {
       // --- gamba
