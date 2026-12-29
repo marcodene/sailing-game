@@ -558,6 +558,8 @@ export class Race {
   entrant(b) { return { b, leg: 'via', lap: 1, pa: null, time: 0, done: false, ocs: false, wp: 0, pen: 0, penId: null, gira: null }; }
   legName(e) { return T({ via: 'Partenza', bolina: 'Boa di bolina', poppa: 'Boa di poppa', arrivo: 'Arrivo', fine: 'Arrivato' }[e.leg]); }
   // --- quello che ogni percorso sa dire di se' (js/percorsi.js ne fa altri): qui il bastone ---
+  // l'ora di quel concorrente: secondi dal suo via. Nella staffetta il via di ognuno e' l'arrivo del compagno
+  ora(e, c) { return c; }
   get percorso() { return 'bastone'; }
   // le boe in acqua: nome, dove, colore; k: quante volte piu' grandi del solito. Le linee: due segni, a destra guardando il percorso la barca del comitato
   get boe() { return [{ id: 'bolina', p: this.windMark, c: 0xff6a13, k: 1 }, { id: 'poppa', p: this.leeMark, c: 0xffd21f, k: 1 }]; }
