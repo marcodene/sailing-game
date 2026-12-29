@@ -574,6 +574,15 @@ export class Race {
   strada(e) { const [a] = this.ar(e.b.x, e.b.y), L = this.len, low = this.low, q = { via: 0, bolina: 1, poppa: 2, arrivo: 3, fine: 4 }[e.leg]; return (e.lap - 1) * 2 * (L + low) + (q === 1 ? a : q === 2 ? L + (L - a) : q === 3 ? 2 * L + low + (a + low) : q === 4 ? 1e5 - e.time : a); }
   // il gennaker deve venire giu' adesso? b: la barca di chi timona da se'
   ammaina(e, b) { return e.leg === 'poppa' && Math.hypot(b.x - this.leeMark[0], b.y - this.leeMark[1]) < 24 + b.u * 3.6; }
+  // col gennaker su: e' tardi per tenerlo? E a barca in rotta: e' ora di issarlo? (le chiamate del timoniere al computer)
+  tardi(e, b) { return e.leg !== 'poppa' || this.ar(b.x, b.y)[0] + this.low < 40 + b.u * 6; }
+  chiama(e, b) { return e.leg === 'poppa' && Math.abs(b.TWA) > 112 * D; }
+  // la boa e' abbastanza lontana da valere un'issata?
+  issabile(e, b) { return e.leg === 'poppa' && Math.hypot(b.x - this.leeMark[0], b.y - this.leeMark[1]) >= 62 + b.u * 3; }
+  // metri che mancano alla boa lungo il vento, andando su o giu'
+  manca(e, su) { const [a] = this.ar(e.b.x, e.b.y); return su ? this.len - a : a + this.low; }
+  // che cosa si dice a chi gioca quando parte, gira una boa o la sbaglia
+  voce(e, che) { return che === 'partito' ? T('Partiti. Boe da lasciare a sinistra') : che === 'boa' ? T(e.leg === 'poppa' ? 'Boa di bolina girata' : e.leg === 'arrivo' ? 'Ora l’arrivo' : 'Boa di poppa girata') : T('Boa non girata: lasciala a sinistra'); }
   // il posto i di n sulla griglia di partenza: dove, a quanti gradi dal vento, e in che punto della linea si va (null: lo sa gia' chi chiama)
   posto(i, kn, n, S, avanti = 0) { const [su, lato] = schiera(i, kn, n, S); return { p: this.pt(su + avanti, lato), gradi: 58, rv: null }; }
   // la linea e' passata: comincia la prima gamba

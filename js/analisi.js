@@ -25,7 +25,7 @@ export class Diario {
   constructor() { this.S = null; }
   // comincia una regata: da qui in poi ogni suo passo passa di qui. La partita non se ne accorge
   nuovo(S) {
-    this.stacca(); this.S = null; if (!S || S.demo || S.o.mode !== 'regata' || S.sfida) return; this.S = S; this.n = 0; this.na = 0; this.u = -1e9; this.C = Object.fromEntries(NOMI.map(q => [q, new Float32Array(2048)])); this.A = S.altri.map(() => new Float32Array(1024 * NA)); this.chi = S.altri.map(q => q.id); this.fatti = []; this.scarto = S.clock - S.b.t; this.finita = false;
+    this.stacca(); this.S = null; if (!S || S.demo || S.o.mode !== 'regata' || S.sfida || S.race.percorso !== 'bastone') return; this.S = S; this.n = 0; this.na = 0; this.u = -1e9; this.C = Object.fromEntries(NOMI.map(q => [q, new Float32Array(2048)])); this.A = S.altri.map(() => new Float32Array(1024 * NA)); this.chi = S.altri.map(q => q.id); this.fatti = []; this.scarto = S.clock - S.b.t; this.finita = false;
     const passo = S.step, suo = Object.hasOwn(S, 'step'); S.step = (dt, i) => { const q = passo.call(S, dt, i); this.passo(S); return q; }; this.via = () => { if (suo) S.step = passo; else delete S.step; };
   }
   stacca() { this.via?.(); this.via = null; }
