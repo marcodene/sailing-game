@@ -4,6 +4,7 @@
 // Mondo: x = est, y = nord, metri. Direzioni in gradi bussola, "da dove viene".
 import { T } from './lingua.js';
 import { corrente, sullAcqua } from './corrente.js';
+import { luogo } from './luoghi.js';
 export const KN = 0.514444;
 const D = Math.PI / 180;
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -176,7 +177,7 @@ export class Waves {
     // forma: r va da 0 (sinusoide) a 1 (cresta a punta e cavo piatto), la' cresce con la ripidita' dell'onda; a di quanto la cresta pende in avanti
     const A = Math.max(1e-6, H / 2), r = mia ? Math.min(.62, 1.6 * k0 * A + .42 * smooth(.5, 1, b0)) : 0; this.forma(mia ? r / A : 1.6 * k0, mia ? .75 * smooth(.6, 1, b0) : 0);
     this.lungo = mia ? smooth(24, 90, L0) : 0; // quanto l'onda e' grande rispetto alla barca: da 1 in su la barca non la taglia, ci sta appoggiata sopra e pende con lei
-    this.corrente = null; this.mx = this.my = 0;
+    this.corrente = null; this.mx = this.my = 0; const C = corrente(cfg.luogo, cfg.marea); if (C) { C.in(...luogo(cfg.luogo).campo, 0, CO); this.porta(C, CO.cx, CO.cy); }
   }
   // Su acqua che corre le onde corrono con lei: per chi va alla deriva sono quelle di sempre. C: la corrente (js/corrente.js); mx, my: quella che porta le onde, m/s, una sola per tutto il campo, se no la stessa onda da una parte e dall'altra dopo un minuto non si riconosce piu'
   porta(C, mx, my) { this.corrente = C; this.mx = mx; this.my = my; return this; }

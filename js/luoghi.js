@@ -45,5 +45,19 @@ export const LUOGHI = Object.keys(SCHEDE);
 for (const id of LUOGHI) { const L = SCHEDE[id]; L.id = id; L.vento = (L.giro + 180) % 360; L.riva = L.costa ? L.costa.map(p => versoGioco(L, ...p)) : null; L.isoleXY = L.isole.map(q => q.map(p => versoGioco(L, ...p))); L.gente = L.rive.map(p => versoGioco(L, ...p)); L.dove = Object.fromEntries(Object.entries(L.punti).map(([k, [a, o, h]]) => [k, [...versoGioco(L, a, o), h]])); }
 // un luogo che nessuno conosce e' il Garda
 export const luogo = id => SCHEDE[id] || SCHEDE.garda;
+
+// --- dove finisce l'acqua ---
+// Quanti metri mancano al limite piu' vicino, sopra zero se si e' dentro: o.d; e da che parte sta, un verso lungo uno: o.nx, o.ny (verso fuori). o.riva: e' una riva vera, non il bordo del campo
+const nodi = L => L._nodi ||= [...(L.riva ? [[L.riva, false]] : []), ...L.isoleXY.map(q => [[...q, q[0]], true])].map(([P, chiusa]) => { const n = P.length, N = P.slice(1).map((q, i) => { const dx = q[0] - P[i][0], dy = q[1] - P[i][1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l, dx / l, dy / l, l]; }); /* per ogni tratto: normale verso l'acqua, a sinistra di chi va, poi verso e lunghezza */ return { P, N, V: P.map((_, i) => { const a = N[i - 1] || (chiusa ? N[n - 2] : N[0]), b = N[i] || (chiusa ? N[0] : N[n - 2]), x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; }) }; });
+export function bordo(L, x, y, o = {}) {
+  const Q = L.limiti; let d = x - Q.w; o.nx = -1; o.ny = 0; o.riva = false; if (Q.e - x < d) { d = Q.e - x; o.nx = 1; o.ny = 0; } if (Q.n - y < d) { d = Q.n - y; o.nx = 0; o.ny = 1; } if (y - Q.s < d) { d = y - Q.s; o.nx = 0; o.ny = -1; }
+  for (const { P, N, V } of nodi(L)) {
+    let m = 1e18, bx = 0, by = 0, si = 0, sq = 0; for (let i = 0; i < N.length; i++) { const p = P[i], n = N[i], ax = x - p[0], ay = y - p[1], q = ax * n[2] + ay * n[3], t = q < 0 ? 0 : q > n[4] ? n[4] : q, ex = ax - n[2] * t, ey = ay - n[3] * t, d2 = ex * ex + ey * ey; if (d2 < m) { m = d2; bx = ex; by = ey; si = i; sq = q < 0 ? -1 : q > n[4] ? 1 : 0; } }
+    const v = sq ? V[si + (sq > 0 ? 1 : 0)] : N[si], dentro = bx * v[0] + by * v[1] >= 0, l = Math.sqrt(m), k = (dentro ? l : -l) - L.margine; if (k < d) { d = k; o.riva = true; if (l > 1e-3) { const s = dentro ? -1 / l : 1 / l; o.nx = bx * s; o.ny = by * s; } else { o.nx = -v[0]; o.ny = -v[1]; } }
+  }
+  o.d = d; return o;
+}
+// il vento di una partita con dentro il posto e la marea: cosi' vento, onde, registrazione, stanza e servizio trovano tutti la stessa acqua. Sul Garda resta quello di sempre
+export const colPosto = (w, id, m) => { const L = luogo(id); if (L.id === 'garda') return w; const { marea: _, ...v } = w || {}; return { ...v, luogo: L.id, ...(L.corrente && { marea: marea(m) }) }; };
 export const MAREE = ['calante', 'stanca', 'crescente'];
 export const marea = m => (MAREE.includes(m) ? m : 'calante');
