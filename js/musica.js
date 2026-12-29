@@ -7,7 +7,7 @@ export const PEZZI = {
   ora: { lungo: 97.95918, tutto: 98.30918, davanti: .15, giro: true }, peler: { lungo: 96, tutto: 96.35, davanti: .15, giro: true }, via: { lungo: 30, tutto: 30.35, davanti: .15, letto: 8 }, molo: { lungo: 24, tutto: 24.35, davanti: .15, giro: true },
   vinta: { lungo: 15.2, tutto: 15.22, davanti: .02, fine: 12 }, piazzata: { lungo: 13, tutto: 13.02, davanti: .02, fine: 10 }, ultima: { lungo: 11, tutto: 11.02, davanti: .02, fine: 8 }, campione: { lungo: 21.6, tutto: 21.62, davanti: .02, fine: 18 },
 };
-export const VOL = { menu: .34, via: .30, pausa: .20, fine: .36 }; // i dischi sono a -16 LUFS (il molo a -21): cosi' la musica resta sotto al vento e all'acqua di una regata qualunque
+export const VOL = { menu: .28, via: .23, pausa: .20, fine: .30 }; // i dischi sono a -16 LUFS (il molo a -21, la partenza a -19). Misurato sulla pagina (test/orecchio.py): una regata con 12 nodi sta a -25 LUFS, e la musica da sei a dodici sotto; il menu, da solo, a -27
 const MENU = ['ora', 'peler'], FUORI = { menu: .7, via: .25, pausa: .25, fine: .5 }, DENTRO = { menu: 1.2, via: .5, pausa: .8, fine: .01 }, GIRI = 2; // GIRI: quante volte di fila gira un pezzo del menu prima di dare il cambio
 const ORDINE = ['ora', 'via', 'molo', 'piazzata', 'vinta', 'ultima', 'peler', 'campione'], stringi = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -30,7 +30,7 @@ export class Musica {
   get vuoi() { return this.cfg.musica !== false && this.cfg.sound !== false && !this.nascosta; }
   // uno alla volta, senza fretta; chi manca manca
   async carica() { for (const n of ORDINE) if (!this.file[n]) try { this.file[n] = await this.leggi(n); } catch { this.file[n] = null; } }
-  nasce(c) { this.c = c; this.giu = c.createGain(); this.giu.connect(c.destination); this.libero = c.currentTime + .05; }
+  nasce(c) { this.c = c; this.giu = c.createGain(); this.mare = c.createGain(); this.giu.connect(this.mare); this.mare.connect(c.destination); this.libero = c.currentTime + .05; }
   // decodificato quando serve, e buttato quando non serve piu': un pezzo del menu aperto occupa trentacinque mega
   prendi(n) {
     if (this.buf[n] || !this.file[n] || this.apre[n]) return this.buf[n] || null; const c = this.c, d = this.file[n].slice(0);
@@ -52,7 +52,7 @@ export class Musica {
     if (v && !this.a && t >= this.libero) this.comincia(v, t); if (this.a) this.segui(v, t); else if (!v && t > this.libero + .5) this.lascia();
   }
   comincia(v, t) {
-    const k = v.k; let n = k === 'menu' ? MENU[this.mio % MENU.length] : k === 'via' ? 'via' : k === 'pausa' ? 'molo' : null; if (k === 'menu' && this.file[n] === null) n = MENU[++this.mio % MENU.length];
+    const k = v.k; this.mare.gain.setTargetAtTime(this.aria = k === 'via' ? stringi((v.S.b?.AWS ?? 8) / 8, .5, 1.6) : 1, t, .01); let n = k === 'menu' ? MENU[this.mio % MENU.length] : k === 'via' ? 'via' : k === 'pausa' ? 'molo' : null; if (k === 'menu' && this.file[n] === null) n = MENU[++this.mio % MENU.length];
     if (k === 'fine') { n = !this.sentita.has(v.S) && this.com.get(v.S) || 'molo'; if (this.file[n] === null) n = 'molo'; } if (k === 'via' && v.s < .6) return; const b = this.prendi(n); if (!b) return; if (k === 'menu') this.lascia(n);
     const P = PEZZI[n], a = this.a = { k, S: v.S, n, t, vel: 1, e: 0, g: this.c.createGain(), src: [] }; a.g.connect(this.giu); let da = 0; if (k === 'via') { a.gira = v.s > P.lungo; da = P.lungo - v.s; if (da < 0) da = (da % P.letto + P.letto) % P.letto; a.p = da; }
     a.g.gain.setValueAtTime(0, t); a.g.gain.linearRampToValueAtTime(VOL[k], t + (n !== 'molo' && k === 'fine' ? .01 : k === 'fine' ? 1.5 : DENTRO[k])); a.vivo = this.suona(a, n, t, da, k === 'via' ? a.gira && P.letto : P.giro && P.lungo); if (k === 'fine') { if (n !== 'molo') { this.sentita.add(v.S); a.dopo = t + P.fine; this.prendi('molo'); } } if (k === 'menu') { a.cambia = t + P.lungo * GIRI - 2.6; this.mio++; }
@@ -62,7 +62,7 @@ export class Musica {
   segui(v, t) {
     const a = this.a; if (a.k === 'menu' && t > a.cambia) { this.basta(2.6, .9); return; }
     if (a.dopo && !a.molo) { const b = this.prendi('molo'); if (b) { const da = Math.max(a.dopo, a.dopo + 2 * Math.ceil((t + .03 - a.dopo) / 2)); a.molo = this.suona(a, 'molo', da, 0, PEZZI.molo.lungo); } } // attaccato alla battuta: il giro calmo entra dove l'arrivo si posa
-    if (a.k !== 'via') return;
+    if (a.k !== 'via') return; { const q = stringi((v.S.b?.AWS ?? 8) / 8, .5, 1.6); if (Math.abs(q - this.aria) > .04) { this.mare.gain.setTargetAtTime(this.aria = q, t, .8); } } // col vento leggero anche l'acqua tace: la musica resta sempre altrettanto sotto
     // gli ultimi secondi stanno attaccati all'orologio della regata, che puo' rallentare o fermarsi: di poco si rincorre senza che si senta, di tanto si salta
     const P = PEZZI.via, L = P.letto; a.p += (t - a.t) * a.vel; a.t = t; if (a.gira) { a.p %= L; if (v.s < P.lungo - .2) { a.gira = false; a.vivo.loop = false; } } let q = P.lungo - v.s; if (q < 0) q = (q % L + L) % L; let e = q - a.p; if (a.gira) e = ((e + L / 2) % L + L) % L - L / 2;
     if (Math.abs(e) > .18) { const g0 = a.g; g0.gain.cancelScheduledValues(t); g0.gain.setTargetAtTime(0, t, .012); a.vivo.stop(t + .08); a.g = this.c.createGain(); a.g.connect(this.giu); a.g.gain.setValueAtTime(0, t); a.g.gain.linearRampToValueAtTime(VOL.via, t + .06); a.gira = v.s > P.lungo; a.p = q; a.e = 0; a.vel = 1; a.vivo = this.suona(a, 'via', t, q, a.gira && L); a.src = [a.vivo]; this.salti = (this.salti || 0) + 1; return; }

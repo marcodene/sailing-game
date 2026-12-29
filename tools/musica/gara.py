@@ -194,6 +194,6 @@ if __name__ == '__main__':
     import sys, soundfile as sf
     for n in sys.argv[1:] or ['via', 'molo', 'vinta', 'piazzata', 'ultima', 'campione']:
         R = globals()[n](); P, x = R[0], R[1]; print(n); V = {'molo': -21, 'ultima': -18, 'piazzata': -16}.get(n, -15.5)
-        if n == 'via': x = maestro(P, x, -17.5, -1.5, .6, da=P.a(12), a=P.a(20)); x = x[R[2]:R[3]]; x[-sec(.25):] = 0; x *= db(np.interp(np.arange(len(x)) / SR, [0, 8, 10, 20, 25, 29], [-6.5, -6.5, -4.5, -2., -.7, 0]))[:, None] # cresce fino allo sparo
+        if n == 'via': x = maestro(P, x, -17.5, -1.5, .6, da=P.a(12), a=P.a(20)); x = x[R[2]:R[3]]; x[-sec(.25):] = 0; x *= db(-2.5) # cresce gia' da se' (banco): otto decibel dal primo secondo allo sparo, che bastano a sentirla salire sotto al vento
         else: x = maestro(P, x, V, -1.5, .75 if n in ('molo', 'ultima') else .55)
         sf.write(f'/tmp/b4musica/{n}.wav', x, SR, subtype='FLOAT'); print('  secondi', round(len(x) / SR, 3))
