@@ -56,7 +56,7 @@ export function passoCavo(b, dt, waves, Q, N) {
   const ali = !!b.scheda.ali; if (ali) { _v0.set(v); _J.fill(0); } _x0.set(p); for (let i = 0; i < 3; i++) for (let e = 0; e < 3; e++) { v[i * 3 + e] += F[i * 3 + e] / M3[i] * dt; p[i * 3 + e] += v[i * 3 + e] * dt; }
   const Vb = [b.u * sp + b.v * cph * cp, b.u * cp - b.v * cph * sp, b.heaveV]; b.x += Vb[0] * dt; b.y += Vb[1] * dt; b.heave += Vb[2] * dt; // lo scafo com'e' alla fine del passo
   for (let g = 0; g < 6; g++) { tiene(M3, p, 0, 1, BUSTO, 0); tiene(M3, p, 0, 2, GAMBE, 0); tiene(M3, p, 1, 2, PIEGA, 1); for (let i = 0; i < 3; i++) scafo(b, p, i, g === 5 ? Q : null, dt); }
-  b.x -= Vb[0] * dt; b.y -= Vb[1] * dt; b.heave -= Vb[2] * dt; for (let e = 0; e < 9; e++) v[e] = clamp((p[e] - _x0[e]) / dt, -25, 25) * (1 - .12 * dt); if (ali) appoggia(M3, v, Vb, dt);
+  b.x -= Vb[0] * dt; b.y -= Vb[1] * dt; b.heave -= Vb[2] * dt; for (let e = 0; e < 9; e++) v[e] = clamp((p[e] - _x0[e]) / dt, -25, 25) * (1 - .12 * dt); if (ali) appoggia(M3, v, Vb, dt); if (b.corrente) for (let i = 0; i < 3; i++) { p[i * 3] += b.w.cx * dt; p[i * 3 + 1] += b.w.cy * dt; } // l'acqua che corre porta via la barca e chi le e' appeso insieme
   // --- come va a finire
   c.giu = vw > TRAINO.vTesta && c.bag > .45 || testa > .8 && vw > 1 ? c.giu + dt : Math.max(0, c.giu - dt * .7); c.molle = T < 15 && c.bag > .3 && su <= 0 ? c.molle + dt : 0; c.st = c.q > .3 ? 'risale' : c.bag > .12 ? 'traino' : c.st === 'traino' && c.bag > .02 ? 'traino' : 'vola';
   if (c.q >= 1) return 'su'; if (c.giu > TRAINO.fiato || c.molle > TRAINO.molle) return 'via'; return null;

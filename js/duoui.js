@@ -78,7 +78,7 @@ export class DueUI {
   aggancia() { this.a.input.altro = () => (this.a.S()?.duo ? this.leggi() : null); }
   umani() { this.tast.ruolo = { ...this.a.cfg.duo.ruolo }; return opzioniDuo('regata', {}, this.chi()); } // in rete il resto lo decide la stanza
   chi() { return this.tast.ruolo.sx === 'timoniere' ? { timoniere: 'sx', prodiere: 'dx' } : { timoniere: 'dx', prodiere: 'sx' }; }
-  opzioni(seed) { const c = this.a.cfg; return opzioniDuo(c.mode, { barca: c.barca, holder: c.holder, help: c.help, mate: c.mate, rival: c.rival, rivali: c.rivali || 1, percorso: c.percorso, laps: c.laps, len: c.len, wind: c.wind, danni: c.danni !== false, consigli: c.aiuto !== false, auto: c.auto, seed }, this.chi()); }
+  opzioni(seed) { const c = this.a.cfg; return opzioniDuo(c.mode, { barca: c.barca, holder: c.holder, help: c.help, mate: c.mate, rival: c.rival, rivali: c.rivali || 1, percorso: c.percorso, laps: c.laps, len: c.len, wind: c.wind, luogo: c.luogo, marea: c.marea, danni: c.danni !== false, consigli: c.aiuto !== false, auto: c.auto, seed }, this.chi()); }
 
   // --- carta prima di partire: chi sta dove, quali tasti. Si parte quando tutti e due premono la maiuscola ---
   // dopo: che cosa fare quando sono pronti, se non e' una partenza (in rete la carta si guarda dalla stanza)
