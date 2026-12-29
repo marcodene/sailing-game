@@ -7,7 +7,7 @@ export const PEZZI = {
   ora: { lungo: 97.95918, tutto: 98.30918, davanti: .15, giro: true }, peler: { lungo: 96, tutto: 96.35, davanti: .15, giro: true }, via: { lungo: 30, tutto: 30.35, davanti: .15, letto: 8 }, molo: { lungo: 24, tutto: 24.35, davanti: .15, giro: true },
   vinta: { lungo: 15.2, tutto: 15.22, davanti: .02, fine: 12 }, piazzata: { lungo: 13, tutto: 13.02, davanti: .02, fine: 10 }, ultima: { lungo: 11, tutto: 11.02, davanti: .02, fine: 8 }, campione: { lungo: 21.6, tutto: 21.62, davanti: .02, fine: 18 },
 };
-export const VOL = { menu: .28, via: .23, pausa: .20, fine: .30 }; // i dischi sono a -16 LUFS (il molo a -21, la partenza a -19). Misurato sulla pagina (test/orecchio.py): una regata con 12 nodi sta a -25 LUFS, e la musica da sei a dodici sotto; il menu, da solo, a -27
+export const VOL = { menu: .28, via: .19, pausa: .20, fine: .30 }; // i dischi sono a -16 LUFS (il molo a -21, la partenza a -19). Misurato sulla pagina (test/orecchio.py): una regata con 12 nodi sta a -25 LUFS, e la musica da sei a dodici sotto; il menu, da solo, a -27
 const MENU = ['ora', 'peler'], FUORI = { menu: .7, via: .25, pausa: .25, fine: .5 }, DENTRO = { menu: 1.2, via: .5, pausa: .8, fine: .01 }, GIRI = 2; // GIRI: quante volte di fila gira un pezzo del menu prima di dare il cambio
 const ORDINE = ['ora', 'via', 'molo', 'piazzata', 'vinta', 'ultima', 'peler', 'campione'], stringi = (v, a, b) => Math.min(b, Math.max(a, v));
 

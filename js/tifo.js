@@ -30,7 +30,7 @@ export class Tifo {
   // ---------- a ogni fotogramma ----------
   // P: la tribuna; t: l'ora della partita; dt: quanto e' passata da prima (zero o meno: un salto, non si sente niente); io: chi ascolta; w: il vento; stato: 'su' si sente, 'fine' il foglio e' aperto e le voci si spengono da sole, null silenzio
   passo(P, t, dt, io, w, stato) {
-    const s = this.snd, u = this.uscita(); if (!u || !this.apri()) return; const o = s.ora, c = s.c; if (stato !== this.st || c !== this.cU) { this.st = stato; this.cU = c; const g = u.gain; g.cancelScheduledValues?.(o); if (stato === 'fine') g.setTargetAtTime(0, o + 2.6, 1.9); else g.setTargetAtTime(stato && s.on ? V0 : 0, o, .12); } this.io = io; this.w = w;
+    const s = this.snd, u = this.uscita(); if (!u || !this.b && stato !== 'su' || !this.apri()) return; const o = s.ora, c = s.c; if (stato !== this.st || c !== this.cU) { this.st = stato; this.cU = c; const g = u.gain; g.cancelScheduledValues?.(o); if (stato === 'fine') g.setTargetAtTime(0, o + 2.6, 1.9); else g.setTargetAtTime(stato && s.on ? V0 : 0, o, .12); } this.io = io; this.w = w;
     if (stato === 'su' && s.on !== this.on) { this.on = s.on; u.gain.setTargetAtTime(s.on ? V0 : 0, o, .1); }
     if (stato && s.on && dt > 0 && dt < 1) { P?.fra(t - dt, t, m => this.momento(P, m, t)); if (stato === 'su') this.uccelli(dt); }
     this.vivi = this.vivi.filter(v => { if (v.c !== c || o > v.fine) return false; const q = v.P ? v.P.dove(v.q, t, v.o ||= {}) : v.o; if (q) this.regola(v, q, o, .08); return true; }); this.motore(P, t, stato === 'su' && s.on, o, c);
