@@ -18,9 +18,9 @@ const cassetto = (come, f) => new Promise((si, no) => { try { const q = indexedD
 // E' una delle barche leggere della flotta, che in questa regata non serve a nessuno, con addosso un velo solo. Non tocca l'acqua, non fa ombra, non si specchia, non manda aria sporca: c'e' solo da vedere.
 const LONTANO = 11, VICINO = 4.5, OCCHIO = [5, 9]; // metri: piu' vicina di cosi' alla mia svanisce, altrimenti alla partenza sarebbero una dentro l'altra; e svanisce anche se passa addosso a chi guarda
 class Spettro {
-  constructor(f, R, nome, t) {
+  constructor(f, R, nome, t, veste) {
     this.f = f; this.R = R; this.nome = nome; this.t = t; /* in quanto ha finito */ this.b = Registro.nuova(R.classe); this.e = { leg: '', lap: 1 }; this.k = 0; const velo = new THREE.MeshStandardMaterial({ color: '#e6f6ff', roughness: .85, metalness: 0, envMapIntensity: .9, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }); velo.forceSinglePass = true;
-    const V = f.m.rig, L = [f.l.corpo, V.rb?.m, ...[f.grandi, f.piccole].flatMap(S => Object.values(S).map(s => s.m))].filter(Boolean); this.vestiti = L.map(m => [m, m.material, m.renderOrder]); this.veli = L.map(m => { const v = velo.clone(); v.forceSinglePass = true; v.userData = m.material.userData; m.material = v; m.renderOrder = 30; if (m === V.rb?.m) v.visible = false; return v; }); /* niente filetti. Chi muove le vele scrive nelle manopole della loro stoffa: le manopole restano, anche se nessuno le guarda */
+    const V = f.m.rig, L = [f.l.corpo, V.rb?.m, ...[f.grandi, f.piccole].flatMap(S => Object.values(S).map(s => s.m))].filter(Boolean); this.vestiti = L.map(m => [m, m.material, m.renderOrder]); const tele = new Set(veste ? [f.grandi, f.piccole].flatMap(S => ['main', 'jib', 'gen'].map(k => S[k].m)) : []); this.veli = L.map(m => { const v = velo.clone(); v.forceSinglePass = true; if (tele.has(m)) { v.map = m.material.map; v.color.set('#ffffff'); } /* chi ha scelto le sue vele si riconosce anche sotto il velo: numero e disegno */ v.userData = m.material.userData; m.material = v; m.renderOrder = 30; if (m === V.rb?.m) v.visible = false; return v; }); /* niente filetti. Chi muove le vele scrive nelle manopole della loro stoffa: le manopole restano, anche se nessuno le guarda */
     f.reset(true); this.ombre = f.ombre; f.ombre = () => { }; f.om = null; for (const m of [f.sagoma, ...L]) m.castShadow = false;
   }
   via() { for (const [m, mat, o] of this.vestiti) { m.material = mat; m.renderOrder = o; } delete this.f.ombre; this.f.om = undefined; this.f.reset(false); for (const v of this.veli) v.dispose(); }
@@ -32,7 +32,7 @@ class Spettro {
 }
 
 export class GiornoUI {
-  // a: { cfg, store, refresh, begin, toMenu, rivedi, puoRivedere, inDue, registro, tocco, libera(): una barca leggera che nessuno usa, punto(...): dove sta una barca sullo schermo, sole, stato(), veste(f) }
+  // a: { cfg, store, refresh, begin, toMenu, rivedi, puoRivedere, inDue, registro, tocco, libera(aspetto): una barca leggera che nessuno usa, vestita cosi' se chi l'ha portata l'aveva scelto, punto(...): dove sta una barca sullo schermo, sole, stato(), veste(f) }
   constructor(a) { this.a = a; const c = a.cfg; c.regata ||= 'flotta'; c.giorno = { migliori: {}, ...c.giorno }; c.giorno.segno ||= [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); this.v = {}; this.quando = {}; this.nastri = new Map(); this.S = null; this.spettro = null; this.giu = new Set(); addEventListener('keydown', e => this.tasto(e)); addEventListener('keyup', e => this.giu.delete(e.code)); }
   get attivo() { return this.a.cfg.mode === 'regata' && this.a.cfg.regata === 'giorno'; }
   get classe() { return this.a.inDue() ? 'due' : this.a.cfg.role; }
@@ -73,7 +73,7 @@ export class GiornoUI {
   async fantasma(S) {
     const { classe: c, giorno: g } = S.giorno; let u = null, nome = '', fatto = null; if (rete()) try { const v = !this.v[c] || Date.now() - this.v[c].letta > 6e4 ? await this.leggi(c) : this.v[c], f = v?.giorno === g && v.fantasma; if (f) { fatto = f.t; u = this.nastri.get(f.id); if (!u) { u = new Uint8Array(await (await this.chiedi(`${g}/${c}/${f.id}`)).arrayBuffer()); this.nastri.clear(); this.nastri.set(f.id, u); } nome = v.righe[0]?.io ? T('il tuo migliore') : f.nome; } } catch { u = null; }
     if (!u && this.mio(c, g)) { fatto = this.mio(c, g).t; u = this.nastri.get('mio ' + c) || await cassetto('readonly', s => s.get(c)).then(x => (x?.giorno === g ? x.u : null)).catch(() => null); nome = T('il tuo migliore'); } if (!u || this.S !== S) return;
-    const R = await Registro.leggi(u), e = { leg: '', lap: 1 }, b = Registro.nuova(R.classe); if (this.S !== S || S.over || S.b.t > R.a) return; const f = this.a.libera(); if (!f) return; const strada = t => { R.metti(0, t, b, e); return S.flotta.strada({ b, leg: e.leg || 'via', lap: e.lap || 1, time: 0 }); }; S.giorno.passoF = new Passo(strada, R.da, R.a); this.a.veste(f); this.spettro = new Spettro(f, R, nome, fatto); S.spettro = this.spettro.b;
+    const R = await Registro.leggi(u), e = { leg: '', lap: 1 }, b = Registro.nuova(R.classe); if (this.S !== S || S.over || S.b.t > R.a) return; const vestito = R.nome(0)?.aspetto, f = this.a.libera(vestito); if (!f) return; const strada = t => { R.metti(0, t, b, e); return S.flotta.strada({ b, leg: e.leg || 'via', lap: e.lap || 1, time: 0 }); }; S.giorno.passoF = new Passo(strada, R.da, R.a); this.a.veste(f); this.spettro = new Spettro(f, R, nome, fatto, vestito); S.spettro = this.spettro.b;
   }
   // ogni fotogramma. acc: quanto manca al prossimo passo di fisica
   disegna(S, dt, acc, cam) {

@@ -18,7 +18,7 @@ const media = (C, x0, y0, x1, y1, t, o) => { let a = 0, c = 0; for (const [q, w]
 
 // Di quanti metri la corrente porta la barca da qui a quando arriva alla sua meta: est, nord. Prima del via la meta e' essere al proprio posto quando suona
 export function deriva(R, e, ai, clock) {
-  const b = e.b, C = R.corrente, o = e.corso ||= { gamba: '', t: 0, x: 0, y: 0 }, g = e.leg + e.lap; if (e.leg === 'fine') { o.x = o.y = 0; return o; }
+  const b = e.b, C = R.corrente, o = e.corso ||= { gamba: '', t: 0, x: 0, y: 0 }, g = e.leg + e.lap + '.' + (e.k || 0); if (e.leg === 'fine') { o.x = o.y = 0; return o; }
   const [mx, my] = R.target(e), u = media(C, b.x, b.y, mx, my, b.t, V1); let t;
   if (e.leg === 'via' && clock < 0) t = -clock;
   else {
@@ -53,6 +53,6 @@ export function staLargo(R, e, ai) {
 }
 
 // Da dove si parte perche' fra s secondi, andando come nell'acqua ferma, si sia dove si sarebbe la' : tanto piu' su o piu' giu' quanto la corrente porta. Mai oltre la linea, mai a riva. p: est, nord
-export function aMonte(R, p, s, t = 0) { const C = R.corrente; if (!C) return p; let [x, y] = p; for (let i = 0; i < 2; i++) { C.in((x + p[0]) / 2, (y + p[1]) / 2, t, C0); x = p[0] - C0.cx * s; y = p[1] - C0.cy * s; } let [a, r] = R.ar(x, y); [x, y] = R.pt(Math.min(a, -9), r); if (R.luogo?.riva) { const o = bordo(R.luogo, x, y, B0); if (o.d < 15) { x -= o.nx * (15 - o.d); y -= o.ny * (15 - o.d); } } return [x, y]; }
+export function aMonte(R, p, s, t = 0) { const C = R.corrente; if (!C) return p; let [x, y] = p; for (let i = 0; i < 2; i++) { C.in((x + p[0]) / 2, (y + p[1]) / 2, t, C0); x = p[0] - C0.cx * s; y = p[1] - C0.cy * s; } [x, y] = R.indietro(x, y, 9); if (R.luogo?.riva) { const o = bordo(R.luogo, x, y, B0); if (o.d < 15) { x -= o.nx * (15 - o.d); y -= o.ny * (15 - o.d); } } return [x, y]; }
 // quanto in fretta ci si avvicina a un punto fermo sul fondo, m/s
 export function versoLa(b, x, y) { const v = b.sulFondo(V0), dx = x - b.x, dy = y - b.y, d = Math.hypot(dx, dy) || 1; return (v[0] * dx + v[1] * dy) / d; }

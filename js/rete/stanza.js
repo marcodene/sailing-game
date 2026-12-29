@@ -5,6 +5,7 @@ import { NOMI } from '../nomi.js';
 import { BARCHE } from '../barche/tutte.js';
 import { luogo, marea, bordo } from '../luoghi.js';
 import { Torneo, PROVE, ISCRITTI, PAUSA } from './torneo.js';
+import { aspettoPulito, equipaggio as vestiti } from '../aspetto.js';
 export const ALFABETO = '23456789BCDFGHJKMNPQRSTVWXYZ'; // 28 segni: senza 0 1 I L O U che si confondono e senza vocali, cosi' non escono parole
 export const nuovoCodice = caso => Array.from({ length: 6 }, () => ALFABETO[Math.floor(caso() * ALFABETO.length)]).join('');
 export const codicePulito = t => { const c = String(t || '').toUpperCase().replace(/[\s\-.#]/g, ''); return c.length === 6 && [...c].every(k => ALFABETO.includes(k)) ? c : null; };
@@ -48,10 +49,10 @@ export class Stanza {
   // apri(n): il posto e' suo, da adesso gli si puo' scrivere. Torna il numero del posto, oppure { no: motivo }
   entra(m, apri) {
     if ((m.v | 0) !== PROTOCOLLO) return { no: 'versione' }; const t = typeof m.gettone === 'string' ? m.gettone : ''; if ((t && this.banditi.has(t)) || this.banditi.has(m.ricordo)) return { no: 'cacciato' };
-    const v = this.vecchia(m, t); if (v?.no) return v; if (v) return this.rientra(v, apri); const T = this.aperto; if (T && T.eq.length + new Set([...this.g.values()].filter(p => !T.di(p.barca)).map(p => p.barca)).size >= ISCRITTI) return { no: 'piena' };
+    const v = this.vecchia(m, t); if (v?.no) return v; if (v) { if (typeof m.aspetto === 'string') v.aspetto = aspettoPulito(m.aspetto); return this.rientra(v, apri); } const T = this.aperto; if (T && T.eq.length + new Set([...this.g.values()].filter(p => !T.di(p.barca)).map(p => p.barca)).size >= ISCRITTI) return { no: 'piena' };
     let n = 0; const presi = new Set([...this.barche.map(b => b.n), ...[...this.g.values()].map(p => p.barca), ...(this.torneo?.numeri || [])]); while (this.g.has(n) || presi.has(n)) n++; if (this.scafi >= this.posti) return { no: 'piena' };
     const usati = new Set([...[...this.g.values()].map(p => p.nome), ...(this.torneo?.nomi || [])]), liberi = NOMI.filter(n => !usati.has(n)); let nome = nomePulito(m.nome); if (!nome || (this.pubblica && !liberi.includes(nome))) { const L = liberi.length ? liberi : NOMI; nome = L[Math.floor(this.caso() * L.length)]; } if (usati.has(nome)) { let k = 2; while (usati.has(nome + ' ' + k)) k++; nome += ' ' + k; }
-    const p = this.persona({ n, nome, gettone: Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(this.caso() * 16)]).join(''), barca: n, ruolo: ruoloPulito(m.ruolo) }); this.g.set(n, p); if (this.capo === null) this.capo = n; apri(n); this.benvenuto(p); this.cambio(); return n;
+    const p = this.persona({ n, nome, gettone: Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(this.caso() * 16)]).join(''), barca: n, ruolo: ruoloPulito(m.ruolo), aspetto: aspettoPulito(m.aspetto) }); this.g.set(n, p); if (this.capo === null) this.capo = n; apri(n); this.benvenuto(p); this.cambio(); return n;
   }
   persona(p) { return { pronto: false, su: true, giu: 0, dal: this.ora(), visto: this.ora(), corre: false, assente: false, muto: false, ...p }; }
   // Chi c'era gia'. Il gettone dice chi e' (ricordo: quello di una scheda chiusa sullo stesso computer, vale solo se lei non c'e' piu'); in un torneo ritrova barca e punti anche chi aveva perso il posto, e basta lo stesso nome se viene da un altro computer (nelle stanze pubbliche no: li' i nomi si pescano da un elenco)
@@ -121,6 +122,7 @@ export class Stanza {
     if (m.t === 'esci') return this.togli(n, 'uscito'); if (m.via !== undefined && m.via !== this.via) return; // parla di una prova di prima: il suo filo era fermo
     if (m.t === 'pronto') { p.pronto = !!m.si; return this.cambio(); }
     if (m.t === 'ruolo') return this.ruolo(p, ruoloPulito(m.ruolo));
+    if (m.t === 'aspetto') { p.aspetto = aspettoPulito(m.aspetto); return; } // si vede dalla prossima partenza
     if (m.t === 'barca') return this.insieme(p, m.con);
     if (m.t === 'entro' && gara && this.libera && !p.corre) return this.entro(p);
     if (m.t === 'riparata' && gara && p.corre && this.libera) { const b = this.sua(n); if (!b || b.porta !== n) return; delete this.danni[b.n]; this.tutti({ t: 'riparata', n: b.n }); return this.salva(); } // fuori dalla regata la barca si rimette a posto: chi arriva dopo non deve ritrovarla rotta
@@ -149,7 +151,8 @@ export class Stanza {
     const posti = this.barche.map((b, i) => i); for (let i = posti.length - 1; i > 0; i--) { const j = Math.floor(this.caso() * (i + 1)); [posti[i], posti[j]] = [posti[j], posti[i]]; } this.barche.forEach((b, i) => { b.posto = posti[i]; }); // il posto sulla linea si tira a sorte
     if (T ? T.iscrivi(this.barche, [...this.g.values()]) || T !== prima : prima) this.annuncia(); this.cambio();
   }
-  equipaggio(q, x) { const [h, c] = !x ? [q] : q.ruolo === 'timoniere' ? [q, x] : [x, q]; return { nome: x ? h.nome + ' + ' + c.nome : q.nome, eq: x ? [h.n, c.n] : q.ruolo === 'due' ? [q.n, q.n] : q.ruolo === 'prodiere' ? [null, q.n] : [q.n, null] }; }
+  // aspetto: com'e' vestita la barca (js/aspetto.js). In due vele, scafo e numero sono di chi ha il numero della barca, cioe' di chi c'era per primo
+  equipaggio(q, x) { const [h, c] = !x ? [q] : q.ruolo === 'timoniere' ? [q, x] : [x, q], a = x ? vestiti((q.n === q.barca ? q : x).aspetto, h.aspetto, c.aspetto) : q.aspetto; return { ...(a ? { aspetto: a } : null), nome: x ? h.nome + ' + ' + c.nome : q.nome, eq: x ? [h.n, c.n] : q.ruolo === 'due' ? [q.n, q.n] : q.ruolo === 'prodiere' ? [null, q.n] : [q.n, null] }; }
   // vela libera: si entra nel lago quando si vuole. Chi ha un compagno gia' in acqua sale sulla sua barca, gli altri partono vicino a chi c'e'
   entro(p) {
     const q = this.compagno(p), b = q?.corre && this.sua(q.n); p.corre = true; p.pronto = p.assente = p.muto = false; if (b) Object.assign(b, this.equipaggio(p, q)); else { let n = p.barca; while (this.barche.some(b => b.n === n && !b.via)) n++; const usati = new Set(this.barche.filter(b => !b.via).map(b => b.posto)); let posto = 0; while (usati.has(posto)) posto++; const dove = this.vicino(); this.barche = this.barche.filter(b => b.n !== n); this.barche.push({ n, ...this.equipaggio(p), porta: p.n, posto, ...(dove ? { dove } : null) }); delete this.danni[n]; delete this.multe[n]; this.ultimo.delete(n); this.arb.togli(n); }
