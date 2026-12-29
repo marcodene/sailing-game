@@ -50,7 +50,7 @@ export const DIFETTI = {
 };
 export function corri({ kn = 12, seed = 1, laps = 1, len = 260, rivali = 0, avversari, difetto = 'pulita', max = 1500, wind, skill = 'esperto', noise = 0, prepara, ingressi, opzioni = {}, segna = true }) {
   const S = new Session({ mode: 'regata', role: 'timoniere', holder: 'crew', wind: wind || vento(kn), seed, laps, len, help: 'normale', mate: 'buono', rival: rivali || avversari ? 'buono' : null, rivali, avversari, consigli: false, danni: false, ...opzioni }), G = new Diario(); if (segna) G.nuovo(S);
-  const [, prima, poi] = DIFETTI[difetto]; if (!ingressi) { S.pilota(true); const a = S.auto, b = S.b; a.k = { ...SKILL[skill], noise: SKILL[skill].noise * noise }; a.lateStart = -1; a.modo = { giu: .4 }; a.issaT = .4; a.voce = .25; a.tk = .74; prima?.(S, a, b); if (poi) dopo(a, 'step', () => poi(S, a, b, b.cmd)); }
+  const [, prima, poi] = DIFETTI[difetto]; if (!ingressi) { S.pilota(true); const a = S.auto, b = S.b; a.k = { ...SKILL[skill], delay: SKILL[skill].delay * (a.uso.pronti || 1), noise: SKILL[skill].noise * noise }; a.lateStart = -1; a.modo = { giu: .4 }; a.issaT = .4; a.voce = .25; a.tk = .74; prima?.(S, a, b); if (poi) dopo(a, 'step', () => poi(S, a, b, b.cmd)); }
   prepara?.(S); while (!S.me.done && S.clock < max && !S.over) { S.step(DT, ingressi ? ingressi(S) : {}); S.ev.length = S.msgs.length = 0; S.msg = null; if (ingressi && S.b.mode === 'capsized' && S.b.capT > 2.5) S.righting(); }
   return { S, G, T: S.me.done ? S.me.time : null, caps: S.stats.caps };
 }
