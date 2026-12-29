@@ -45,7 +45,7 @@ function rippleTex(n = 256) { // increspature: normale (rg) e altezza (b), ripet
 }
 
 // i luoghi oltre al Garda: ognuno costruisce la sua terra la prima volta che lo si sceglie
-const SCENE = { sanfrancisco: () => import('./paesaggi/sanfrancisco.js'), nazare: () => import('./paesaggi/nazare.js') }, NIENTE = async () => { };
+const SCENE = { sanfrancisco: () => import('./paesaggi/sanfrancisco.js') }, NIENTE = async () => { };
 export class World {
   constructor(renderer, scene, q) {
     this.r = renderer; this.scene = scene; this.q = q; this.noise = noiseTex(); this.ripple = rippleTex(); this.bub = foamTexture();
