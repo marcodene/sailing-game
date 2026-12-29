@@ -1,13 +1,17 @@
-// San Francisco vista dall'acqua, fra il ponte e Alcatraz. Terra ed edifici dai dati aperti (tools/luoghi.py), ponte e monumenti costruiti qui.
+// San Francisco vista dall'acqua, fra il ponte e Alcatraz. Terra, edifici e riva dai dati aperti (tools/luoghi.py), ponte, isola e monumenti costruiti a mano nelle loro misure, nebbia che entra dal Golden Gate (luce.js).
 import * as THREE from '../../vendor/three.module.min.js';
 import { Terra } from '../terra.js';
-import { Forme, materia, T } from './forme.js';
+import { Forme, materia } from './forme.js';
 import { Citta } from './citta.js';
+import { isola } from './isola.js';
+import { VOLTA } from './luce.js';
 import { ponte, veli } from './goldengate.js';
-export async function fai({ world, L, l, G, gruppo, shared, leggera, dir, tick, sole }) {
-  const terra = await new Terra(gruppo, shared, G, leggera, dir).build(k => tick(.8 * k)), D = terra.D;
-  const citta = new Citta(D, shared, G, leggera); gruppo.add(citta.m);
-  const F = new Forme(), mat = materia(shared, G); ponte(F); const corpo = F.maglia(mat); gruppo.add(corpo); veli(shared, G, gruppo);
-  const cielo = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: shared, vertexShader: world.skyM.material.vertexShader, fragmentShader: G.SKY + G.HAZEF + 'varying vec3 vD; void main(){ vec3 d=normalize(vD); vec3 c=skyBase(d); c+=vec3(1.,.95,.86)*smoothstep(.99965,.9999,dot(d,uSun))*18.; gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }' });
-  await tick(1); return { cielo, terra, citta, corpo, get triangoli() { return terra.tris + citta.triangoli + F.triangoli; } };
+import { monumenti, alcatraz, bayBridge, TOLTI } from './monumenti_sf.js';
+export async function fai({ world, L, l, G, gruppo, shared, leggera, dir, tick }) {
+  const terra = await new Terra(gruppo, shared, G, leggera, dir).build(k => tick(.8 * k)), D = terra.D, via = TOLTI(L); let tris = terra.tris;
+  const citta = new Citta(D, shared, G, leggera, (x, y, h) => via.some(([a, b, r, q]) => Math.hypot(x - a, y - b) < r && h > q)); gruppo.add(citta.m); tris += citta.triangoli; await tick(.85);
+  for (const q of D.isole || []) { const m = await isola(q, dir, shared, G); gruppo.add(m); tris += m.triangoli; }
+  const F = new Forme(), mat = materia(shared, G); ponte(F); alcatraz(F); monumenti(F, L); bayBridge(F, L); gruppo.add(F.maglia(mat)); tris += F.triangoli; veli(shared, G, gruppo); await tick(.95);
+  const cielo = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: shared, vertexShader: world.skyM.material.vertexShader, fragmentShader: G.SKY + G.HAZEF + VOLTA(l) });
+  await tick(1); return { cielo, terra, citta, triangoli: tris };
 }

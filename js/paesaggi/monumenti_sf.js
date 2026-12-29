@@ -4,7 +4,7 @@ import { versoGioco } from '../luoghi.js';
 import { T } from './forme.js';
 const BIANCO = [.74, .73, .69], CEMENTO = [.40, .385, .34], TEGOLA = [.30, .125, .065], GR = Math.PI / 180;
 // dove la scatola vera va tolta: posto, raggio, altezza oltre la quale
-export const TOLTI = L => [[37.79520, -122.40279, 34, 0], [37.80237, -122.40583, 22, 0], [37.81056, -122.47707, 60, 0], [37.80198, -122.44840, 46, 0], [37.79198, -122.40382, 40, 60], [37.78975, -122.39653, 60, 0]].map(([a, b, r, h]) => [...versoGioco(L, a, b), r, h]);
+export const TOLTI = L => [[37.79520, -122.40279, 34, 0], [37.80237, -122.40583, 22, 0], [37.81056, -122.47707, 60, 0], [37.80198, -122.44840, 46, 0], [37.79198, -122.40382, 40, 60], [37.78975, -122.39653, 60, 0]].map(([a, b, r, h]) => [...versoGioco(L, a, b), r, h]).concat([[1069, -58, 48, 0]]);
 export function monumenti(F, L) {
   const via = (la, lo) => versoGioco(L, la, lo), giro = -(L.giro - 0) * GR, GRIGLIA = (L.giro - 81.2) * GR; // le vie a nord di Market guardano a 81,2 gradi veri; angolo in assi di gioco, antiorario
   // Transamerica: 260 m, piramide di quarzo bianco con le due ali e la guglia d'alluminio di 65 m
