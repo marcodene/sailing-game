@@ -457,7 +457,9 @@ def _bosco(C1, G1, C4, G4, V1, V4, Q, G, S, A, B, lin, marin):
 def mosso(C, k, d=1):  # quanto cambia la luce da un punto all'altro: un prato e' liscio, un bosco no
     Y = LIN[C] @ np.array([.25, .65, .10], np.float32); m = cv2.blur(Y, (k, k)); q = cv2.blur(Y * Y, (k, k)); v = np.sqrt(np.maximum(q - m * m, 0)) / (m + .004); return np.clip(v[::d, ::d] * 255, 0, 255).astype(np.uint8)
 def bosco():
-    A, B = zone_bosco(); C1, C4 = np.load(F('c1_grezzo.npy'), mmap_mode='r'), np.load(F('c4_grezzo.npy')); os.path.exists(F('bosco_fine.npy')) and os.remove(F('bosco_fine.npy')); superficie(); superficie_senza = dem(True); o = _bosco(np.asarray(C1), np.array(CO['c1'][:3]), C4, np.array(CO['c4'][:3]), mosso(np.asarray(C1), 9, 4), mosso(C4, 5), dem(), GG, superficie_senza, A, B, LIN if L['pre'] == 'sf' else (LIN ** .86 * .93).astype(np.float32), L['pre'] == 'sf'); np.save(F('chiome.npy'), o); h = o[..., 0] / 10.; print('chiome', (h > 0).sum(), 'alte', np.percentile(h[h > 0], [5, 50, 95]))
+    A, B = zone_bosco(); C1, C4 = np.load(F('c1_grezzo.npy'), mmap_mode='r'), np.load(F('c4_grezzo.npy')); os.path.exists(F('bosco_fine.npy')) and os.remove(F('bosco_fine.npy')); superficie(); superficie_senza = dem(True); o = _bosco(np.asarray(C1), np.array(CO['c1'][:3]), C4, np.array(CO['c4'][:3]), mosso(np.asarray(C1), 9, 4), mosso(C4, 5), dem(), GG, superficie_senza, A, B, LIN, L['pre'] == 'sf')
+    if L['pre'] == 'nz': o[..., 1:4] = np.round(np.sqrt(np.clip(((o[..., 1:4] / 255.) ** 2 * .25) ** .86 * .93 / .25, 0, 1)) * 255)  # le stesse macchie schiarite del suolo (LUX)
+    np.save(F('chiome.npy'), o); h = o[..., 0] / 10.; print('chiome', (h > 0).sum(), 'alte', np.percentile(h[h > 0], [5, 50, 95]))
     r, x0, y1, w, hh = GR['fine']; X, Y = xy('fine'); q = cv2.remap(h.astype(np.float32), ((X - BX) / BC - .5).astype(np.float32), ((BY - Y) / BC - .5).astype(np.float32), cv2.INTER_NEAREST); np.save(F('bosco_fine.npy'), q.astype(np.float32)); superficie()
 
 # ---------- maglia ----------
