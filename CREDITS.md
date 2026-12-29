@@ -43,7 +43,6 @@ The people watching, the horns, the gulls and the engine are real recordings, cu
 | A shout | whoooo.mp3, freesound.org 361074 | Topschool | CC0 | rochasaurus-rex |
 | A group cheering | Group_Yay_Cheer.wav, freesound.org 393402 | Stevedrums | CC0 | rochasaurus-rex |
 | A group cheering | BerlinGameScene.com Crowd Cheer 1, freesound.org 267249 | BerlinGameScene | CC0 | karaoke-app |
-| A group cheering | G29-44-Fight Crowd Yelling, freesound.org 438404 | craigsmith | CC0 | 1---7 |
 | "Oooh" | Crowd Oooh.wav, freesound.org 324890 | Adam_N | CC0 | karaoke-app |
 | "Oooh" | Soccer stadium Oehh, freesound.org 494362 | Sandermotions | CC0 | kokpar_app |
 | Laughter | Man's laugh, freesound.org 670839 | quavosh | CC0 | rochasaurus-rex |
