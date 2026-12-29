@@ -9,6 +9,11 @@ Quattro onde lunghe piu' tre corte, con altezza e periodo dell'Ora a Torbole (mi
 - Con 14 nodi in poppa senza gennaker, muovendo i pesi col ritmo dell'onda si guadagna il 5% di velocita' lungo il vento rispetto a stare fermi.
 - Con 20 nodi e il gennaker la barca supera le onde e salta 5-7 volte al minuto.
 
+## Un altro mare
+- Dove l'acqua corre (San Francisco) le onde vanno con lei: contro corrente piu' corte, piu' alte e piu' ripide finche' si rompono, a favore piu' lunghe e piu' basse. La regola e i numeri: `docs/CORRENTE.md`.
+- Nell'oceano (Nazaré) l'onda lunga non viene col vento: arriva da 300 gradi veri, due metri e mezzo ogni dodici secondi se non si sceglie altro, e il mare del vento le passa sopra di traverso. I due cursori muovono lei. Davanti a Praia do Norte il fondale sale: l'onda cresce fino a 1,75 volte e si rompe.
+- Dappertutto le onde sono una somma sola: la barca, chi nuota, le boe e l'acqua disegnata leggono le stesse (`Waves`, `ONDE_GLSL` in `js/wind.js`). Quanto valgono in un punto lo dice `monta`.
+
 ## Pesi avanti e indietro
 Ognuno ha il suo posto lungo la barca (`aftH`, `aftC`: -1 a prua, 1 a poppa).
 
