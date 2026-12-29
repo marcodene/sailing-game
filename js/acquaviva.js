@@ -12,7 +12,7 @@ export function corre(m) {
 
 // Una boa nella corrente si corica da quella parte e affonda un poco. Si chiama dopo course.update, che la mette sulle onde
 const O = {};
-export function corica(course, C, t) { for (const i of course.items || []) { C.in(i.x, i.y, t, O); const v = Math.hypot(O.cx, O.cy); if (v < .05) continue; const barca = i.o === course.com || course.barche?.includes(i.o), a = Math.min(.46, .19 * v * v + .02) * (barca ? .10 : 1) / v; i.o.rotation.z -= a * O.cx; i.o.rotation.x -= a * O.cy; if (!barca) i.o.position.y -= Math.min(.16, .09 * v * v); } }
+export function corica(course, C, t) { for (const i of course.items || []) { C.in(i.x, i.y, t, O); const v = Math.hypot(O.cx, O.cy); if (v < .05) continue; const barca = i.o === course.com || course.barche?.includes(i.o), a = Math.min(.46, .30 * v * v + .02) * (barca ? .10 : 1) / v; i.o.rotation.z -= a * O.cx; i.o.rotation.x -= a * O.cy; if (!barca) i.o.position.y -= Math.min(.16, .09 * v * v); } }
 
 const CELLA = 20, NB = 30, Q0 = .0018, Q1 = .0046; // metri fra due punti della mappa; pezzi della scia di una boa; quanto in fretta deve cambiare l'acqua (1/s) perche' si veda un filo di schiuma, e perche' si veda bene
 export class AcquaViva {
@@ -43,7 +43,7 @@ export class AcquaViva {
   disegna(W, b, t) {
     if (Math.abs(t - this.quando) > 90 && !this.lavoro) { this.quando = t; this.lavoro = this.traccia(t); } if (this.lavoro && this.lavoro.next().done) { this.lavoro = null; this.mappa.needsUpdate = true; }
     for (const s of this.scie) {
-      if (!(s.m.visible = Math.max(Math.abs(s.x - W.x), Math.abs(s.y - W.y)) < W.z / 2 + 25)) continue; this.C.in(s.x, s.y, t, O); const v = Math.hypot(O.cx, O.cy), f = smooth(.22, 1.1, v); if (!(s.m.visible = f > .01)) continue; const dx = O.cx / v, dy = O.cy / v, L = Math.min(34, 5 + 20 * v), P = s.p.array, A = s.a.array, B = s.b.array;
+      if (!(s.m.visible = Math.max(Math.abs(s.x - W.x), Math.abs(s.y - W.y)) < W.z / 2 + 25)) continue; this.C.in(s.x, s.y, t, O); const v = Math.hypot(O.cx, O.cy), f = smooth(.15, .85, v); if (!(s.m.visible = f > .01)) continue; const dx = O.cx / v, dy = O.cy / v, L = Math.min(34, 5 + 20 * v), P = s.p.array, A = s.a.array, B = s.b.array;
       for (let i = 0; i < NB; i++) { const q = L * (i / (NB - 1)) ** 1.3, e = q / v, y0 = s.r * .95 + .20 * q, w = y0 + 1.1 + .1 * e, fine = 1 - smooth(.6, 1, i / (NB - 1)); for (let j = 0; j < 2; j++) { const g = j ? 1 : -1, k3 = (i * 2 + j) * 3, k4 = (i * 2 + j) * 4; P[k3] = s.x + dx * (q + s.r * .4) + dy * w * g; P[k3 + 1] = s.y + dy * (q + s.r * .4) - dx * w * g; A[k4] = w * g; A[k4 + 1] = e; A[k4 + 2] = 1.05 * f * fine * Math.min(1.3, s.r / .7); A[k4 + 3] = 1.0 * f * fine; B[k4] = y0; B[k4 + 1] = w; B[k4 + 2] = .8 * f * fine; B[k4 + 3] = 1; } }
       s.p.needsUpdate = s.a.needsUpdate = s.b.needsUpdate = true; }
   }
