@@ -1124,4 +1124,10 @@ export default {
 "Una bolina sotto le Busatte, poi la foce del Sarca e Torbole: circa 6 minuti.": "Eine Kreuz unter den Busatte, dann die Mündung der Sarca und Torbole: etwa 6 Minuten.",
 "Una bolina sotto le Busatte, poi San Nicolò ai piedi del Brione e ritorno: circa 9 minuti.": "Eine Kreuz unter den Busatte, dann San Nicolò am Fuß des Brione und zurück: etwa 9 Minuten.",
 "Dal Corno di Bo’ alla strada del Ponale, poi Torbole: circa 10 minuti.": "Vom Corno di Bo’ zur Ponale-Straße, dann Torbole: etwa 10 Minuten.",
+"Squadre da due barche, una frazione a testa. I posti vuoti li prende il computer.": "Teams mit zwei Booten, jedes segelt einen Abschnitt. Freie Plätze übernimmt der Computer.",
+"Fai la seconda frazione: parti quando {0} taglia la linea": "Du segelst den zweiten Abschnitt: starte, wenn {0} über die Linie geht",
+"Fai la prima frazione, poi tocca a {0}": "Du segelst den ersten Abschnitt, dann ist {0} dran",
+"Primo al cambio": "Erster beim Wechsel",
+"Secondo al cambio": "Zweiter beim Wechsel",
+"Terzo al cambio": "Dritter beim Wechsel",
 };

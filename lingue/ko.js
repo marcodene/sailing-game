@@ -1124,4 +1124,10 @@ export default {
 "Una bolina sotto le Busatte, poi la foce del Sarca e Torbole: circa 6 minuti.": "부사테 아래로 풍상, 사르카 강어귀를 돌아 토르볼레까지: 약 6분.",
 "Una bolina sotto le Busatte, poi San Nicolò ai piedi del Brione e ritorno: circa 9 minuti.": "부사테 아래로 풍상, 브리오네 산자락의 산니콜로를 돌아 복귀: 약 9분.",
 "Dal Corno di Bo’ alla strada del Ponale, poi Torbole: circa 10 minuti.": "코르노 디 보에서 포날레 길 아래, 그리고 토르볼레까지: 약 10분.",
+"Squadre da due barche, una frazione a testa. I posti vuoti li prende il computer.": "두 척이 한 팀, 한 척이 한 구간씩. 빈자리는 컴퓨터가 채웁니다.",
+"Fai la seconda frazione: parti quando {0} taglia la linea": "두 번째 구간 담당: {0} 라인 통과 후 출발",
+"Fai la prima frazione, poi tocca a {0}": "첫 구간 담당, 다음은 {0}",
+"Primo al cambio": "1위로 교대",
+"Secondo al cambio": "2위로 교대",
+"Terzo al cambio": "3위로 교대",
 };

@@ -24,4 +24,4 @@ export function quadro(R, b, W, H) {
 export const conGiri = p => p === 'bastone' || p === 'trapezio' || !PERCORSI[p];
 // una riga sola, e solo dove serve: dove si va, e quanto ci vuole col vento medio
 const GIRI = ['Una bolina sotto le Busatte, poi la foce del Sarca e Torbole: circa 6 minuti.', 'Una bolina sotto le Busatte, poi San Nicolò ai piedi del Brione e ritorno: circa 9 minuti.', 'Dal Corno di Bo’ alla strada del Ponale, poi Torbole: circa 10 minuti.'];
-export const spiega = (p, len) => T({ staffetta: 'Tre squadre di tre barche, una frazione a testa. Tu fai l’ultima.', lunga: GIRI[len <= 200 ? 0 : len <= 300 ? 1 : 2] }[p] || '');
+export const spiega = (p, len, rete) => T({ staffetta: rete ? 'Squadre da due barche, una frazione a testa. I posti vuoti li prende il computer.' : 'Tre squadre di tre barche, una frazione a testa. Tu fai l’ultima.', lunga: GIRI[len <= 200 ? 0 : len <= 300 ? 1 : 2] }[p] || '');
