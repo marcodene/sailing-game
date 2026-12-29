@@ -8,7 +8,7 @@ export const TIPI = { gommone: { L: 5.8, R: 30, avanti: 11, v: 10.5, a: 2.6, gir
 // quante barche e quanta gente a riva: nessuno, una regata di circolo, un campionato nazionale, un mondiale
 export const QUANTI = [null, { barche: ['gommone', 'motoscafo', 'gommone', 'vela'], riva: 16 }, { barche: ['gommone', 'motoscafo', 'gommone', 'vela', 'motoscafo', 'gommone', 'vela'], riva: 38 }, { barche: ['gommone', 'motoscafo', 'gommone', 'vela', 'motoscafo', 'gommone', 'motoscafo', 'gommone', 'vela', 'motoscafo', 'gommone', 'vela'], riva: 84 }];
 // sul Garda la gente sta sulla spiaggia e sul molo di Torbole (metri di gioco: data/terra.json); altrove lo dice la scheda del posto
-const TORBOLE = [[1122, 1197], [1183, 1195], [1240, 1172], [1398, 1137]];
+const TORBOLE = [[1120, 1208], [1183, 1207], [1244, 1184], [1406, 1131]];
 export const quanta = o => clamp(Math.round(o.pubblico ?? (o.mode === 'regata' ? 1 : 0)) || 0, 0, 3);
 const caso = s => { let a = (s * 2654435761) >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
