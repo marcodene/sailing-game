@@ -64,6 +64,7 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | `js/physics.js`, `wind.js`, `danni.js`, `urti.js` | Boat, wind and waves, damage, collisions. No graphics, 120 steps a second, repeatable |
 | `js/barche/`, `scheda.js`, `vele.js`, `pale.js`, `carena.js`, `moto.js` | What makes one boat different from another (the sheets), and the laws that are the same for all: sails, foils, hull, motion |
 | `js/luoghi.js`, `corrente.js`, `correnti/`, `stratega.js`, `luoghiui.js`, `acquaviva.js`, `tools/corrente/` | The places (one sheet each), the tidal current of San Francisco, how the computer sailors race in it, how it looks. The first four have no graphics |
+| `js/paesaggi/`, `data/luoghi/`, `tools/luoghi.py`, `tools/luoghi_dati.py` | What you see around the water at San Francisco and Nazaré: land, city, bridge, fog, cliff, light. About 3 MB each, downloaded only when the place is chosen: [docs/PAESAGGI.md](docs/PAESAGGI.md) |
 | `js/corpi.js`, `cavo.js`, `inacqua.js`, `recupero.js` | Bodies in the water, hanging on the trapeze wire, swimming, picked up again |
 | `js/ai.js`, `session.js`, `flotta.js`, `personaggi.js` | The computer sailor, rules of the race, other boats and who sails them |
 | `js/tracciati.js`, `percorsi.js`, `percorsiui.js`, `staffetta.js` | The courses besides windward-leeward: trapezoid, slalom, long distance along the real shores of the lake, team relay. Where the marks are, when a mark is really rounded, how the computer sails each leg, the small drawings in the menu, the teams. The first has no physics: the server reads it too |
@@ -105,6 +106,7 @@ node test/disegno49.test.mjs  # the 49er you see: sails and water as the physics
 node test/velocita.mjs        # speeds and resistance of every boat: the tables of docs/BARCA.md
 node test/mille.mjs 49er 16   # many races sailed by the computer alone: mean time, capsizes and where, one class against another
 node test/luoghi.test.mjs     # the places: sheets, real coordinates, shoreline, the same on Garda
+node test/paesaggi.test.mjs   # the land of the new places: weight, heights, colours, water everywhere one can sail, spectators on dry ground
 node test/corrente.test.mjs   # the current: a boat in moving water is the same boat in still water seen by who drifts; the field, the waves, marks, computer sailors; a word runs one group
 node test/rete/corrente.mjs   # online in the current: every page finds the same water
 node test/onde.test.mjs       # surfing, nosedives, jumps, weight fore and aft, weight of the boom
