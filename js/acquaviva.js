@@ -25,7 +25,7 @@ export class AcquaViva {
       // c.x: metri dalla linea dove l'acqua cambia piu' in fretta; c.y quanto. La linea serpeggia, si spezza, e se ne vedono altre due piu' deboli accanto: schiuma raccolta dove due acque si incontrano
       fragmentShader: `precision highp float; uniform sampler2D uNoise,uC; uniform vec4 uR; uniform vec2 uG; in vec2 vP; layout(location=0) out vec4 o;
       void main(){ vec4 c=texture(uC,(vP-uR.xy)/uR.zw); if(c.y<.02) discard; vec2 p=vP-uG; float a=texture(uNoise,p*.0093).r-.5,b=texture(uNoise,p*.037+.3).r-.5,n=texture(uNoise,p*.15).r,m=texture(uNoise,p*.52+.1).r,d=c.x+a*34.+b*9.; // d: metri dal filo, che serpeggia
-        float d2=d-8.-a*22.,d3=d+11.+b*16., filo=exp(-d*d/1.1)+.62*exp(-d2*d2/.55)+.45*exp(-d3*d3/.65), rotto=smoothstep(.40,.60,n*.62+m*.46); o=vec4(filo*rotto*c.y*.62,c.y*.42*exp(-d*d/70.),filo*rotto*c.y*.30,1.); }` }));
+        float d2=d-8.-a*22.,d3=d+11.+b*16., filo=exp(-d*d/1.1)+.62*exp(-d2*d2/.55)+.45*exp(-d3*d3/.65), rotto=smoothstep(.34,.56,n*.62+m*.46); o=vec4(filo*rotto*c.y*.85,c.y*.42*exp(-d*d/70.),filo*rotto*c.y*.40,1.); }` }));
     this.fili.frustumCulled = false; scia.sL.add(this.fili); scia.acqua = this;
   }
   // la mappa: per ogni punto quanto manca alla linea dove l'acqua cambia piu' in fretta, camminando di traverso alla corrente. Un pezzo per volta: rifarla tutta insieme si vedrebbe
