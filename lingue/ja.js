@@ -1133,4 +1133,8 @@ export default {
 "Altre voci, applausi, trombe e gabbiani: registrazioni CC0 di freesound.org e opengameart.org": "その他の声、拍手、ホーン、カモメ：freesound.org と opengameart.org の CC0 録音",
 "Il tuo compagno è in acqua…": "チームメイトがレース中…",
 "Squadra incompleta": "チーム不成立",
+"Boa {0}": "マーク {0}",
+"Cancello": "ゲート",
+"Lunga distanza": "長距離",
+"Staffetta": "リレー",
 };
