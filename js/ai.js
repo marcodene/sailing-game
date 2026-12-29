@@ -51,6 +51,7 @@ export const FERMO = {
 // pesi: gradi dal vento e metri sopravvento, tutti e due insieme, che il gennaker regge a quell'andatura (misurati a rotta ferma); forte: quanti in piu' a venti nodi; guarda: secondi di anticipo sulla prua che poggia. prua, gb: lo stesso di bolina, quando si punta quasi nel vento.
 // h0, kh: con vento forte, gradi di sbandamento sottovento oltre i quali il carico c'e' davvero, e metri in piu' per ogni grado. s1, s2: con vento forte, metri di peso medio da cui il timoniere sta sul secondo e sul terzo posto. d0, d1: gradi di dondolio sotto i quali non si insegue niente e sopra i quali si corre.
 // vera: secondi di accostata decisa prima di credere a una virata. primo, esce: dopo la strambata, metri a cui ci si ferma e metri al secondo con cui poi si va fuori. u0, u1: metri al secondo; chi vira piano resta quasi fermo, e di la' ci si mette piu' dentro. randa: secondi dell'assestamento in cui la randa smette di tenere su la barca
+const O8 = new Float64Array(8), O4 = new Float64Array(4);
 export const SUA = { pesi: [[122, 3], [132, 1.7], [144, .45], [152, .2]], forte: 2.2, guarda: .9, prua: [[12, .3], [20, .8], [30, 2.2], [36, 3]], gb: .4, h0: 3, kh: .2, s1: .5, s2: .8, d0: 4, d1: 12, vera: .4, primo: .5, esce: .6, u0: .7, u1: 1.9, randa: 2 };
 const regge = (x, T) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) return lerp(T[i - 1][1], T[i][1], (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return T[T.length - 1][1]; };
 // In una virata o in una strambata fatta bene ogni corpo va da un lato all'altro una volta sola, prima il prodiere e subito dopo il timoniere, mentre le vele cambiano lato. La barca piatta la tengono timone e scotte.
@@ -83,6 +84,8 @@ export class Computer {
   }
   rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647 * 2 - 1; }
   say(who, id, gap = 4) { if (this.muto || this.b.manca) return false; const t = this.b.t; if (t - (this.callT[id] ?? -99) < gap) return false; this.callT[id] = t; this.calls.push({ who, id, txt: T(id), t }); return true; }
+  // L'onda davanti: quanto starebbe sotto la coperta di prua fra t secondi (metri, sopra zero e' sotto), andando avanti cosi'. E' quello che vede chi guarda avanti: l'acqua dove la prua arrivera'
+  davanti(t) { const b = this.b, F = b.K.fette, n = b.K.nf, s = Math.sin(b.psi), c = Math.cos(b.psi), x = F.x0 + (n - .5) * F.d, a = x + b.u * t; b.mare.fila(b.x + s * a + c * b.v * t, b.y + c * a - s * b.v * t, b.t + t, s, c, 1, 1, O8, O4); return O8[0] - (b.heave + b.heaveV * t * .5 + x * Math.sin(b.pitch + b.pitchV * t * .5) + F.g[n - 1]); }
   corre() { const b = this.b, q = this.qb ||= {}; b.mare.lunga(b.x, b.y, b.t, q); return q.corre; }
   // cio' che vede e sente, in ritardo
   sense() {
@@ -473,6 +476,7 @@ export class Computer {
     if (b.K.dueFili && this.upT < 7 && b.t - b.t0 > 8) { const q = smooth(1.5, 6, this.upT); main = heel < -5 ? Math.max(main * q, clamp(-.03 * (heel + 3), 0, .7)) : Math.min(main, q * .95); jib = Math.min(jib, lerp(.25, 1, q)); } // appena in piedi: prima si risale e ci si siede, poi si cazza
     if (b.K.dueFili && this.man && this.man.type === 'virata' && this.man.ph === 3) { main = Math.min(main, .05); jib = 1; } // rimasti con la prua al vento: la randa cazzata ce la tiene, si lascia sbattere e il fiocco porta giu' la prua
     const torna = this.uso.torna && !gen && !up ? Math.max(0, -hr - this.uso.torna[0]) : 0; if (torna > 0) main = Math.max(main, clamp(torna * this.uso.torna[2], 0, .55)); // e la randa si riprende: e' lei che ferma la barca che cade sopravvento
+    { const G = this.uso.guarda, forte = G ? smooth(G[4], G[4] + 3, this.twsS / KN) : 0, v = forte > 0 && !up && b.mare && !this.turning ? this.davanti(G[0]) : -1; this.vede = v > (this.vede ?? -1) || v === -1 ? v : this.vede + (v - this.vede) * Math.min(1, dt / G[3]); this.fila = v > -1 ? forte * smooth(G[1], G[2], this.vede) : 0; if (!gen) main *= 1 - this.fila; } // col vento forte chi guarda avanti vede dove la prua sta per infilarsi, e lascia la vela che spinge prima che succeda
     if (this.molla && gen) main = 0; if (this.ctl.main && b.passT <= 0) c.main = slow(c.main, clamp(main, 0, .97), (main < c.main ? 2.2 : torna > 0 ? 1.4 : (this.kin ?? .6)) * k.trim ** .5);
     if (this.ctl.jib) c.jib = slow(c.jib, clamp(((this.goal.hold || this.goal.frena) && this.ctl.rud ? .1 : jib) + (up ? 0 : this.nz.tr * .02) - (heel > hm + 9 ? .2 : 0) - (c.main < .12 && !this.turning ? .04 * clamp(heel - hm - 9, 0, 20) : 0), 0, 1), .8 * k.trim);
     // vang, tesabase e cunningham: finche' spostarli non rende quasi niente non si toccano; se mancano di molto si va in fretta, come girando la boa. Col gennaker basta restare nel verde: chi ha smollato tutto poi non fa in tempo a ritirare
@@ -483,8 +487,8 @@ export class Computer {
       this.gF = this.gF === undefined ? a.gen : this.gF + (a.gen - this.gF) * Math.min(1, dt / (.12 / k.trim)); let g = this.gF + (this.gB ?? (.02 + .025 * smooth(12, 16, s.tws / KN)) * this.mosso) + this.nz.g * .015 / Math.max(.6, k.trim);
       if (heel > (this.ctl.rud ? 14 : 18)) g -= .22; if (heel > 25 && Math.abs(s.TWA) < 112 * D) g = Math.min(g, .06); if (stra ? stra.e < 24 : this.turning === 'strambata') g = GT.gen; if (b.hoist < 1 && b.hoist > 0) g = Math.max(.2, a.gen);
       if (b.K.dueFili && giraP && heel > 14 && !(stra && stra.e > 0)) { g = Math.min(g, .05); } if (b.K.dueFili) { this.molla = heel > 30 || heel > 20 && Math.abs(s.TWA) < 105 * D ? true : heel < 17 ? false : !!this.molla; if (this.molla) g = 0; } // in straorza si lascia andare tutto, e si ricazza quando la barca e' di nuovo in piedi
-      { const Z = this.uso.tuffo, x = s.pi / D; this.tuffo = !!Z && b.hoist > .5 && (this.tuffo ? x < -Z[1] : x < -Z[0] && s.prua > Z[2]); if (this.tuffo) g = Math.min(g, Z[3]); } // la prua va sotto: chi ha in mano la scotta del gennaker la lascia correre subito, e la riprende quando la prua torna su. Tenendola la barca fa la capriola
-      c.gen = slow(c.gen, clamp(g, 0, 1), this.molla || this.tuffo ? 5 : .9 * k.trim);
+      { const Z = this.uso.tuffo, x = s.pi / D; this.tuffo = !!Z && b.hoist > .5 && (this.tuffo ? x < -Z[1] : x < -Z[0] && s.prua > Z[2]); if (this.tuffo) g = Math.min(g, Z[3]); g *= 1 - (this.fila || 0); } // la prua va sotto: chi ha in mano la scotta del gennaker la lascia correre subito, e la riprende quando la prua torna su. Tenendola la barca fa la capriola
+      c.gen = slow(c.gen, clamp(g, 0, 1), this.molla || this.tuffo || this.fila > 0 && g < c.gen ? 5 : .9 * k.trim);
     }
     // issata e ammainata
     if (this.ctl.hoist) {
