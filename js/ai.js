@@ -590,7 +590,7 @@ export class Race {
   // che cosa si dice a chi gioca quando parte, gira una boa o la sbaglia
   voce(e, che) { return che === 'partito' ? T('Partiti. Boe da lasciare a sinistra') : che === 'boa' ? T(e.leg === 'poppa' ? 'Boa di bolina girata' : e.leg === 'arrivo' ? 'Ora l’arrivo' : 'Boa di poppa girata') : T('Boa non girata: lasciala a sinistra'); }
   // il posto i di n sulla griglia di partenza: dove, a quanti gradi dal vento, e in che punto della linea si va (null: lo sa gia' chi chiama)
-  posto(i, kn, n, S, avanti = 0) { const [su, lato] = schiera(i, kn, n, S); return { p: this.pt(su + avanti, lato), gradi: 58, rv: null }; }
+  posto(i, kn, n, S, avanti = 0) { const [su, lato] = schiera(i, kn, n, S), Q = posti(n, S); return { p: this.pt(su + avanti, lato), gradi: 58, rv: null, taglio: this.pt(0, Q[i % Q.length][1]) }; }
   // un punto che sta almeno m metri prima della linea di partenza
   indietro(x, y, m) { const [a, r] = this.ar(x, y); return this.pt(Math.min(a, -m), r); }
   // la linea e' passata: comincia la prima gamba
