@@ -24,8 +24,8 @@ export const tinte = n => (n > 5 ? PERSONE[(n - 6) % PERSONE.length] : LIVREE[(n
 const SENZA = 25, NUDA = 9; // senza albero non c'e' da aspettare
 // Un'altra barca: b la fisica, e il concorrente (gambe, penalita'), ai il computer che la porta o null se arriva dalla rete
 export class Altra {
-  // k: il suo posto in questa partita, da zero; livrea: di che colore e' la barca (tinte)
-  constructor(o) { this.id = o.id; this.nome = o.nome || ''; this.b = o.b; this.e = o.e; this.ai = o.ai || null; this.k = o.k ?? 0; this.livrea = o.livrea ?? this.k; this.chi = o.chi || null; }
+  // k: il suo posto in questa partita, da zero; livrea: di che colore e' la barca (tinte); aspetto: come l'ha voluta chi la porta, se l'ha detto (js/aspetto.js): si vede e basta
+  constructor(o) { this.id = o.id; this.nome = o.nome || ''; this.b = o.b; this.e = o.e; this.ai = o.ai || null; this.k = o.k ?? 0; this.livrea = o.livrea ?? this.k; this.aspetto = o.aspetto || ''; this.chi = o.chi || null; }
   muovi(dt, S) {
     const b = this.b, c = b.cmd; if (!this.ai) return; if ((b.noRud || b.dn.albero) && !this.ritirata && (this.senza = (this.senza || 0) + dt) > (b.dn.albero ? NUDA : SENZA)) S.flotta.ritira(this);
     if (this.ritirata) { c.rud = c.main = c.jib = c.gen = c.aft = c.helmY = c.crewY = c.boomPull = 0; c.gen_up = c.trap = false; } else this.ai.step(dt);

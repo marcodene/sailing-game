@@ -17,10 +17,11 @@ export async function chiavi() {
     // T('…'): il primo argomento e' sempre un testo, anche se e' una parola sola
     for (const m of s.matchAll(/\bT\(/g)) { const a = m.index + 1, z = chiude(s, a), p = s.slice(a + 1, z); for (const l of p.matchAll(lit)) { const t = puli(l[1] ?? l[2]), prima = p.slice(0, l.index).trimEnd(), dopo = p.slice(l.index + l[0].length).trimStart(); if (/(===|!==|\[)$/.test(prima) || /^(===|!==)/.test(dopo) || (/^:/.test(dopo) && !/\?[^:]*$/.test(prima)) || PROPRI.has(t) || TASTI.test(t) || !/\p{L}{2}/u.test(t.replace(/\{\d\}/g, ''))) continue; if (PICCOLE.has(t) || !/^[a-z]+$/.test(t)) add(t, f); } }
     // tutto il resto: frasi negli elenchi, cause di scuffia, chiamate
-    if (/\/(ai|aiuto|lezione|physics|filetti|main|ui|session|wind|flotta|danni|urti|duo\w*|schermi|rete|automatici|sfide\w*|carrieraui)\.js$/.test(f)) for (const l of s.matchAll(lit)) { const t = puli(l[1] ?? l[2]); if (testo(t)) add(t, f); }
+    if (/\/(ai|aiuto|lezione|physics|filetti|main|ui|session|wind|flotta|danni|urti|duo\w*|schermi|rete|automatici|sfide\w*|carrieraui|barcaui)\.js$/.test(f)) for (const l of s.matchAll(lit)) { const t = puli(l[1] ?? l[2]); if (testo(t)) add(t, f); }
   }
   for (const m of fs.readFileSync(path.join(R, 'js/personaggi.js'), 'utf8').matchAll(/\briga: '((?:[^'\\\n]|\\.)*)'/g)) add(puli(m[1]), 'js/personaggi.js'); // degli avversari si traduce la riga che li racconta: nomi e nazioni no
   for (const m of fs.readFileSync(path.join(R, 'js/carriera.js'), 'utf8').matchAll(/\b(?:breve|nome|titolo): '((?:[^'\\\n]|\\.)*)'/g)) add(puli(m[1]), 'js/carriera.js'); for (const t of ['{0} a {1}', 'marea calante', 'marea crescente', 'marea stanca']) add(t, 'js/carrieraui.js'); // i campionati: il nome intero, quello corto e chi li vince; il bilancio col rivale, che ha una lettera sola
+  for (const m of fs.readFileSync(path.join(R, 'js/aspetto.js'), 'utf8').matchAll(/\bnome: '((?:[^'\\\n]|\\.)*)'/g)) add(puli(m[1]), 'js/aspetto.js'); // colori, disegni e capi della barca
   const h = fs.readFileSync(R + '/index.html', 'utf8'); for (const m of h.matchAll(/data-t[^>]*>([^<]+)</g)) add(m[1], 'index.html'); for (const m of h.matchAll(/(?:aria-label|title)="([^"]+)"/g)) add(m[1], 'index.html');
   for (const [t, d] of [...K]) { const v = touchy(t); if (v !== t && !K.has(v)) K.set(v, new Set([...d, 'tocco'])); } return K;
 }

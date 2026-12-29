@@ -50,7 +50,7 @@ const tinta = (i, d) => (i ? COLORI[i - 1].hex : d), scuro = (h, k) => '#' + [1,
 // quello che serve ai modelli (boat3d.js, leggera.js). Dove non si e' scelto niente manca la voce, e resta il disegno di sempre
 export function stile(s) {
   const o = typeof s === 'string' ? leggi(s) : s, parte = (k, q) => { const D = DISEGNI[k][o[k]]; return { d: o[k], c: D.c.map((h, i) => tinta(o[q + (i + 1)], h)) }; }, chi = q => { const giub = tinta(o[q + 'giub']), maglia = tinta(o[q + 'maglia']); return { giub, acc: maglia || (giub && scuro(giub, .68)), maglia, muta: tinta(o[q + 'muta']), capp: tinta(o[q + 'capp']) }; };
-  return { naz: o.naz, num: o.num, gen: parte('gen', 'g'), vele: { ...parte('vele', 'v'), bandiera: !!o.band, segno: o.segno }, scafo: parte('scafo', 's'), helm: chi('t'), crew: chi('p') };
+  return { naz: o.naz, num: o.num, gen: { ...parte('gen', 'g'), scelto: !!(o.g1 || o.g2) }, vele: { ...parte('vele', 'v'), scelto: !!o.v1, bandiera: !!o.band, segno: o.segno }, scafo: parte('scafo', 's'), helm: chi('t'), crew: chi('p') };
 }
 
 // ---------- che cosa e' aperto ----------

@@ -5,13 +5,14 @@ import { tinte } from './flotta.js';
 import { PERSONE } from './personaggi.js';
 import { tabellone } from './tabellone.js';
 import { SCARTI } from './punti.js';
+import { diRegata } from './livelliui.js';
 import { CAMPIONATI, apri, aperti, prossima, parti, segna, finito, migliore, superato, soglia, quante, tabella, bilancio, ricomincia } from './carriera.js';
 const E = (tag, cl, testo, ...figli) => { const e = document.createElement(tag); if (cl) e.className = cl; if (testo != null) e.textContent = testo; e.append(...figli); return e; }, B = (t, f, cl) => { const b = E('button', cl, T(t)); b.type = 'button'; b.onclick = f; return b; };
 const PERCORSI = { bastone: 'Bastone', trapezio: 'Trapezio', slalom: 'Slalom' }, LUOGHI = { garda: 'Garda', sanfrancisco: 'San Francisco', nazare: 'Nazaré' }, MAREE = { calante: 'marea calante', crescente: 'marea crescente', stanca: 'marea stanca' }; // i nomi che si leggono
 const CHIUSO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="currentColor"/></svg>';
 
 export class CarrieraUI {
-  // a: { cfg, store, refresh, begin, toMenu, rivedi, puoRivedere, inDue, due, tocco, barca(): la classe scelta, folla(), analisi(), luogo(id): come si chiama un posto }
+  // a: { cfg, store, liv, refresh, begin, toMenu, rivedi, puoRivedere, inDue, due, tocco, barca(): la classe scelta, folla(), analisi(), luogo(id): come si chiama un posto }
   constructor(a) { this.a = a; this.giu = new Set(); this.vede = false; if (!document.getElementById('carcss')) { const l = E('link'); l.id = 'carcss'; l.rel = 'stylesheet'; l.href = new URL('../carriera.css', import.meta.url); document.head.append(l); } addEventListener('keydown', e => this.tasto(e)); addEventListener('keyup', e => this.giu.delete(e.code)); }
   get attiva() { return this.a.cfg.mode === 'carriera'; }
   get barca() { return this.a.barca(); }
@@ -33,8 +34,8 @@ export class CarrieraUI {
   foglio(k) { return tabellone(tabella(this.s, k, this.barca, T(this.a.inDue() ? 'Voi' : 'Tu')), { io: 0, colore: l => tinte(l).segno, nota: r => this.nota(r) }); }
   // accanto al rivale, nella classifica: chi e' stato davanti all'altro piu' volte, contando tutta la carriera
   nota(r) { const s = this.s; if (!r.id || r.id === 0) return null; const id = PERSONE[r.l - 6]?.id; if (!id || id !== s.riv) return null; const [a, b] = bilancio(s, id); return T('{0} a {1}', a, b); }
-  // la prossima: che prova e', dove, e che vento fa. Sta col campionato, non nella barra di «Salpa»
-  riga() { const { gara: g } = this.prova(), w = g.wind; return [this.quale(this.prova()), T(LUOGHI[g.luogo] || LUOGHI.garda), T(PERCORSI[g.percorso] || PERCORSI.bastone), T('{0} nodi', w.mean), T('raffiche +{0}%', Math.round(w.gust * 100)), ...(g.marea ? [T(MAREE[g.marea])] : [])].join(' · '); }
+  // la prossima: che prova e', dove, e che vento fa, dalla media alla raffica. Sta col campionato, non nella barra di «Salpa»
+  riga() { const { gara: g } = this.prova(), w = g.wind; return [this.quale(this.prova()), T(LUOGHI[g.luogo] || LUOGHI.garda), T(PERCORSI[g.percorso] || PERCORSI.bastone), T('{0} nodi', w.mean + '–' + Math.round(w.mean * (1 + w.gust))), ...(g.marea ? [T(MAREE[g.marea])] : [])].join(' · '); }
   // «Prova 2 di 8», o «Finale 1 di 2» dove l'ultimo giorno c'e' la finale
   quale({ j, n, gara: g }) { return g.finale ? T('Finale {0} di {1}', g.finale, n - j - 1 + g.finale) : T('Prova {0} di {1}', j + 1, n); }
 
@@ -48,13 +49,15 @@ export class CarrieraUI {
 
   // ---------- il foglio ----------
   fine(S, o) {
-    const P = S.carriera, el = $('end'); el.classList.add('carriera'); if ($('emed')) $('emed').hidden = true; $('estat').hidden = true; this.P = P; this.o = o; this.E = null; this.t0 = performance.now(); if (!this.bach) $('ebtn').before(this.bach = E('div', 'cbacheca')); this.bach.replaceChildren(); el.hidden = false; this.a.folla().classifica(S, $('eclas'), P.nomi, (L, aperta) => this.arrivi(L, aperta)); this.tasti(); this.a.analisi(); $('ebtn').firstElementChild.focus({ preventScroll: true }); el.scrollTop = 0;
+    const P = S.carriera, el = $('end'); el.classList.add('carriera'); if ($('emed')) $('emed').hidden = true; $('estat').hidden = true; this.P = P; this.o = o; this.E = null; this.t0 = performance.now(); if (!this.bach) $('ebtn').before(this.bach = E('div', 'cbacheca')); this.bach.replaceChildren(); el.hidden = false; this.a.folla().classifica(S, $('eclas'), P.nomi, (L, aperta) => this.arrivi(L, aperta)); this.tasti(); this.a.analisi(); this.a.liv.premia('regata', diRegata(S, o)); if (!this.aperta) this.chiudi(); $('ebtn').firstElementChild.focus({ preventScroll: true }); el.scrollTop = 0;
   }
   // L'ordine d'arrivo, ogni volta che cambia. Chi e' ancora in acqua tiene per adesso il posto che ha; quando sono arrivati tutti e' quello vero. Si mette da parte subito: se la pagina si chiude la prova e' corsa
   arrivi(L, aperta) {
     const { P, o } = this, n = q => 1 + P.avversari.indexOf(PERSONE.find(p => p.nome === q.nome)?.id), arrivi = [], sigle = {}; for (const q of L) { if (q.io) { if (o.time) arrivi.push(0); else sigle[0] = o.late ? 'DNF' : 'RET'; } else if (q.t !== null || aperta && !q.via) arrivi.push(n(q)); else sigle[n(q)] = q.via ? 'RET' : 'DNF'; }
-    this.mio = o.time ? 1 + arrivi.indexOf(0) : 0; this.E = segna(P.s, P.k, P.j, { arrivi, sigle }, P.barca); this.a.store(); this.scrivi();
+    this.mio = o.time ? 1 + arrivi.indexOf(0) : 0; this.aperta = aperta; this.E = segna(P.s, P.k, P.j, { arrivi, sigle }, P.barca); this.a.store(); this.scrivi(); if (!aperta && this.a.liv.riga?.isConnected) this.chiudi();
   }
+  // Il campionato e' finito e sono arrivati tutti: adesso si sa chi l'ha vinto, e il livello conta anche quello. Una volta sola; chi se ne va prima che siano arrivati prende la classifica com'e'
+  chiudi() { const { P, E: R } = this; if (!R?.fine || P.premiato) return; P.premiato = true; this.a.liv.ancora('campionato', { k: P.k, prove: P.n, titolo: R.primo }); }
   scrivi() {
     const { P, o, E: R } = this, Z = CAMPIONATI[P.k], i = this.mio;
     $('etit').textContent = R.fine ? R.posto === 1 ? T(Z.titolo) : T('{0}º posto', R.posto) : o.ritiro ? T('Ritirato') : o.late ? T('Tempo scaduto') : o.albero ? T('Albero rotto') : i > 2 ? T('Arrivato {0}º', i) : T(i === 1 ? 'Primo al traguardo' : 'Arrivato secondo');
@@ -63,8 +66,8 @@ export class CarrieraUI {
   }
   nome() { const R = this.E; return T(R?.fine ? 'Avanti' : 'Prossima prova'); }
   tasti() {
-    const via = f => () => { if (performance.now() - this.t0 > 350) f(); }, S = this.a.S(); this.avanti = via(() => { if (this.E?.fine) { if (this.E.sale) this.s.sel = this.P.k + 1; this.a.store(); this.a.toMenu(); return; } if (S.duo) this.a.due.vai = true; this.a.begin(true); }); const p = B('Prossima prova', this.avanti, 'pri'); p.textContent = this.nome(); // un tasto ancora premuto dalla regata non deve far partire la prossima
-    $('ebtn').replaceChildren(p, ...(this.a.puoRivedere ? [B('Rivedi', () => this.a.rivedi())] : []), B('Menu', () => this.a.toMenu()));
+    const via = f => () => { if (performance.now() - this.t0 > 350) f(); }, S = this.a.S(); this.avanti = via(() => { this.chiudi(); if (this.E?.fine) { if (this.E.sale) this.s.sel = this.P.k + 1; this.a.store(); this.a.toMenu(); return; } if (S.duo) this.a.due.vai = true; this.a.begin(true); }); const p = B('Prossima prova', this.avanti, 'pri'); p.textContent = this.nome(); // un tasto ancora premuto dalla regata non deve far partire la prossima
+    $('ebtn').replaceChildren(p, ...(this.a.puoRivedere ? [B('Rivedi', () => this.a.rivedi())] : []), B('Menu', () => { this.chiudi(); this.a.toMenu(); }));
   }
   // il foglio di fine regata e' uno per tutto il gioco: quello che ci ha messo la carriera se ne va con lei
   pulisci() { $('end').classList.remove('carriera'); $('estat').hidden = false; this.bach?.remove(); this.bach = null; }

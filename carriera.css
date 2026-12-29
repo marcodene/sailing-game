@@ -8,7 +8,7 @@
 /* a meta': un anello che si chiude prova dopo prova */
 .cammino i.meta::after{content:"";position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(var(--coral) calc(var(--fatto)*1turn),rgba(127,150,152,.45) 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px));mask:radial-gradient(closest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px))}
 .camp{font-size:16px;line-height:1.35;color:#d5e6e5}.camp b{font-weight:700;color:var(--sail);margin-right:4px}
-.cprova{font-size:16px;line-height:1.35;color:#d5e6e5;margin-top:-6px}#panel.ca #best{display:none}
+.cprova{font-size:15px;line-height:1.35;color:#d5e6e5;margin-top:-6px}#panel.ca #best{display:none}
 /* sotto a «Salpa» non si legge niente di quello che scorre: qui dietro ci sono altri bottoni */
 #panel.ca #go::before{background:linear-gradient(rgba(4,28,34,0),#041c22 12px);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
 /* accanto al rivale: quante volte davanti uno e quante l'altro */

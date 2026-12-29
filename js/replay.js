@@ -33,7 +33,7 @@ export class Replay {
   // la partita finta: tutto quello che non si rimette qui viene da quella vera, in sola lettura
   fingi(S) {
     const f = Object.create(S), R = this.R; f.b = Registro.nuova(R.classe); f.io = { id: S.io.id, nome: S.io.nome, b: f.b, e: { leg: '' }, fantasma: null }; f.duo = null; f.demo = false; f.ev = []; f.me = null; f.lez = null; f.over = null; f.comp = null; f.auto = null; f.msg = null; f.race = Object.create(S.race); f.race.ost = {}; f.flotta = Object.create(S.flotta); f.flotta.altri = []; f.flotta.trucca = null; f.flotta.rete = false;
-    this.barche = R.tagli.map((q, k) => (!q ? null : k ? { k: k - 1, id: q[0].id, nome: q[0].nome, livrea: q[0].livrea ?? k - 1, b: Registro.nuova(R.classe), e: { leg: '' }, fantasma: null } : null)); return f;
+    this.barche = R.tagli.map((q, k) => (!q ? null : k ? { k: k - 1, id: q[0].id, nome: q[0].nome, livrea: q[0].livrea ?? k - 1, aspetto: q[0].aspetto || '', b: Registro.nuova(R.classe), e: { leg: '' }, fantasma: null } : null)); return f;
   }
   // chiude senza rimettere niente a posto: sta cominciando un'altra partita
   via() { this.poi = null; if (!this.attivo) return; this.clip.chiudi(true); this.pulisci(); this.G.state = this.prima; this.vera = this.finta = null; }
