@@ -75,7 +75,7 @@ export class Squadre extends aSquadre(Flotta) {
       const c = S.clock; this.cambi(c); for (const q of this.altri) if (q.e.ocs && R.ora(q.e, c) >= 0 && !q.e.pen && q.e.leg === 'via') S.penalita(q.e, 'partenza'); for (const q of this.altri) { if (q.ritirata) continue; R.update(q.e, c); if (q.ai) R.steer(q.e, q.ai, c, this.vicini(q)); } this.altri = this.altri.filter(q => !(q.e.done && c > q.e.time + ESCE));
       const manca = quanto(S, m), g = c + (S.o.count ?? 30); this.fatto = Math.max(this.fatto, clamp(g / (g + Math.max(0, manca - PRIMA)), 0, 1)); if (manca < PRIMA && m.e.leg === 'arrivo' || c > MASSIMO) this.comincia();
     }
-    this.muovi(DT); this.contatti(DT); this.eventi(); S.ev.length = S.msgs.length = 0; S.msg = null;
+    this.muovi(DT); this.contatti(DT); this.eventi(); S.ev.length = S.msgs.length = 0; S.msg = null; for (const q of this.altri) if (!q.turno && q.e.pen > 0 && q.e.penId !== 'partenza') q.e.pen = 0; // un tocco che nessuno ha visto non costa un giro
   }
   // va avanti per ms millisecondi; vero quando tocca a chi gioca
   corri(ms = Infinity) {
