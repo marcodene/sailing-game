@@ -291,7 +291,7 @@ def cresta(x, y, z, k): return .5 - abs(2 * vn(x + .8 * z, y - .6 * z, k) - 1) *
 def sm(x): x = min(1., max(0., x)); return x * x * (3 - 2 * x)
 _a, _e = (L['sole'][0] - L['giro']) * D2, L['sole'][1] * D2; SOLE = np.array([np.sin(_a) * np.cos(_e), np.cos(_a) * np.cos(_e), np.sin(_e)])  # est, nord, alto: di gioco
 # radianze: le stesse di js/paesaggi/luce.js (sole, su, lato, giu)
-LUCI = {'sf': ((1.32, 1.17, .95), (.27, .36, .49), (.20, .245, .30), (.10, .13, .13)), 'nz': ((1.34, 1.14, .88), (.26, .35, .49), (.20, .24, .29), (.11, .14, .15))}[L['pre']]
+LUCI = {'sf': ((1.36, 1.21, .98), (.31, .42, .57), (.265, .32, .385), (.12, .155, .155)), 'nz': ((1.38, 1.18, .91), (.30, .41, .57), (.26, .315, .38), (.13, .165, .18))}[L['pre']]
 RS, RU, RL, RG = (np.array(v) for v in LUCI)
 @nb.njit(parallel=True, fastmath=True)
 def _ombra(Q, G, x0, y1, r, W, H, S, smax, passo):  # quota sotto la quale si e' in ombra

@@ -116,8 +116,8 @@ export class Resto {
   // gli stessi passi di Session.step e raceTick, per le sole altre barche
   passo() {
     const C = this.C, F = C.flotta, R = C.race; C.t += DT; F.aria(DT); for (const q of F.altri) C.girata(q.e, DT); C.clock += DT; C.rn = (C.rn || 0) + 1;
-    if (C.rn % 12 === 0) { const c = C.clock; for (const q of F.altri) if (q.e.ocs && c >= 0 && !q.e.pen && q.e.leg === 'via') C.penalita(q.e, 'partenza'); for (const q of F.altri) { if (q.ritirata) continue; R.update(q.e, c); if (q.ai) R.steer(q.e, q.ai, c, F.vicini(q)); } this.prova(); } F.muovi(DT); F.contatti(DT); F.eventi(); C.ev.length = C.msgs.length = 0;
+    if (C.rn % 12 === 0) { const c = C.clock; F.cambi?.(c); for (const q of F.altri) if (q.e.ocs && R.ora(q.e, c) >= 0 && !q.e.pen && q.e.leg === 'via') C.penalita(q.e, 'partenza'); for (const q of F.altri) { if (q.ritirata) continue; R.update(q.e, c); if (q.ai) R.steer(q.e, q.ai, c, F.vicini(q)); } this.prova(); } F.muovi(DT); F.contatti(DT); F.eventi(); C.ev.length = C.msgs.length = 0;
   }
   corri(ms) { const t = performance.now(); do for (let i = 0; i < 12 && !this.finita; i++) this.passo(); while (!this.finita && performance.now() - t < ms); }
-  ordine() { return inOrdine([this.io, ...this.C.flotta.altri.map(q => riga(this.C.flotta, q))]); }
+  ordine() { return this.C.flotta.squadre ? this.C.flotta.ordine() : inOrdine([this.io, ...this.C.flotta.altri.map(q => riga(this.C.flotta, q))]); }
 }

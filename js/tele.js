@@ -56,7 +56,7 @@ export function pannelli(g, w, h, s, { corda, H, chi, nera }) {
   else if (s.d === 4) { const n = 5, y = randa ? H * .09 : H * .19, l = nera ? .075 : .055, p = nera ? .165 : .125; g.fillStyle = velato(c, al); for (let i = 0; i < n; i++) { const q = y + i * p; giro(g, P, [su(-.1, q), su(B * .5, q), su(B * 1.1, q), su(B * 1.1, q + l), su(B * .5, q + l), su(-.1, q + l)]); g.fill(); } }
 }
 // La bandiera e il segno dei campioni sulla randa, in alto dove li si vede. DOVE: a che punto stanno, [metri dall'inferitura, altezza da 0 a 1, larghezza o raggio in metri]
-const DOVE = { '29er': { band: [.46, .820, .56], segno: [.30, .926, .135] }, '49er': { band: [1.02, .637, .47], segno: [1.18, .897, .15] } };
+const DOVE = { '29er': { band: [.46, .820, .56], segno: [.30, .926, .135] }, '49er': { band: [1.02, .640, .42], segno: [1.18, .897, .15] } };
 // Sono due adesivi, uno per faccia, e tutti e due si leggono dritti: guardando la randa da dritta il foglio e' allo specchio, e li' lo shader li gira (js/sails.js, GIRA). Torna i due rettangoli: [da che altezza, a che altezza, dove sta il mezzo sotto e sopra (frazione della corda)], e quanto sono larghi rispetto a quel mezzo. Niente da girare: null
 export function adesivi(id, s, naz, corda, H) { if (!s || !(s.bandiera && conBandiera(naz)) && !s.segno) return null; const Z = DOVE[id], r = ([x, v, l], a) => { const v0 = v - a / 2 / H, v1 = v + a / 2 / H; return [v0, v1, x / corda(v0), x / corda(v1), l / 2 / x]; }, no = [0, 0, 0, 0, 0]; return [s.bandiera && conBandiera(naz) ? r(Z.band, Z.band[2] / strisce(naz).r) : no, s.segno ? r([Z.segno[0], Z.segno[1], Z.segno[2] * 2.4], Z.segno[2] * 2.4) : no]; }
 export function insegne(g, w, h, s, naz, { corda, H, id }) {

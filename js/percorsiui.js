@@ -1,5 +1,5 @@
 // I percorsi a schermo: la riga del menu, e accanto a ogni nome il percorso disegnato in piccolo, col vento dall'alto. Lo stesso disegno sta nelle stanze online. Le misure sono quelle vere (js/percorsi.js); i ganci in main.js e in rete/schermi.js
-import { PERCORSI, tracciato } from './percorsi.js';
+import { PERCORSI, percorsoBuono, tracciato } from './percorsi.js';
 import { T } from './lingua.js';
 const HEX = c => '#' + c.toString(16).padStart(6, '0'), N = x => x.toFixed(1), W = 64, H = 54; // il disegno, in pixel
 const fatti = new Map();
@@ -12,8 +12,8 @@ export function disegno(id, len = 260) {
 }
 // i nomi coi disegni, dentro un gruppo di bottoni gia' fatto (uno per percorso, dataset.v dice quale)
 export const decora = el => { el.classList.add('per'); for (const b of el.children) if (PERCORSI[b.dataset.v]) b.insertAdjacentHTML('afterbegin', disegno(b.dataset.v)); };
-const PRONTI = ['bastone', 'trapezio']; // quelli che si possono scegliere
-export const scelto = p => (PRONTI.includes(p) ? p : 'bastone');
+const PRONTI = ['bastone', 'trapezio', 'slalom']; // quelli che si possono scegliere
+export const scelto = (p, luogo) => percorsoBuono(PRONTI.includes(p) ? p : 'bastone', luogo);
 export const nomi = () => Object.entries(PERCORSI).filter(([k]) => PRONTI.includes(k));
 // la mappa della regata: dove sta il centro, metri est e nord, e quanti pixel fa un metro. Ci sta tutto il percorso, e se chi gioca ne esce la mappa gli va dietro. W, H: la mappa
 export function quadro(R, b, W, H) {
@@ -22,5 +22,6 @@ export function quadro(R, b, W, H) {
 }
 // i giri si scelgono solo dove hanno senso
 export const conGiri = p => p === 'bastone' || p === 'trapezio' || !PERCORSI[p];
-// una riga sola, e solo dove serve
-export const spiega = (p, len) => '';
+// una riga sola, e solo dove serve: dove si va, e quanto ci vuole col vento medio
+const GIRI = ['Una bolina sotto le Busatte, poi la foce del Sarca e Torbole: circa 6 minuti.', 'Una bolina sotto le Busatte, poi San Nicolò ai piedi del Brione e ritorno: circa 9 minuti.', 'Dal Corno di Bo’ alla strada del Ponale, poi Torbole: circa 10 minuti.'];
+export const spiega = (p, len) => T({ staffetta: 'Tre squadre di tre barche, una frazione a testa. Tu fai l’ultima.', lunga: GIRI[len <= 200 ? 0 : len <= 300 ? 1 : 2] }[p] || '');
