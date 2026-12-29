@@ -56,8 +56,8 @@ vec3 facciata(float k,vec3 al,float s,float t,vec2 D,float g,float px,out float 
     float w=6.1, x=abs(fract(s/w)-.5)*w, lod=smoothstep(2.4,.5,px); float win=riga(x,-1.,2.25,px)*riga(t,D.y*.56,D.y*.86,px); float qx=abs(fract(s/w*3.)-.5)*w/3., qy=abs(fract(t/.8)-.5)*.8; float tel=max(riga(qx,w/6.-.10,9.,px),riga(qy,.34,9.,px)); float por=riga(x,-1.,1.9,px)*riga(t,-1.,D.y*.40,px)*step(.45,rnd(vec2(floor(s/w),g*9.))); vec3 c=mix(al,vec3(.065,.080,.090),win*(1.-.55*tel)); c=mix(c,al*.45,por); c=mix(c,al*1.05,riga(t,D.y-.6,D.y+1.,px)); vt=win*.5*lod; return mix(al*.80,c,lod)*(1.+.12*n2); }
   if(k<6.5){ // mattoni con archi, a piani
     float w=6.4, hp=4.6, x=abs(fract(s/w)-.5)*w, y=fract(t/hp)*hp, lod=smoothstep(1.8,.5,px); float r0=1.15, ar=step(y,1.9)*riga(x,-1.,r0,px)+step(1.9,y)*smoothstep(r0+px*.5,r0-px*.5,length(vec2(x,y-1.9))); vec3 c=al*(.86+.28*texture2D(uNoise,vec2(s*.9,t*2.7)).r); c=mix(c,vec3(.020,.016,.014),ar*step(.6,y)*.92); c*=1.-.25*riga(y,4.25,4.6,px); return mix(al*.80,c,lod)*(1.+.22*n2); }
-  if(k<7.5){ // acciaio verniciato: lamiere, colature di sale
-    float x=abs(fract(s/1.07)-.5)*1.07, y=abs(fract(t/3.2)-.5)*3.2; float gi=max(riga(x,.500,9.,px),riga(y,1.56,9.,px)); al*=1.-.18*gi*smoothstep(.5,.08,px); return al*(1.+.16*n2+.08*n1); }
+  if(k<7.5){ // acciaio verniciato: lamiere, colature di sale; e' lucido, e in ombra rimanda il cielo (ao oltre uno)
+    float x=abs(fract(s/1.07)-.5)*1.07, y=abs(fract(t/3.2)-.5)*3.2; float gi=max(riga(x,.500,9.,px),riga(y,1.56,9.,px)); al*=1.-.18*gi*smoothstep(.5,.08,px); ao*=1.45; return al*(1.+.16*n2+.08*n1); }
   if(k<8.5){ // cemento
     float y=abs(fract(t/1.5)-.5)*1.5; al*=1.-.10*riga(y,.71,9.,px)*smoothstep(.6,.1,px); return al*(1.+.30*n2+.14*n1); }
   if(k<9.5){ float y=fract(t/.42); al*=1.-.20*riga(y,.0,.22,px/.42)*smoothstep(.35,.10,px); return al*(1.+.34*n1+.20*(texture2D(uNoise,vec2(s*.9,t*.33)).r-.5)); }
