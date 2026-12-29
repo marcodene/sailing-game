@@ -77,6 +77,7 @@ class Forma {
 const ORA = new Forma(CAMPI), i16 = v => (v > 32767 ? 32767 : v < -32768 ? -32768 : v), u8 = v => (v > 255 ? 255 : v < 0 ? 0 : v);
 const curva = (d, va, vb, h, s) => { const q = 1 - s; return d * s + s * q * ((va * h - d) * q - (vb * h - d) * s); }; // Hermite: da zero a d, con le velocita' ai due capi
 
+const VA = {}, VB = {};
 export class Registro {
   // mega: quanta memoria al massimo; minuti: quanto indietro si torna al massimo
   constructor(o = {}) { this.o = o; this.F = ORA; this.fermo = false; this.S = null; this.veri = new Float64Array(40); this.svuota(0); }
@@ -169,10 +170,12 @@ export class Registro {
       for (let i = 0; i < L; i++) { const f = G.F[i]; switch (f.tipo) { case 'n': X[i] = D[z + f.i] / f.scala; break; case 'b': X[i] = U[y + f.i] * f.scala / 255; break; case 'a': X[i] = D[z + f.i] / GIRO; break; case 'm': X[i] = (D[z + f.i] & 0xffff | D[z + f.i + 1] << 16) / f.scala; break; case 's': X[i] = (U[y + f.i] - 128) * f.scala / 127; break; case 'si': X[i] = U[w + (f.i >> 3)] >> (f.i & 7) & 1; break; case 'lato': X[i] = U[w + (f.i >> 3)] >> (f.i & 7) & 1 ? 1 : -1; break; case 'nome': X[i] = U[y + f.i]; break; case 'punti': { const p = z + f.i, n = D[p]; X[i] = n; Rj[i] = n < 0 ? null : Array.from({ length: n }, (_, e) => [D[p + 1 + e * 2] / 100, D[p + 2 + e * 2] / 100]); } } }
       z += G.lung; } return q;
   }
+  // dove l'acqua corre le velocita' scritte sul nastro sono quelle nell'acqua: per andare da un punto all'altro ci vuole anche la corrente
+  sulFondo(X, t, sx, cx, cf, o) { const M = this.F.M, C = this.campo?.corrente, w = C ? C.in(X[M.x], X[M.y], t, o) : o; o.vx = X[M.u] * sx + X[M.v] * cx * cf + (C ? w.cx : 0); o.vy = X[M.u] * cx - X[M.v] * sx * cf + (C ? w.cy : 0); return o; }
   // il moto al tempo t: posizione, quota, angoli. Basta questo alla regia per sapere dove sara' la barca
   posa(k, t, o) {
-    const m = this.coppia(k, t); if (!m) return null; const M = this.F.M, A = m.A[0], B = m.B[0], h = m.tb - m.ta, s = h > 0 && !m.salto ? clamp((t - m.ta) / h, 0, 1) : 0, L = i => A[i] + (B[i] - A[i]) * s, ca = Math.cos(A[M.phi]), cb = Math.cos(B[M.phi]), sa = Math.sin(A[M.psi]), xa = Math.cos(A[M.psi]), sb = Math.sin(B[M.psi]), xb = Math.cos(B[M.psi]);
-    o.x = A[M.x] + curva(B[M.x] - A[M.x], A[M.u] * sa + A[M.v] * xa * ca, B[M.u] * sb + B[M.v] * xb * cb, h, s); o.y = A[M.y] + curva(B[M.y] - A[M.y], A[M.u] * xa - A[M.v] * sa * ca, B[M.u] * xb - B[M.v] * sb * cb, h, s); o.heave = A[M.heave] + curva(B[M.heave] - A[M.heave], A[M.heaveV], B[M.heaveV], h, s);
+    const m = this.coppia(k, t); if (!m) return null; const M = this.F.M, A = m.A[0], B = m.B[0], h = m.tb - m.ta, s = h > 0 && !m.salto ? clamp((t - m.ta) / h, 0, 1) : 0, L = i => A[i] + (B[i] - A[i]) * s, ca = Math.cos(A[M.phi]), cb = Math.cos(B[M.phi]), sa = Math.sin(A[M.psi]), xa = Math.cos(A[M.psi]), sb = Math.sin(B[M.psi]), xb = Math.cos(B[M.psi]), va = this.sulFondo(A, m.ta, sa, xa, ca, VA), vb = this.sulFondo(B, m.tb, sb, xb, cb, VB);
+    o.x = A[M.x] + curva(B[M.x] - A[M.x], va.vx, vb.vx, h, s); o.y = A[M.y] + curva(B[M.y] - A[M.y], va.vy, vb.vy, h, s); o.heave = A[M.heave] + curva(B[M.heave] - A[M.heave], A[M.heaveV], B[M.heaveV], h, s);
     o.psi = wrap(A[M.psi] + curva(wrap(B[M.psi] - A[M.psi]), A[M.r] * Math.max(.15, ca), B[M.r] * Math.max(.15, cb), h, s)); o.phi = wrap(A[M.phi] + curva(wrap(B[M.phi] - A[M.phi]), A[M.p], B[M.p], h, s)); o.pitch = A[M.pitch] + curva(B[M.pitch] - A[M.pitch], A[M.pitchV], B[M.pitchV], h, s); { const d = wrap(B[M.boom] - A[M.boom]), va = A[M.boomV] * h, vb = B[M.boomV] * h, k = Math.abs(d) * .5 + .002; o.boom = A[M.boom] + (Math.abs(va - d) < k && Math.abs(vb - d) < k ? curva(d, A[M.boomV], B[M.boomV], h, s) : d * s); } // tirato o filato dalla scotta il boma non segue la sua velocita': allora in linea retta
     { const lo = Math.min(A[M.boom], B[M.boom]), hi = Math.max(A[M.boom], B[M.boom]); o.boom = clamp(o.boom, lo - .02, hi + .02); } // il boma si ferma di colpo contro la scotta: la curva non deve passare oltre
     o.u = L(M.u); o.v = L(M.v); o.r = L(M.r); o.p = L(M.p); o.heaveV = L(M.heaveV); o.pitchV = L(M.pitchV); o.boomV = L(M.boomV); o.vela = this.nomi[A[M.mode]] !== 'capsized'; o.t = t; o.salto = m.salto; return o;
@@ -198,7 +201,7 @@ export class Registro {
   }
   // quello che si ricava: vento apparente, acqua sotto la barca, danni
   resto(k, t, b) {
-    b.TWA = wrap(b.w.twd - b.psi); b.aw.x = -b.AWS * Math.cos(b.AWA); b.aw.y = -b.AWS * Math.sin(b.AWA); const W = this.onde; if (W) { const FETTE = b.K.fette, NS = b.K.nf, i8 = b.K.im * 8, s = Math.sin(b.psi), c = Math.cos(b.psi), A = b.A, E = b.mo, w = b.wave, wl = b.wl = W.lungo || 0; W.fila(b.x + s * FETTE.x0, b.y + c * FETTE.x0, t, s, c, FETTE.d, NS, A, E); w.h = A[i8]; w.sx = A[i8 + 1] * s + A[i8 + 2] * c; w.sy = A[i8 + 1] * c - A[i8 + 2] * s; let l = 0, p = 0; if (wl > 0) for (let i = 0; i < NS; i++) { l += E[i * 4] / NS; p += A[i * 8 + 1] / NS; } b.pende = wl * Math.atan(l); b.monte = wl * Math.atan(p); b.mare = W; if (wl > 0) W.lunga(b.x, b.y, t, b.w0); }
+    this.campo?.corrente?.in(b.x, b.y, t, b.w); b.TWA = wrap(b.w.twd - b.psi); b.aw.x = -b.AWS * Math.cos(b.AWA); b.aw.y = -b.AWS * Math.sin(b.AWA); const W = this.onde; if (W) { const FETTE = b.K.fette, NS = b.K.nf, i8 = b.K.im * 8, s = Math.sin(b.psi), c = Math.cos(b.psi), A = b.A, E = b.mo, w = b.wave, wl = b.wl = W.lungo || 0; W.fila(b.x + s * FETTE.x0, b.y + c * FETTE.x0, t, s, c, FETTE.d, NS, A, E); w.h = A[i8]; w.sx = A[i8 + 1] * s + A[i8 + 2] * c; w.sy = A[i8 + 1] * c - A[i8 + 2] * s; let l = 0, p = 0; if (wl > 0) for (let i = 0; i < NS; i++) { l += E[i * 4] / NS; p += A[i * 8 + 1] / NS; } b.pende = wl * Math.atan(l); b.monte = wl * Math.atan(p); b.mare = W; if (wl > 0) W.lunga(b.x, b.y, t, b.w0); }
     let c = null, n = 0; const L = this.copie; for (let i = 0; i < L.length && L[i].t <= t + 1e-6; i++) if (L[i].k === k) { c = L[i].c; n = i + 1; } if (b._dn !== n) { b._dn = n; COPIE.dn.rimetti(b, c, n + k * 1000); }
   }
   // chi e' a bordo della traccia k al tempo t: { id, nome, livrea }

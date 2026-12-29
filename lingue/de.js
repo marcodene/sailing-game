@@ -1002,4 +1002,10 @@ export default {
 "Fine del campo: vira!": "Reviergrenze: wenden!",
 "Fine del campo: stramba!": "Reviergrenze: halsen!",
 "Onde giganti": "Riesenwellen",
+"marea calante": "ablaufendes Wasser",
+"marea stanca": "Stauwasser",
+"marea crescente": "auflaufendes Wasser",
+"corrente migliore a destra, dov’era {0}": "rechts bessere Strömung, wo {0} war",
+"corrente migliore a sinistra, dov’era {0}": "links bessere Strömung, wo {0} war",
+"corrente migliore dov’era {0}": "bessere Strömung, wo {0} war",
 };

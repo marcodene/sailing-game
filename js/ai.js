@@ -659,6 +659,8 @@ export class Race {
     if (clock < -t && a < -5) { g.hold = true; g.twa = null; return; } if (clock < -1 && a > (due ? -7 : -4) + (ai.lateStart || 0)) { g.frena = true; } // troppo presto: si frena prima della linea
     if ((r < -this.w + 7 || due && a < -6 && r < -this.w + 20 && r + a * lato / su < -this.w + 3) && side > 0) { g.side = -1; g.mode = 'bolina'; g.twa = null; } else if (r > this.w - 7 && side < 0) { g.side = 1; g.mode = 'bolina'; g.twa = null; }
   }
+  // la meta e basta, per chi deve dare consigli: dove l'acqua corre ragiona come il marinaio al computer, che sa dove la corrente lo portera' (js/stratega.js)
+  testa(e, ai, clock) { if (this.corrente) nellAcqua(this, e, ai, clock, [], () => this.meta(e, ai, clock)); else this.meta(e, ai, clock); }
   meta(e, ai, clock, altri) {
     const b = e.b, g = ai.goal, M = this.corrente ? corsia(this, e, ai) : ai.modo, [a, r] = this.ar(b.x, b.y), kn = (ai.twsF || b.w.tws) / KN, up = upTWA(kn, b.scheda), side = Math.sign(b.TWA) || 1; g.hold = false; g.twa = null; g.piano = g.preciso = false;
     if (b.mode !== 'sail' || ai.man) return;

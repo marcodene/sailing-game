@@ -1002,4 +1002,10 @@ export default {
 "Fine del campo: vira!": "Fin de zone : vire !",
 "Fine del campo: stramba!": "Fin de zone : empanne !",
 "Onde giganti": "Vagues géantes",
+"marea calante": "marée descendante",
+"marea stanca": "étale",
+"marea crescente": "marée montante",
+"corrente migliore a destra, dov’era {0}": "meilleur courant à droite, où était {0}",
+"corrente migliore a sinistra, dov’era {0}": "meilleur courant à gauche, où était {0}",
+"corrente migliore dov’era {0}": "meilleur courant où était {0}",
 };

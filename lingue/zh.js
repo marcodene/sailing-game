@@ -1002,4 +1002,10 @@ export default {
 "Fine del campo: vira!": "边界：迎风转向！",
 "Fine del campo: stramba!": "边界：顺风转向！",
 "Onde giganti": "巨浪",
+"marea calante": "落潮",
+"marea stanca": "平潮",
+"marea crescente": "涨潮",
+"corrente migliore a destra, dov’era {0}": "右边水流更有利，{0} 就在那里",
+"corrente migliore a sinistra, dov’era {0}": "左边水流更有利，{0} 就在那里",
+"corrente migliore dov’era {0}": "{0} 那里水流更有利",
 };

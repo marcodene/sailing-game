@@ -1002,4 +1002,10 @@ export default {
 "Fine del campo: vira!": "Edge ahead: tack!",
 "Fine del campo: stramba!": "Edge ahead: gybe!",
 "Onde giganti": "Giant waves",
+"marea calante": "ebb tide",
+"marea stanca": "slack water",
+"marea crescente": "flood tide",
+"corrente migliore a destra, dov’era {0}": "better current on the right, where {0} was",
+"corrente migliore a sinistra, dov’era {0}": "better current on the left, where {0} was",
+"corrente migliore dov’era {0}": "better current where {0} was",
 };

@@ -1002,4 +1002,10 @@ export default {
 "Fine del campo: vira!": "Fin de la zona: ¡vira!",
 "Fine del campo: stramba!": "Fin de la zona: ¡traslucha!",
 "Onde giganti": "Olas gigantes",
+"marea calante": "marea vaciante",
+"marea stanca": "marea parada",
+"marea crescente": "marea entrante",
+"corrente migliore a destra, dov’era {0}": "mejor corriente a la derecha, donde estaba {0}",
+"corrente migliore a sinistra, dov’era {0}": "mejor corriente a la izquierda, donde estaba {0}",
+"corrente migliore dov’era {0}": "mejor corriente donde estaba {0}",
 };

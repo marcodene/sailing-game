@@ -1002,4 +1002,10 @@ export default {
 "Fine del campo: vira!": "수역 끝: 태킹!",
 "Fine del campo: stramba!": "수역 끝: 자이빙!",
 "Onde giganti": "거대한 파도",
+"marea calante": "썰물",
+"marea stanca": "게류",
+"marea crescente": "밀물",
+"corrente migliore a destra, dov’era {0}": "오른쪽 조류가 더 좋았음, {0} 쪽",
+"corrente migliore a sinistra, dov’era {0}": "왼쪽 조류가 더 좋았음, {0} 쪽",
+"corrente migliore dov’era {0}": "{0} 쪽 조류가 더 좋았음",
 };

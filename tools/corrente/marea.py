@@ -80,7 +80,7 @@ def confronta(D):
 # --- le griglie per il gioco ---
 # due momenti della stessa marea, minuti dopo il massimo flusso all'entrata: la partita comincia nel primo e in tre quarti d'ora arriva al secondo. poi quanto conta, e di quanti metri l'orlo della corrente e' portato verso la citta'
 # col flusso il modello fa il ritorno dietro Fort Point largo piu' di un chilometro; chi ci regata lo trova stretto lungo la spiaggia di Crissy Field: percio' lo spostamento (stima)
-MOMENTI = dict(calante=(302, 347, 1.12, 0), stanca=(182, 212, .6, 0), crescente=(-58, -28, 1.2, 500))
+MOMENTI = dict(calante=(302, 347, 1.12, 0), stanca=(182, 212, .6, 0), crescente=(-58, -28, 1.2, 620))
 PASSOG, XG, YG, TETTO = 75., (-2125., 1625.), (-3000., 2175.), 3.3 * .514444
 liscia = lambda a, b, q: (lambda t: t * t * (3 - 2 * t))(np.clip((q - a) / (b - a), 0, 1))
 def scrivi(D, dove=f'{QUI}/../../js/correnti/sanfrancisco.js'):

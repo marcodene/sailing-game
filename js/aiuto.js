@@ -59,7 +59,7 @@ export class Aiuto {
   // in regata: quando conviene cambiare mure lo decide la stessa testa che guida il computer (Race.meta), con i suoi stessi conti sul vento e sulla boa
   regata(s, c, dt) {
     c.cambia = false; c.meta = c.pena = 0; c.giu2 = false; const e = s.me, b = s.b; if (s.o.mode === 'regata' && e?.pen > 0 && s.clock > 0 && e.leg !== 'fine') { const f = s.giroFatto; this.lato ||= -c.w; if (f > 40 || [s.race.windMark, s.race.leeMark].every(m => Math.hypot(b.x - m[0], b.y - m[1]) > 16)) c.pena = this.lato; } else this.lato = 0; if (s.o.mode !== 'regata' || !e || c.pre || e.pen > 0 || !/bolina|poppa|arrivo/.test(e.leg)) { this.gu = null; return; }
-    const G = this.gu && this.gu.leg === e.leg && this.gu.lap === e.lap ? this.gu : this.gu = { leg: e.leg, lap: e.lap, goal: {}, manT: 3, twdS: b.w.twd, q: { wp: 0, pen: 0 } }; if (G.w !== c.w) { G.w = c.w; G.manT = 0; } G.manT += dt; G.twdS += wrap(b.w.twd - G.twdS) * Math.min(1, dt * .15); G.twsF = G.twsS = c.kn * KN; G.q.b = b; G.q.leg = e.leg; s.race.meta(G.q, G, s.clock);
+    const G = this.gu && this.gu.leg === e.leg && this.gu.lap === e.lap ? this.gu : this.gu = { leg: e.leg, lap: e.lap, goal: {}, manT: 3, twdS: b.w.twd, q: { wp: 0, pen: 0 } }; if (G.w !== c.w) { G.w = c.w; G.manT = 0; } G.manT += dt; G.twdS += wrap(b.w.twd - G.twdS) * Math.min(1, dt * .15); G.twsF = G.twsS = c.kn * KN; G.q.b = b; G.q.leg = e.leg; s.race.testa(G.q, G, s.clock);
     const m = s.race.leeMark; c.giu2 = c.gen && (e.leg !== 'poppa' || Math.hypot(b.x - m[0], b.y - m[1]) < 24 + b.u * 3.6); c.cambia = G.manT > 6 && G.goal.side === -c.w && !(c.giu2 && e.leg === 'poppa'); c.meta = G.goal.twa ? G.goal.twa / D : 0;
   }
   step(s, dt) {

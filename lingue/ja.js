@@ -1002,4 +1002,10 @@ export default {
 "Fine del campo: vira!": "水域の端：タック！",
 "Fine del campo: stramba!": "水域の端：ジャイブ！",
 "Onde giganti": "巨大波",
+"marea calante": "下げ潮",
+"marea stanca": "潮止まり",
+"marea crescente": "上げ潮",
+"corrente migliore a destra, dov’era {0}": "右は潮がよかった、{0} がいた側",
+"corrente migliore a sinistra, dov’era {0}": "左は潮がよかった、{0} がいた側",
+"corrente migliore dov’era {0}": "{0} のいた所は潮がよかった",
 };
