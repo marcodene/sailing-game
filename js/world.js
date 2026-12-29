@@ -4,7 +4,7 @@ import { clamp, lerp, smooth, KN, ONDE_GLSL, TUTTE } from './wind.js';
 import { Cascade, Foam, foamTexture } from './water.js';
 import { Scia } from './scia.js';
 import { ACQUA } from './hull3d.js';
-import { Terra, usa } from './terra.js';
+import { Terra, usa, height } from './terra.js';
 import { corre } from './acquaviva.js';
 import { luogo, sole } from './luoghi.js';
 import { LUCI, CIELO, FOSCHIA, LUCE, ACQUE } from './paesaggi/luce.js';
@@ -46,6 +46,8 @@ function rippleTex(n = 256) { // increspature: normale (rg) e altezza (b), ripet
 
 // i luoghi oltre al Garda: ognuno costruisce la sua terra la prima volta che lo si sceglie
 const SCENE = { sanfrancisco: () => import('./paesaggi/sanfrancisco.js'), nazare: () => import('./paesaggi/nazare.js') }, NIENTE = async () => { };
+// l'acqua bianca contro scogli, muri e sabbia dei luoghi veri: tRiva dice quanti metri mancano alla riva e se li' c'e' roccia; ogni cresta che arriva la spinge piu' in fuori. r: larghezza in metri sulla sabbia e sulla roccia
+const RIVA = ([sabbia, roccia]) => ` { vec2 u=vec2(p.x-uRiv.x,uRiv.y-p.y)*uRiv.zw; if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){ vec2 k=texture2D(tRiva,u).rg; if(k.x<.98){ float m=k.x*63.75, l=mix(${sabbia.toFixed(1)},${roccia.toFixed(1)},k.y), a=texture2D(uNoise,p*.017+uDrift*uT*.004).r, b=texture2D(uNoise,p*.071-uDrift*uT*.015).r; float v=smoothstep(l*(1.15+.85*clamp(h/max(uH,.3),-1.,1.)),l*.12,m+(a-.5)*l*1.7+(b-.5)*l*.9); v=max(v*1.15,.66*smoothstep(l*4.2,l*.5,m+(a-.5)*l*5.)*smoothstep(.42,.74,b*.8+a*.35)); cov=max(cov,v); body=mix(body,body*1.25+vec3(.018,.050,.044),smoothstep(46.,0.,m)*.8); } } }`;
 export class World {
   constructor(renderer, scene, q) {
     this.r = renderer; this.scene = scene; this.q = q; this.noise = noiseTex(); this.ripple = rippleTex(); this.bub = foamTexture();
@@ -65,9 +67,11 @@ export class World {
   }
   mostra(id) {
     if (id === this.qui) return; const p = this.posti[id], s = this.sun, m = this.emi; this.posti[this.qui].g.visible = false; p.g.visible = true; this.qui = id; SUN.copy(p.sole); usa(p.dir); this.skyM.material = p.cielo; this.waterM.material = this.waterMat = p.acqua; this.fondo.material.color.setRGB(...p.fondale); const q = p.luci || { sole: 0xffe6c0, forza: 3.3, cielo: 0xb9d4f2, acqua: 0x2f5a58, mezza: 1.15 }; s.color.set(q.sole); s.intensity = q.forza; m.color.set(q.cielo); m.groundColor.set(q.acqua); m.intensity = q.mezza;
-    if (!p.env) this.envMap(p); this.wu.uEnv.value = p.env.texture; this.scene.environment = p.amb;
+    if (!p.env) this.envMap(p); this.wu.uEnv.value = p.env.texture; this.scene.environment = p.amb; const R = p.scena.riva; if (R) { this.wu.tRiva.value = R.t; this.wu.uRiv.value.set(R.x, R.y, 1 / R.l, 1 / R.a); }
   }
   get posto() { return this.posti[this.qui]; }
+  // quota del suolo dove si cammina, in metri di gioco; niente se li' c'e' acqua (js/pubblico.js ci mette la gente)
+  suolo(x, y) { const z = this.posto?.scena.suolo?.(x, y) ?? height(x, y); return z > .15 ? z : null; }
   get passList() { return [this.cA.pass, this.cB.pass, this.foam.p].map(p => [p.s, p.c]).concat(this.field.passList, [[this.windScene, this.windCam]]); }
   sky() {
     const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: this.shared, vertexShader: 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
@@ -105,7 +109,7 @@ export class World {
     this.windScene = new THREE.Scene(); this.windScene.add(quad); this.windCam = new THREE.Camera();
     // riflesso e ombra della barca
     { this.mirRT = new THREE.WebGLRenderTarget(this.q.mirror, this.q.mirror >> 1, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, samples: 0 }); this.mirCam = new THREE.PerspectiveCamera(); this.shRT = new THREE.WebGLRenderTarget(512, 512); this.shCam = new THREE.OrthographicCamera(-9, 9, 9, -9, 1, 80); }
-    const U = this.wu = { ...this.shared, uT: { value: 0 }, uW: { value: Array.from({ length: TUTTE }, () => new THREE.Vector4()) }, uP: { value: new Float32Array(TUTTE) }, uOn: { value: new THREE.Vector4(0, 1, 0, 0) }, uMo: { value: new THREE.Vector4(0, 0, 1, 0) }, uSe: { value: new THREE.Vector4() }, uSf: { value: new THREE.Vector4() }, uSg: { value: new THREE.Vector2() }, uGiu: { value: new THREE.Vector2() }, uGr: { value: 0 }, uMirK: { value: 1 }, uRip: { value: this.ripple }, uEnv: { value: this.envRT.texture }, uWind: { value: this.windRT.texture }, uWC: { value: new THREE.Vector2() }, uWS: { value: this.windSize }, uDrift: { value: new THREE.Vector2(0, 1) }, uU: { value: 6 }, uH: { value: .4 }, uHS: { value: 0 }, uRp: { value: 1 }, uVF: { value: new THREE.Vector2(120, 420) },
+    const U = this.wu = { ...this.shared, uT: { value: 0 }, uW: { value: Array.from({ length: TUTTE }, () => new THREE.Vector4()) }, uP: { value: new Float32Array(TUTTE) }, uOn: { value: new THREE.Vector4(0, 1, 0, 0) }, uMo: { value: new THREE.Vector4(0, 0, 1, 0) }, uSe: { value: new THREE.Vector4() }, uSf: { value: new THREE.Vector4() }, uSg: { value: new THREE.Vector2() }, uGiu: { value: new THREE.Vector2() }, tRiva: { value: null }, uRiv: { value: new THREE.Vector4() }, uGr: { value: 0 }, uMirK: { value: 1 }, uRip: { value: this.ripple }, uEnv: { value: this.envRT.texture }, uWind: { value: this.windRT.texture }, uWC: { value: new THREE.Vector2() }, uWS: { value: this.windSize }, uDrift: { value: new THREE.Vector2(0, 1) }, uU: { value: 6 }, uH: { value: .4 }, uHS: { value: 0 }, uRp: { value: 1 }, uVF: { value: new THREE.Vector2(120, 420) },
       tA: { value: this.cA.rt.textures[0] }, tAs: { value: this.cA.rt.textures[1] }, tBs: { value: this.cB.rt.textures[1] }, tF: { value: null }, tL: { value: null }, uLC: { value: new THREE.Vector2() }, uLS: { value: this.field.size }, uLA: { value: this.cA.L }, uLB: { value: this.cB.L }, tBub: { value: this.bub }, uSec: { value: null }, uSx: { value: new THREE.Vector2(2.20, 1 / 4.50) }, uSag: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uB1: { value: new THREE.Matrix4() }, uB2: { value: new THREE.Matrix4() }, uBon: { value: new THREE.Vector2() }, uHull: { value: new THREE.Vector4() }, uHull2: { value: new THREE.Vector4() },
       uMir: { value: this.mirRT ? this.mirRT.texture : null }, uMM: { value: new THREE.Matrix4() }, uSh: { value: this.shRT ? this.shRT.texture : null }, uSM: { value: new THREE.Matrix4() }, uLod: { value: Math.log2(this.q.env) }, uVedo: { value: new THREE.Vector3(.25, 2.6, .80) }, tO: { value: null }, tG: { value: null }, uGC: { value: new THREE.Vector3(0, 0, 1) },
       uTele: { value: 1 } }; // il replay guarda anche col teleobiettivo: i dettagli dell'acqua spariscono con la distanza che si vede, non con quella vera. 1 nel gioco
@@ -136,7 +140,7 @@ export class World {
         #ifdef MIRROR
         uniform float uMirK; uniform sampler2D uMir,uSh; uniform mat4 uMM,uSM; uniform float uHS;
         #endif
-        uniform sampler2D uSec; uniform mat4 uB1,uB2; uniform vec2 uBon,uSx;
+        ${A.riva ? 'uniform sampler2D tRiva; uniform vec4 uRiv; ' : ''}uniform sampler2D uSec; uniform mat4 uB1,uB2; uniform vec2 uBon,uSx;
         bool dentro(mat4 m){ vec3 l=(m*vec4(vP,1.)).xyz; float u=(l.x+uSx.x)*uSx.y; if(u<0.||u>1.) return false; vec4 s=texture2D(uSec,vec2((u*63.+.5)/64.,.5)); float b=s.z+min(.13,(s.y-s.z)*.34); float w=l.y<b?s.w+.03:mix(s.w+.03,s.x,clamp((l.y-b)/(s.y-b),0.,1.)); return l.y>s.z+.02&&l.y<s.y+.03&&abs(l.z)<w-.022; }
         float D_GGX(float nh,float a){ float a2=a*a, d=nh*nh*(a2-1.)+1.; return a2/(3.14159*d*d); }
         void main(){ if((uBon.x>.5&&dentro(uB1))||(uBon.y>.5&&dentro(uB2))) discard; vec2 p=vec2(vP.x,-vP.z); vec3 V=cameraPosition-vP; float dist=length(V); V/=dist; float vista=dist*uTele;
@@ -175,7 +179,7 @@ export class World {
           float eH=min(uHull.w>-.5?hullE(p,uHull):99.,99.), om=exp(-eH/.17)*uHull.w; col*=1.-.40*om; float tr=uVedo.z*smoothstep(uVedo.y,uVedo.x,eH)*(1.-F)*pow(nv,.35)*(1.-.6*clamp(LF.w,0.,1.));
           // schiuma: creste rotte + scia + impatti
           float cv=texture2D(tF,q/uLA).r*(1.-smoothstep(60.,700.,dist)*.55); float ph=clamp(mix(.50,crest,uRp)*.9+.1,0.,1.)*smoothstep(4.4,8.5,U); float wc=cv*ph*clamp(1.+gv*1.8,.2,2.); if(uU>11.){ float tem=smoothstep(11.,20.,U), n5=texture2D(uNoise,p*.047-uDrift*uT*.022).r, n6=texture2D(uNoise,vec2(q.x*.21+n5*.12,q.y*.012-uT*.008)).r, n7=texture2D(uNoise,vec2(q.x*.55,q.y*.035-uT*.02)+.3).r; float rompe=uRp*smoothstep(.80,1.22,crest+(n5-.5)*1.0+(n7-.5)*.35)*smoothstep(.25,.6,uH), soglia=mix(.60,.44,smoothstep(14.,24.,U)), strisce=smoothstep(soglia,soglia+.24,n6*.68+n7*.40)*.74; wc=max(wc,tem*(rompe*.95+strisce*(1.-.5*rompe))*(1.-.35*smoothstep(150.,900.,dist))); } float bu=texture2D(tBub,p*.42+sl*.05).r*.6+texture2D(tBub,p*1.37+.3).r*.4, bn=texture2D(uNoise,p*.33).r; bu=mix(bu,.55,smoothstep(20.,120.,vista));
-          float nr=1.-smoothstep(22.,110.,vista); float b3=texture2D(tBub,p*3.1+.6+sl*.04).r, b4=texture2D(uNoise,p*1.13).r; wc=min(wc,1.05)*(.35+1.25*smoothstep(.25,.75,b4*.6+bn*.5)); float cov=max(wc*.95,LF.z); float bi=0.; if(rm>.005){ // l'onda che si rompe: davanti un muro bianco che ribolle, dietro la schiuma stesa che si apre e sparisce in una decina di secondi
+          float nr=1.-smoothstep(22.,110.,vista); float b3=texture2D(tBub,p*3.1+.6+sl*.04).r, b4=texture2D(uNoise,p*1.13).r; wc=min(wc,1.05)*(.35+1.25*smoothstep(.25,.75,b4*.6+bn*.5)); float cov=max(wc*.95,LF.z);${A.riva ? RIVA(A.riva) : ''} float bi=0.; if(rm>.005){ // l'onda che si rompe: davanti un muro bianco che ribolle, dietro la schiuma stesa che si apre e sparisce in una decina di secondi
             // gobbe al sole e buche in ombra
             float g1=texture2D(uNoise,p*.031-uDrift*uT*.03).r,g2=texture2D(uNoise,p*.13-uDrift*uT*.09).r,g3=texture2D(uNoise,vec2(q.x*.095,q.y*.016)).r; float die=rm*exp(min(0.,fs)*1.15)*smoothstep(.30,-.12,fs)*smoothstep(-3.1,-2.4,fs), g4=texture2D(uNoise,vec2(q.x*.041,q.y*.011+uT*.02)).r; float g5=texture2D(uNoise,vec2(q.x*.13+g1*.2,q.y*.013+uT*.03)).r; bi=smoothstep(.0,.30,ro*1.35-.52+(g1-.5)*1.3+(g4-.5)*1.1+(g5-.5)*.9+(g2-.5)*.5)*smoothstep(.0,.12,ro); cov=max(cov,max(bi*1.25,die*1.15*smoothstep(.30,.66,g1*.45+g3*.65+die*.25))); } float net=bu*.50+bn*.26+mix(.5,b3,nr)*.18+b4*.16; float fo=smoothstep(1.06-cov*.86,1.30-cov*.62,net)*smoothstep(.02,.14,cov); fo=max(fo*.92,smoothstep(1.0,1.5,cov+(b4-.5)*.8)*.95); fo=max(fo,bi*(.80+.20*b4)); float bs=1.; if(bi>.01){ float lo=.022+min(.04,dist*.00012); vec2 su=uSun.xz*vec2(-1.,1.)*lo; float ga=texture2D(uNoise,p*.031-uDrift*uT*.03+su).r-texture2D(uNoise,p*.031-uDrift*uT*.03).r,gc=texture2D(uNoise,p*.11-uDrift*uT*.08+su).r-texture2D(uNoise,p*.11-uDrift*uT*.08).r,gd=texture2D(uNoise,p*.0137-uDrift*uT*.03+su).r-texture2D(uNoise,p*.0137-uDrift*uT*.03).r; bs=mix(1.,clamp(1.12-ga*2.8-gc*1.9*nr-gd*2.2,.46,1.42),bi); }
           float rel=(texture2D(tBub,p*1.37+.3+uSun.xz*vec2(.045,-.045)).r-texture2D(tBub,p*1.37+.3-uSun.xz*vec2(.045,-.045)).r)*.55+(texture2D(uNoise,p*1.13+uSun.xz*vec2(.03,-.03)).r-b4)*1.7; vec3 fc=vec3(.50,.60,.66)*(.52+.30*N.y)+sunC*(.50+.50*sunN)*shadow*(.62-rel*1.1*nr); fc*=.70+.36*mix(.6,b3,nr)+.14*bn; fc*=bs*mix(vec3(1.),mix(vec3(.86,.95,1.),vec3(1.),clamp(bs,0.,1.)),bi); 

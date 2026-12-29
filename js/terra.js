@@ -20,7 +20,9 @@ export function quota(x, y, D) {
 export const CREDITI = [ // da mostrare nel gioco: lo chiedono le licenze
   'Ortofoto Digitale 2015 - PAT e rilievo LiDAR 2014/2018: Ufficio Sistemi Informativi - Servizio Geologico (Provincia Autonoma di Trento), CC BY 2.5 IT e CC BY 4.0, rielaborati',
   'Quote: TINITALY 1.1, INGV, doi.org/10.13127/tinitaly/1.1, CC BY 4.0, rielaborate',
-  'Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017), CC BY 4.0'];
+  'Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017), CC BY 4.0',
+  'San Francisco: ortofoto NAIP (USDA) e rilievo 3DEP, U.S. Geological Survey, pubblico dominio; edifici: Building Footprints, DataSF, PDDL',
+  'Nazaré: Ortofotos 2018 e MDT 2 m do litoral, Direção-Geral do Território (DGT), CC BY 4.0, rielaborati; quote: Terrain Tiles, Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers, ETOPO1 (NOAA)'];
 export const shoreline = () => (D ? D.riva : []); // poligono chiuso dell'acqua [[x, y], ...] in coordinate di gioco, per la mappa
 export class Terra {
   // shared: uSun, uNoise, uLow; glsl: { SKY, HAZEF }; leggera: telefoni e avvii prudenti
