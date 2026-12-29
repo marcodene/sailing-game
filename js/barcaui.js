@@ -41,7 +41,7 @@ export class BarcaUI {
   disegna() {
     const o = leggi(this.riga), S = stile(o), p = this.parte, l = this.a.livello(), M = this.el_, top = M.querySelector('.mscelte')?.scrollTop || 0;
     const via = E('button', 'pri', T('Fatto')); via.type = 'button'; via.dataset.k = 'via'; via.onclick = () => this.chiudi(); const parti = E('div', `seg mparti`); parti.setAttribute('role', 'radiogroup'); parti.setAttribute('aria-label', T('La mia barca')); for (const [k, n] of PARTI) { const b = E('button', null, T(n)); b.type = 'button'; b.dataset.k = 'parte' + k; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(k === p)); b.onclick = () => { this.parte = k; this.az = this.el = 0; this.zoom = 1; this.disegna(); }; parti.append(b); }
-    const C = E('div', 'mscelte'), colori = (k, da, che) => this.colori(o, k, da, l, che), L = [];
+    const C = E('div', 'mscelte'), colori = (k, da, che, chiuso) => this.colori(o, k, da, l, che, chiuso), L = [];
     if (p === 'gen' || p === 'vele' || p === 'scafo') { const D = DISEGNI[p], q = { gen: 'g', vele: 'v', scafo: 's' }[p], g = E('div', `mdis ${p}`); g.setAttribute('role', 'radiogroup'); g.setAttribute('aria-label', T('Disegno')); D.forEach((d, i) => g.append(this.scelta(p + i, T(d.nome), i === o[p], d.da > l ? d.da : 0, this.figura(p, i, o, S), () => this.metti(p, i)))); L.push(g); D[o[p]].c.forEach((d, i) => L.push(colori(q + (i + 1), d, D[o[p]].c.length > 1 ? T('Colore {0}', i + 1) : T('Colore')))); if (p === 'vele') L.push(this.insegne(o, l)); }
     else if (p === 'num') { L.push(this.numero(o)); if (BANDIERA.da <= l && conBandiera(o.naz)) L.push(this.spunta(o)); }
     else for (const c of CAPI) L.push(colori(p + c.id, this.serie(p, c.id), T(c.nome), c.da > l ? c.da : 0));
