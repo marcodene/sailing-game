@@ -130,16 +130,17 @@ def terreno_nz():
     U = np.ones(hs); Z0 = np.zeros(hs); arm = risolvi(U, U, Z0, Z0, np.where(dentro, 1., 0.)); arm = cv2.GaussianBlur(arm, (0, 0), 2.5); gy, gx = np.gradient(arm); gy = -gy; l = np.hypot(gx, gy) + 1e-9; ux, uy = gx / l, gy / l  # est, nord
     az = (315 - L['giro']) * D2; c = -(ux * np.sin(az) + uy * np.cos(az)); Rr = np.sqrt(1 + c * c); de = np.arctan(c); a = np.arccos(np.clip(O / (.7071 * Rr), -1, 1)); s = np.where(c < 0, de + a, np.where(de - a > .02, de - a, de + a)); s = np.clip(s, 0, 1.32); t = np.tan(s); buio = O < .16; wg = np.where(buio, .012, 1.); t = np.where(buio, 1.6, t)
     z = risolvi(wg, wg, ux * t, -uy * t, fix); print('fascia', N, 'quota', z[fascia].min().round(1), z[fascia].max().round(1)); z = np.maximum(z, np.where(terra[S], .6, -5)); bordo = np.clip(np.minimum(np.minimum(xs - ax, by - ys), ys - ay) / 90, 0, 1); G[S] = np.where(terra[S], z * bordo + G[S] * (1 - bordo), -5)
-    # scogli davanti alla punta e massi al piede della rupe
+    # massi al piede della rupe
     R = np.random.default_rng(8)
-    for a, b, p, q, t in SCOGLI: m = ((X - a) / p) ** 2 + ((Y - b) / q) ** 2; k = m < 1.3; G[k] = np.maximum(G[k], t * np.clip(1.15 - m[k] ** 1.6, 0, 1) * (.82 + .36 * R.random(k.sum()))); terra |= k & (G > .35)
     for a, b, _ in linea([(p[0], p[1], 0) for p in RIVA_NZ[42:60]]):  # una fascia di blocchi caduti dalla rupe, meta' in acqua e meta' sul ghiaione
         for _ in range(9):
             e = R.normal(0, 8, 2) + [-1, -1.5]; p = 1.5 + 4.2 * R.random() ** 2; i, j = int((y1 - b - e[1]) / r), int((a + e[0] - x0) / r); W = (slice(i - 5, i + 6), slice(j - 5, j + 6)); g = np.hypot((X[W] - a - e[0]) * (.8 + .5 * R.random()), Y[W] - b - e[1]); base = max(0., G[i, j]); t = (base * .8 + p * (.45 + .5 * R.random())) * np.clip(1.3 - (g / p) ** 2.4, 0, 1); T = np.maximum(G[W], np.where(g < p + .8, t, -9)); G[W] = T; terra[W] |= T > .3
     # moli del porto
     for P, l, t in (([(-1262, 2222), (-1258, 2120), (-1275, 2006), (-1336, 1906)], 7, 6.2), ([(-1610, 1968), (-1470, 1860)], 5, 4.6)):
         m = np.zeros((h, w), np.uint8); cv2.polylines(m, [poli(P)], False, 1, 1, shift=4); g = cv2.distanceTransform(1 - m, cv2.DIST_L2, 5) * r; k = g < l + 6; G[k] = np.maximum(G[k], np.clip(t - np.maximum(0, g[k] - l) * .85, -2, t)); terra |= k & (G > .3)
-    do = cv2.distanceTransform((~terra).astype(np.uint8), cv2.DIST_L2, 5) * r; G = np.where(terra, np.maximum(G, .35), np.maximum(-5., -1.2 - .10 * do)); np.save(F('q_fine.npy'), G.astype(np.float32)); np.save(F('q_isole.npy'), G.astype(np.float32)); np.save(F('terra2.npy'), terra)
+    do = cv2.distanceTransform((~terra).astype(np.uint8), cv2.DIST_L2, 5) * r; G = np.where(terra, np.maximum(G, .35), np.maximum(-5., -1.2 - .10 * do)); np.save(F('q_fine.npy'), G.astype(np.float32)); np.save(F('terra2.npy'), terra)
+    for a, b, p, q, t in SCOGLI: m = ((X - a) / p) ** 2 + ((Y - b) / q) ** 2; k = m < 1.3; G[k] = np.maximum(G[k], t * np.clip(1.15 - m[k] ** 1.6, 0, 1))  # gli scogli davanti alla punta li disegna js/paesaggi/nazare_cose.js: qui servono solo per la schiuma e le ombre
+    np.save(F('q_isole.npy'), G.astype(np.float32))
     for g in ('medio', 'largo'): q = np.load(F('q_' + g + '_grezze.npy')); X, Y = xy(g); mare = X > np.interp(Y, [-46000, -12000, -2960, -1000, 200, 900, 2300, 4200, 9000, 46000], [-19000, -7400, -3060, -1620, -1250, -1950, -1250, 700, 5200, 36000]); t = (q > .6) & ~(mare & (q < 3)) | (q > -90) & ~mare; np.save(F('q_' + g + '.npy'), np.where(t, np.maximum(q, 1.2), -5.).astype(np.float32))
     print('terra fine', terra.mean().round(3), 'max', G.max())
 
@@ -456,7 +457,7 @@ def _bosco(C1, G1, C4, G4, V1, V4, Q, G, S, A, B, lin, marin):
 def mosso(C, k, d=1):  # quanto cambia la luce da un punto all'altro: un prato e' liscio, un bosco no
     Y = LIN[C] @ np.array([.25, .65, .10], np.float32); m = cv2.blur(Y, (k, k)); q = cv2.blur(Y * Y, (k, k)); v = np.sqrt(np.maximum(q - m * m, 0)) / (m + .004); return np.clip(v[::d, ::d] * 255, 0, 255).astype(np.uint8)
 def bosco():
-    A, B = zone_bosco(); C1, C4 = np.load(F('c1_grezzo.npy'), mmap_mode='r'), np.load(F('c4_grezzo.npy')); os.path.exists(F('bosco_fine.npy')) and os.remove(F('bosco_fine.npy')); superficie(); superficie_senza = dem(True); o = _bosco(np.asarray(C1), np.array(CO['c1'][:3]), C4, np.array(CO['c4'][:3]), mosso(np.asarray(C1), 9, 4), mosso(C4, 5), dem(), GG, superficie_senza, A, B, LIN, L['pre'] == 'sf'); np.save(F('chiome.npy'), o); h = o[..., 0] / 10.; print('chiome', (h > 0).sum(), 'alte', np.percentile(h[h > 0], [5, 50, 95]))
+    A, B = zone_bosco(); C1, C4 = np.load(F('c1_grezzo.npy'), mmap_mode='r'), np.load(F('c4_grezzo.npy')); os.path.exists(F('bosco_fine.npy')) and os.remove(F('bosco_fine.npy')); superficie(); superficie_senza = dem(True); o = _bosco(np.asarray(C1), np.array(CO['c1'][:3]), C4, np.array(CO['c4'][:3]), mosso(np.asarray(C1), 9, 4), mosso(C4, 5), dem(), GG, superficie_senza, A, B, LIN if L['pre'] == 'sf' else (LIN ** .86 * .93).astype(np.float32), L['pre'] == 'sf'); np.save(F('chiome.npy'), o); h = o[..., 0] / 10.; print('chiome', (h > 0).sum(), 'alte', np.percentile(h[h > 0], [5, 50, 95]))
     r, x0, y1, w, hh = GR['fine']; X, Y = xy('fine'); q = cv2.remap(h.astype(np.float32), ((X - BX) / BC - .5).astype(np.float32), ((BY - Y) / BC - .5).astype(np.float32), cv2.INTER_NEAREST); np.save(F('bosco_fine.npy'), q.astype(np.float32)); superficie()
 
 # ---------- maglia ----------
@@ -505,6 +506,7 @@ def _sguardi(Q, S, G, x, y, z, V):  # direzione media da cui ogni vertice e' dav
     return o
 def maglia():
     q, d = nodi(); bx, by, dx, dy = raggio(np.where(q >= PERIM, q - PERIM, q)); x = bx[:, None] + dx[:, None] * d; y = by[:, None] + dy[:, None] * d; Q = dem(); Ch = np.load(F('chiome_b.npy') if os.path.exists(F('chiome_b.npy')) else F('chiome.npy')); g = np.array([[quota(Q, GG, a, b) for a, b in zip(r, t)] for r, t in zip(x, y)], np.float32); z = _cima(Q, GG, cv2.blur(Ch[..., 0].astype(np.float32) / 10., (2, 2)), x, y); z = g + ndi.gaussian_filter(z - g, (1.1, .5), mode=('wrap', 'nearest')) * (g > .3)
+    if L['pre'] == 'nz': z = np.where(z > .25, np.maximum(z - sotto_la_rupe(x, y), .3), z)
     curva = (KT * ((x - SX) ** 2 + (y - np.clip(y, SYS, SYN)) ** 2)).astype(np.float32); z = np.where(z < .25, -1.6, z - curva); z[:, 0] = -1.6; z[:, 1] = np.minimum(z[:, 1], .9)
     v = _sguardi(Q, dem(True), GG, x, y, (z + curva).astype(np.float64), vedute((2.2, 6.), 700)); o = np.stack([ndi.gaussian_filter(v[..., k].astype(np.float64), (2.5, 1.6), mode=('wrap', 'nearest')) for k in range(4)], -1); D = np.maximum(d, 1); base = np.stack([np.broadcast_to(dx[:, None], d.shape), np.broadcast_to(dy[:, None], d.shape), (z - 2.5) / D], -1); base /= np.linalg.norm(base, axis=2, keepdims=True); w = o[..., 3:]; k = np.percentile(w[w > 1e-6], 12); v = o[..., :3] + base * k * .35; v /= np.linalg.norm(v, axis=2, keepdims=True)
     np.savez(F('maglia.npz'), q=q, d=d, x=x, y=y, z=z, curva=curva, v=v.astype(np.float32)); print('maglia', x.shape, 'max', z.max(), 'in acqua %.2f' % (z < -1).mean())
@@ -537,8 +539,8 @@ def mappa3(M4, M20, M80, G, x, y):
     return -1e9
 @nb.njit(fastmath=True)
 def calcare(x, y, z):  # la rupe di Nazaré: calcare color crema a strati, banchi grigi, macchie di terra rossa verso l'alto (colori presi dalle fotografie)
-    st = z + .03 * x + .02 * y + 7 * fbm(x / 90., y / 90., 40, 2); b = vn(st / 8.5, .31, 91); l = .74 + .52 * vn(st / 2.1, 5.7, 92); g = sm((b + .22 * sm((30 - z) / 26) - .60) / .14) * .78; q = sm((vn(x / 24., (y + .8 * z) / 24., 93) + .30 * sm((z - 45) / 40) - .74) / .13) * .72
-    c0 = .53 + (.40 - .53) * g; c1 = .415 + (.385 - .415) * g; c2 = .265 + (.33 - .265) * g; return (c0 + (.42 - c0) * q) * l, (c1 + (.185 - c1) * q) * l, (c2 + (.080 - c2) * q) * l
+    st = z + .03 * x + .02 * y + 7 * fbm(x / 90., y / 90., 40, 2); b = vn(st / 8.5, .31, 91); l = .74 + .52 * vn(st / 2.1, 5.7, 92); g = sm((b + .22 * sm((30 - z) / 26) - .60) / .14) * .78; q = sm((vn(x / 24., (y + .8 * z) / 24., 93) + .5 * fbm(x / 5., (y + .3 * z) / 7., 94, 3) + .24 * sm((z - 45) / 40) - .80) / .30) * .62
+    c0 = .57 + (.44 - .57) * g; c1 = .425 + (.405 - .425) * g; c2 = .275 + (.345 - .275) * g; return (c0 + (.42 - c0) * q) * l, (c1 + (.185 - c1) * q) * l, (c2 + (.080 - c2) * q) * l
 @nb.njit(parallel=True, fastmath=True)
 def _cuoci(out, i0, Q, SU, G, Ch, C1, G1, C4, G4, C20, G20, O4, O20, O80, Z4, Z20, Z80, GO, lin, mx, my, mz, mc, mv, W, H, spp, S, rug, tinta):
     nw = out.shape[1]; MS = mx.shape[0] - 1; NV = mx.shape[1] - 1; sg = np.sqrt(S[0] ** 2 + S[1] ** 2)
@@ -581,6 +583,9 @@ def _cuoci(out, i0, Q, SU, G, Ch, C1, G1, C4, G4, C20, G20, O4, O20, O80, Z4, Z2
                     f = (.74 + .52 * hsh(ci, cj, 7)) * (.80 + .40 * vn(vx / 1.2, vy / 1.2, 16)); c0 = (Ch[ci, cj, 1] / 255.) ** 2 * .25; c1 = (Ch[ci, cj, 2] / 255.) ** 2 * .25; c2 = (Ch[ci, cj, 3] / 255.) ** 2 * .25; hu = (hsh(ci, cj, 8) - .45) * .22; f *= 1.05 * (.82 + .36 * vn(px / 95., py / 95., 17)) * (.86 + .28 * vn(px / 31., py / 31., 18)); al0 = c0 * f * (1 + hu); al1 = c1 * f; al2 = c2 * f * (1 - .5 * abs(hu)); p = max(0., min(1., (pz - cq) / Hc + .06)); ao = .26 + .74 * p ** .8; trans = min(1., (gx * gx + gy * gy) / (r * r))
                 else:
                     ep = max(.6, min(12., lat * .7)); gx = (suolo(Q, G, px + ep, py, fine, rug) - suolo(Q, G, px - ep, py, fine, rug)) / (2 * ep); gy = (suolo(Q, G, px, py + ep, fine, rug) - suolo(Q, G, px, py - ep, fine, rug)) / (2 * ep); w = 1 / np.sqrt(1 + gx * gx + gy * gy); nx = -gx * w; ny = -gy * w; nz = w; al0, al1, al2 = foto(C1, G1, C4, G4, C20, G20, lin, px, py, max(lat, min(rad, 4.))); ao = 1.
+                    if tinta[0] > .2:  # Nazaré: macchia un po' piu' verde; gli scogli in mezzo all'acqua nella foto sono blu
+                        w = sm((.13 - .25 * al0 - .65 * al1 - .1 * al2) / .08); al0 *= 1 - .05 * w; al1 *= 1 + .10 * w; al2 *= 1 - .12 * w
+                        if pz < 9 and al2 > al0 * .95 and py > 120: w = .75 + .5 * vn(px / 3., py / 3., 111); al0 = .36 * w; al1 = .30 * w; al2 = .215 * w
                     slm = np.sqrt(m1 * m1 + m2 * m2); rip = sm((slm - .62) / .5) * rug
                     if rip > .02:  # la foto dall'alto si stira sulle pareti: colore medio li' attorno, spaccature e strati a parte
                         c0 = c1 = c2 = 0.; W0 = 0.
@@ -609,9 +614,10 @@ def _cuoci(out, i0, Q, SU, G, Ch, C1, G1, C4, G4, C20, G20, O4, O20, O80, Z4, Z2
             out[j, ii, 0] = a0 / spp; out[j, ii, 1] = a1 / spp; out[j, ii, 2] = a2 / spp
 SCALA_LUCE = .70 if L['pre'] == 'sf' else .95  # radianza che vale 1 nell'atlante (js: D.luce); a Nazaré la sabbia al sole e' piu' chiara
 def codifica(c): return srgb8(np.clip(c / SCALA_LUCE, 0, 1))
+LUX = LIN if L['pre'] == 'sf' else (LIN ** .86 * .93).astype(np.float32)  # l'ortofoto portoghese ha le macchie molto scure: si schiariscono
 ROCCIA = {'sf': (1., np.array([.150, .108, .078, .25, -.15, .45, .20])), 'nz': (1., np.array([.300, .235, .160, .03, .02, .95, .45]))}[L['pre']]  # quanto e' rotta; tinta, pendenza degli strati, quanto si vedono
 def dati():
-    O = lambda n: np.load(F(n + '.npy')); return [dem(), dem(True), GG, O('chiome_b' if os.path.exists(F('chiome_b.npy')) else 'chiome'), O('c1_grezzo'), np.array(CO['c1'][:3]), O('c4_grezzo'), np.array(CO['c4'][:3]), O('c20_grezzo'), np.array(CO['c20'][:3]), O('ombra_o4'), O('ombra_o20'), O('ombra_o80'), O('cielo_o4'), O('cielo_o20'), O('cielo_o80'), np.array([OM[k][:3] for k in ('o4', 'o20', 'o80')]), LIN]
+    O = lambda n: np.load(F(n + '.npy')); return [dem(), dem(True), GG, O('chiome_b' if os.path.exists(F('chiome_b.npy')) else 'chiome'), O('c1_grezzo'), np.array(CO['c1'][:3]), O('c4_grezzo'), np.array(CO['c4'][:3]), O('c20_grezzo'), np.array(CO['c20'][:3]), O('ombra_o4'), O('ombra_o20'), O('ombra_o80'), O('cielo_o4'), O('cielo_o20'), O('cielo_o80'), np.array([OM[k][:3] for k in ('o4', 'o20', 'o80')]), LUX]
 def cuoci(settori='01234567', spp='4', scala='1'):
     from PIL import Image
     M = np.load(F('maglia.npz')); K = dati(); f = int(scala); W, H = CW // f, CH // f; n = MU // NS
@@ -644,6 +650,7 @@ def scrivi(scala='1', qual='62', qualc='78'):
         A = np.load(F(n))
         if k == 'barche': J[k] = [[round(float(v), 1) for v in r[:3]] + [round(float(r[3]) % 6.283, 2)] for r in A]; continue
         kc = KT * ((A[:, 0] - SX) ** 2 + (A[:, 1] - np.clip(A[:, 1], SYS, SYN)) ** 2); col = np.round(np.sqrt(np.clip(A[:, 5:8], 0, .25) / .25) * 255); J[k] = b16(np.c_[(A[:, 0] + XA) * KP, (A[:, 1] + YA) * KP, (A[:, 2] - kc + 100) * 10, A[:, 3] * 100, np.floor(A[:, 4] * 255.9) * 256 + col[:, 0], col[:, 1] * 256 + col[:, 2], A[:, 8] * 256 + np.round(A[:, 9] * 255)])
+    if os.path.exists(F('rupe.json')): J['rupe'] = json.load(open(F('rupe.json')))
     if os.path.exists(F('riva.json')): J['bagna'] = json.load(open(F('riva.json')))
     if os.path.exists(F('isole.json')): J['isole'] = json.load(open(F('isole.json')))
     json.dump(J, open(os.path.join(OUT, 'terra.json'), 'w'), separators=(',', ':')); tot = os.path.getsize(os.path.join(OUT, 'terra.json')); print('terra.json', tot)
@@ -703,6 +710,82 @@ def alcatraz():
     Lu = np.clip(nx * SOLE[0] + ny * SOLE[1] + nz * SOLE[2], 0, 1) * luce_; sky = RL + (RU - RL) * nz[..., None]; bagna = 1 - .5 * np.clip((1.6 - H) / 1.2, 0, 1); ripido = np.clip((1 - nz - .22) / .25, 0, 1)[..., None]; roccia = np.array([.36, .325, .262]); C = C * (1 - .55 * ripido) + roccia * .55 * ripido * (.75 + .5 * cv2.GaussianBlur(np.random.default_rng(3).random(H.shape), (0, 0), 1.3)[..., None])
     o = C * bagna[..., None] * (RS * Lu[..., None] + sky * ao[..., None]); Image.fromarray(codifica(o)).save(os.path.join(OUT, 'isola.webp'), quality=82, method=6)
     gu_, gv_ = np.meshgrid(np.arange(NX + 1) / NX, np.arange(NY + 1) / NY); Z = cv2.remap(H.astype(np.float32), (gu_ * PX - .5).astype(np.float32), (gv_ * PY - .5).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); Z = np.where(Z < .2, -2.5, Z); J = [dict(img='isola.webp', giro=round(float(T0), 5), x=CX, y=CY, lx=LX, ly=LY, nx=NX, ny=NY, z=b16((Z + 10) * 100), luce=SCALA_LUCE)]; json.dump(J, open(F('isole.json'), 'w')); print('Alcatraz', Z.max(), os.path.getsize(os.path.join(OUT, 'isola.webp')))
+
+# ---------- la rupe di Nazaré da vicino: un nastro lungo il ciglio, dal pianoro all'acqua, con gli strati in rilievo ----------
+@nb.njit(parallel=True, fastmath=True)
+def _strati(X, Y, Z, S, K, T):  # sporgenza della roccia, metri: banchi duri e teneri, spaccature, blocchi; dove non e' ripido solo sassi e cespugli
+    H, W = X.shape; o = np.empty((H, W), np.float32)
+    for i in nb.prange(H):
+        for j in range(W):
+            x = X[i, j]; y = Y[i, j]; z = Z[i, j]; s = S[i, j]; k = K[i, j]; st = z + .03 * x + .02 * y + 7 * fbm(x / 90., y / 90., 40, 2); a = vn(st / 4.6, 3.1, 101); a = sm((a - .25) / .5); b = vn(st / 1.55, 8.7, 102); w = s + 3.5 * vn(z / 14., s / 60., 110) + 23 * hsh(int(np.floor(st / 9.2 + .3)), 3, 111)  # le spaccature si fermano a ogni banco
+            c = abs(2 * vn(w / 10.5, z / 46., 103) - 1); f = 1 - sm(c / .16); c = abs(2 * vn(w / 3.9, z / 17., 107) - 1); f2 = 1 - sm(c / .20)
+            d = 2.9 * (a - .5) + 1.0 * (b - .5) - 1.0 * f * vn(w / 40., st / 9., 114) * 1.6 - .26 * f2 + 1.9 * (vn(w / 8., st / 5.2, 104) - .5) + .9 * (vn(w / 2.9, st / 2.3, 105) - .5) + .40 * (vn(w / 1.15, st / .95, 106) - .5)
+            m = 0.
+            if z < 15 and T[i, j] > 0:  # massi al piede: uova di misure diverse, le piu' grosse in basso
+                for q in range(3):
+                    p = (6.2, 3.4, 1.8)[q]; u = s / p; v = T[i, j] / p; i0 = int(np.floor(u)); j0 = int(np.floor(v))
+                    for e in range(-1, 2):
+                        for g in range(-1, 2):
+                            h1 = hsh(i0 + e, j0 + g, 120 + q); h2 = hsh(i0 + e, j0 + g, 130 + q); h3 = hsh(i0 + e, j0 + g, 140 + q); r0 = (.30 + .30 * h3) * (h3 > .30); du = u - i0 - e - .2 - .6 * h1; dv = v - j0 - g - .2 - .6 * h2; rr = r0 * r0 - du * du * (.7 + .6 * h2) - dv * dv
+                            if rr > 0: m = max(m, p * np.sqrt(rr) * 1.05)
+                m *= sm((15 - z) / 6.)
+            gentle = m + .55 * (vn(x / 2.2, y / 2.2, 108) - .5) + .35 * (vn(x / .9, y / .9, 109) - .5); o[i, j] = k * d + (1 - k) * gentle
+    return o
+@nb.njit(parallel=True, fastmath=True)
+def _rupe(D, PX, PY, PZ, NX, NY, NZ, UX, UY, UZ, VX, VY, VZ, KK, Q, G, C1, G1, C4, G4, C20, G20, O4, O20, O80, Z4, Z20, Z80, GO, lin, S, mu, mv, sabbia):
+    H, W = D.shape; o = np.zeros((H, W, 3), np.float32)
+    for i in nb.prange(H):
+        for j in range(W):
+            j0 = max(0, j - 1); j1 = min(W - 1, j + 1); i0 = max(0, i - 1); i1 = min(H - 1, i + 1); d = D[i, j]
+            ax = PX[i, j1] + NX[i, j1] * D[i, j1] - PX[i, j0] - NX[i, j0] * D[i, j0]; ay = PY[i, j1] + NY[i, j1] * D[i, j1] - PY[i, j0] - NY[i, j0] * D[i, j0]; az = PZ[i, j1] + NZ[i, j1] * D[i, j1] - PZ[i, j0] - NZ[i, j0] * D[i, j0]
+            bx = PX[i0, j] + NX[i0, j] * D[i0, j] - PX[i1, j] - NX[i1, j] * D[i1, j]; by = PY[i0, j] + NY[i0, j] * D[i0, j] - PY[i1, j] - NY[i1, j] * D[i1, j]; bz = PZ[i0, j] + NZ[i0, j] * D[i0, j] - PZ[i1, j] - NZ[i1, j] * D[i1, j]
+            nx = ay * bz - az * by; ny = az * bx - ax * bz; nz = ax * by - ay * bx; l = 1 / np.sqrt(nx * nx + ny * ny + nz * nz + 1e-12); nx *= l; ny *= l; nz *= l
+            if nx * NX[i, j] + ny * NY[i, j] + nz * NZ[i, j] < 0: nx = -nx; ny = -ny; nz = -nz
+            x = PX[i, j] + NX[i, j] * d; y = PY[i, j] + NY[i, j] * d; z = PZ[i, j] + NZ[i, j] * d; k = KK[i, j]
+            # ombra portata: prima le sporgenze vicine, poi il rilievo intero
+            a = S[0] * UX[i, j] + S[1] * UY[i, j] + S[2] * UZ[i, j]; b = S[0] * VX[i, j] + S[1] * VY[i, j] + S[2] * VZ[i, j]; c = S[0] * NX[i, j] + S[1] * NY[i, j] + S[2] * NZ[i, j]; sh = 1.; t = .5
+            for q in range(9):
+                jj = j + a * t / mu[i, j]; ii = i - b * t / mv[i, j]
+                if jj < 0 or ii < 0 or jj > W - 2 or ii > H - 2: break
+                a0 = int(jj); b0 = int(ii); fu = jj - a0; fv = ii - b0; h = (D[b0, a0] * (1 - fu) + D[b0, a0 + 1] * fu) * (1 - fv) + (D[b0 + 1, a0] * (1 - fu) + D[b0 + 1, a0 + 1] * fu) * fv; sh = min(sh, sm((d + c * t - h) / (.10 + .10 * t) + .55)); t *= 1.5
+                if sh < .01: break
+            t = 9.
+            while t < 420 and sh > .01: q = z + S[2] * t - quota(Q, G, x + S[0] * t, y + S[1] * t); sh = min(sh, sm((q + 1.5) / (.07 * t + 1.) + .3)); t *= 1.35
+            m = 0.; w = 0.
+            for q in range(1, 5):
+                e = 3 * q
+                for (g0, g1) in ((e, 0), (-e, 0), (0, e), (0, -e)): i2 = max(0, min(H - 1, i + g0)); j2 = max(0, min(W - 1, j + g1)); m += D[i2, j2] / q; w += 1. / q
+            ao = max(.30, min(1.15, 1. - .42 * (m / w - d))); c0, c1, c2 = foto(C1, G1, C4, G4, C20, G20, lin, x, y, 1.); lum = .25 * c0 + .65 * c1 + .1 * c2
+            if ((c2 > c0 * .95 and z < 9) or z < 2.5) and not sabbia[j]: q = .75 + .5 * vn(x / 3., y / 3., 111); c0, c1, c2 = .36 * q, .30 * q, .215 * q  # sotto riva la foto e' acqua: qui sono massi
+            if k > .02: q0, q1, q2 = calcare(x, y, z); c0 = c0 * (1 - k) + q0 * k; c1 = c1 * (1 - k) + q1 * k; c2 = c2 * (1 - k) + q2 * k
+            v = sm((vn(x / 7., y / 7. + z / 5., 112) + .5 * fbm(x / 1.6, y / 1.6 + z / 1.3, 115, 2) + .55 * nz - 1.0) / .30) * .7 * sm((z - 9) / 5.) * k; c0 = c0 * (1 - v) + .085 * v; c1 = c1 * (1 - v) + .098 * v; c2 = c2 * (1 - v) + .042 * v  # ciuffi verdi sulle cenge
+            if not sabbia[j] or z < 1.5: q = sm((2.3 + 1.2 * vn(x / 6., y / 6., 113) - z) / 1.1); c0 *= 1 - .66 * q; c1 *= 1 - .60 * q; c2 *= 1 - .58 * q  # bagnato e alghe
+            Lu = max(0., nx * S[0] + ny * S[1] + nz * S[2]) * sh; sky = max(.30, min(1., mappa3(Z4, Z20, Z80, GO, x + 6 * NX[i, j], y + 6 * NY[i, j]) + .25)) * ao; u = nz
+            if u > 0: r0 = RL[0] + (RU[0] - RL[0]) * u; r1 = RL[1] + (RU[1] - RL[1]) * u; r2 = RL[2] + (RU[2] - RL[2]) * u
+            else: r0 = RL[0] - (RG[0] - RL[0]) * u; r1 = RL[1] - (RG[1] - RL[1]) * u; r2 = RL[2] - (RG[2] - RL[2]) * u
+            o[i, j, 0] = c0 * (RS[0] * Lu + r0 * sky); o[i, j, 1] = c1 * (RS[1] * Lu + r1 * sky); o[i, j, 2] = c2 * (RS[2] * Lu + r2 * sky)
+    return o
+NRU, NRV, WR, HR = 460, 44, 4096, 512
+def _nastro(n, m):  # n colonne lungo il ciglio, m righe dal pianoro al piede, a passi uguali lungo il profilo: x, y, z, normale in fuori, strada, distanza dal ciglio, ripido
+    P = np.array([p[:2] for p in CIGLIO_S[::-1]] + [p[:2] for p in CIGLIO[::-1] if p[0] > -2290], float); l = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; q = np.arange(0, l[-1], 2.); c = np.stack([np.interp(q, l, P[:, k]) for k in (0, 1)], 1); c = ndi.gaussian_filter1d(c, 4, axis=0, mode='nearest'); t = np.gradient(c, axis=0); t = ndi.gaussian_filter1d(t, 7, axis=0, mode='nearest'); t /= np.linalg.norm(t, axis=1, keepdims=True); no = np.stack([t[:, 1], -t[:, 0]], 1)
+    Q = dem(); a = np.arange(-9, 80, .5); Zp = np.array([[quota(Q, GG, c[i, 0] + no[i, 0] * b, c[i, 1] + no[i, 1] * b) for b in a] for i in range(len(q))]); fine = np.empty(len(q))
+    for i in range(len(q)):
+        k = np.nonzero((a > 5) & (Zp[i] < -.9))[0]; fine[i] = min(a[k[0]] + 3 if len(k) else 99, 27 if c[i, 1] < 172 and c[i, 0] < -1275 else 52 if c[i, 0] < -1900 else 76)
+    fine = ndi.gaussian_filter1d(ndi.maximum_filter1d(fine, 7), 5, mode='nearest'); u = np.linspace(0, len(q) - 1, n); I = lambda b: np.interp(u, np.arange(len(q)), b); cx, cy, nx, ny, fi = I(c[:, 0]), I(c[:, 1]), I(no[:, 0]), I(no[:, 1]), I(fine); X, Y, Zz, T, K = (np.zeros((m, n)) for _ in range(5))
+    for j in range(n):
+        b = np.linspace(-9, fi[j], 400); z = np.array([quota(Q, GG, cx[j] + nx[j] * e, cy[j] + ny[j] * e) for e in b]); z = np.maximum(z, -1.8); d = np.r_[0, np.cumsum(np.hypot(np.diff(b), np.diff(z)))]; e = np.interp(np.linspace(0, d[-1], m), d, b); T[:, j] = e; X[:, j] = cx[j] + nx[j] * e; Y[:, j] = cy[j] + ny[j] * e; Zz[:, j] = np.interp(e, b, z)
+    return X, Y, Zz, T, np.broadcast_to(nx, X.shape), np.broadcast_to(ny, X.shape), np.broadcast_to(u * 2., X.shape), cx, cy
+def rupe():
+    from PIL import Image
+    t = time.time(); X, Y, Zz, T, NX, NY, S_, cx, cy = _nastro(1024, 256); g = lambda a: ndi.gaussian_filter(a.astype(np.float64), (1.2, 1.5), mode='nearest'); X, Y, Zz = g(X), g(Y), g(Zz); big = lambda a: cv2.resize(a.astype(np.float32), (WR, HR), interpolation=cv2.INTER_LINEAR); PX, PY, PZ = big(X), big(Y), big(Zz)
+    dux, duy, duz = (np.gradient(a, axis=1) for a in (PX, PY, PZ)); dvx, dvy, dvz = (-np.gradient(a, axis=0) for a in (PX, PY, PZ)); mu = np.sqrt(dux ** 2 + duy ** 2 + duz ** 2) + 1e-6; mv = np.sqrt(dvx ** 2 + dvy ** 2 + dvz ** 2) + 1e-6; dux, duy, duz = dux / mu, duy / mu, duz / mu; dvx, dvy, dvz = dvx / mv, dvy / mv, dvz / mv
+    nx, ny, nz = duy * dvz - duz * dvy, duz * dvx - dux * dvz, dux * dvy - duy * dvx; l = np.sqrt(nx ** 2 + ny ** 2 + nz ** 2) + 1e-9; sg = np.where(nx * big(NX) + ny * big(NY) + .3 * nz < 0, -1, 1) / l; nx, ny, nz = nx * sg, ny * sg, nz * sg; rip = np.clip((1 - np.abs(nz) - .30) / .28, 0, 1); rip = cv2.GaussianBlur(rip.astype(np.float32), (0, 0), 5); sab = (cy < 168) & (cx < -1283); sabbia = np.interp(np.linspace(0, 1023, WR), np.arange(1024), sab.astype(float)) > .5
+    TT = big(T); D = _strati(PX, PY, PZ, big(S_), rip, np.where(sabbia[None], -1., TT).astype(np.float32)); orlo = np.clip((np.arange(HR)[:, None] - 3) / 22., 0, 1) * np.clip((np.minimum(np.arange(WR), WR - 1 - np.arange(WR))[None] - 4) / 60., 0, 1); D = (D + .5 * rip) * orlo - .7 * (1 - orlo)
+    K = dati(); o = _rupe(D.astype(np.float32), PX, PY, PZ, nx.astype(np.float32), ny.astype(np.float32), nz.astype(np.float32), dux.astype(np.float32), duy.astype(np.float32), duz.astype(np.float32), dvx.astype(np.float32), dvy.astype(np.float32), dvz.astype(np.float32), rip, K[0], K[2], *K[4:], SOLE, mu.astype(np.float32), mv.astype(np.float32), sabbia); im = Image.fromarray(codifica(o)); im.save(F('rupe.png')); im.save(os.path.join(OUT, 'rupe.webp'), quality=76, method=6)
+    E = cv2.GaussianBlur(D.astype(np.float32), (0, 0), 3.2); jj = np.linspace(0, WR - 1, NRU + 1); ii = np.linspace(0, HR - 1, NRV + 1); mx, my = np.meshgrid(jj.astype(np.float32), ii.astype(np.float32)); p = lambda a: cv2.remap(a.astype(np.float32), mx, my, cv2.INTER_LINEAR); e = p(E); x, y, z = p(PX) + p(nx) * e, p(PY) + p(ny) * e, p(PZ) + p(nz) * e; kc = KT * ((x - SX) ** 2 + (y - np.clip(y, SYS, SYN)) ** 2)
+    J = dict(img='rupe.webp', nx=NRU, ny=NRV, x=b16((x + 4000) * 16), y=b16((y + 4000) * 8), z=b16((z - kc + 10) * 100), luce=SCALA_LUCE); json.dump(J, open(F('rupe.json'), 'w')); print('rupe', o.shape, 'lunga', S_.max().round(), 'pixel', mu.mean().round(2), mv.mean().round(2), 'media', o.mean((0, 1)).round(3), os.path.getsize(os.path.join(OUT, 'rupe.webp')), round(time.time() - t, 1), 's')
+def sotto_la_rupe(x, y):  # quanto abbassare la terra dove la copre il nastro, perche' non spunti
+    r, x0, y1, w, h = GR['fine']; X, Y, Zz, T, *_ = _nastro(400, 40); M = np.zeros((h, w), np.uint8); a = np.r_[np.c_[X[0], Y[0]], np.c_[X[-1], Y[-1]][::-1]]; cv2.fillPoly(M, [np.round(np.c_[(a[:, 0] - x0) / r - .5, (y1 - a[:, 1]) / r - .5] * 16).astype(np.int32)], 1, shift=4); d = cv2.distanceTransform(M, cv2.DIST_L2, 5) * r; d = np.clip((d - 3) / 9., 0, 1) * 9.; return cv2.remap(d.astype(np.float32), ((x - x0) / r - .5).astype(np.float32), ((y1 - y) / r - .5).astype(np.float32), cv2.INTER_LINEAR)
 
 # ---------- alberi veri, uno per uno, dove si va vicino ----------
 def alberi():

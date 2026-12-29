@@ -2,8 +2,15 @@
 import { T } from './forme.js';
 const PIETRA = [.47, .365, .25], CALCE = [.80, .785, .74], ROSSO = [.58, .030, .022], TEGOLA = [.36, .145, .075], PORTA = [.05, .04, .035];
 export const TOLTI = [[-1295, 181, 34], [-1994, 315, 27], [-2020, 327, 17], [-2332, 294, 30]]; // dove le case lette sulla foto vanno tolte: posto e raggio
+// scogli davanti alla punta (gli stessi di SCOGLI in tools/luoghi.py): posto, mezze misure, altezza. Una cupola rotta a banchi, scura e bagnata in basso
+const SCOGLI = [[-1213, 189, 17, 11, 9], [-1202, 193, 9, 9, 7], [-1239, 172, 9, 7, 5], [-1237, 154, 8, 7, 4.5], [-1256, 158, 11, 9, 6.5], [-1137, 205, 9, 7, 1.6], [-1147, 180, 7, 6, 1.1], [-1121, 201, 7, 5, 1.7]];
+function scogli(F) {
+  const rnd = (a, b, c) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); }, liscio = (x, y, c) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v); return (rnd(i, j, c) * (1 - s) + rnd(i + 1, j, c) * s) * (1 - t) + (rnd(i, j + 1, c) * (1 - s) + rnd(i + 1, j + 1, c) * s) * t; };
+  SCOGLI.forEach(([cx, cy, hx, hy, h], k) => { const N = h > 3 ? 56 : 28, M = h > 3 ? 15 : 7, P = [], C = []; for (let j = 0; j <= M; j++) for (let i = 0; i < N; i++) { const a = i / N * 6.283185, t = j / M, c = Math.cos(a), s = Math.sin(a), n = liscio(c * 2.2 + 9 * k + 5, s * 2.2 + 5, k) - .5 + .55 * (liscio(c * 5.5 + 40, s * 5.5 + 40, k + 9) - .5) + .25 * (liscio(c * 13 + 70, s * 13 + t * 9 + 70, k + 19) - .5), z0 = -1.6 + (h + 1.6) * Math.sin(t * Math.PI / 2) ** .8, z = z0 * .4 + Math.round(z0 / 1.25) * .75 + 1.1 * (liscio(c * 7 + 13, s * 7 + t * 5 + 13, k + 30) - .5) * (1 - t * .6), r = Math.cos(t * Math.PI / 2) ** .6 * (1 + .6 * n) + .06 * (liscio(z0 * 1.7 + 9, a * 3, 77 + k) - .5); P.push([cx + c * hx * r, cy + s * hy * r, z]); const m = Math.max(0, Math.min(1, (z - .8) / 1.8)), u = .8 + .4 * liscio(c * 9 + 20, s * 9 + z + 20, k + 50); C.push([(.080 + .36 * m) * u, (.076 + .295 * m) * u, (.058 + .205 * m) * u]); } F.rete(P, N, M, C, { t: T.roccia, g: .3 }); });
+}
 export const QF = 38; // quota della spianata sotto il forte
 export function cose(F) {
+  scogli(F);
   // forte: due corpi di pietra bionda uno accanto all'altro, sulla punta dello scoglio; mura leggermente a scarpa, parapetto, cannoniere murate
   const muro = (P, z0, z1, o = {}) => { const n = P.length, c = P.reduce((s, p) => [s[0] + p[0] / n, s[1] + p[1] / n], [0, 0]), S = P.map(p => { const l = Math.hypot(p[0] - c[0], p[1] - c[1]); return [p[0] - (p[0] - c[0]) / l * .8, p[1] - (p[1] - c[1]) / l * .8]; }); F.prisma(P, z0, z1, PIETRA, { su: S, t: T.mattoni + 0, g: .2, tetto: [.50, .43, .33], tt: T.tetto, ...o }); return S; };
   muro([[-1318, 167.5], [-1277, 168], [-1275.5, 193], [-1303, 194.5], [-1318, 192]], QF - 5, QF + 7.2, { t: T.cemento }); muro([[-1318.6, 178], [-1301, 178], [-1301, 195], [-1318.6, 193]], QF - 5, QF + 9.0, { t: T.cemento }); muro([[-1278, 172], [-1268.5, 175], [-1268, 188], [-1277, 191]], QF - 9, QF + 3.6, { t: T.cemento });
