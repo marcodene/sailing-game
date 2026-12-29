@@ -92,8 +92,60 @@ def colori():
         cv2.imwrite(F('m_' + g + '.jpg'), C[::max(1, h // 1000), ::max(1, h // 1000), ::-1])
 
 
+# ---------- Nazaré: la rupe del Sítio e la punta del faro, scolpite ----------
+# Il rilievo aperto a 15 m impasta la rupe. L'ombreggiatura DGT a 2 m (luce da 315 gradi veri, 45 di altezza) dice pero' quanto pende ogni punto dei fianchi: si conosce il ciglio (quota), la riva (zero), il verso in cui si scende, e la pendenza letta dall'ombra; una minimizzazione rimette insieme le quote.
+RIVA_NZ = [(-300, 2900), (-620, 2650), (-900, 2460), (-1050, 2350), (-1180, 2270), (-1262, 2226), (-1250, 2120), (-1268, 2000), (-1325, 1902), (-1345, 1908), (-1290, 2010), (-1282, 2120), (-1310, 2235), (-1400, 2240), (-1440, 2330), (-1500, 2400), (-1560, 2300), (-1510, 2140), (-1610, 1965), (-1470, 1868), (-1464, 1852), (-1530, 1850), (-1580, 1810), (-1640, 1740), (-1690, 1660), (-1760, 1580), (-1830, 1480), (-1890, 1370), (-1930, 1260), (-1960, 1160), (-1975, 1060), (-1980, 960), (-1975, 860), (-1965, 760), (-1955, 660), (-1940, 580), (-1915, 528), (-1870, 512), (-1830, 498), (-1795, 482), (-1760, 455), (-1725, 420), (-1690, 390), (-1640, 366), (-1600, 340), (-1560, 317), (-1520, 288), (-1490, 268), (-1465, 246), (-1448, 224), (-1420, 215), (-1390, 211), (-1330, 210), (-1290, 207), (-1262, 200), (-1254, 190), (-1262, 172), (-1272, 160), (-1280, 146), (-1283, 135), (-1300, 90), (-1325, 0), (-1350, -80), (-1395, -160), (-1430, -230), (-1455, -330), (-1480, -480), (-1510, -600), (-1565, -800), (-1620, -1000), (-1690, -1140), (-1790, -1310), (-1870, -1420), (-1950, -1500), (-2050, -1640), (-2130, -1750), (-2230, -1850), (-2340, -1960), (-2430, -2090), (-2490, -2180), (-2570, -2270), (-2640, -2390), (-2700, -2560), (-2830, -2680), (-2930, -2800), (-3060, -2960), (-3200, -3120)]
+CIGLIO = [(-2460, 500, 113), (-2380, 484, 113), (-2300, 466, 112), (-2200, 441, 111), (-2150, 432, 111), (-2100, 430, 111), (-2050, 438, 110), (-2000, 437, 109), (-1968, 436, 108), (-1940, 405, 105), (-1880, 372, 98), (-1800, 352, 89), (-1740, 347, 83), (-1690, 350, 78), (-1655, 338, 74), (-1620, 308, 70), (-1590, 292, 66.5), (-1560, 270, 63), (-1520, 249, 58.5), (-1490, 226, 54), (-1462, 218, 50), (-1430, 211, 46.5), (-1400, 207, 44), (-1330, 206, 39), (-1290, 203, 37), (-1266, 196, 34), (-1260, 185, 32)]  # ciglio a nord di gioco: x, y, quota
+CIGLIO_S = [(-1262, 176, 30), (-1276, 157, 31), (-1310, 151, 32), (-1340, 138, 30), (-1370, 128, 28), (-1420, 96, 24), (-1450, 71, 22), (-1461, 22, 17), (-1482, -3, 14), (-1540, 2, 14), (-1590, -48, 13), (-1624, -72, 12)]  # ciglio verso Praia do Norte
+DORSO = [(-1900, 330, 101), (-1800, 318, 91), (-1700, 292, 81), (-1660, 286, 77), (-1640, 250, 74), (-1615, 214, 70), (-1580, 188, 65), (-1530, 176, 60), (-1480, 172, 54.5), (-1420, 184, 47), (-1370, 184, 42), (-1335, 183, 38.6), (-1295, 181, 38), (-1318, 170, 38), (-1318, 193, 38), (-1276, 170, 37), (-1276, 192, 37)]  # la strada del faro
+SCOGLI = [(-1213, 189, 17, 11, 9.), (-1202, 193, 9, 9, 7.), (-1239, 172, 9, 7, 5.), (-1237, 154, 8, 7, 4.5), (-1256, 158, 11, 9, 6.5), (-1137, 205, 9, 7, 1.6), (-1147, 180, 7, 6, 1.1), (-1121, 201, 7, 5, 1.7)]  # x, y, mezze misure, altezza
+def terreno_nz():
+    from scipy.interpolate import RBFInterpolator
+    import scipy.sparse as sp, scipy.sparse.linalg as spl
+    H = np.load(F('q_fine_grezze.npy')); H = np.where(H < -90, -5, H).astype(np.float64); r, x0, y1, w, h = GR['fine']; X, Y = xy('fine'); px = lambda P: np.array([((a - x0) / r - .5, (y1 - b) / r - .5) for a, b in P]); poli = lambda P: np.round(px(P) * 16).astype(np.int32)
+    terra = np.zeros((h, w), np.uint8); cv2.fillPoly(terra, [poli([(p[0], p[1]) for p in RIVA_NZ] + [(-5400, -3400), (-5400, 5800), (900, 5800), (900, 3700)])], 1, shift=4); terra = terra > 0
+    # campi bassi della valle dietro il porto: sul rilievo stanno a zero o sotto
+    d = cv2.distanceTransform(terra.astype(np.uint8), cv2.DIST_L2, 5) * r; B = np.maximum(cv2.GaussianBlur(H, (0, 0), 4), 1.5)
+    # la spiaggia: battigia, gradino di berma, poi il rilievo
+    sab = np.where(d < 45, .058 * d, 2.6 + 1.9 * (1 - np.exp(-(d - 45) / 45))); k = np.clip((d - 90) / 110, 0, 1); k = k * k * (3 - 2 * k); G = sab * (1 - k) + np.maximum(B, sab) * k
+    # il pianoro: rilievo dove la rupe e' lontana, quote scritte a mano sul dorso e sui cigli
+    ax, ay, bx, by = -2500, -330, -1240, 700; S = (slice(int((y1 - by) / r), int((y1 - ay) / r)), slice(int((ax - x0) / r), int((bx - x0) / r))); xs, ys = X[S], Y[S]; hs = xs.shape
+    linea = lambda P: np.concatenate([np.linspace(P[i], P[i + 1], max(2, int(np.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]) / 14)), endpoint=False) for i in range(len(P) - 1)] + [np.array([P[-1]], float)]); CN, CS, DO = linea(CIGLIO), linea(CIGLIO_S), linea(DORSO)
+    sc = lambda P: np.round((px(P) - [S[1].start, S[0].start]) * 16).astype(np.int32)
+    m = np.zeros(hs, np.uint8); cv2.polylines(m, [sc([(p[0], p[1]) for p in np.r_[CN, CS]])], False, 1, 1, shift=4); dc = cv2.distanceTransform(1 - m, cv2.DIST_L2, 5) * r
+    q = (dc[::14, ::14] > 85) & (xs[::14, ::14] < -1640) & (ys[::14, ::14] < 420) & (d[S][::14, ::14] > 120); P = np.c_[xs[::14, ::14][q], ys[::14, ::14][q]]; z = B[S][::14, ::14][q]; q2 = z > 9; P, z = P[q2], z[q2]; pt = np.r_[P, CN[:, :2], CS[:, :2], DO[:, :2]]; val = np.r_[z, CN[:, 2], CS[:, 2], DO[:, 2]]; _, u = np.unique(np.round(pt / 6), axis=0, return_index=True); top = RBFInterpolator(pt[u], val[u], neighbors=40, smoothing=2., kernel='thin_plate_spline')(np.c_[xs[::3, ::3].ravel(), ys[::3, ::3].ravel()]).reshape(xs[::3, ::3].shape); top = cv2.resize(top.astype(np.float32), (hs[1], hs[0]), interpolation=cv2.INTER_CUBIC)
+    # le due fasce ripide: fra ciglio e riva (nord), fra ciglio e sabbia (sud)
+    dentro = np.zeros(hs, np.uint8); cv2.fillPoly(dentro, [sc([(p[0], p[1]) for p in CIGLIO + CIGLIO_S] + [(-1660, -110), (-1730, -330), (-2600, -330), (-2600, 520)])], 1, shift=4); dentro = dentro > 0
+    fine_n = np.interp(xs, [-2500, -2350, -2200, -2060, -1985, -1950, -1930, -1915], [760, 700, 640, 600, 575, 566, 548, 528]); piede = ~terra[S] | (ys > fine_n) & (xs < -1915) | (ys <= 160) & ~dentro & (dc > np.where(xs > -1430, 9., 13.)); fascia = ~dentro & ~piede
+    zp = np.where(terra[S], np.where(ys > 160, np.maximum(G[S], 3.), np.maximum(G[S], np.interp(xs, [-1640, -1500, -1400, -1290], [9.5, 8.5, 7., 4.]) * np.clip(d[S] / 60, 0, 1))), 0.)
+    n = np.full(hs, -1); n[fascia] = np.arange(fascia.sum()); N = fascia.sum(); fix = np.where(dentro, top, zp).astype(np.float64); O = np.load(F('ombra2.npy'))[S]; O = np.where(np.isfinite(O), O, .7); O = cv2.GaussianBlur(O, (0, 0), .8)
+    def risolvi(w_x, w_y, gx, gy, valore):  # minimi quadrati pesati sulle differenze fra celle vicine: colonna dopo e riga sotto
+        R_, C_, V_, b = [], [], [], np.zeros(N); diag = np.zeros(N)
+        for (di, dj, W, g) in ((0, 1, w_x, gx), (1, 0, w_y, gy)):
+            A = np.s_[:hs[0] - di, :hs[1] - dj]; Q = np.s_[di:, dj:]; i, j = n[A], n[Q]; wt = .5 * (W[A] + W[Q]); gg = .5 * (g[A] + g[Q]) * r; va, vq = valore[A], valore[Q]
+            for p, t, v, sg in ((i, j, vq, -1.), (j, i, va, 1.)):  # riga della cella p: w (z_p - z_t) = w sg gg
+                m = p >= 0; diag += np.bincount(p[m], wt[m], N); b += np.bincount(p[m], (wt * sg * gg)[m], N); k = m & (t >= 0); R_.append(p[k]); C_.append(t[k]); V_.append(-wt[k]); k = m & (t < 0); b += np.bincount(p[k], (wt * v)[k], N)
+        M = sp.csr_matrix((np.concatenate(V_ + [diag + 1e-9]), (np.concatenate(R_ + [np.arange(N)]), np.concatenate(C_ + [np.arange(N)]))), (N, N)); o = valore.copy(); o[fascia] = spl.spsolve(M, b); return o
+    # verso della salita: gradiente di una funzione armonica fra piede e ciglio
+    U = np.ones(hs); Z0 = np.zeros(hs); arm = risolvi(U, U, Z0, Z0, np.where(dentro, 1., 0.)); arm = cv2.GaussianBlur(arm, (0, 0), 2.5); gy, gx = np.gradient(arm); gy = -gy; l = np.hypot(gx, gy) + 1e-9; ux, uy = gx / l, gy / l  # est, nord
+    az = (315 - L['giro']) * D2; c = -(ux * np.sin(az) + uy * np.cos(az)); Rr = np.sqrt(1 + c * c); de = np.arctan(c); a = np.arccos(np.clip(O / (.7071 * Rr), -1, 1)); s = np.where(c < 0, de + a, np.where(de - a > .02, de - a, de + a)); s = np.clip(s, 0, 1.32); t = np.tan(s); buio = O < .16; wg = np.where(buio, .012, 1.); t = np.where(buio, 1.6, t)
+    z = risolvi(wg, wg, ux * t, -uy * t, fix); print('fascia', N, 'quota', z[fascia].min().round(1), z[fascia].max().round(1)); z = np.maximum(z, np.where(terra[S], .6, -5)); bordo = np.clip(np.minimum(np.minimum(xs - ax, by - ys), ys - ay) / 90, 0, 1); G[S] = np.where(terra[S], z * bordo + G[S] * (1 - bordo), -5)
+    # scogli davanti alla punta e massi al piede della rupe
+    R = np.random.default_rng(8)
+    for a, b, p, q, t in SCOGLI: m = ((X - a) / p) ** 2 + ((Y - b) / q) ** 2; k = m < 1.3; G[k] = np.maximum(G[k], t * np.clip(1.15 - m[k] ** 1.6, 0, 1) * (.82 + .36 * R.random(k.sum()))); terra |= k & (G > .35)
+    for a, b, _ in linea([(p[0], p[1], 0) for p in RIVA_NZ[36:54]]):  # una fascia di blocchi caduti dalla rupe, meta' in acqua e meta' sul ghiaione
+        for _ in range(9):
+            e = R.normal(0, 8, 2) + [-1, -1.5]; p = 1.5 + 4.2 * R.random() ** 2; i, j = int((y1 - b - e[1]) / r), int((a + e[0] - x0) / r); W = (slice(i - 5, i + 6), slice(j - 5, j + 6)); g = np.hypot((X[W] - a - e[0]) * (.8 + .5 * R.random()), Y[W] - b - e[1]); base = max(0., G[i, j]); t = (base * .8 + p * (.45 + .5 * R.random())) * np.clip(1.3 - (g / p) ** 2.4, 0, 1); T = np.maximum(G[W], np.where(g < p + .8, t, -9)); G[W] = T; terra[W] |= T > .3
+    # moli del porto
+    for P, l, t in (([(-1262, 2222), (-1258, 2120), (-1275, 2006), (-1336, 1906)], 7, 6.2), ([(-1610, 1968), (-1470, 1860)], 5, 4.6)):
+        m = np.zeros((h, w), np.uint8); cv2.polylines(m, [poli(P)], False, 1, 1, shift=4); g = cv2.distanceTransform(1 - m, cv2.DIST_L2, 5) * r; k = g < l + 6; G[k] = np.maximum(G[k], np.clip(t - np.maximum(0, g[k] - l) * .85, -2, t)); terra |= k & (G > .3)
+    do = cv2.distanceTransform((~terra).astype(np.uint8), cv2.DIST_L2, 5) * r; G = np.where(terra, np.maximum(G, .35), np.maximum(-5., -1.2 - .10 * do)); np.save(F('q_fine.npy'), G.astype(np.float32)); np.save(F('q_isole.npy'), G.astype(np.float32)); np.save(F('terra2.npy'), terra)
+    for g in ('medio', 'largo'): q = np.load(F('q_' + g + '_grezze.npy')); X, Y = xy(g); mare = X > np.interp(Y, [-46000, -12000, -2960, -1000, 200, 900, 2300, 4200, 9000, 46000], [-19000, -7400, -3060, -1620, -1250, -1950, -1250, 700, 5200, 36000]); t = (q > .6) & ~(mare & (q < 3)) | (q > -90) & ~mare; np.save(F('q_' + g + '.npy'), np.where(t, np.maximum(q, 1.2), -5.).astype(np.float32))
+    print('terra fine', terra.mean().round(3), 'max', G.max())
+
 # ---------- quote finite: metri sul mare, riva netta ----------
 def terreno():
+    if L['pre'] == 'nz': return terreno_nz()
     m0 = L['mare']; H = np.load(F('q_fine_grezze.npy')); P = np.load(F('q_fine_passo.npy')); r = GR['fine'][0]
     if L['pre'] == 'sf': H = np.where(H < -90, 0, H); terra = H > 1.05
     else: terra = np.load(F('terra_fine.npy'))
@@ -125,7 +177,45 @@ def edifici():
         if hm < 2.2 or not (0 <= i < h and 0 <= j < w): continue
         o.append((P, float(np.clip(H[i, j], 0, 400)), hm, max(hx, hm)))
     import pickle; pickle.dump(o, open(F('edifici.pkl'), 'wb')); print('edifici', len(o), 'alti piu di 40 m', sum(e[3] > 40 for e in o), 'piu di 100', sum(e[3] > 100 for e in o))
+PAESE = [[(-2560, 470), (-2300, 455), (-2100, 415), (-1985, 425), (-1920, 385), (-1868, 340), (-1880, 230), (-1990, 170), (-2020, -170), (-2150, -230), (-2400, -260), (-2900, -100), (-2900, 520)], [(-2125, 600), (-2060, 560), (-2050, 640), (-2068, 900), (-2068, 1200), (-2030, 1350), (-1960, 1540), (-1860, 1690), (-1740, 1830), (-1640, 1960), (-1650, 2060), (-1960, 1850), (-2300, 1640), (-2480, 1500), (-2520, 1000), (-2950, 1100), (-3000, 600), (-2500, 560)], [(-2480, 1500), (-2560, 1700), (-2560, 2000), (-2950, 2050), (-3000, 1100), (-2520, 1000)], [(-2130, 2350), (-1840, 2350), (-1840, 2900), (-2000, 2900)], [(-1700, 2380), (-1480, 2420), (-1400, 2500), (-1220, 2640), (-1000, 2700), (-1050, 3100), (-1700, 3100)]]  # Sítio, paese, Pederneira, strada della valle, porto
+def edifici_nz():  # le case lette sull'ortofoto: tetti rossi (coppi) e tetti bianchi, uno o piu' rettangoli per macchia
+    C = np.load(F('c1_grezzo.npy')); r1, X1, Y1, W1, H1 = CO['c1']; Q = dem(); zona = np.zeros((H1, W1), np.uint8)
+    for P in PAESE: cv2.fillPoly(zona, [np.round([((a - X1) / r1, (Y1 - b) / r1) for a, b in P]).astype(np.int32)], 1)
+    c = LIN[cv2.GaussianBlur(C, (0, 0), .7)]; R, G, B = c[..., 0], c[..., 1], c[..., 2]; Y = .25 * R + .65 * G + .1 * B; rosso = (R > 1.55 * G) & (R > 2.0 * B) & (R > .10) & (Y > .05); bianco = (Y > .52) & (R < 1.16 * B) & (zona > 0); o = []
+    vicino = cv2.dilate(zona, np.ones((3, 3), np.uint8), iterations=60) > 0; rosso &= vicino
+    def parti(M, off, liv, tetto):
+        ys, xs = np.nonzero(M)
+        if len(xs) < (26 if tetto else 60): return
+        (cx, cy), (w, h), a = cv2.minAreaRect(np.stack([xs, ys], 1).astype(np.float32)); w += 1; h += 1; pieno = len(xs) / (w * h)
+        if (pieno > .74 and max(w, h) < 46) or liv >= 8 or min(w, h) < 5:
+            if min(w, h) >= 3.6: k = min(1., np.sqrt(pieno / .80)); o.append((X1 + (off[0] + cx + .5) * r1, Y1 - (off[1] + cy + .5) * r1, w / 2 * (k if w < h else 1), h / 2 * (k if h <= w else 1), -np.radians(a), len(xs), tetto))
+            return
+        best = None
+        for t in (np.radians(a), np.radians(a + 90)):
+            u = (xs - cx) * np.cos(t) + (ys - cy) * np.sin(t); L0, L1 = u.min(), u.max()
+            for v in np.linspace(.12, .88, 17):
+                z = L0 + (L1 - L0) * v; A = 0
+                for m in (u < z, u >= z):
+                    if m.sum() < 16: A = 1e18; break
+                    (_, _), (w1, h1), _ = cv2.minAreaRect(np.stack([xs[m], ys[m]], 1).astype(np.float32)); A += (w1 + 1) * (h1 + 1)
+                if best is None or A < best[0]: best = (A, u < z)
+        for m in (best[1], ~best[1]): N = np.zeros_like(M); N[ys[m], xs[m]] = 1; parti(N, off, liv + 1, tetto)
+    for m, tetto in ((rosso, 1), (bianco & ~cv2.dilate(rosso.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool), 0)):
+        m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((2, 2), np.uint8)); m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); n, lb, st, _ = cv2.connectedComponentsWithStats(m, connectivity=4)
+        for k in range(1, n):
+            x, y, w, h, A = st[k]
+            if A < (26 if tetto else 60) or A > 30000: continue
+            parti((lb[y:y + h, x:x + w] == k).astype(np.uint8), (x, y), 0, tetto)
+    B = np.array(o); R = np.random.default_rng(4); e = []
+    for x, y, hx, hy, t, A, tetto in B:
+        ca, sa = np.cos(t), np.sin(t); z = min(quota(Q, GG, x + a * hx * ca - b * hy * sa, y + a * hx * sa + b * hy * ca) for a in (-1, 0, 1) for b in (-1, 0, 1)); m = min(hx, hy); lung = max(hx, hy)
+        fronte = 560 < y < 2000 and x > np.interp(y, [560, 700, 1250, 1500, 1700, 1980], [-2175, -2180, -2170, -2120, -2010, -1790]); porto = y > 2350 and x > -1800; piani = 1 if A < 45 else (1 + (R.random() < .8) + (R.random() < .45)); piani = piani + (2 if R.random() < .6 else 1) if fronte and A > 60 else piani; piani = max(piani, 4 + (R.random() < .5)) if not tetto and 1450 < y < 2000 and A > 150 else piani; hm = 2.9 * piani + .9
+        if porto: hm = 8.5 if A > 400 else 5
+        if y < 500 and x > -2110 and not porto: hm = min(hm, 9.6)
+        e.append((x, y, hx, hy, t, z, hm, hm, A, tetto))
+    S = np.array(e); np.save(F('scatole.npy'), S[:, :9]); np.save(F('tetti.npy'), S[:, 9]); print('case', len(S), 'di coppi', int(S[:, 9].sum()), 'area media', S[:, 8].mean().round(), 'alte', np.percentile(S[:, 6], [10, 50, 90, 100]).round(1))
 def scatole():  # ogni pianta diventa uno o piu' rettangoli girati: x y, mezze misure, giro, quota, altezza, colmo, area
+    if L['pre'] == 'nz': return edifici_nz()
     import pickle; E = pickle.load(open(F('edifici.pkl'), 'rb')); o = []
     def taglia(P, z, hm, hx, liv=0):
         Q = np.round((P - P.mean(0)) * 4).astype(np.int32); lo = Q.min(0) - 2; M = np.zeros((Q[:, 1].max() - lo[1] + 3, Q[:, 0].max() - lo[0] + 3), np.uint8); cv2.fillPoly(M, [Q - lo], 1); off = P.mean(0) + lo / 4.; parti(M, off, z, hm, hx, liv)
@@ -443,6 +533,10 @@ def mappa3(M4, M20, M80, G, x, y):
         h = bil(A, (G[k, 2] - y) / G[k, 0] - .5, (x - G[k, 1]) / G[k, 0] - .5)
         if h > -1e8: return h
     return -1e9
+@nb.njit(fastmath=True)
+def calcare(x, y, z):  # la rupe di Nazaré: calcare color crema a strati, banchi grigi, macchie di terra rossa verso l'alto (colori presi dalle fotografie)
+    st = z + .03 * x + .02 * y + 7 * fbm(x / 90., y / 90., 40, 2); b = vn(st / 8.5, .31, 91); l = .74 + .52 * vn(st / 2.1, 5.7, 92); g = sm((b + .22 * sm((30 - z) / 26) - .60) / .14) * .78; q = sm((vn(x / 24., (y + .8 * z) / 24., 93) + .30 * sm((z - 45) / 40) - .74) / .13) * .72
+    c0 = .53 + (.40 - .53) * g; c1 = .415 + (.385 - .415) * g; c2 = .265 + (.33 - .265) * g; return (c0 + (.42 - c0) * q) * l, (c1 + (.185 - c1) * q) * l, (c2 + (.080 - c2) * q) * l
 @nb.njit(parallel=True, fastmath=True)
 def _cuoci(out, i0, Q, SU, G, Ch, C1, G1, C4, G4, C20, G20, O4, O20, O80, Z4, Z20, Z80, GO, lin, mx, my, mz, mc, mv, W, H, spp, S, rug, tinta):
     nw = out.shape[1]; MS = mx.shape[0] - 1; NV = mx.shape[1] - 1; sg = np.sqrt(S[0] ** 2 + S[1] ** 2)
@@ -490,7 +584,7 @@ def _cuoci(out, i0, Q, SU, G, Ch, C1, G1, C4, G4, C20, G20, O4, O20, O80, Z4, Z2
                         c0 = c1 = c2 = 0.; W0 = 0.
                         for h1 in range(7):
                             h2 = 6.283 * h1 / 6 + .5; h3 = 0. if h1 == 6 else 7.; q0, q1, q2 = foto(C1, G1, C4, G4, C20, G20, lin, px + h3 * np.cos(h2), py + h3 * np.sin(h2), 3.); w = (.25 * q0 + .65 * q1 + .1 * q2 + .004) ** 1.5; c0 += w * q0; c1 += w * q1; c2 += w * q2; W0 += w
-                        c0 /= W0; c1 /= W0; c2 /= W0; Y = .25 * c0 + .65 * c1 + .1 * c2; verde = sm(((2 * c1 - c0 - c2) / (c0 + c1 + c2) - .14) / .14); m = .55 * (1 - verde); c0 = c0 * (1 - m) + tinta[0] * m; c1 = c1 * (1 - m) + tinta[1] * m; c2 = c2 * (1 - m) + tinta[2] * m
+                        c0 /= W0; c1 /= W0; c2 /= W0; Y = .25 * c0 + .65 * c1 + .1 * c2; verde = sm(((2 * c1 - c0 - c2) / (c0 + c1 + c2) - .14) / .14); m = (.55 if tinta[0] < .2 else .86) * (1 - verde); q0, q1, q2 = (tinta[0], tinta[1], tinta[2]) if tinta[0] < .2 else calcare(px, py, pz); c0 = c0 * (1 - m) + q0 * m; c1 = c1 * (1 - m) + q1 * m; c2 = c2 * (1 - m) + q2 * m
                         st = pz + tinta[3] * px + tinta[4] * py + 12 * fbm(px / 150., py / 150., 40, 2); vv = fbm(px / 5., py / 5., 70, 3); det = (1 + tinta[5] * (vn(st / 1.6 + 2 * vv, 3.3, 77) - .5) + .8 * fbm(px / 1.8 + pz / 2.3, py / 1.8 - pz / 2.9, 78, 3)) * (1 - .5 * sm(1 - abs(fbm(px / 7. + pz / 30., py / 7., 84, 3)) / .02)) * (1 - tinta[6] * sm(1 - abs(vn(st / 6.5 + .8 * vv, 1.7, 85) - .5) / .05)); al0 = al0 * (1 - rip) + rip * c0 * det; al1 = al1 * (1 - rip) + rip * c1 * det; al2 = al2 * (1 - rip) + rip * c2 * det
                         av = .25 * (suolo(Q, G, px + 4, py, fine, rug) + suolo(Q, G, px - 4, py, fine, rug) + suolo(Q, G, px, py + 4, fine, rug) + suolo(Q, G, px, py - 4, fine, rug)); ao = max(.25, min(1.2, .85 + .24 * (g - av)))
                     if quota(SU, G, px, py) - quota(Q, G, px, py) > 2.2: al0 = .09; al1 = .088; al2 = .084; ao = .5  # sotto le case non serve il colore dei tetti
@@ -511,7 +605,7 @@ def _cuoci(out, i0, Q, SU, G, Ch, C1, G1, C4, G4, C20, G20, O4, O20, O80, Z4, Z2
                 else: r0 = RL[0] - (RG[0] - RL[0]) * u; r1 = RL[1] - (RG[1] - RL[1]) * u; r2 = RL[2] - (RG[2] - RL[2]) * u
                 a0 += al0 * (RS[0] * (Lu + Tr * 1.5) + r0 * sky); a1 += al1 * (RS[1] * (Lu + Tr * 1.7) + r1 * sky); a2 += al2 * (RS[2] * (Lu + Tr * .7) + r2 * sky)
             out[j, ii, 0] = a0 / spp; out[j, ii, 1] = a1 / spp; out[j, ii, 2] = a2 / spp
-SCALA_LUCE = .70  # radianza che vale 1 nell'atlante (js: D.luce)
+SCALA_LUCE = .70 if L['pre'] == 'sf' else .95  # radianza che vale 1 nell'atlante (js: D.luce); a Nazaré la sabbia al sole e' piu' chiara
 def codifica(c): return srgb8(np.clip(c / SCALA_LUCE, 0, 1))
 ROCCIA = {'sf': (1., np.array([.150, .108, .078, .25, -.15, .45, .20])), 'nz': (1., np.array([.300, .235, .160, .03, .02, .95, .45]))}[L['pre']]  # quanto e' rotta; tinta, pendenza degli strati, quanto si vedono
 def dati():
@@ -534,11 +628,12 @@ def gradoni(S, V, T):  # hm e' l'altezza mediana del tetto, top quella del punto
         if d < 2.6 or hm < 9 or int(t[0]) % 8 or v[0] < .8e-3 or k in (1, 5) or min(s[2], s[3]) < 4: continue
         grande = d > 9; f = .80 if d > 24 else .66 if grande else .40; b = s.copy(); c, w = np.cos(s[4]), np.sin(s[4]); u, z = ((R.random(2) - .5) * 2 * (1 - f) * .7) * s[2:4]; b[0] += u * c - z * w; b[1] += u * w + z * c; b[2] *= f; b[3] *= f; b[6] = top if grande else min(top, hm + 5); q = t.copy(); q[0] = t[0] if grande else 8 * 8; q[2:5] = t[2:5] if grande else t[2:5] * .9; A.append(b[None]); B.append(v[None]); C.append(q[None])
     print('gradoni', len(A) - 1); return np.vstack(A), np.vstack(B), np.vstack(C)
+TEGOLE = {'sf': [[.245, .112, .070], [.215, .128, .094]], 'nz': [[.36, .160, .085], [.30, .165, .105]]}[L['pre']]  # le due tinte fra cui stanno i tetti di coppi
 def scrivi(scala='1', qual='62', qualc='78'):
     from PIL import Image
     M = np.load(F('maglia.npz')); q, d, z = M['q'], M['d'], M['z']; f = int(scala); cd = np.round(np.log(np.maximum(d, DA + .01) / DA) / DB).astype(np.int64); cz = np.round((z + ZA) / ZB).astype(np.int64)
     dl = np.minimum(d[:-1, 1], 9000.); bx, by, dx, dy = raggio(q[:-1]); riva = [[round(float(v)) for v in p[0]] for p in cv2.approxPolyDP(np.stack([bx + dx * dl, by + dy * dl], 1).astype(np.float32)[:, None], 7., True)]
-    J = dict(luogo=ID, seg=[SX, SYS, SYN], nu=MU, nv=MV, ns=NS, cw=CW, ch=CH, da=DA, db=DB, za=ZA, zb=ZB, luce=SCALA_LUCE, q=[round(float(v), 2) for v in q], d=scarti(cd), z=scarti(cz), riva=riva, case='', alberi='', pos=[XA, YA, KP])
+    J = dict(luogo=ID, seg=[SX, SYS, SYN], nu=MU, nv=MV, ns=NS, cw=CW, ch=CH, da=DA, db=DB, za=ZA, zb=ZB, luce=SCALA_LUCE, q=[round(float(v), 2) for v in q], d=scarti(cd), z=scarti(cz), riva=riva, case='', alberi='', pos=[XA, YA, KP], tegole=TEGOLE)
     if os.path.exists(F('scatole.npy')):
         S, V = np.load(F('scatole.npy')), np.load(F('visti.npy')); m = V[:, 0] > .35e-3; S, V, T = S[m], V[m], np.load(F('scatole_tipo.npy'))[m]; o = np.argsort(-V[:, 0]); S, V, T = S[o], V[o], T[o]; S, V, T = gradoni(S, V, T); kc = KT * ((S[:, 0] - SX) ** 2 + (S[:, 1] - np.clip(S[:, 1], SYS, SYN)) ** 2)
         J['edifici'] = b16(np.c_[(S[:, 0] + XA) * KP, (S[:, 1] + YA) * KP, (S[:, 5] - kc + 30) * 50, S[:, 6] * 100, S[:, 2] * 100, S[:, 3] * 100, np.mod(S[:, 4], np.pi) * 1e4, T[:, 0] * 256 + T[:, 1], T[:, 2] * 256 + T[:, 3], T[:, 4] * 256 + T[:, 5]]); J['colonne'] = 10; print('edifici', len(S), 'dei quali oltre 1.2 mrad', (V[:, 0] > 1.2e-3).sum())
@@ -547,6 +642,7 @@ def scrivi(scala='1', qual='62', qualc='78'):
         A = np.load(F(n))
         if k == 'barche': J[k] = [[round(float(v), 1) for v in r[:3]] + [round(float(r[3]) % 6.283, 2)] for r in A]; continue
         kc = KT * ((A[:, 0] - SX) ** 2 + (A[:, 1] - np.clip(A[:, 1], SYS, SYN)) ** 2); col = np.round(np.sqrt(np.clip(A[:, 5:8], 0, .25) / .25) * 255); J[k] = b16(np.c_[(A[:, 0] + XA) * KP, (A[:, 1] + YA) * KP, (A[:, 2] - kc + 100) * 10, A[:, 3] * 100, np.floor(A[:, 4] * 255.9) * 256 + col[:, 0], col[:, 1] * 256 + col[:, 2], A[:, 8] * 256 + np.round(A[:, 9] * 255)])
+    if os.path.exists(F('riva.json')): J['bagna'] = json.load(open(F('riva.json')))
     if os.path.exists(F('isole.json')): J['isole'] = json.load(open(F('isole.json')))
     json.dump(J, open(os.path.join(OUT, 'terra.json'), 'w'), separators=(',', ':')); tot = os.path.getsize(os.path.join(OUT, 'terra.json')); print('terra.json', tot)
     for k in range(NS):
@@ -555,7 +651,13 @@ def scrivi(scala='1', qual='62', qualc='78'):
 
 # ---------- che edificio e': tipo di facciata, colori ----------
 def pr_arte(x, y): return L['pre'] == 'sf' and 70 < np.hypot(x - 1503, y + 385) < 165 and y < -455 and x < 1625  # il capannone ad arco dietro il Palace of Fine Arts
+def tipi_nz():  # case a calce, tetti di coppi; palazzi bianchi sul lungomare, magazzini al porto
+    S = np.load(F('scatole.npy')); K = np.load(F('tetti.npy')); R = np.random.default_rng(31); o = np.zeros((len(S), 6)); P = np.array([[.80, .79, .755], [.76, .75, .73], [.79, .765, .70], [.70, .69, .66], [.74, .66, .50], [.66, .69, .73], [.62, .47, .36], [.55, .53, .49], [.74, .70, .60]]); pp = np.array([34, 18, 14, 9, 6, 4, 4, 6, 5.]); pp /= pp.sum()
+    for i, (b, t) in enumerate(zip(S, K)):
+        x, y, hx, hy, g, z, hm, top, A = b; porto = y > 2350 and x > -1800; tipo = 5 if porto and A > 350 else 2 if not t and hm > 10 else 10; col = P[R.choice(len(P), p=pp)] * (.94 + .10 * R.random()); col = np.array([.72, .72, .70]) if porto else col; o[i] = tipo * 8 + int(t), R.integers(0, 256), *np.round(np.sqrt(np.clip(col, .02, .9)) * 255), np.round(np.sqrt(.34 + .3 * R.random()) * 255)
+    np.save(F('scatole_tipo.npy'), o); print('tipi', np.unique(o[:, 0] // 8, return_counts=True))
 def tipi():  # per scatola: tipo, seme, parete r g b (radice), tetto grigio
+    if L['pre'] == 'nz': return tipi_nz()
     S = np.load(F('scatole.npy')); C = np.load(F('c1_grezzo.npy'), mmap_mode='r'); C4 = np.load(F('c4_grezzo.npy')); r1, X1, Y1, W1, H1 = CO['c1']; r4, X4, Y4, W4, H4 = CO['c4']; R = np.random.default_rng(29); o = np.zeros((len(S), 6)); n = 0
     # tinte vere di quella costa: bianchi, crema, grigi chiari, pastelli; piu' rare terracotta, verde salvia, ardesia
     P = np.array([[.72, .70, .64], [.76, .75, .72], [.66, .62, .52], [.70, .66, .57], [.58, .55, .48], [.62, .62, .61], [.70, .60, .46], [.52, .56, .58], [.66, .53, .44], [.60, .61, .50], [.48, .47, .45], [.42, .33, .27], [.74, .71, .60], [.36, .36, .37]]); PP = np.array([16, 14, 10, 12, 8, 8, 6, 5, 4, 4, 5, 3, 10, 2.]); PP /= PP.sum()
@@ -659,9 +761,14 @@ def fronde():  # terra_alberi.webp: otto alberi visti di lato, con lo stesso met
         for s in (2, 5, 12): w = blur(A, s); fill = np.stack([blur(N[..., c] * A, s) for c in range(3)] + [blur(ao * A, s)], -1) / np.maximum(w, 1e-3)[..., None]; m = (A == 0) & (w > .02) & (np.abs(N).sum(2) == 0); N[m] = fill[m][:, :3]; ao[m] = fill[m][:, 3]
         r, c = (k // 4) * n, (k % 4) * n; T[r:r + n, c:c + n] = np.dstack([N[..., 0] * .5 + .5, N[..., 1] * .5 + .5, ao]); T[2 * n + r:2 * n + r + n, c:c + n] = A[..., None]; print(q, len(P), 'copre %.2f' % A.mean())
     Image.fromarray((np.clip(T, 0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(OUT, 'terra_alberi.webp'), quality=82, method=6); print('fronde', os.path.getsize(os.path.join(OUT, 'terra_alberi.webp')))
+def distanza():  # riva.webp: quanti metri mancano alla riva (rosso, 4 per metro) e se la riva li' e' roccia o muro (verde): la schiuma contro scogli e spiagge
+    from PIL import Image
+    r, x0, y1, w, h = GR['fine']; T = np.load(F('q_isole.npy')) > .2; xa, xb, ya, yb, k = (-2300, 2500, -3100, 3000, 5) if L['pre'] == 'sf' else (-3100, -900, -3000, 2700, 4); S = (slice(int((y1 - yb) / r), int((y1 - ya) / r)), slice(int((xa - x0) / r), int((xb - x0) / r))); t = T[S]; X, Y = np.meshgrid(xa + r * (np.arange(t.shape[1]) + .5), yb - r * (np.arange(t.shape[0]) + .5))
+    sabbia = ((X > 700) & (X < 1500) & (Y > -2350) & (Y < -420)) if L['pre'] == 'sf' else ((Y < 128) | ((Y > 540) & (Y < 1840) & (X < -1490))); d, lb = cv2.distanceTransformWithLabels((~t).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); d = d * r; g = np.zeros(lb.max() + 1); m = d == 0; g[lb[m]] = ~sabbia[m]; g = g[lb]
+    W, H = (xb - xa) // k, (yb - ya) // k; f = lambda a: cv2.resize(a.astype(np.float32), (W, H), interpolation=cv2.INTER_AREA); im = np.dstack([np.clip(f(np.minimum(d, 70)) * 4 / 1, 0, 255), f(g) * 255, np.zeros((H, W))]); Image.fromarray(np.round(im).astype(np.uint8)).save(os.path.join(OUT, 'riva.webp'), lossless=True, method=6); json.dump(dict(x=xa, y=yb, l=xb - xa, a=yb - ya), open(F('riva.json'), 'w')); print('riva', W, H, os.path.getsize(os.path.join(OUT, 'riva.webp')))
 def barche():  # barche ormeggiate: macchie chiare e piccole sull'acqua dei porti
     T = np.load(F('terra2.npy')); r, x0, y1, w, h = GR['fine']; C = np.load(F('c1_grezzo.npy'), mmap_mode='r'); r1, X1, Y1, W1, H1 = CO['c1']; o = []
-    for (xa, xb, ya, yb) in ((980, 1560, -420, 1300), (1500, 2700, 1700, 3300)) if L['pre'] == 'sf' else ((-3400, -1900, 1100, 3200),):
+    for (xa, xb, ya, yb) in ((980, 1560, -420, 1300), (1500, 2700, 1700, 3300)) if L['pre'] == 'sf' else ((-1720, -1150, 2240, 2900),):
         S = (slice(int(Y1 - yb), int(Y1 - ya)), slice(int(xa - X1), int(xb - X1))); a = np.array(C[S]); Y = LIN[a] @ np.array([.25, .65, .1], np.float32); sat = a.max(2).astype(int) - a.min(2); mx, my = np.meshgrid((np.arange(xa, xb) + .5 - x0) / r - .5, (y1 - (yb - np.arange(yb - ya) - .5)) / r - .5); t = cv2.remap(T.astype(np.uint8), mx.astype(np.float32), my.astype(np.float32), cv2.INTER_NEAREST) > 0; m = (~t) & (Y > .20) & (sat < 70); m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((2, 2), np.uint8)); n, lb, st, _ = cv2.connectedComponentsWithStats(m, connectivity=4)
         for k in range(1, n):
             x, y, ww, hh, A = st[k]
