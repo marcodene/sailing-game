@@ -1,7 +1,8 @@
 // Una partita: barca, computer, vento, altre barche, regole. Nessun codice grafico: si prova anche senza browser.
 import { Boat, DT, advice, DEG as D, versoPrua, lasciato } from './physics.js';
 import { WindField, Waves, PRESETS, KN, clamp, lerp, smooth, wrap } from './wind.js';
-import { Computer, Race, upTWA, dnTWA, tecnicaMigliore, costoGiro, schiera, mezza } from './ai.js';
+import { Computer, upTWA, dnTWA, tecnicaMigliore, costoGiro, mezza } from './ai.js';
+import { tracciato, ventoDi, percorsoBuono } from './percorsi.js';
 import { Meglio } from './regola.js';
 import { Automatici } from './automatici.js';
 import { Aiuto } from './aiuto.js';
@@ -41,12 +42,12 @@ const OWN = { timoniere: ['rud', 'helmY', 'out', 'vang'], prodiere: ['crewY', 'j
 export class Session {
   static tocco = false; // si gioca col dito: niente frecce
   constructor(o) {
-    this.o = o = { mode: 'libera', role: 'timoniere', holder: 'crew', wind: PRESETS.medio, seed: 1, help: 'normale', mate: 'buono', rival: 'buono', laps: 1, len: 260, remind: null, barca: '29er', ...o }; o.barca = o.sfida ? '29er' : scheda(o.barca).id; // di che classe sono tutte le barche di questa partita (js/barche/tutte.js). Le sfide sono tarate sul 29er
-    this.help = HELP[o.help]; this.det = !!o.det; this.consigli = !!o.consigli; this.aiuti = []; this.lez = null; this.field = o.field || new WindField(o.wind, o.seed); this.waves = new Waves(o.wind, o.seed); this.role = o.role; this.t = 0; this.msgs = []; this.ev = []; this.msg = null; this.stats = { caps: 0, top: 0 };
+    this.o = o = { mode: 'libera', role: 'timoniere', holder: 'crew', wind: PRESETS.medio, seed: 1, help: 'normale', mate: 'buono', rival: 'buono', laps: 1, len: 260, remind: null, barca: '29er', ...o }; o.barca = o.sfida ? '29er' : scheda(o.barca).id; o.percorso = o.mode === 'regata' && !o.sfida ? percorsoBuono(o.percorso) : 'bastone'; // di che classe sono tutte le barche di questa partita (js/barche/tutte.js). Le sfide sono tarate sul 29er
+    this.help = HELP[o.help]; this.det = !!o.det; this.consigli = !!o.consigli; this.aiuti = []; this.lez = null; this.field = o.field || ventoDi(o.percorso, o.wind, o.seed); this.waves = new Waves(o.wind, o.seed); this.role = o.role; this.t = 0; this.msgs = []; this.ev = []; this.msg = null; this.stats = { caps: 0, top: 0 };
     const quanti = o.mode === 'regata' && o.rival && !o.flotta ? 1 + (o.avversari?.length ?? o.rivali ?? 1) : 1; // barche in regata: la linea e i posti dipendono da quante sono
-    this.race = new Race({ len: o.len, laps: o.laps, halfWidth: mezza(quanti, scheda(o.barca)) }); const [x, y] = o.dove || this.race.pt(...(o.griglia || (o.mode === 'regata' ? schiera(0, o.wind?.mean ?? 12, quanti, scheda(o.barca)) : [60, -20])));
+    this.race = tracciato({ percorso: o.percorso, len: o.len, laps: o.laps, halfWidth: mezza(quanti, scheda(o.barca)), scheda: scheda(o.barca) }); const qui = o.mode === 'regata' ? this.race.posto(o.posto || 0, o.wind?.mean ?? 12, quanti, scheda(o.barca)) : null, [x, y] = o.dove || (qui && !o.griglia ? qui.p : this.race.pt(...(o.griglia || [60, -20])));
     if (this.waves.lungo > .3) this.waves.parti(...this.race.pt(60, -20), -.7); // onde giganti: si comincia con una cresta appena passata, cosi' c'e' il tempo di sistemarsi prima della prossima. Il punto e' lo stesso per tutti, anche in rete
-    const down = o.start === 'lasco', b = this.b = new Boat({ scheda: scheda(o.barca), x, y, psi: (180 - (down ? 128 : o.mode === 'regata' ? 58 : 50)) * D, u: o.mode === 'regata' ? .8 : down ? 4.5 : 2.6 }); b.TWA = (180 - b.psi / D) * D; b.holder = o.holder;
+    const down = o.start === 'lasco', b = this.b = new Boat({ scheda: scheda(o.barca), x, y, psi: (180 - (down ? 128 : qui ? qui.gradi : 50)) * D, u: o.mode === 'regata' ? .8 : down ? 4.5 : 2.6 }); b.TWA = (180 - b.psi / D) * D; b.holder = o.holder;
     const a = advice(b); this.field.sample(x, y, 0, b.w); advice(b, a); this.meglio = new Meglio(b.scheda); { const m = this.meglio.subito(b); a.out = m.out; a.vang = m.vang; a.cun = m.cun; } b.cmd.out = b.out = a.out; b.cmd.vang = b.vang = a.vang; b.cmd.cun = b.cun = a.cun; if (o.mode === 'regata') { b.cmd.main = b.sMain = 0; b.cmd.jib = b.sJib = .1; } else { b.cmd.main = b.sMain = .45; } b.helmY = b.cmd.helmY = .55; b.crewY = b.cmd.crewY = .3; if (o.mode === 'regata') b.inAttesa(b.w.tws); else b.boom = -b.windSide * (down ? 50 : 14) * D;
     if (o.gen) { b.hoist = 1; b.cmd.gen_up = true; b.holder = 'helm'; b.curl = [0, 0, 0]; b.sGen = b.cmd.gen = .45; }
     this.ai = new Computer(b, this.field, { skill: o.mate, seed: o.seed * 13 + 3, mate: true, meglio: this.meglio }); this.ai.goal = { mode: down ? 'lasco' : 'bolina', side: 1, twa: null, hold: false }; if (o.gen) this.ai.hoistWant = true; this.ai.pazienza = this.help.pazienza; this.ai.consigli = this.consigli; this.ai.tec = o.tec || 'auto';
@@ -283,7 +284,7 @@ export class Session {
   penalita(e, id) { if (e.pen > 0) { e.pen = Math.min(2, e.pen + 1); return; } e.pen = 1; e.penId = id; e.gira = { S: 0, lo: 0, hi: 0, psi: e.b.psi, t: 0 }; if (e === this.me) this.stats.pen = (this.stats.pen || 0) + 1; }
   // il 360 vale quando la prua ha fatto un giro intero dalla stessa parte: ci stanno dentro una virata e una strambata
   girata(e, dt, guarda) { const g = e.gira; if (!g || !(e.pen > 0)) return; const d = wrap(e.b.psi - g.psi); g.psi = e.b.psi; if (e.b.mode !== 'sail') { g.S = g.lo = g.hi = 0; return; } g.S += d; g.lo = Math.min(g.lo, g.S); g.hi = Math.max(g.hi, g.S); const f = Math.max(g.S - g.lo, g.hi - g.S); if (f > (g.f || 0) + .15) { g.f = f; g.t = 0; } else if ((g.t += dt) > 14) { g.lo = g.hi = g.S; g.f = 0; g.t = 0; }
-    if (f > 355 * D && !guarda) { e.pen--; g.lo = g.hi = g.S; g.f = 0; if (e.pen > 0) return; if (e.ocs) { e.ocs = false; e.leg = 'bolina'; e.wp = 0; } if (e === this.me) { this.dice(T('Penalità fatta'), 5, 2.4); this.ev.push(['mark']); } } }
+    if (f > 355 * D && !guarda) { e.pen--; g.lo = g.hi = g.S; g.f = 0; if (e.pen > 0) return; if (e.ocs) { e.ocs = false; this.race.partito(e); } if (e === this.me) { this.dice(T('Penalità fatta'), 5, 2.4); this.ev.push(['mark']); } } }
   get giroFatto() { const g = this.me.gira; return this.me.pen > 0 && g ? Math.round(Math.max(g.S - g.lo, g.hi - g.S) / D) : 0; }
   // la barca si ripara solo fuori dalla regata: arriva il gommone con i pezzi nuovi
   get riparabile() { return this.o.mode !== 'regata' && !this.sfida && this.b.dn.rotto && this.b.mode === 'sail'; }

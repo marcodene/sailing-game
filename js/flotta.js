@@ -1,7 +1,7 @@
 // Le altre barche in acqua: da nessuna a undici, ognuna portata da un computer oppure da qualcuno in rete.
 // Qui stanno la lista, i contatti fra due barche qualsiasi e chi ha torto. Nessun codice grafico.
 import { Boat, DT, DEG as D } from './physics.js';
-import { Computer, schiera, posti } from './ai.js';
+import { Computer, posti } from './ai.js';
 import { PERSONE, persona, scelti, indossa } from './personaggi.js';
 import { coppia, urto, ostacoli, precedenza, incrocio } from './urti.js';
 import { Scie } from './aria.js';
@@ -42,9 +42,9 @@ export class Flotta {
   }
   // k: posto fra i modelli; p: chi e'; i: posto sotto la linea; n: quante barche in tutto
   computer(k, a, p = null, i = 1 + k % 5, n = 1) {
-    const S = this.S, o = S.o, kn = o.wind?.mean ?? 12, [su, di] = schiera(i, kn, n, S.b.scheda), [x, y] = S.race.pt(su + (p?.c.avanti || 0), di), r = new Boat({ scheda: S.b.scheda, x, y, psi: (180 - 58) * D, u: .8 }); r.TWA = 58 * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.scie = this.scie; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.cmd.cun = r.cun = a.cun; r.inAttesa(S.b.w.tws); r.dn.on = o.danni !== false; r.dn.forza = .94 + .12 * (((o.seed * 104729 + k * 31) % 89) / 89);
+    const S = this.S, o = S.o, kn = o.wind?.mean ?? 12, qui = S.race.posto(i, kn, n, S.b.scheda, p?.c.avanti || 0), [x, y] = qui.p, r = new Boat({ scheda: S.b.scheda, x, y, psi: (180 - qui.gradi) * D, u: .8 }); r.TWA = qui.gradi * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.scie = this.scie; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.cmd.cun = r.cun = a.cun; r.inAttesa(S.b.w.tws); r.dn.on = o.danni !== false; r.dn.forza = .94 + .12 * (((o.seed * 104729 + k * 31) % 89) / 89);
     const ai = new Computer(r, S.field, { skill: o.rival, seed: o.seed * 29 + 11 + k * 1009, solo: true }); ai.lateStart = { principiante: -3, buono: -1, esperto: .5 }[o.rival] + [0, .9, -.6, 1.6, 2.4][k % 5]; if (p) indossa(ai, p, o.rival, kn);
-    const q = new Altra({ id: k + 1, nome: p?.nome || NOMI[(o.seed + k * 5) % NOMI.length], b: r, e: S.race.entrant(r), ai, k, livrea: p ? 6 + PERSONE.indexOf(p) : k, chi: p }); q.e.rv = clamp(posti(n, S.b.scheda)[i][1], 6.5 - S.race.w, S.race.w - 6.5); this.altri.push(q); return q;
+    const q = new Altra({ id: k + 1, nome: p?.nome || NOMI[(o.seed + k * 5) % NOMI.length], b: r, e: S.race.entrant(r), ai, k, livrea: p ? 6 + PERSONE.indexOf(p) : k, chi: p }); q.e.rv = qui.rv ?? clamp(posti(n, S.b.scheda)[i][1], 6.5 - S.race.w, S.race.w - 6.5); this.altri.push(q); return q;
   }
   get tutti() { return [this.S.io, ...this.altri]; }
   // le altre barche che si muovono su questo computer: fuori rete tutte
@@ -85,7 +85,7 @@ export class Flotta {
     if (Q.inc > 2 && S.msgIdle('prec', 14)) S.say(T(p.chi > 0 ? { mure: 'Dai acqua: è mure a dritta', sopravvento: 'Dai acqua: sei sopravvento', dietro: 'Dai acqua: arrivi da dietro', virata: 'Dai acqua: stai virando', penalita: 'Dai acqua: hai la penalità' }[p.id] : 'Precedenza nostra: tieni la rotta'), 4, 2.6);
   }
   // metri di regata gia' fatti lungo il percorso: serve a dire chi e' davanti
-  strada(e) { const R = this.S.race, [a] = R.ar(e.b.x, e.b.y), L = R.len, low = R.low, q = { via: 0, bolina: 1, poppa: 2, arrivo: 3, fine: 4 }[e.leg]; return (e.lap - 1) * 2 * (L + low) + (q === 1 ? a : q === 2 ? L + (L - a) : q === 3 ? 2 * L + low + (a + low) : q === 4 ? 1e5 - e.time : a); }
+  strada(e) { return this.S.race.strada(e); }
   classifica() { return this.tutti.map(q => [q.ritirata ? -1e6 : this.strada(q.e), q]).sort((p, q) => q[0] - p[0]).map(p => p[1]); }
   get posto() { return this.classifica().indexOf(this.S.io) + 1; }
   // per il foglio di fine regata: gli arrivati col loro tempo, poi chi e' ancora in acqua, in fondo i ritirati
@@ -108,7 +108,7 @@ export function copia(o, gia = new Map()) {
 export class Resto {
   constructor(S) {
     const gia = new Map([S.field, S.waves, S.o, S.help].filter(Boolean).map(q => [q, q])), C = this.C = Object.create(Object.getPrototypeOf(S)); gia.set(S, C); for (const k of ['t', 'clock', 'rn', 'o', 'help', 'field', 'waves', 'race', 'b', 'me', 'io', 'flotta']) C[k] = copia(S[k], gia); C.stats = {}; C.ev = []; C.msgs = []; C.say = C.dice = () => { };
-    this.io = riga(S.flotta, S.io); C.b.x = 1e6; C.me.pen = 0; const T = C.flotta.altri.filter(q => q.e.done).map(q => q.e.time); this.limite = Math.min(C.clock, ...T) + 600 * (1 + .4 * (C.race.laps - 1)); this.finita = false; this.prova(); // la mia barca e' fuori dal lago: chi e' arrivato non sta in mezzo
+    this.io = riga(S.flotta, S.io); C.b.x = 1e6; C.me.pen = 0; const T = C.flotta.altri.filter(q => q.e.done).map(q => q.e.time); this.limite = Math.min(C.clock, ...T) + 600 * C.race.lunghezza; this.finita = false; this.prova(); // la mia barca e' fuori dal lago: chi e' arrivato non sta in mezzo
   }
   get arrivati() { return this.C.flotta.arrivati.length; }
   prova() { if (this.C.clock > this.limite || this.C.flotta.altri.every(q => q.e.done || q.ritirata)) this.finita = true; }
