@@ -118,6 +118,12 @@ export class UI {
     const fr = (a, col, kn) => { const x = Math.sin(a), y = -Math.cos(a), l = clamp(kn / 24, 0, 1), r1 = R - 8 - 26 * l, r0 = R + 28, px = -y, py = x, w = 13; g.fillStyle = g.strokeStyle = col; g.lineWidth = 10; g.beginPath(); g.moveTo(X + x * r0, Y + y * r0); g.lineTo(X + x * (r1 + 24), Y + y * (r1 + 24)); g.stroke(); g.beginPath(); g.moveTo(X + x * r1, Y + y * r1); g.lineTo(X + x * (r1 + 34) + px * w * 1.35, Y + y * (r1 + 34) + py * w * 1.35); g.lineTo(X + x * (r1 + 34) - px * w * 1.35, Y + y * (r1 + 34) - py * w * 1.35); g.fill(); }; fr(aw, '#ffd24a', b.AWS / KN); fr(tw, '#fff', b.w.tws / KN);
     // i nodi vicino alla coda di ogni freccia, spinti ai lati se le due frecce si toccano
     const d = wrap(tw - aw), sp = Math.abs(d) < .52 ? (.52 - Math.abs(d)) / 2 * (Math.sign(d) || 1) : 0; g.font = '700 32px "Titillium Web",sans-serif'; g.textAlign = 'center'; for (const [a, col, n] of [[aw - sp - .02, '#ffd24a', b.AWS / KN], [tw + sp + .02, '#fff', b.w.tws / KN]]) { const q = a + (col === '#fff' ? 1 : -1) * Math.sign(d || 1) * .30; g.fillStyle = col; g.fillText(Math.round(n), X + Math.sin(q) * 140, Y - Math.cos(q) * 140 + 11); }
+    // dove l'acqua corre: nell'angolo, coi nodi; la freccia guarda dove porta la barca, prua in su come il resto. Dove l'acqua sta ferma non c'e' niente
+    if (b.w.cx !== undefined) this.acqua(g, 47, 293, m('co', Math.atan2(b.w.cx, b.w.cy) - b.psi), Math.hypot(b.w.cx, b.w.cy) / KN);
+  }
+  acqua(g, X, Y, a, kn) {
+    g.save(); g.translate(X, Y); g.fillStyle = 'rgba(5,34,41,.86)'; g.beginPath(); g.arc(0, 0, 46, 0, 7); g.fill(); g.save(); g.rotate(a); g.globalAlpha = smooth(.05, .3, kn); g.strokeStyle = g.fillStyle = '#62cdff'; g.lineWidth = 9; g.lineCap = 'butt'; g.beginPath(); g.moveTo(0, 44); g.lineTo(0, 24); g.stroke(); g.beginPath(); g.moveTo(0, -46); g.lineTo(19, -20); g.lineTo(-19, -20); g.fill(); g.restore();
+    g.font = '700 31px "Titillium Web",sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = 'rgba(5,34,41,.92)'; g.strokeText(it(kn), 0, 11); g.fillStyle = '#d9f3ff'; g.fillText(it(kn), 0, 11); g.restore();
   }
   // la barca vista di lato: prua a destra, quanto e' alzata o affondata, e dove stanno i due lungo lo scafo. La prua diventa rossa quando sta per entrare
   fianco(s) {
