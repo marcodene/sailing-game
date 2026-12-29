@@ -109,7 +109,7 @@ export function copia(o, gia = new Map()) {
 export class Resto {
   constructor(S) {
     const gia = new Map([S.field, S.waves, S.o, S.help].filter(Boolean).map(q => [q, q])), C = this.C = Object.create(Object.getPrototypeOf(S)); gia.set(S, C); for (const k of ['t', 'clock', 'rn', 'o', 'help', 'field', 'waves', 'race', 'b', 'me', 'io', 'flotta']) C[k] = copia(S[k], gia); C.stats = {}; C.ev = []; C.msgs = []; C.say = C.dice = () => { };
-    this.io = riga(S.flotta, S.io); C.b.x = 1e6; C.me.pen = 0; const T = C.flotta.altri.filter(q => q.e.done).map(q => q.e.time); this.limite = Math.min(C.clock, ...T) + 600 * C.race.lunghezza; this.finita = false; this.prova(); // la mia barca e' fuori dal lago: chi e' arrivato non sta in mezzo
+    this.io = riga(S.flotta, S.io); C.b.x = 1e6; C.me.pen = 0; const T = C.flotta.squadre ? [] : C.flotta.altri.filter(q => q.e.done).map(q => q.e.time); this.limite = Math.min(C.clock, ...T) + 600 * C.race.lunghezza; this.finita = false; this.prova(); // la mia barca e' fuori dal lago: chi e' arrivato non sta in mezzo
   }
   get arrivati() { return this.C.flotta.arrivati.length; }
   prova() { if (this.C.clock > this.limite || this.C.flotta.altri.every(q => q.e.done || q.ritirata)) this.finita = true; }
