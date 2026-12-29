@@ -1124,4 +1124,10 @@ export default {
 "Una bolina sotto le Busatte, poi la foce del Sarca e Torbole: circa 6 minuti.": "A beat below the Busatte, then the Sarca river mouth and Torbole: about 6 minutes.",
 "Una bolina sotto le Busatte, poi San Nicolò ai piedi del Brione e ritorno: circa 9 minuti.": "A beat below the Busatte, then San Nicolò at the foot of Monte Brione and back: about 9 minutes.",
 "Dal Corno di Bo’ alla strada del Ponale, poi Torbole: circa 10 minuti.": "From Corno di Bo’ to the Ponale road, then Torbole: about 10 minutes.",
+"Squadre da due barche, una frazione a testa. I posti vuoti li prende il computer.": "Teams of two boats, one leg each. The computer fills empty places.",
+"Fai la seconda frazione: parti quando {0} taglia la linea": "You sail the second leg: start once {0} crosses the line",
+"Fai la prima frazione, poi tocca a {0}": "You sail the first leg, then it’s {0}’s turn",
+"Primo al cambio": "First at the changeover",
+"Secondo al cambio": "Second at the changeover",
+"Terzo al cambio": "Third at the changeover",
 };

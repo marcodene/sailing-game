@@ -54,7 +54,7 @@ export class Stanza {
   classificaSquadre() {
     const T = n => this.arrivi.find(a => a.n === n)?.tempo ?? null, n = 1 + Math.max(...this.barche.map(b => b.sq)); return Array.from({ length: n }, (_, sq) => { const [a, b] = this.barche.filter(q => q.sq === sq).sort((p, q) => p.turno - q.turno), t = T(b.n), z = T(a.n) === null ? a : b, u = this.ultimo.get(z.n); return { sq, tempo: t, fuori: [a, b].some(q => q.via || this.ritiri.includes(q.n)), resta: (z === b ? 1e4 : 0) + (u ? strada(testata(unisci([u]), 0), this.conf) : -1e3) }; }).sort((p, q) => (p.tempo ?? 1e6) + (p.fuori ? 1e7 : 0) - (q.tempo ?? 1e6) - (q.fuori ? 1e7 : 0) || q.resta - p.resta);
   }
-  get posti() { return this.conf.barche - (this.soli ? 0 : this.conf.computer); }
+  get posti() { return this.conf.barche - (this.soli || this.squadre && !this.aperto ? 0 : this.conf.computer); }
   get vivi() { return [...this.g.values()].filter(p => p.su); }
   // --- entrare, rientrare, uscire ---
   // apri(n): il posto e' suo, da adesso gli si puo' scrivere. Torna il numero del posto, oppure { no: motivo }

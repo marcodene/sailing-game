@@ -1124,4 +1124,10 @@ export default {
 "Una bolina sotto le Busatte, poi la foce del Sarca e Torbole: circa 6 minuti.": "Una ceñida bajo las Busatte, luego la desembocadura del Sarca y Torbole: unos 6 minutos.",
 "Una bolina sotto le Busatte, poi San Nicolò ai piedi del Brione e ritorno: circa 9 minuti.": "Una ceñida bajo las Busatte, luego San Nicolò al pie del Brione y vuelta: unos 9 minutos.",
 "Dal Corno di Bo’ alla strada del Ponale, poi Torbole: circa 10 minuti.": "Del Corno di Bo’ a la carretera del Ponale y luego Torbole: unos 10 minutos.",
+"Squadre da due barche, una frazione a testa. I posti vuoti li prende il computer.": "Equipos de dos barcos, un relevo cada uno. El ordenador ocupa los huecos.",
+"Fai la seconda frazione: parti quando {0} taglia la linea": "Haces el segundo relevo: sal cuando {0} cruce la línea",
+"Fai la prima frazione, poi tocca a {0}": "Haces el primer relevo, luego le toca a {0}",
+"Primo al cambio": "Primero en el relevo",
+"Secondo al cambio": "Segundo en el relevo",
+"Terzo al cambio": "Tercero en el relevo",
 };

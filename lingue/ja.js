@@ -1124,4 +1124,10 @@ export default {
 "Una bolina sotto le Busatte, poi la foce del Sarca e Torbole: circa 6 minuti.": "ブサッテの下をクローズホールド、サルカ河口を回ってトルボレへ：約6分。",
 "Una bolina sotto le Busatte, poi San Nicolò ai piedi del Brione e ritorno: circa 9 minuti.": "ブサッテの下をクローズホールド、ブリオーネ山麓のサン・ニコロを回って戻る：約9分。",
 "Dal Corno di Bo’ alla strada del Ponale, poi Torbole: circa 10 minuti.": "コルノ・ディ・ボからポナーレ街道の下、そしてトルボレへ：約10分。",
+"Squadre da due barche, una frazione a testa. I posti vuoti li prende il computer.": "2艇1チーム、1艇1区間。空きはコンピューターが埋めます。",
+"Fai la seconda frazione: parti quando {0} taglia la linea": "あなたは第2区間：{0}がラインを切ったらスタート",
+"Fai la prima frazione, poi tocca a {0}": "あなたは第1区間、次は{0}",
+"Primo al cambio": "1位で交代",
+"Secondo al cambio": "2位で交代",
+"Terzo al cambio": "3位で交代",
 };
