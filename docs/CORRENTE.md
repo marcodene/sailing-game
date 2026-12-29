@@ -72,11 +72,14 @@ The head that races in still water is right for moving water too, if it sees the
 
 - **Which side.** Every five seconds they try the leg along seven lanes between the two laylines and count the seconds, with the current of each lane. If one side is worth at least 2.5 s they go there. Beginners believe it a little, experts all the way.
 - **Marks come at you.** For avoiding, a mark moves at the speed of the current.
-- **Start.** They wait up-current by as much as the water will carry them before the gun.
+- **Start.** They wait up-current by as much as the water will carry them before the gun. A current across the course also turns the wind felt on the water, by three degrees or so: their path to the line turns with it, about the point where they will cross.
 - **Shore.** They tack when less than four seconds of water are left.
+- **Strong wind (29er, above 13 knots).** After the windward mark they bear away at the pace at which the weights come in: 26 degrees a second, 18 from 20 knots up. If the boat comes down on top of them they stop, then luff a few degrees. Who has just tacked does not finish hooking out: he comes back in. A penalty turn is done in two pieces, tack and gybe, with the boat flat in between. At the leeward mark they do not gybe twice in thirty metres. The 49er already did all this. On Garda the 29er does not, because old races must come out identical: one word turns it on there too (`garbo` in `js/ai.js`).
 
 ## Nazaré
 Long swell from 300° true, 2.5 m every 12 s if you do not choose; the two sliders move it. The wind sea comes from the wind, about 40° across, with 60 km of fetch. In front of Praia do Norte the sea floor rises: the swell grows up to 1.75 times and breaks where it is higher than 0.78 of the depth, 100 to 200 m from the beach with a normal day, much further out with a big one. South of the lighthouse there is the canyon: deep water, no breaking.
+
+A swell this long and gentle is a hill that leans two degrees. In the race area boats and sailors go as on a lake, and what counts is the wind sea; where the sea floor lifts it, it becomes a big wave again (`Waves.grande`: zero below a steepness of 0.036, one above 0.06, the steepness being π times height over length).
 
 ## Online
 The room keeps place and tide (`conf.luogo`, `conf.marea`). No page sends the current: every page computes the same one from place, tide, position and race clock.
