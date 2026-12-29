@@ -987,4 +987,5 @@ export default {
 "Qui sotto {0} s persi, altri {1} un po’ alla volta": "下に、失った {0} 秒、ほかに少しずつ {1} 秒",
 "Nessun errore sopra i {0} s: {1} s persi un po’ alla volta": "{0} 秒を超えるミスはなし：少しずつ {1} 秒失った",
 "{0}, {1} volte": "{0}、{1}回",
+"Sfide e regata del giorno si fanno col 29er.": "チャレンジと今日のレースは29erで行います。",
 };

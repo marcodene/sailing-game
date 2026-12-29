@@ -46,9 +46,6 @@ export class GiornoUI {
   async leggi(c = this.classe) { if (!rete() || this.chiede === c) return this.v[c]; this.chiede = c; try { const d = await (await this.chiedi('oggi/' + c)).json(); if (d.giorno) this.v[c] = { ...d, letta: Date.now() }; } catch { if (this.v[c]) this.v[c].giu = true; else this.v[c] = null; } finally { this.chiede = null; this.quando[c] = Date.now(); } return this.v[c]; }
 
   // ---------- menu ----------
-  menu(M) {
-    const c = this.a.cfg, s = E('div', 'seg'); s.dataset.r = 1; s.setAttribute('role', 'radiogroup'); s.setAttribute('aria-label', T('Regata')); for (const [v, t] of [['giorno', 'Regata del giorno'], ['flotta', 'Contro la flotta']]) { const b = B(t, () => { c.regata = v; this.a.store(); this.a.refresh(); $('modex').querySelector(`[data-v=${v}]`)?.focus(); }); b.dataset.v = v; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(c.regata === v)); s.append(b); } M.replaceChildren(s);
-  }
   // la classifica di oggi, sotto il ruolo: e' di quel ruolo
   posto() {
     const L = this.L ||= (() => { const x = E('div'); x.id = 'gclas'; $('ruoli').after(x); return x; })(), on = this.attivo && rete(); L.hidden = !on; $('panel').classList.toggle('dg', this.attivo); clearTimeout(this.tL); if (!on) return; const c = this.classe; this.scrivi();

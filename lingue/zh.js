@@ -987,4 +987,5 @@ export default {
 "Qui sotto {0} s persi, altri {1} un po’ alla volta": "下面是损失的 {0} 秒，另外 {1} 秒是一点点丢的",
 "Nessun errore sopra i {0} s: {1} s persi un po’ alla volta": "没有超过 {0} 秒的失误：一点点丢了 {1} 秒",
 "{0}, {1} volte": "{0}，{1} 次",
+"Sfide e regata del giorno si fanno col 29er.": "挑战和每日竞赛都使用 29er。",
 };

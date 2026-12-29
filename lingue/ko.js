@@ -987,4 +987,5 @@ export default {
 "Qui sotto {0} s persi, altri {1} un po’ alla volta": "아래에 잃은 {0}초, 그 밖에 조금씩 {1}초",
 "Nessun errore sopra i {0} s: {1} s persi un po’ alla volta": "{0}초 넘는 실수 없음: 조금씩 {1}초 잃음",
 "{0}, {1} volte": "{0}, {1}번",
+"Sfide e regata del giorno si fanno col 29er.": "챌린지와 오늘의 레이스는 29er로 합니다.",
 };

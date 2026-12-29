@@ -987,4 +987,5 @@ export default {
 "Qui sotto {0} s persi, altri {1} un po’ alla volta": "Aquí abajo, {0} s perdidos, otros {1} poco a poco",
 "Nessun errore sopra i {0} s: {1} s persi un po’ alla volta": "Ningún error de más de {0} s: {1} s perdidos poco a poco",
 "{0}, {1} volte": "{0}, {1} veces",
+"Sfide e regata del giorno si fanno col 29er.": "Los retos y la regata del día se navegan con el 29er.",
 };
