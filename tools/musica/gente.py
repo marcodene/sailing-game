@@ -10,7 +10,7 @@ C = {
     'mani': [('roc/clap.mp3', a, a + d, 250, 0) for a, d in ((.115, .075), (.205, .085), (.455, .10), (.725, .10), (.975, .11), (1.255, .085), (1.505, .065), (1.735, .055))] + [(f'oga_hand_clap_{i}.wav', 0, .16, 250, 0) for i in (1, 2, 3)],
     'batti': [('esc/5-221568-A-22.wav', .05, 3.65, 300, 0), ('esc/3-138114-A-22.wav', .55, 4.75, 300, 0), ('kar/applause.mp3', .25, 3.75, 350, 0)],
     'urla': [('roc/hoo.mp3', .03, 1.03, 160, 0), ('roc/hoo.mp3', 1.05, 2.26, 160, 0)],
-    'coro': [('roc/yay.mp3', .06, 1.22, 160, 0), ('kar/cheer.mp3', .04, 2.95, 160, 0), ('gab/boxing_crowd.mp3', .15, 3.55, 160, 0), ('gab/boxing_crowd.mp3', 3.55, 6.75, 160, 0), ('quendel/crowd-finish.m4a', 5.1, 9.1, 160, 0)],
+    'coro': [('roc/yay.mp3', .06, 1.22, 160, 0), ('kar/cheer.mp3', .04, 2.95, 160, 0), ('quendel/crowd-soft.m4a', 8.3, 12.1, 160, 0), ('quendel/crowd-finish.m4a', 5.1, 9.1, 160, 0)], # niente parole: controllati con un riconoscitore del parlato. Tolto un pubblico di pugilato in cui si capiva «yeah»
     'ooh': [('kar/ooh.mp3', .15, 3.35, 140, 0), ('kok/ooh.mp3', .1, 2.9, 140, 0)],
     'risa': [('roc/laugh.mp3', .06, 1.47, 160, 0), ('kar/laugh.mp3', .15, 2.2, 160, 0)],
     'fischi': [('../reg/ss14/whistle_1.ogg', 0, .87, 900, .5), ('../reg/ss14/whistle_2.ogg', 0, .70, 900, .5), ('oga_attention_whistle.wav', .08, .64, 900, .5), ('oga_wolf_whistle.wav', .33, 1.27, 600, .5)],

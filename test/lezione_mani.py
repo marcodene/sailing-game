@@ -14,7 +14,7 @@ async def main(out):
         async def passa(s, n=6):
             for _ in range(n): await J("s=>{const v=__v;v.tick(s);v.due.frame(v.state,s)}", s / n)
         async def foto(n):
-            if out: await J("()=>{__v.shot();for(let i=0;i<6;i++)__v.due.frame(__v.state,.02)}"); await g.wait_for_timeout(300); await g.screenshot(path=f'{out}/{n}.jpg', type='jpeg', quality=88)
+            if out: await J("()=>{__v.shot();for(let i=0;i<6;i++)__v.due.frame(__v.state,.02)}"); await g.wait_for_timeout(300); await g.screenshot(path=f'{out}/{n}.jpg', type='jpeg', quality=88, timeout=120000)
         testo = lambda: J("()=>document.querySelector('#lez p').textContent"); passo = lambda i=0: J("i=>__v.S.lez?__v.S.lez[i].k:-1", i)
         async def tieni(k, s): await K.down(k); await passa(s); await K.up(k); await passa(.1, 2)
         await J("()=>{const v=__v;v.hold(true);v.cfg.quality='bassa';v.setQ()}"); await g.click('#oMode [data-v=regata]'); await g.click('#bgo'); await J("()=>__v.hold(true)"); await passa(.6)

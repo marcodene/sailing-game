@@ -24,7 +24,7 @@ export class Musica {
   constructor({ snd, cfg, pagina = globalThis.document, leggi = async n => { const r = await fetch(DOVE + n + '.mp3', { priority: 'low' }); if (!r.ok) throw new Error(n); return r.arrayBuffer(); } }) {
     Object.assign(this, { snd, cfg, pagina, leggi, c: null, a: null, file: {}, buf: {}, apre: {}, mio: 0, libero: 0, com: new WeakMap(), sentita: new WeakSet(), nascosta: false });
     if (!pagina) return; // il browser lascia suonare solo dopo un tocco o un tasto: il primo accende tutto
-    const N = ['pointerdown', 'pointerup', 'touchend', 'keydown'], tocco = () => { snd.start(); if (snd.c?.state === 'running' || !snd.c?.resume) for (const n of N) pagina.removeEventListener(n, tocco, true); }; for (const n of N) pagina.addEventListener(n, tocco, true);
+    const N = ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'], tocco = () => { if (cfg.sound === false) return; snd.start(); if (snd.c?.state === 'running' || !snd.c?.resume) for (const n of N) pagina.removeEventListener(n, tocco, n !== 'click'); }; for (const n of N) pagina.addEventListener(n, tocco, n !== 'click'); // il clic arriva per ultimo, dopo il bottone: chi accende il suono dal menu lo sente subito
     pagina.addEventListener('visibilitychange', () => { this.nascosta = pagina.visibilityState === 'hidden'; if (this.nascosta) this.basta(.3); });
   }
   get vuoi() { return this.cfg.musica !== false && this.cfg.sound !== false && !this.nascosta; }

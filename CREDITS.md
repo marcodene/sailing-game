@@ -5,10 +5,18 @@
 | Colours of the land around the lake, 1 to 4 m per pixel; relief of the western cliffs | Ortofoto Digitale 2015 - PAT and LiDAR survey 2014/2018, Ufficio Sistemi Informativi - Servizio Geologico, Provincia Autonoma di Trento. Processed | CC BY 2.5 IT (orthophoto), CC BY 4.0 (LiDAR: general licence of the Province's portal, the page of the data does not state one) |
 | Heights | [TINITALY 1.1](https://doi.org/10.13127/tinitaly/1.1), INGV. Processed | CC BY 4.0 |
 | Colours of the land further away | [Sentinel-2 cloudless](https://s2maps.eu) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 & 2017) | CC BY 4.0 |
+| San Francisco, colours of the land, 0.6 to 16 m per pixel | [NAIP](https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer) aerial photographs, U.S. Department of Agriculture, served by the U.S. Geological Survey. Processed | Public domain |
+| San Francisco, heights, 0.5 to 30 m | [3D Elevation Program](https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer), U.S. Geological Survey. Processed | Public domain |
+| San Francisco, shape, place and height of 9,400 buildings | [Building Footprints](https://data.sf.gov/resource/ynuv-fyni), DataSF, City and County of San Francisco. Processed | PDDL 1.0 |
+| Nazaré, colours of the land, 1 to 4 m per pixel | [Ortofotos 2018](https://www.dgterritorio.gov.pt), Direção-Geral do Território (DGT). Processed: cut, turned, haze removed, light and shadow computed again, houses read from the roofs | CC BY 4.0 |
+| Nazaré, shape of the cliff and of the headland | Hillshade of the terrain model of the coast, 2 m, 2014-2015, Direção-Geral do Território (DGT). Processed: slopes read from the shading | CC BY 4.0 |
+| Nazaré, heights | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles) on AWS. Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers; global ETOPO1 terrain data, U.S. National Oceanic and Atmospheric Administration. Processed | Open, with these credits |
 | Bodies of the helm and the crew: shape, joints, weights, masks of the skin | [MakeHuman](http://www.makehumancommunity.org), through [MPFB 2](https://github.com/makehumancommunity/mpfb2) 2.0.18 for Blender | CC0 (the add-on's own code is GPL 3 and is not in the game) |
 | Captured movements under some gestures of the crew: sitting down and getting up (13_04, 13_05), crouched steps (139_14), crawl and breaststroke (126_10, 125_01), climbing down a wall, also read backwards to climb up (81_14), falling backwards (90_18) | [Carnegie Mellon University Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), in the BVH conversion by B. Hahne (cgspeed). Cut, adapted to our sailors and to the boat | Free to use, also in products that are sold; the data may not be resold by itself, not even converted |
 | Font Titillium Web | Accademia di Belle Arti di Urbino | SIL Open Font License 1.1, text in `fonts/OFL.txt` |
 | 3D library three.js | three.js authors | MIT, text in `vendor/three.LICENSE.txt` |
+
+The Golden Gate Bridge, Fort Point, Alcatraz's buildings, the towers of San Francisco, the Bay Bridge, the fort, the lighthouse and the church of Nazaré are modelled for this game by code (`js/paesaggi`), from public dimensions and from the aerial photographs above. No third-party models. Photographs on Wikimedia Commons were only looked at.
 
 The two sailors' wetsuits, vests, shorts, harness, boots, gloves, caps and hair, and all their textures, skin included, were made for this game with the scripts in `tools/velista`. No scans or photographs of people.
 
@@ -35,7 +43,6 @@ The people watching, the horns, the gulls and the engine are real recordings, cu
 | A shout | whoooo.mp3, freesound.org 361074 | Topschool | CC0 | rochasaurus-rex |
 | A group cheering | Group_Yay_Cheer.wav, freesound.org 393402 | Stevedrums | CC0 | rochasaurus-rex |
 | A group cheering | BerlinGameScene.com Crowd Cheer 1, freesound.org 267249 | BerlinGameScene | CC0 | karaoke-app |
-| A group cheering | G29-44-Fight Crowd Yelling, freesound.org 438404 | craigsmith | CC0 | 1---7 |
 | "Oooh" | Crowd Oooh.wav, freesound.org 324890 | Adam_N | CC0 | karaoke-app |
 | "Oooh" | Soccer stadium Oehh, freesound.org 494362 | Sandermotions | CC0 | kokpar_app |
 | Laughter | Man's laugh, freesound.org 670839 | quavosh | CC0 | rochasaurus-rex |

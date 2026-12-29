@@ -10,10 +10,10 @@ export const CAMPIONATI = [
   { id: 'zonale', breve: 'Zonale', nome: 'Campionato Zonale', titolo: 'Campione zonale', giorni: [2, 2], vento: [8, 15], percorsi: ['bastone'], luogo: 'garda', altri: ['greta', 'tommaso', 'bianca', 'sofie', 'matteo', 'luca'], forza: .2, sale: 3, pubblico: 1 },
   { id: 'italiano', breve: 'Italiano', nome: 'Campionato Italiano', titolo: 'Campione italiano', giorni: [2, 2, 1], vento: [10, 18], percorsi: ['bastone', 'trapezio'], luogo: 'garda', altri: ['greta', 'tommaso', 'bianca', 'jonas', 'luca', 'matteo', 'nina', 'elia'], forza: .8, sale: 3, pubblico: 2 },
   { id: 'europeo', breve: 'Europeo', nome: 'Campionato Europeo', titolo: 'Campione europeo', giorni: [2, 2, 2], vento: [8, 18], percorsi: ['bastone', 'trapezio'], luogo: 'nazare', altri: ['jonas', 'freya', 'greta', 'nina', 'luca', 'sofie', 'tommaso', 'matteo', 'bianca'], forza: 1.3, sale: 5, pubblico: 2 },
-  { id: 'mondiale', breve: 'Mondiale', nome: 'Campionato del Mondo', titolo: 'Campione del mondo', giorni: [2, 2, 2, 2], vento: [12, 22], percorsi: ['bastone', 'trapezio'], luogo: 'sanfrancisco', altri: ['jonas', 'freya', 'greta', 'nina', 'luca', 'sofie', 'tommaso', 'matteo', 'bianca', 'elia'], forza: 1.8, sale: 0, pubblico: 3, finale: ['49er'] },
+  { id: 'mondiale', breve: 'Mondiale', nome: 'Campionato del Mondo', titolo: 'Campione del mondo', giorni: [2, 2, 2, 2], vento: [12, 19], percorsi: ['bastone', 'trapezio'], luogo: 'sanfrancisco', altri: ['jonas', 'freya', 'greta', 'nina', 'luca', 'sofie', 'tommaso', 'matteo', 'bianca', 'elia'], forza: 1.8, sale: 0, pubblico: 3, finale: ['49er'] },
 ];
 // Quali posti e quali percorsi il gioco sa gia' fare. Un campionato che ne vuole uno che manca si corre intanto sul Garda, a bastone, coi suoi venti di sempre, e a schermo c'e' scritto quello che si corre davvero; quando arriva basta aggiungerlo qui, e chi e' a meta' continua li'
-export const CI_SONO = { luoghi: ['garda'], percorsi: ['bastone', 'trapezio'] };
+export const CI_SONO = { luoghi: ['garda', 'sanfrancisco', 'nazare'], percorsi: ['bastone', 'trapezio'] };
 export const quante = k => CAMPIONATI[k].giorni.reduce((a, b) => a + b, 0), CHIAVI = ['29er:solo', '29er:due', '49er:solo', '49er:due'], DIVISO = 2.25;
 // dopo quante prove comincia la finale, 0 se non c'e'
 export const finale = (k, barca) => (CAMPIONATI[k].finale?.includes(barca) ? quante(k) - CAMPIONATI[k].giorni.at(-1) : 0);

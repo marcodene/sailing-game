@@ -12,10 +12,10 @@ export function disegno(id, len = 260) {
 }
 // i nomi coi disegni, dentro un gruppo di bottoni gia' fatto (uno per percorso, dataset.v dice quale)
 export const decora = el => { el.classList.add('per'); for (const b of el.children) if (PERCORSI[b.dataset.v]) b.insertAdjacentHTML('afterbegin', disegno(b.dataset.v)); };
-const PRONTI = ['bastone', 'trapezio', 'slalom']; // quelli che si possono scegliere
+const PRONTI = ['bastone', 'trapezio', 'slalom', 'lunga']; // quelli che si possono scegliere
 export const scelto = (p, luogo) => percorsoBuono(PRONTI.includes(p) ? p : 'bastone', luogo);
 export const nomi = () => Object.entries(PERCORSI).filter(([k]) => PRONTI.includes(k));
-const RETE = ['bastone']; // e quelli che si possono scegliere in una stanza
+const RETE = ['bastone', 'trapezio', 'slalom']; // e quelli che si possono scegliere in una stanza
 export const inStanza = (p, luogo) => (RETE.includes(p) ? scelto(p, luogo) : 'bastone');
 // la mappa della regata: dove sta il centro, metri est e nord, e quanti pixel fa un metro. Ci sta tutto il percorso, e se chi gioca ne esce la mappa gli va dietro. W, H: la mappa
 export function quadro(R, b, W, H) {
@@ -26,4 +26,4 @@ export function quadro(R, b, W, H) {
 export const conGiri = p => p === 'bastone' || p === 'trapezio' || !PERCORSI[p];
 // una riga sola, e solo dove serve: dove si va, e quanto ci vuole col vento medio
 const GIRI = ['Una bolina sotto le Busatte, poi la foce del Sarca e Torbole: circa 6 minuti.', 'Una bolina sotto le Busatte, poi San Nicolò ai piedi del Brione e ritorno: circa 9 minuti.', 'Dal Corno di Bo’ alla strada del Ponale, poi Torbole: circa 10 minuti.'];
-export const spiega = (p, len, rete) => T({ staffetta: rete ? 'Squadre da due barche, una frazione a testa. I posti vuoti li prende il computer.' : 'Tre squadre di tre barche, una frazione a testa. Tu fai l’ultima.', lunga: GIRI[len <= 200 ? 0 : len <= 300 ? 1 : 2] }[p] || '');
+export const spiega = (p, len, rete) => T({ staffetta: rete ? 'Squadre da due barche, una frazione a testa. I posti vuoti li prende il computer.' : 'Tre squadre da due barche, una frazione a testa. Tu fai la seconda.', lunga: GIRI[len <= 200 ? 0 : len <= 300 ? 1 : 2] }[p] || '');

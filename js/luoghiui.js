@@ -3,7 +3,7 @@ import { LUOGHI, luogo, marea, MAREE } from './luoghi.js';
 import { PRESETS } from './wind.js';
 const NOMI = { calante: 'Calante', stanca: 'Stanca', crescente: 'Crescente' };
 // APERTI: quelli che si possono scegliere; con uno solo la riga non c'e'
-export const APERTI = LUOGHI.filter(id => id === 'garda');
+export const APERTI = LUOGHI;
 export const nomiLuoghi = () => APERTI.map(id => [id, luogo(id).nome]), nomiMaree = () => MAREE.map(m => [m, NOMI[m]]);
 // scelte salvate: un nome che nessuno conosce diventa quello di serie, e il vento «del posto» e' sempre quello di adesso
 export function ripulisci(cfg) { cfg.luogo = luogo(APERTI.includes(cfg.luogo) ? cfg.luogo : 'garda').id; cfg.marea = marea(cfg.marea); const u = luogo(cfg.luogo).usuale; if (cfg.preset === 'posto') { if (u) cfg.wind = { ...u }; else { cfg.preset = 'medio'; cfg.wind = { ...PRESETS.medio }; } } }

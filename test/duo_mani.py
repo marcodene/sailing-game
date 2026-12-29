@@ -17,7 +17,7 @@ async def main(out):
         async def passa(s, n=6): # il gioco avanza a mano: qui il disegno e' lento
             for _ in range(n): await J("s=>{const v=__v;v.tick(s);v.due.frame(v.state,s)}", s / n)
         async def foto(n):
-            if out: await J("()=>{__v.shot();for(let i=0;i<6;i++)__v.due.frame(__v.state,.02)}"); await g.wait_for_timeout(300); await g.screenshot(path=f'{out}/{n}.jpg', type='jpeg', quality=88)
+            if out: await J("()=>{__v.shot();for(let i=0;i<6;i++)__v.due.frame(__v.state,.02)}"); await g.wait_for_timeout(300); await g.screenshot(path=f'{out}/{n}.jpg', type='jpeg', quality=88, timeout=120000)
         await J("()=>{const v=__v;v.hold(true);Object.assign(v.cfg,{quality:'bassa',help:'normale',seed:3,wind:{mean:11,gust:0,gustFreq:0,lull:0,lullFreq:0,shift:0,waves:.2}});v.setQ()}")
         await g.click('#oEq [data-v=due]'); await g.click('#oMode [data-v=libera]'); va(await J("()=>__v.cfg.eq+' '+__v.cfg.mode") == 'due libera', 'scelta dal menu'); await g.click('#bgo'); va(await J("()=>!document.getElementById('due-carta').hidden"), 'la carta si apre')
         L = await J("()=>[...document.querySelectorAll('#due-carta .leg .dx kbd[data-tasto]')].map(e=>e.textContent)"); va(''.join(L[:6]) == 'LÀPÒOÈ', 'lettere italiane sulla carta: ' + ' '.join(L)); await J("()=>__v.shot()"); await foto('duo_carta_it')

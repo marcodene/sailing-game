@@ -1,5 +1,5 @@
-// La staffetta: squadre di due o tre barche, una frazione a testa (il percorso e' in js/tracciati.js). Chi aspetta puo' tagliare la linea solo quando il compagno e' arrivato: il suo via e' quello, e chi passa prima e' partito prima.
-// Da soli si fa l'ultima frazione. Le prime le navigano i computer adesso, con la stessa fisica ma senza disegno e in fretta (corri), finche' al compagno manca mezzo minuto: da li' si comincia a giocare. In rete ognuno fa la sua, in tempo vero (js/rete/gara.js). Nessun codice grafico
+// La staffetta: squadre da due barche, una frazione a testa (il percorso e' in js/tracciati.js). Chi aspetta puo' tagliare la linea solo quando il compagno e' arrivato: il suo via e' quello, e chi passa prima e' partito prima.
+// Da soli si fa la seconda. La prima la navigano i computer adesso, con la stessa fisica ma senza disegno e in fretta (corri), finche' al compagno manca mezzo minuto: da li' si comincia a giocare. In rete ognuno fa la sua, in tempo vero (js/rete/gara.js). Nessun codice grafico
 import { Flotta, tinte } from './flotta.js';
 import { DT, DEG as D } from './physics.js';
 import { persona, scelti } from './personaggi.js';
@@ -8,17 +8,24 @@ import { upTWA, dnTWA } from './ai.js';
 import { KN, clamp } from './wind.js';
 import { T } from './lingua.js';
 
-export const SQUADRE = 3, FRAZIONI = 3; // da soli. In rete lo dice la stanza
+export const SQUADRE = 3, FRAZIONI = 2; // da soli. In rete lo dice la stanza
 const PRIMA = 30, ENTRA = 42, ESCE = 25, MASSIMO = 1500; // secondi: quanto prima del cambio si comincia a giocare; quanto prima chi aspetta scende in acqua; dopo quanto chi e' arrivato non conta piu'; oltre i quali non si aspetta nessuno
-const LARGO = DT * 2; // le frazioni che nessuno vede si navigano a passi doppi: gli stessi tempi e la meta' dei conti
 export const COLORI = [5, 1, 0], VELE = [null, { g1: 4, g2: 16 }, { g1: 6, g2: 5 }]; // le squadre si riconoscono dal gennaker: la prima e' vestita come la barca di chi gioca, poi una rossa e una gialla. COLORI: sulla mappa e nel foglio (LIVREE, js/flotta.js); VELE: js/aspetto.js. Il numero e' di chi la porta
 
-// fra quanti secondi arriva la barca q: la strada che le resta, al passo che si tiene con quel vento. Gli ultimi metri con la velocita' che ha
+// fra quanti secondi arriva la barca q: la strada che le resta, al passo che si tiene con quel vento. Gli ultimi metri con la velocita' che ha. Undici secondi per virate, giro di boa e gennaker
 export function quanto(S, q) {
   const R = S.race, e = q.e, b = q.b, P = b.scheda; if (e.done) return 0; const kn = Math.max(3, (b.ar?.tws || b.w.tws) / KN), su = upTWA(kn, P), giu = dnTWA(kn, P), L = R.B[1].q[0], [a, r] = R.ar(b.x, b.y), vSu = P.possibile(kn, su / D, false) * Math.cos(su) * KN * .86, vGiu = -P.possibile(kn, giu / D, true) * Math.cos(giu) * KN * .84, h = clamp(a, 0, L);
-  if (e.leg === 'arrivo') { const [a1, r1] = R.ar(b.x + Math.sin(b.psi), b.y + Math.cos(b.psi)), x = a1 < a ? r + (r1 - r) * a / (a - a1) : 1e4, v = -Math.cos(b.w.twd - b.psi) * b.u, storto = h < 25 && Math.abs(x - R.arrivo.c[1]) > R.arrivo.w ? 12 : 0; return h / Math.max(1.2, h > 60 ? vGiu : (vGiu + 2 * Math.max(0, v)) / 3) + storto; } // storto: va fuori dalla linea, dovra' tornare
-  return (L - (e.leg === 'bolina' ? h : 0)) / vSu + L / vGiu + (e.leg === 'via' ? Math.max(0, -R.ora(e, S.clock)) : 0);
+  const giuT = b.mode === 'sail' ? 0 : b.righting ? 9 : 20; // coricata: prima bisogna raddrizzarla
+  if (e.leg === 'arrivo') { const A = R.arrivo, [a1, r1] = R.ar(b.x + Math.sin(b.psi), b.y + Math.cos(b.psi)), x = a1 < a ? r + (r1 - r) * a / (a - a1) : 1e4, v = -Math.cos(b.w.twd - b.psi) * b.u, vg = Math.max(1.2, h > 60 || giuT ? vGiu : (vGiu + 2 * Math.max(0, v)) / 3), di = Math.max(0, Math.abs(r - A.c[1]) - A.w + 5), fuori = Math.abs(x - A.c[1]) > A.w; return giuT + Math.max(h / vg, Math.hypot(h, di) / (1.3 * vg)) + (a < 0 ? 14 : fuori ? (h < 18 ? 12 : 3) : 0) + (b.hoist < .5 && h > 60 ? 4 : 0); } // di: quanto sta di lato; fuori: cosi' com'e' passa fuori dalla linea, deve strambare o tornare
+  return giuT + (L - (e.leg === 'bolina' ? h : 0)) / vSu + L / vGiu + 11 + (e.leg === 'via' ? Math.max(0, -R.ora(e, S.clock)) : 0);
 }
+
+// il posto sulla linea di chi parte al cambio, metri dal suo centro: una squadra accanto all'altra, piu' verso il comitato che verso la boa
+export const POSTO = sq => 22 - 12 * sq;
+// dove comincia in rete chi fa la seconda frazione: dietro a chi parte adesso
+export const aspetta = (R, sq, kn, P) => ({ p: R.pt(...R.dietro(62, POSTO(sq), kn, P)), gradi: 58, rv: POSTO(sq) });
+// al cambio sono tutti svegli: chi in regata si prende sei secondi qui non fa aspettare la squadra
+export const pronto = ai => clamp(ai.lateStart || 0, -.8, .3);
 
 // Quello che una flotta deve sapere per correre a squadre: chi viene prima di chi, quando tocca a ognuno, chi e' davanti. q.sq: di che squadra e', q.turno: che frazione fa, da zero
 export const aSquadre = Base => class extends Base {
@@ -28,9 +35,11 @@ export const aSquadre = Base => class extends Base {
   // chi corre prima di lui nella stessa squadra. null se e' il primo, o se il compagno non c'e' piu'
   prima(q) { return q.turno ? this.persone.find(p => p.sq === q.sq && p.turno === q.turno - 1) || null : null; }
   get compagno() { return this.prima(this.S.io); }
+  // il mio compagno non ha finito la sua frazione: si corre lo stesso, ma la squadra sta dietro a quelle intere
+  get incompleta() { const m = this.compagno; return this.S.io.turno > 0 && (!m || !!m.ritirata); }
   // Il via di chi aspetta e' l'arrivo del compagno. Finche' non e' arrivato e' una stima: il computer ci regola la partenza, e chi passa la linea e' in anticipo. Se il compagno si ritira tocca a lui subito
   cambi(c) {
-    const S = this.S; for (const q of this.persone) {
+    if (!this.nSq) return; const S = this.S; for (const q of this.persone) {
       const e = q.e, p = this.prima(q); if (!q.turno || e.vero) continue; const via = !p || p.ritirata, ok = via || p.e.done && p.e.time != null; if (!ok) { e.via0 = c + Math.max(.15, quanto(S, p)); this.scende?.(q, e.via0 - c); continue; }
       e.via0 = via ? c : p.e.time; e.vero = true; this.scende?.(q, 0); if (e.ocs && e.ocsT >= e.via0) { e.ocs = false; S.race.partito(e); if (q === S.io) S.raceEv('partito'); } // in rete la notizia dell'arrivo ci mette un attimo: chi era passato subito dopo non era in anticipo
       if (q === S.io && !this.muta && e.leg === 'via') { S.ev.push(['horn']); S.say(T('Vai!'), 8, 1.8); } }
@@ -44,26 +53,26 @@ export const aSquadre = Base => class extends Base {
 
 export class Squadre extends aSquadre(Flotta) {
   constructor(S) { super(S); this.nSq = SQUADRE; this.tutte = []; this.pronta = false; this.muta = true; this.fatto = 0; this.iscrivi(S.io, 0, FRAZIONI - 1); S.io.livrea = COLORI[0]; }
-  // otto persone: i miei due compagni, poi le altre squadre
+  // cinque persone: il mio compagno, poi le altre squadre
   schiera(n, a) {
     const S = this.S, o = S.o, voluti = (o.avversari || []).map(persona).filter(Boolean), L = [...voluti, ...scelti(o.seed, 10).filter(p => !voluti.includes(p))].slice(0, SQUADRE * FRAZIONI - 1);
-    L.forEach((p, k) => { const sq = k < FRAZIONI - 1 ? 0 : 1 + Math.floor((k - FRAZIONI + 1) / FRAZIONI), turno = sq ? (k - FRAZIONI + 1) % FRAZIONI : k, q = this.computer(k, a, p, sq, SQUADRE); this.iscrivi(q, sq, turno); q.livrea = COLORI[sq]; q.aspetto = scrivi({ ...leggi(sq ? '' : o.aspetto), ...VELE[sq], segno: 0, naz: p.naz, num: p.num }); if (turno < FRAZIONI - 1) q.b.dn.on = false; }); // chi corre prima non si rompe: nessuno lo vede, e la squadra resterebbe a terra
+    L.forEach((p, k) => { const sq = k < FRAZIONI - 1 ? 0 : 1 + Math.floor((k - FRAZIONI + 1) / FRAZIONI), turno = sq ? (k - FRAZIONI + 1) % FRAZIONI : k, q = this.computer(k, a, p, sq, SQUADRE); this.iscrivi(q, sq, turno); if (turno) { q.ai.lateStart = pronto(q.ai); q.e.rv = POSTO(sq); } q.livrea = COLORI[sq]; q.aspetto = scrivi({ ...leggi(sq ? '' : o.aspetto), ...VELE[sq], segno: 0, naz: p.naz, num: p.num }); if (turno < FRAZIONI - 1) q.b.dn.on = false; }); // chi corre prima non si rompe: nessuno lo vede, e la squadra resterebbe a terra
     this.tutte = [...this.altri]; this.altri = this.tutte.filter(q => !q.turno); const b = S.b; this.casa = { x: b.x, y: b.y, psi: b.psi, u: b.u }; b.x = 1e6;
   }
   di(e) { return this.persone.find(q => q.e === e); }
   // chi aspetta sta a terra finche' non gli manca poco
   scende(q, manca) { if (q !== this.S.io && manca < ENTRA && !this.altri.includes(q)) this.entra(q); }
-  entra(q) { const b = q.b, S = this.S; b.t = S.b.t; b.posa(S.waves); q.e.pa = null; this.altri.push(q); this.altri.sort((p, q) => p.k - q.k); }
+  entra(q) { const b = q.b, S = this.S, R = S.race; let [a, r] = R.dietro(q.e.via0 - S.clock, q.e.rv, S.ventoVia, b.scheda); const L = [...this.altri.map(q => q.b), Object.assign({}, this.casa)].map(o => R.ar(o.x, o.y)); while (L.some(p => Math.hypot(p[0] - a, p[1] - r) < 15)) { a -= 3; r += 8; } [b.x, b.y] = R.pt(a, r); b.t = S.b.t; b.posa(S.waves); q.e.pa = null; this.altri.push(q); this.altri.sort((p, q) => p.k - q.k); }
 
   // --- le frazioni prima della mia ---
   // gli stessi passi di Session.step e raceTick per le sole altre barche, come Resto (js/flotta.js)
   passo() {
-    const S = this.S, R = S.race, m = this.compagno, h = this.h || LARGO; S.t += h; S.b.t += h; this.aria(h); for (const q of this.altri) S.girata(q.e, h); S.clock += h; S.rn = (S.rn || 0) + 1;
-    if (S.rn % Math.round(.1 / h) === 0) {
+    const S = this.S, R = S.race, m = this.compagno; S.t += DT; S.b.t += DT; this.aria(DT); for (const q of this.altri) S.girata(q.e, DT); S.clock += DT; S.rn = (S.rn || 0) + 1;
+    if (S.rn % 12 === 0) {
       const c = S.clock; this.cambi(c); for (const q of this.altri) if (q.e.ocs && R.ora(q.e, c) >= 0 && !q.e.pen && q.e.leg === 'via') S.penalita(q.e, 'partenza'); for (const q of this.altri) { if (q.ritirata) continue; R.update(q.e, c); if (q.ai) R.steer(q.e, q.ai, c, this.vicini(q)); } this.altri = this.altri.filter(q => !(q.e.done && c > q.e.time + ESCE));
       const manca = quanto(S, m); this.fatto = clamp(c / Math.max(60, c + manca + (m.e.leg === 'via' ? 120 : 0)), 0, 1); if (manca < PRIMA && m.e.leg === 'arrivo' || c > MASSIMO) this.comincia();
     }
-    this.muovi(h); this.contatti(h); this.eventi(); S.ev.length = S.msgs.length = 0; S.msg = null;
+    this.muovi(DT); this.contatti(DT); this.eventi(); S.ev.length = S.msgs.length = 0; S.msg = null;
   }
   // va avanti per ms millisecondi; vero quando tocca a chi gioca
   corri(ms = Infinity) {

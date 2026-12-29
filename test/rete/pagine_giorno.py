@@ -19,7 +19,7 @@ with sync_playwright() as p:
     def foto(g, n, lago=False):
         if not o.foto: return
         if lago: g.evaluate("() => { for (let i = 0; i < 30; i++) __v.giorno.disegna(__v.S, .02, 0, __v.cam); __v.shot(); }"); time.sleep(.3)
-        g.screenshot(path=f'{o.dir}/{n}.jpg', type='jpeg', quality=88)
+        g.screenshot(path=f'{o.dir}/{n}.jpg', type='jpeg', quality=88, timeout=120000)
     T = lambda g, *t: g.evaluate("async t => (await import('/js/lingua.js')).T(...t)", list(t)); tempo = lambda g, t: g.evaluate("async t => (await import('/js/giornoui.js')).tempo(t)", t)
     def manda(g, prima='', sec=90): # aspetta la risposta del servizio
         dopo = T(g, 'Controllo il tempo…'); f = time.time(); g.wait_for_function("d => !document.getElementById('etxt').textContent.includes(d) && !document.querySelector('#end .gmod')", arg=dopo, timeout=sec * 1000); return time.time() - f

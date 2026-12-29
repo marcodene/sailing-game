@@ -15,7 +15,7 @@ async def main(out):
         async def apri():
             await g.goto('http://localhost:' + os.environ.get('PORTA', '8125') + '/index.html'); await g.wait_for_function("window.__v&&document.getElementById('load').hidden", timeout=120000); await J("()=>{const v=__v;v.hold(true);v.cfg.quality='bassa';v.cfg.sound=false;v.setQ()}")
         async def foto(n):
-            if out: await J("()=>{if(__v.state==='play')__v.shot();else for(let i=0;i<6;i++)__v.render(.2)}"); await g.wait_for_timeout(300); await g.screenshot(path=f'{out}/{n}.jpg', type='jpeg', quality=88)
+            if out: await J("()=>{if(__v.state==='play')__v.shot();else for(let i=0;i<6;i++)__v.render(.2)}"); await g.wait_for_timeout(300); await g.screenshot(path=f'{out}/{n}.jpg', type='jpeg', quality=88, timeout=120000)
         testo = lambda q: J("q=>document.querySelector(q)?.textContent||''", q)
         # le immagini delle vele e lo stato dei colori, in poche cifre: cambiano solo quando si sceglie
         firma = lambda: J("()=>{const h=s=>{let a=2166136261;for(let i=0;i<s.length;i+=7){a^=s.charCodeAt(i);a=Math.imul(a,16777619)>>>0}return a.toString(16)},m=__v.model;return {gen:h(m.rig.gen.m.material.map.image.toDataURL()),randa:h(m.rig.main.m.material.map.image.toDataURL()),fiocco:h(m.rig.jib.m.material.map.image.toDataURL()),targa:h(m.dec.image.toDataURL()),scafo:m.hu.uScf.value,giub:m.helm.mats.corpo.userData.tinte.uVest.value.getHexString(),capp:m.crew.capi.uCapi.value[0].w}}")

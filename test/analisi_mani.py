@@ -19,7 +19,7 @@ async def main(out, parte):
         async def pagina(**k):
             x = await b.new_context(**{'locale': 'it-IT', 'viewport': {'width': 1280, 'height': 720}, **k}); await x.add_init_script('window.__hold=1'); g = await x.new_page(); g.set_default_timeout(120000); g.on('pageerror', lambda e: er.append(str(e)[:400])); await g.goto('http://localhost:' + os.environ.get('PORTA', '8125') + '/index.html'); await g.wait_for_function("window.__v&&document.getElementById('load').hidden", timeout=120000); return g
         async def foto(g, n):
-            if out: await g.evaluate("()=>{for(let i=0;i<4;i++)__v.render(.016)}"); await g.wait_for_timeout(250); await g.screenshot(path=f'{out}/{n}.jpg', type='jpeg', quality=88)
+            if out: await g.evaluate("()=>{for(let i=0;i<4;i++)__v.render(.016)}"); await g.wait_for_timeout(250); await g.screenshot(path=f'{out}/{n}.jpg', type='jpeg', quality=88, timeout=120000)
         if parte != '2':
             g = await pagina(); K, J = g.keyboard, g.evaluate; await J(PREPARA, {}); await g.click('#oEq [data-v=solo]'); await g.click('#oMode [data-v=regata]'); await g.click('#bgo'); await J("()=>__v.hold(true)"); va(await J("()=>__v.state==='play'&&__v.S.o.mode==='regata'"), 'dal menu si parte'); await J(MANI, {'lay': 14, 'issa': 9})
             giu = 0; n = 0

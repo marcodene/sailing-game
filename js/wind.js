@@ -174,7 +174,7 @@ export class Waves {
     const Hr = this.Hr = .142 * L0 * Math.tanh(k0 * Math.min(fo, 1e5)), b0 = H / Hr;
     if (mia) { const A = H / 2, p = hash(0, 3, 9, seed) * 6.28, lato = b0 > .7 ? Math.PI : Math.PI / 2; add(w0, .985 * A, gm, fo, p); add(w0 * 1.012, .115 * A, 30 + gm, fo, p + lato); add(w0 * .989, .115 * A, -30 + gm, fo, p + lato); add(w0 * 1.10, .085 * A, 5 + gm, fo); this.dir = dir + 180 + gm; } // dove le onde si rompono si parte da una spalla, non sotto un picco
     else { const m0 = (H / 4) ** 2, vc = ac.reduce((a, x) => a + x * x / 2, 0), vl = Math.max(.6 * m0, m0 - vc), f = [.88, .97, 1.06, 1.17], a = [.62, 1, .92, .60], tl = [5, -7, 4, -12], n = Math.sqrt(2 * vl / a.reduce((p, x) => p + x * x, 0)); kc = vc > 0 ? Math.min(1, Math.sqrt((m0 - vl) / vc)) : 0; f.forEach((r, i) => add(w0 * r, n * a[i], tl[i])); this.dir = dir + 177; }
-    if (posto?.fetch) { const m = mareDi(U, posto.fetch), l = G0 * m.T * m.T / (2 * Math.PI) / .46, k = m.H / 4 * Math.sqrt(2 / (1 + .48 + .25)) * Math.min(1, 2 * (cfg.waves ?? .5)); [1, .69, .5].forEach((q, i) => add(Math.sqrt(G0 * 2 * Math.PI / (rc[i] * l)), k * q, [-9, 14, -26][i])); } // sull'oceano il vento ha strada: sopra l'onda lunga ne alza una sua, che la incrocia
+    this.dolce = mia && posto?.mosso != null; this.Hv = undefined; if (posto?.fetch) { const m = mareDi(U, posto.fetch); this.Hv = m.H * Math.min(1, 2 * (cfg.waves ?? .5)); const l = G0 * m.T * m.T / (2 * Math.PI) / .46, k = m.H / 4 * Math.sqrt(2 / (1 + .48 + .25)) * Math.min(1, 2 * (cfg.waves ?? .5)); [1, .69, .5].forEach((q, i) => add(Math.sqrt(G0 * 2 * Math.PI / (rc[i] * l)), k * q, [-9, 14, -26][i])); } // sull'oceano il vento ha strada: sopra l'onda lunga ne alza una sua, che la incrocia
     else rc.forEach((r, i) => add(Math.sqrt(G0 * 2 * Math.PI / (r * Lc)), ac[i] * kc, tc[i]));
     this.c0 = w0 / k0; this.w1 = w0; const t = this.dir * D; this.dx = Math.sin(t); this.dy = Math.cos(t); // velocita' (m/s) e verso delle onde lunghe
     this.corrente = null; this.mx = this.my = 0; this.fiume = this.secca = null; const C = corrente(cfg.luogo, cfg.marea); if (C) { C.in(...posto.campo, 0, CO); this.porta(C, CO.cx, CO.cy); this.incontra(); return; } if (posto?.secca) this.secca = posto.secca;
@@ -194,10 +194,12 @@ export class Waves {
   // Scrive in M: lunghe, corte, e l'altezza a cui li' un'onda si rompe
   monta(x, y, t, M) {
     M.l = M.c = 1; M.r = this.Hr; if (this.fiume) { this.corrente.in(x, y, t, CO); M.l = M.c = clamp(onda(CO.cx * this.dx + CO.cy * this.dy, this.fiume).p / this.fiume.qui, MONTA[0], MONTA[1]); }
-    else if (this.secca) { const Z = this.secca, q = Math.max(0, Z.nx * x + Z.ny * y + Z.d), v = smooth(Z.fine[0], Z.fine[1], y); M.l = 1 + Z.alza * smooth(Z.da, Z.a, q) * v; M.r = Math.min(this.Hr, .78 * Math.max(1, Z.pende * q + 12e-5 * Math.max(0, q - Z.da) ** 2) + 60 * (1 - v)); } return M;
+    else if (this.secca) { const Z = this.secca, q = Math.max(0, Z.nx * x + Z.ny * y + Z.d + Z.k * y * y), v = smooth(Z.fine[0], Z.fine[1], y); M.l = 1 + Z.alza * smooth(Z.da, Z.a, q) * v; M.r = Math.min(this.Hr, .78 * Math.max(1, Z.pende * q + 12e-5 * Math.max(0, q - Z.da) ** 2) + 60 * (1 - v)); } return M;
   }
   // per la scheda grafica: monta() e' quasi una retta nei trecento metri attorno a chi guarda. o: quanto cambia per metro verso est e verso nord, e quanto varrebbe nell'origine
   attorno(x, y, t, o) { if (!this.fiume) { o[0] = o[1] = 0; o[2] = 1; return o; } const h = 45, M = MA, v = (X, Y) => this.monta(X, Y, t, M).c, a = v(x, y); o[0] = (v(x + h, y) - v(x - h, y)) / (2 * h); o[1] = (v(x, y + h) - v(x, y - h)) / (2 * h); o[2] = a - o[0] * x - o[1] * y; return o; }
+  // Quanto l'onda e' grande per una barca proprio qui: come `lungo`, ma nei luoghi veri conta anche quanto e' ripida. Due metri e mezzo ogni dodici secondi sono una collina che pende due gradi: la barca ci va come sul lago, e conta di piu' il mare del vento (Hv, metri). Dove il fondale la alza e la rompe torna un'onda grande
+  grande(x, y, t) { return this.dolce ? this.lungo * smooth(.036, .06, this.k0 * this.H / 2 * this.monta(x, y, t, MO).l) : this.lungo; }
   // giri di un'onda visti da chi sta fermo sul fondo, rad/s
   giri(c) { return this.corrente ? c.w + c.kx * this.mx + c.ky * this.my : c.w; }
   // sposta le onde lunghe finche' in (x, y), all'inizio, si e' in quel punto dell'onda
@@ -248,9 +250,9 @@ export class Waves {
   }
 }
 // La stessa superficie per la scheda grafica: chi la cambia qui sopra la cambia anche qui. uOn: R, coseno e seno di quanto pende la cresta, due diviso l'altezza che sta in piedi. oS e oC restano a disposizione di chi disegna la schiuma
-// uMo: quanto le onde sono piu' alte o piu' basse attorno a chi guarda (monta): x, y quanto cambia per metro, z quanto vale nell'origine. uSe, uSf, uSg: la spiaggia davanti a cui si alzano e si rompono (secca): nx ny d alza, da a pende e uno se c'e', fine
-export const ONDE_GLSL = `uniform vec4 uW[${TUTTE}]; uniform float uP[${TUTTE}]; uniform vec4 uOn,uMo,uSe,uSf; uniform vec2 uSg; float oS,oC,oR;
-vec3 onda(vec2 p, float t){ float mo=clamp(dot(uMo.xy,p)+uMo.z,${MONTA[0]},${MONTA[1]}),ml=mo; oR=uOn.w; if(uSf.w>0.){ float q=max(0.,dot(uSe.xy,p)+uSe.z),v=1.-smoothstep(uSg.y,uSg.x,p.y),x=max(0.,q-uSf.x); ml=1.+uSe.w*(1.-smoothstep(uSf.y,uSf.x,q))*v; oR=max(oR,2./(.78*max(1.,uSf.z*q+12e-5*x*x)+60.*(1.-v))); } float h=0.,S=0.,C=0.; vec2 g=vec2(0.),a=vec2(0.),b=vec2(0.); for(int i=0;i<${TUTTE};i++){ float f=uW[i].x*p.x+uW[i].y*p.y-uW[i].z*t+uP[i], am=uW[i].w*(i<${LUNGHE}?ml:mo), s=sin(f)*am, c=cos(f)*am; if(i<${LUNGHE}){ S+=s; C+=c; a+=c*uW[i].xy; b-=s*uW[i].xy; } else { h+=s; g+=c*uW[i].xy; } }
+// uMo: quanto le onde sono piu' alte o piu' basse attorno a chi guarda (monta): x, y quanto cambia per metro, z quanto vale nell'origine. uSe, uSf, uSg: la spiaggia davanti a cui si alzano e si rompono (secca): nx ny d alza, da a pende e uno se c'e', fine e quanto curva
+export const ONDE_GLSL = `uniform vec4 uW[${TUTTE}]; uniform float uP[${TUTTE}]; uniform vec4 uOn,uMo,uSe,uSf; uniform vec3 uSg; float oS,oC,oR;
+vec3 onda(vec2 p, float t){ float mo=clamp(dot(uMo.xy,p)+uMo.z,${MONTA[0]},${MONTA[1]}),ml=mo; oR=uOn.w; if(uSf.w>0.){ float q=max(0.,dot(uSe.xy,p)+uSe.z+uSg.z*p.y*p.y),v=1.-smoothstep(uSg.y,uSg.x,p.y),x=max(0.,q-uSf.x); ml=1.+uSe.w*(1.-smoothstep(uSf.y,uSf.x,q))*v; oR=max(oR,2./(.78*max(1.,uSf.z*q+12e-5*x*x)+60.*(1.-v))); } float h=0.,S=0.,C=0.; vec2 g=vec2(0.),a=vec2(0.),b=vec2(0.); for(int i=0;i<${TUTTE};i++){ float f=uW[i].x*p.x+uW[i].y*p.y-uW[i].z*t+uP[i], am=uW[i].w*(i<${LUNGHE}?ml:mo), s=sin(f)*am, c=cos(f)*am; if(i<${LUNGHE}){ S+=s; C+=c; a+=c*uW[i].xy; b-=s*uW[i].xy; } else { h+=s; g+=c*uW[i].xy; } }
   float R=uOn.x,A2=S*S+C*C,f=sqrt(max(.02,1.-R*R*A2)),N=S-uOn.y*R*A2/(1.+f),Q=1.-R*(S*uOn.y-C*uOn.z),H=f*N/Q,u=-R*R/f; oS=S; oC=C;
   return vec3(h+H, g+a*((u*S*N+f-uOn.y*R*S+H*R*uOn.y)/Q)+b*((u*C*N-uOn.y*R*C-H*R*uOn.z)/Q)); }
 float matura(){ return smoothstep(.92,1.14,oR*sqrt(oS*oS+oC*oC)); }
