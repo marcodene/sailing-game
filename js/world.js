@@ -46,6 +46,12 @@ function rippleTex(n = 256) { // increspature: normale (rg) e altezza (b), ripet
 
 // i luoghi oltre al Garda: ognuno costruisce la sua terra la prima volta che lo si sceglie
 const SCENE = { sanfrancisco: () => import('./paesaggi/sanfrancisco.js'), nazare: () => import('./paesaggi/nazare.js') }, NIENTE = async () => { };
+// Piu' un'onda e' corta, piu' le sorelle vanno ciascuna per conto suo: sotto il mezzo metro si aprono a ventaglio anche di cinquanta gradi dal vento, e la superficie e' a celle. Dove nel riflesso c'e' solo cielo, con una direzione sola si vedevano righe lunghe, come una foto mossa: li' le stesse mattonelle si leggono tre volte, girate e un po' storte. s, r: quelle di sempre, per le schede lente
+const giro = g => `vec2(${Math.cos(g * Math.PI / 180).toFixed(4)},${Math.sin(g * Math.PI / 180).toFixed(4)})`, VENTAGLIO = `vec2 gira(sampler2D t,vec2 q,vec2 c,float k,vec2 o,float m){ vec2 s=texture2D(t,vec2(q.x*c.x+q.y*c.y,q.y*c.x-q.x*c.y)*k+o).xy-m; return vec2(s.x*c.x-s.y*c.y,s.y*c.x+s.x*c.y); }
+        vec2 storta(vec2 q){ return q+vec2(texture2D(uNoise,q*.09).r-.5,texture2D(uNoise,q*.09+vec2(.37,.61)).r-.5)*.55; }
+        vec2 corte(vec2 q,vec2 s){ if(uLow>.5) return s; q=storta(q); return gira(tBs,q,${giro(27)},1./uLB,vec2(0.),0.)*.58+gira(tBs,q,${giro(-46)},.772/uLB,vec2(.4),0.)*.56+gira(tBs,q,${giro(71)},1.22/uLB,vec2(.17),0.)*.44; }
+        vec2 grinze(vec2 q,vec2 r,float n2,float n4){ if(uLow>.5) return r; vec2 w=storta(q); return ((gira(uRip,w,${giro(47)},.303,vec2(.37,.37-uT*.21),.5)+gira(uRip,w,${giro(-41)},.345,vec2(.2,.2-uT*.24),.5))*1.9*n2+(gira(uRip,w,${giro(22)},.93,vec2(.11,.11-uT*.45),.5)+gira(uRip,w,${giro(-63)},1.18,vec2(.53,.71-uT*.52),.5))*1.25*n4); }
+        `;
 // l'acqua bianca contro scogli, muri e sabbia dei luoghi veri: tRiva dice quanti metri mancano alla riva e se li' c'e' roccia; ogni cresta che arriva la spinge piu' in fuori. r: larghezza in metri sulla sabbia e sulla roccia
 const RIVA = ([sabbia, roccia]) => ` { vec2 u=vec2(p.x-uRiv.x,uRiv.y-p.y)*uRiv.zw; if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){ vec2 k=texture2D(tRiva,u).rg; if(k.x<.98){ float m=k.x*63.75, l=mix(${sabbia.toFixed(1)},${roccia.toFixed(1)},k.y), a=texture2D(uNoise,p*.017+uDrift*uT*.004).r, b=texture2D(uNoise,p*.071-uDrift*uT*.015).r; float v=smoothstep(l*(1.15+.85*clamp(h/max(uH,.3),-1.,1.)),l*.12,m+(a-.5)*l*1.7+(b-.5)*l*.9); v=max(v*1.15,.66*smoothstep(l*4.2,l*.5,m+(a-.5)*l*5.)*smoothstep(.42,.74,b*.8+a*.35)); cov=max(cov,v); body=mix(body,body*1.25+vec3(.018,.050,.044),smoothstep(46.,0.,m)*.8); } } }`;
 export class World {
@@ -140,7 +146,7 @@ export class World {
         #ifdef MIRROR
         uniform float uMirK; uniform sampler2D uMir,uSh; uniform mat4 uMM,uSM; uniform float uHS;
         #endif
-        ${A.riva ? 'uniform sampler2D tRiva; uniform vec4 uRiv; ' : ''}uniform sampler2D uSec; uniform mat4 uB1,uB2; uniform vec2 uBon,uSx;
+        ${A.riva ? 'uniform sampler2D tRiva; uniform vec4 uRiv; ' : ''}${A.basso ? VENTAGLIO : ''}uniform sampler2D uSec; uniform mat4 uB1,uB2; uniform vec2 uBon,uSx;
         bool dentro(mat4 m){ vec3 l=(m*vec4(vP,1.)).xyz; float u=(l.x+uSx.x)*uSx.y; if(u<0.||u>1.) return false; vec4 s=texture2D(uSec,vec2((u*63.+.5)/64.,.5)); float b=s.z+min(.13,(s.y-s.z)*.34); float w=l.y<b?s.w+.03:mix(s.w+.03,s.x,clamp((l.y-b)/(s.y-b),0.,1.)); return l.y>s.z+.02&&l.y<s.y+.03&&abs(l.z)<w-.022; }
         float D_GGX(float nh,float a){ float a2=a*a, d=nh*nh*(a2-1.)+1.; return a2/(3.14159*d*d); }
         void main(){ if((uBon.x>.5&&dentro(uB1))||(uBon.y>.5&&dentro(uB2))) discard; vec2 p=vec2(vP.x,-vP.z); vec3 V=cameraPosition-vP; float dist=length(V); V/=dist; float vista=dist*uTele;
@@ -153,8 +159,8 @@ export class World {
           float mA=clamp(1.+gv*1.1,.45,1.7), mB=clamp(1.+gv*2.4,.16,2.3)*calm, mC=clamp(1.+gv*3.0,.10,2.7)*calm;
           vec4 a1=texture2D(tAs,q/uLA), a2=texture2D(tAs,q.yx*vec2(1.,-1.)/(uLA*2.63)+.31), b1=texture2D(tBs,q/uLB), b2=uLow>.5?b1.yxzw:texture2D(tBs,vec2(q.x*.83+q.y*.56,q.y*.83-q.x*.56)/(uLB*1.71)+.4);
           float n1=1.-smoothstep(260.,1500.,vista), n2=1.-smoothstep(50.,420.,vista), n4=1.-smoothstep(8.,70.,vista);
-          vec2 d=(a1.xy*.80+vec2(-a2.y,a2.x)*.0+a2.yx*.32)*mA*n1+(b1.xy*.72+b2.xy*.52)*mB*n2;
-          vec2 qd=vec2(0.,uT); vec3 r2=texture2D(uRip,q/1.9-qd*.33+.37).xyz-.5, r4=texture2D(uRip,q/.71-qd*.80+.11).xyz-.5; float mic=clamp(.018+.0085*uU,.03,.13); d+=(r2.xy*1.5*n2+r4.xy*1.7*n4)*mic*mC*1.5; d=bx*d.x+uDrift*d.y;
+          vec2 d=(a1.xy*.80+vec2(-a2.y,a2.x)*.0+a2.yx*.32)*mA*n1+${A.basso ? 'corte(q,b1.xy*.72+b2.xy*.52)' : '(b1.xy*.72+b2.xy*.52)'}*mB*n2;
+          vec2 qd=vec2(0.,uT); vec3 r2=texture2D(uRip,q/1.9-qd*.33+.37).xyz-.5, r4=texture2D(uRip,q/.71-qd*.80+.11).xyz-.5; float mic=clamp(.018+.0085*uU,.03,.13); d+=${A.basso ? 'grinze(q,r2.xy*1.5*n2+r4.xy*1.7*n4,n2,n4)' : '(r2.xy*1.5*n2+r4.xy*1.7*n4)'}*mic*mC*1.5; d=bx*d.x+uDrift*d.y;
           d+=clamp(LO.yz,-1.1,1.1)*(1.-smoothstep(45.,110.,vista));
           if(abs(LF.x)>.0012&&vista<40.){ vec2 u=(p-uLC)/uLS+.5; float t=1.3/float(textureSize(tL,0).x); d+=clamp(vec2(textureLod(tL,u+vec2(t,0.),0.).x,textureLod(tL,u+vec2(0.,t),0.).x)-LF.x,-.09,.09)/(t*uLS)*(1.-vista/40.); } // LF.x: solchi stretti di gambe e piedi
           if(piana>.02&&vista<70.) d+=(texture2D(uRip,p*.17+vec2(uT*.031,-uT*.022)).xy-.5)*.42*piana*(1.-vista/70.); // dove e' passato lo scafo l'acqua e' liscia ma ribolle piano
