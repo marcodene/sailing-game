@@ -1114,7 +1114,6 @@ export default {
 "corrente migliore a sinistra, dov’era {0}": "better current on the left, where {0} was",
 "corrente migliore dov’era {0}": "better current where {0} was",
 "{0} sta arrivando: parti quando taglia la linea": "{0} is coming in: start once they cross the line",
-"I tuoi compagni sono in acqua…": "Your teammates are racing…",
 "Vince la tua squadra": "Your team wins",
 "La tua squadra è seconda": "Your team is second",
 "La tua squadra è terza": "Your team is third",
@@ -1130,4 +1129,5 @@ export default {
 "Secondo al cambio": "Second at the changeover",
 "Terzo al cambio": "Third at the changeover",
 "Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "Three teams of two boats, one leg each. You sail the second.",
+"Il tuo compagno è in acqua…": "Your teammate is racing…",
 };

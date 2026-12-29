@@ -1114,7 +1114,6 @@ export default {
 "corrente migliore a sinistra, dov’era {0}": "왼쪽 조류가 더 좋았음, {0} 쪽",
 "corrente migliore dov’era {0}": "{0} 쪽 조류가 더 좋았음",
 "{0} sta arrivando: parti quando taglia la linea": "{0} 도착 임박: 라인을 통과하면 출발",
-"I tuoi compagni sono in acqua…": "팀 동료들이 경기 중…",
 "Vince la tua squadra": "우리 팀 우승",
 "La tua squadra è seconda": "우리 팀 2위",
 "La tua squadra è terza": "우리 팀 3위",
@@ -1130,4 +1129,5 @@ export default {
 "Secondo al cambio": "2위로 교대",
 "Terzo al cambio": "3위로 교대",
 "Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "세 팀, 팀당 두 척, 한 척이 한 구간씩. 두 번째 구간은 내 차례.",
+"Il tuo compagno è in acqua…": "팀 동료가 경기 중…",
 };

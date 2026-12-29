@@ -1114,7 +1114,6 @@ export default {
 "corrente migliore a sinistra, dov’era {0}": "meilleur courant à gauche, où était {0}",
 "corrente migliore dov’era {0}": "meilleur courant où était {0}",
 "{0} sta arrivando: parti quando taglia la linea": "{0} arrive : pars dès que la ligne est franchie",
-"I tuoi compagni sono in acqua…": "Tes coéquipiers sont en course…",
 "Vince la tua squadra": "Ton équipe gagne",
 "La tua squadra è seconda": "Ton équipe est deuxième",
 "La tua squadra è terza": "Ton équipe est troisième",
@@ -1130,4 +1129,5 @@ export default {
 "Secondo al cambio": "Deuxième au relais",
 "Terzo al cambio": "Troisième au relais",
 "Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "Trois équipes de deux bateaux, un relais chacun. Tu fais le deuxième.",
+"Il tuo compagno è in acqua…": "Ton coéquipier est en course…",
 };

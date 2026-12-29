@@ -1114,7 +1114,6 @@ export default {
 "corrente migliore a sinistra, dov’era {0}": "links bessere Strömung, wo {0} war",
 "corrente migliore dov’era {0}": "bessere Strömung, wo {0} war",
 "{0} sta arrivando: parti quando taglia la linea": "{0} kommt rein: starte, sobald die Linie gequert ist",
-"I tuoi compagni sono in acqua…": "Deine Teamkollegen sind unterwegs…",
 "Vince la tua squadra": "Dein Team gewinnt",
 "La tua squadra è seconda": "Dein Team wird Zweiter",
 "La tua squadra è terza": "Dein Team wird Dritter",
@@ -1130,4 +1129,5 @@ export default {
 "Secondo al cambio": "Zweiter beim Wechsel",
 "Terzo al cambio": "Dritter beim Wechsel",
 "Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "Drei Teams mit je zwei Booten, jedes segelt einen Abschnitt. Du segelst den zweiten.",
+"Il tuo compagno è in acqua…": "Dein Teamkollege ist unterwegs…",
 };

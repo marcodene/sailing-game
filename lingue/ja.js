@@ -1114,7 +1114,6 @@ export default {
 "corrente migliore a sinistra, dov’era {0}": "左は潮がよかった、{0} がいた側",
 "corrente migliore dov’era {0}": "{0} のいた所は潮がよかった",
 "{0} sta arrivando: parti quando taglia la linea": "{0}がもうすぐ到着：ラインを切ったらスタート",
-"I tuoi compagni sono in acqua…": "チームメイトがレース中…",
 "Vince la tua squadra": "あなたのチームの勝利",
 "La tua squadra è seconda": "あなたのチームは2位",
 "La tua squadra è terza": "あなたのチームは3位",
@@ -1130,4 +1129,5 @@ export default {
 "Secondo al cambio": "2位で交代",
 "Terzo al cambio": "3位で交代",
 "Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "3チーム、各2艇、1艇1区間。あなたは第2区間。",
+"Il tuo compagno è in acqua…": "チームメイトがレース中…",
 };
