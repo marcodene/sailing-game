@@ -9,13 +9,15 @@ import { bandiera, conBandiera } from './bandiere.js';
 import { gennaker, pannelli, segno } from './tele.js';
 import { genTex } from './sails.js';
 const E = (tag, cl, testo, ...figli) => { const e = document.createElement(tag); if (cl) e.className = cl; if (testo != null) e.textContent = testo; e.append(...figli); return e; }, V = (x, y, z) => new THREE.Vector3(x, y, z);
+// Il pannello si ridisegna a ogni scelta, e il bottone che si era premuto non c'e' piu'. Chi va coi tasti deve ritrovarsi dov'era; chi usa il mouse non deve vedersi spuntare attorno il bordo del fuoco
+export const tastiera = M => { const e = document.activeElement; return e && M.contains(e) && e.matches(':focus-visible') ? e : null; };
 const PARTI = [['gen', 'Gennaker'], ['vele', 'Randa e fiocco'], ['scafo', 'Scafo'], ['t', 'Timoniere'], ['p', 'Prodiere'], ['num', 'Numero']];
 // Da dove si guarda ogni parte: [occhio, che cosa], metri sulla barca (avanti, su, sopravvento), e quanti metri in alto e in largo devono starci. I due si guardano dal viso
 const VISTE = {
-  '29er': { gen: [[9.5, 2.4, -8.2], [1.3, 2.75, -1.4], 6.6, 5.2], vele: [[-2.6, 2.6, 10], [-.1, 3.15, 0], 6.4, 5], scafo: [[6.6, 1.5, 6.2], [.15, .32, .2], 1.6, 4.9], num: [[-2.6, 3.2, 10], [-.35, 3.7, 0], 3.6, 3.2] },
-  '49er': { gen: [[12.5, 3.2, -11], [1.5, 3.9, -1.9], 9.2, 7.2], vele: [[-3.4, 3.4, 13], [-.2, 4.2, 0], 8.6, 6.6], scafo: [[7.6, 1.8, 7], [.1, .4, .3], 2.0, 5.6], num: [[-3.4, 4.2, 13], [-.5, 5.0, 0], 4.8, 4.2] },
+  '29er': { gen: [[9.5, 2.4, -8.2], [1.3, 2.75, -1.4], 6.6, 5.2], vele: [[-2.6, 2.6, 10], [-.1, 3.15, 0], 6.4, 5], scafo: [[6.0, 1.45, 6.6], [.10, .36, .2], 1.4, 4.0], num: [[-2.6, 3.2, 10], [-.35, 3.7, 0], 3.6, 3.2] },
+  '49er': { gen: [[12.5, 3.2, -11], [1.5, 3.9, -1.9], 9.2, 7.2], vele: [[-3.4, 3.4, 13], [-.2, 4.2, 0], 8.6, 6.6], scafo: [[6.8, 1.75, 7.4], [-.05, .42, .3], 1.6, 4.5], num: [[-3.4, 4.2, 13], [-.5, 5.0, 0], 4.8, 4.2] },
 };
-const GENTE = { t: ['helm', [2.3, .55, -1.5]], p: ['crew', [2.6, .35, 1.1]] };
+export const GENTE = { t: ['helm', [-2.1, .50, -1.5]], p: ['crew', [2.6, .35, 1.1]] };
 
 export class BarcaUI {
   // a: { cfg, store, vesti(), model(), S(), livello(), vinti(), sotto(x, y): quota dell'acqua }
@@ -27,14 +29,14 @@ export class BarcaUI {
   }
   testi() { this.bottone.textContent = T('La mia barca'); }
   get riga() { return permesso(this.a.cfg.aspetto, this.a.livello(), this.a.vinti()); }
-  apri(parte) { if (parte) this.parte = parte; this.aperta = true; this.az = this.el = 0; this.zoom = 1; this.fatta = false; $('panel').hidden = true; this.el_.hidden = false; $('menu').classList.add('mia'); $('menu').scrollTop = 0; this.disegna(); this.el_.querySelector('.mparti [aria-checked=true]')?.focus({ preventScroll: true }); }
-  chiudi() { if (!this.aperta) return; this.aperta = false; this.el_.hidden = true; $('panel').hidden = false; $('menu').classList.remove('mia'); this.a.chiusa(); this.bottone.focus({ preventScroll: true }); }
+  apri(parte) { const t = tastiera($('panel')); if (parte) this.parte = parte; this.aperta = true; this.az = this.el = 0; this.zoom = 1; this.fatta = false; $('panel').hidden = true; this.el_.hidden = false; $('menu').classList.add('mia'); $('menu').scrollTop = 0; this.disegna(); if (t) this.el_.querySelector('.mparti [aria-checked=true]')?.focus({ preventScroll: true }); }
+  chiudi() { if (!this.aperta) return; const t = tastiera(this.el_); this.aperta = false; this.el_.hidden = true; $('panel').hidden = false; $('menu').classList.remove('mia'); this.a.chiusa(); if (t) this.bottone.focus({ preventScroll: true }); }
 
   // ---------- il pannello ----------
   // una scelta: si scrive nella riga, si salva, e la barca dietro si cambia subito
   metti(k, v) { const o = leggi(this.riga); o[k] = v; if (k === 'gen') o.g1 = o.g2 = o.g3 = 0; if (k === 'vele') o.v2 = 0; if (k === 'scafo') o.s1 = o.s2 = 0; const s = scrivi(o); if (s) this.a.cfg.aspetto = s; else delete this.a.cfg.aspetto; this.a.store(); this.a.vesti(); this.disegna(); }
   disegna() {
-    const o = leggi(this.riga), S = stile(o), p = this.parte, l = this.a.livello(), M = this.el_, fuoco = M.contains(document.activeElement) ? document.activeElement.dataset.k : null, top = M.querySelector('.mscelte')?.scrollTop || 0;
+    const o = leggi(this.riga), S = stile(o), p = this.parte, l = this.a.livello(), M = this.el_, fuoco = tastiera(M)?.dataset.k, top = M.querySelector('.mscelte')?.scrollTop || 0;
     const via = E('button', 'pri', T('Fatto')); via.type = 'button'; via.dataset.k = 'via'; via.onclick = () => this.chiudi(); const parti = E('div', `seg mparti`); parti.setAttribute('role', 'radiogroup'); parti.setAttribute('aria-label', T('La mia barca')); for (const [k, n] of PARTI) { const b = E('button', null, T(n)); b.type = 'button'; b.dataset.k = 'parte' + k; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(k === p)); b.onclick = () => { this.parte = k; this.az = this.el = 0; this.zoom = 1; this.disegna(); }; parti.append(b); }
     const C = E('div', 'mscelte'), colori = (k, da, che) => this.colori(o, k, da, l, che), L = [];
     if (p === 'gen' || p === 'vele' || p === 'scafo') { const D = DISEGNI[p], q = { gen: 'g', vele: 'v', scafo: 's' }[p], g = E('div', `mdis ${p}`); g.setAttribute('role', 'radiogroup'); g.setAttribute('aria-label', T('Disegno')); D.forEach((d, i) => g.append(this.scelta(p + i, T(d.nome), i === o[p], d.da > l ? d.da : 0, this.figura(p, i, o, S), () => this.metti(p, i)))); L.push(g); D[o[p]].c.forEach((d, i) => L.push(colori(q + (i + 1), d, D[o[p]].c.length > 1 ? T('Colore {0}', i + 1) : T('Colore')))); if (p === 'vele') L.push(this.insegne(o, l)); }

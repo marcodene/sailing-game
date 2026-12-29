@@ -117,7 +117,7 @@ export class Ribbons {
 }
 
 // il colore delle lettere sulla tela nera: bianco sporco, o quello scelto
-const inchiostro = s => { if (!s?.vele.scelto) return [.80, .82, .83]; const c = new THREE.Color(s.vele.c[0]); return [c.r, c.g, c.b]; };
+const inchiostro = s => { if (!s?.vele.scelto) return [.80, .82, .83]; const c = new THREE.Color(s.vele.c[0]), l = .21 * c.r + .72 * c.g + .07 * c.b; if (l < .16) c.lerp(new THREE.Color(1, 1, 1), (.16 - l) / (1 - l)); return [c.r, c.g, c.b]; }; // un colore troppo scuro si schiarisce: sul nero non si leggerebbe
 export class Rig { // forma delle vele dalla fisica
   constructor(parent, o) {
     const big = o.big !== false; this.slack = { value: 0 }; this.ten = { value: new THREE.Vector4() }; this.forma = new Forma(); this.o1 = {}; this.o2 = {}; this.guida = { value: new THREE.Vector4(0, 0, 0, 0) }; const mk = (map, q) => cloth(map, { clear: true, thru: .75, rough: .27, env: .95, slack: this.slack, ...q });
