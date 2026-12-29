@@ -3,7 +3,7 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { T } from './forme.js';
 export const SUD = [-361, -2625], ASSE = [-.9866, .1633]; // torre sud, e verso della torre nord
-const W = [.1633, .9866], C = [SUD[0] + 640 * ASSE[0], SUD[1] + 640 * ASSE[1]], ARANCIO = [.545, .092, .036], CALCE = [.44, .42, .375], STRADA = [.085, .088, .092], LC = 13.7, PASSO = 15.24;
+const W = [.1633, .9866], C = [SUD[0] + 640 * ASSE[0], SUD[1] + 640 * ASSE[1]], ARANCIO = [.570, .118, .042], CALCE = [.44, .42, .375], STRADA = [.085, .088, .092], LC = 13.7, PASSO = 15.24;
 export const P = (s, l, z) => [C[0] + s * ASSE[0] + l * W[0], C[1] + s * ASSE[1] + l * W[1], z]; // s lungo il ponte (0 a meta', -640 torre sud), l verso la baia, z quota
 export const strada = s => { const a = Math.abs(s); return a <= 640 ? 78 - 4 * (s / 640) ** 2 : 74 - (a - 640) * .0135; }, cavo = s => { const a = Math.abs(s); if (a <= 640) return 84.2 + 142.8 * (s / 640) ** 2; const u = (a - 640) / 343, z1 = strada(983) + 2.5; return 227 + (z1 - 227) * u - 41 * u * (1 - u); };
 const VERSO = Math.atan2(ASSE[1], ASSE[0]);
@@ -41,9 +41,9 @@ export function veli(shared, G, gruppo) {
         if(vT.z<.5){ float x=fract(vT.x/K)*K, y=vT.y*7., u=fract(vT.x/(2.*K))*2.*K; a=max(asta(min(x,K-x),.17,px),asta(abs(y-7.*(1.-abs(u/K-1.)))*.74,.24,px)); a=mix(a,.30,smoothstep(2.,6.,px)); }
         else if(vT.z<1.5){ a=mix(asta(abs(fract(vT.x/.15)-.5)*.15,.012,px),.30,smoothstep(.05,.14,px)); a=max(a,smoothstep(.90,.97,vT.y)); a=max(a,smoothstep(.10,.03,vT.y)); }
         else { float x=fract(vT.x/K)*K, u=fract(vT.x/(2.*K))*2.*K; a=max(asta(min(x,K-x),.35,px),asta(abs(abs(vT.y)-13.7*abs(u/K-1.))*.55,.22,px)); a=max(a,asta(abs(vT.y),.2,px)); a=mix(a,.26,smoothstep(2.,6.,px)); }
-        if(a<.01) discard; vec3 n=normalize(vN); if(vT.z<1.5&&dot(n,V)>0.) n=-n; vec3 c=luce(vec3(${ARANCIO.join(',')}),n,1.,vT.z>1.5?.7:.9); gl_FragColor=vec4(haze(c,V,d),a*.96);` + coda + '}' });
+        if(a<.01) discard; vec3 n=normalize(vN); if(vT.z<1.5&&dot(n,V)>0.) n=-n; vec3 c=luce(vec3(${ARANCIO.join(',')}),n,1.,vT.z>1.5?.9:1.3); gl_FragColor=vec4(haze(c,V,d),a*.96);` + coda + '}' });
   const M = new THREE.Mesh(g, m); M.renderOrder = -7; M.matrixAutoUpdate = false; gruppo.add(M);
   const L = []; for (let s = -640 + PASSO; s < 640; s += PASSO) for (const l of [-LC, LC]) L.push(P(s, l, strada(s)), P(s, l, cavo(s))); for (let k = 1; k < 22; k++) for (const e of [-1, 1]) for (const l of [-LC, LC]) { const s = e * (640 + k * PASSO); if (cavo(s) > strada(s) + 1) L.push(P(s, l, strada(s)), P(s, l, cavo(s))); }
-  const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.Float32BufferAttribute(L.flatMap(p => [p[0], p[2], -p[1]]), 3)); const ml = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: shared, vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', fragmentShader: 'uniform float uAng; ' + testa + `varying vec3 vP; void main(){ vec3 V=vP-cameraPosition; float d=length(V); V/=d; vec3 c=luce(vec3(${ARANCIO.join(',')}),normalize(vec3(-V.x,0.,-V.z)),.8,1.); gl_FragColor=vec4(haze(c,V,d),clamp(.19/(d*uAng),.05,.95));` + coda + '}' });
+  const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.Float32BufferAttribute(L.flatMap(p => [p[0], p[2], -p[1]]), 3)); const ml = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: shared, vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', fragmentShader: 'uniform float uAng; ' + testa + `varying vec3 vP; void main(){ vec3 V=vP-cameraPosition; float d=length(V); V/=d; vec3 c=luce(vec3(${ARANCIO.join(',')}),normalize(vec3(-V.x,0.,-V.z)),.8,1.3); gl_FragColor=vec4(haze(c,V,d),clamp(.19/(d*uAng),.05,.95));` + coda + '}' });
   const N = new THREE.LineSegments(gl, ml); N.renderOrder = -7; N.matrixAutoUpdate = false; gruppo.add(N); return [m, ml];
 }

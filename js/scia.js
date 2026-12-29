@@ -117,10 +117,10 @@ export class Scia {
       if (z.colpo > 0) { const J = .5 * z.colpo * z.cad, B = Math.min(1, Math.sqrt(J) / (z.tela ? 9 : 5)) * forza, C = z.tela ? .22 * B : Math.min(.55, J / 60 + (z.i > 1 && z.i < 6 ? .11 * Math.sqrt(Math.min(J, 4)) : 0)) * forza; /* una mano che entra lascia il suo segno anche con poca forza */ if (B > .04) { const m = /* C: quanta schiuma, in proporzione all'energia: chi entra piano a ogni onda non fa un tappeto */ z.w + (z.tela ? 0 : .10 + .30 * B), l = la + m, ux = la > .02 ? z.ax / la : 1, uy = la > .02 ? z.ay / la : 0; T.metti(z.x, z.y, ux * l, uy * l, m, 0, seme, 0, .2 * B, C, 1.35 * C, .75); } } }
   }
 
-  // la scia lontana: un nastro per barca, dove la poppa e' passata. In aria il nastro si interrompe
+  // la scia lontana: un nastro per barca, dove la poppa e' passata. In aria il nastro si interrompe. altre: chi si muove a motore e non tocca niente (js/pubblico.js), solo la scia
   lunga(r, contatti, t) {
     const b = contatti[0].b, d = this.lontano / this.nl, q = .08 * clamp(b.u / 4, 0, 1) * this.lontano; this.cl = [Math.round((b.x - Math.sin(b.psi) * q) / d), Math.round((b.y - Math.cos(b.psi) * q) / d)]; this.uL.value.set(this.cl[0] * d, this.cl[1] * d, this.lontano); let n = 0;
-    for (const q of contatti) { const T = this.traccia(q.id); T.update(q.c, q.b, q === contatti[0] ? 0 : 1); T.viva = true; n += T.s.length; } for (const T of this.tracce.values()) { T.m.visible = !!T.viva; if (!T.viva && T.s.length) T.azzera(); T.viva = false; } this.acqua?.disegna(this.uL.value, contatti[0].b, t); // chi non c'e' piu' non lascia scia. acqua: quello che fa la corrente da sola, scie delle boe e fili di schiuma (acquaviva.js)
+    for (const q of this.altre?.length ? [...contatti, ...this.altre] : contatti) { const T = this.traccia(q.id); T.update(q.c, q.b, q === contatti[0] ? 0 : 1); T.viva = true; n += T.s.length; } for (const T of this.tracce.values()) { T.m.visible = !!T.viva; if (!T.viva && T.s.length) T.azzera(); T.viva = false; } this.acqua?.disegna(this.uL.value, contatti[0].b, t); // chi non c'e' piu' non lascia scia. acqua: quello che fa la corrente da sola, scie delle boe e fili di schiuma (acquaviva.js)
     const o = r.getRenderTarget(), c = r.getClearColor(new THREE.Color()), a = r.getClearAlpha(); r.setClearColor(0, 0); r.setRenderTarget(this.larga); r.render(this.sL, this.cL); r.setRenderTarget(o); r.setClearColor(c, a);
   }
 }

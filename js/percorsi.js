@@ -90,8 +90,8 @@ export class Giro extends Race {
   // ---------- la partenza ----------
   // il posto k di n: dove, con che prua, e in che punto della linea si va. Con la prima gamba di bolina e' quello di sempre
   posto(i, kn, n, S, avanti = 0) {
-    if (this.gambe[1].tipo === 'su') { const q = super.posto(i, kn, n, S, avanti), [a, r] = this.ar(...q.p); q.p = this.pt(...piu([a, r], this.via.c)); return q; } const Q = posti(n, S), [da, dr] = Q[i % Q.length], L = this.via, T0 = Math.atan2(-L.n[1], L.n[0]), giu = -rincorsa(S, kn, Math.abs(T0) / D) + da + avanti, w = Math.max(6.5, L.w - 6.5), l = clamp(dr, -w, w);
-    return { p: this.pt(...piu(piu(L.c, L.n, giu), L.t, l)), gradi: T0 / D, rv: l };
+    if (this.gambe[1].tipo === 'su') { const q = super.posto(i, kn, n, S, avanti), [a, r] = this.ar(...q.p); q.p = this.pt(...piu([a, r], this.via.c)); q.taglio = this.pt(...piu(this.ar(...q.taglio), this.via.c)); return q; } const Q = posti(n, S), [da, dr] = Q[i % Q.length], L = this.via, T0 = Math.atan2(-L.n[1], L.n[0]), giu = -rincorsa(S, kn, Math.abs(T0) / D) + da + avanti, w = Math.max(6.5, L.w - 6.5), l = clamp(dr, -w, w);
+    return { p: this.pt(...piu(piu(L.c, L.n, giu), L.t, l)), gradi: T0 / D, rv: l, taglio: this.pt(...piu(L.c, L.t, l)) };
   }
 
   // un punto che sta almeno m metri prima della linea di partenza

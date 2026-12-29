@@ -6,14 +6,14 @@ import { PERSONE } from './personaggi.js';
 // prove: quante; giorni: quante prove al giorno, che lo stesso giorno il vento e' quello, piu' o meno; vento: nodi medi, il giorno piu' calmo e il piu' forte; altri: chi si iscrive, i primi di piu' (sul telefono ne bastano meno); forza: il livello degli avversari, 0 principiante, 1 buono, 2 esperto, sotto zero chi ha cominciato quest'anno (js/personaggi.js)
 // titolo: come si chiama chi lo vince. sale: fino a che posto si apre il campionato dopo. pubblico: quanta gente guarda (js/pubblico.js). finale: per quali barche le ultime prove, quelle dell'ultimo giorno, sono la finale: piu' corte, non si scartano, e i punti di prima contano meno (js/punti.js). I numeri veri e da dove vengono: docs/FONTI.md; quanto e' difficile ognuno: test/carriera_tara.mjs
 export const CAMPIONATI = [
-  { id: 'circolo', breve: 'Circolo', nome: 'Circolo di Torbole', titolo: 'Campione del circolo', giorni: [3], vento: [7, 12], percorsi: ['bastone'], luogo: 'garda', altri: ['greta', 'elia', 'tommaso', 'bianca', 'matteo'], forza: -.5, sale: 3, pubblico: 1 },
+  { id: 'circolo', breve: 'Circolo', nome: 'Circolo di Torbole', titolo: 'Campione del circolo', giorni: [3], vento: [7, 12], percorsi: ['bastone'], luogo: 'garda', altri: ['greta', 'elia', 'tommaso', 'bianca', 'matteo'], forza: -.7, sale: 3, pubblico: 1 },
   { id: 'zonale', breve: 'Zonale', nome: 'Campionato Zonale', titolo: 'Campione zonale', giorni: [2, 2], vento: [8, 15], percorsi: ['bastone'], luogo: 'garda', altri: ['greta', 'tommaso', 'bianca', 'sofie', 'matteo', 'luca'], forza: .2, sale: 3, pubblico: 1 },
   { id: 'italiano', breve: 'Italiano', nome: 'Campionato Italiano', titolo: 'Campione italiano', giorni: [2, 2, 1], vento: [10, 18], percorsi: ['bastone', 'trapezio'], luogo: 'garda', altri: ['greta', 'tommaso', 'bianca', 'jonas', 'luca', 'matteo', 'nina', 'elia'], forza: .8, sale: 3, pubblico: 2 },
   { id: 'europeo', breve: 'Europeo', nome: 'Campionato Europeo', titolo: 'Campione europeo', giorni: [2, 2, 2], vento: [8, 18], percorsi: ['bastone', 'trapezio'], luogo: 'nazare', altri: ['jonas', 'freya', 'greta', 'nina', 'luca', 'sofie', 'tommaso', 'matteo', 'bianca'], forza: 1.3, sale: 5, pubblico: 2 },
   { id: 'mondiale', breve: 'Mondiale', nome: 'Campionato del Mondo', titolo: 'Campione del mondo', giorni: [2, 2, 2, 2], vento: [12, 22], percorsi: ['bastone', 'trapezio'], luogo: 'sanfrancisco', altri: ['jonas', 'freya', 'greta', 'nina', 'luca', 'sofie', 'tommaso', 'matteo', 'bianca', 'elia'], forza: 1.8, sale: 0, pubblico: 3, finale: ['49er'] },
 ];
 // Quali posti e quali percorsi il gioco sa gia' fare. Un campionato che ne vuole uno che manca si corre intanto sul Garda, a bastone, coi suoi venti di sempre, e a schermo c'e' scritto quello che si corre davvero; quando arriva basta aggiungerlo qui, e chi e' a meta' continua li'
-export const CI_SONO = { luoghi: ['garda'], percorsi: ['bastone'] };
+export const CI_SONO = { luoghi: ['garda', 'sanfrancisco', 'nazare'], percorsi: ['bastone', 'trapezio'] };
 export const quante = k => CAMPIONATI[k].giorni.reduce((a, b) => a + b, 0), CHIAVI = ['29er:solo', '29er:due', '49er:solo', '49er:due'], DIVISO = 2.25;
 // dopo quante prove comincia la finale, 0 se non c'e'
 export const finale = (k, barca) => (CAMPIONATI[k].finale?.includes(barca) ? quante(k) - CAMPIONATI[k].giorni.at(-1) : 0);
