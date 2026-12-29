@@ -660,7 +660,8 @@ export class Race {
     const da = A[0] - a, dr = A[1] - r, dist = Math.hypot(da, dr);
     // angolo della meta rispetto al vento medio; positivo = vento da dritta (la meta e' a sinistra)
     const shift = wrap((b.ar.twd || b.w.twd) - this.dir), T = wrap(Math.atan2(-dr, da) + shift * .8), aT = Math.abs(T), sT = Math.sign(T) || 1;
-    ai.noGen = !(e.leg === 'poppa' && e.wp === 0 && dist > (62 + b.u * 3) * (M?.giu ?? 1)) || (e.leg === 'poppa' && a < -this.low + 20) || troppo(b, ai.twsS || b.w.tws);
+    if (ai.prima > 0 && e.leg === 'poppa' && e.wp === 0) { g.mode = 'lasco'; g.twa = null; g.side = -side; return; } // ha gia' deciso di strambare e sta ammainando: non ci ripensa, se no riissa, passa la layline e ricomincia
+    const q = b.scheda.marinaio?.giu; ai.noGen = !(e.leg === 'poppa' && e.wp === 0 && dist > (q ? q[0] + b.u * q[1] : 62 + b.u * 3) * (M?.giu ?? 1)) || (e.leg === 'poppa' && a < -this.low + 20) || troppo(b, ai.twsS || b.w.tws);
     if (e.wp === 1) { g.side = sT; g.mode = 'libero'; g.twa = clamp(aT, up, 160 * D); if (g.twa <= up + .03) { g.mode = 'bolina'; g.twa = null; } if (sT !== side && aT > 150 * D) g.side = sT; return; }
     if (aT < 95 * D && (e.leg !== 'poppa')) {
       g.mode = 'bolina'; const lay = up + 4.5 * D;
@@ -671,8 +672,9 @@ export class Race {
       }
     } else {
       const dn = b.hoist > .5 ? (ai.tecNow === 'onda' ? 131 * D : dnTWA((ai.twsS || b.w.tws) / KN, b.scheda)) : senza(b.scheda, (ai.twsS || b.w.tws) / KN, 138); g.mode = 'lasco';
-      const lay = dn - 5 * D, V = Math.max(1.5, b.u), T2 = e.leg === 'poppa' ? wrap(Math.atan2(-dr, da + V * (6.5 - 2.5 * smooth(2.5, 6, V))) + shift * .8) : T, s2 = Math.sign(T2) || 1; // T2: la meta vista da dove si sara' a strambata finita, piu' sotto
+      const lay = dn - 5 * D, V = Math.max(1.5, b.u), T2 = e.leg === 'poppa' ? wrap(Math.atan2(-dr, q && e.wp === 0 ? Math.min(da + V * (6.5 - 2.5 * smooth(2.5, 6, V)), -5) : da + V * (6.5 - 2.5 * smooth(2.5, 6, V))) + shift * .8) : T, s2 = Math.sign(T2) || 1; // T2: la meta vista da dove si sara' a strambata finita, piu' sotto
       if (sT === side && aT < lay) { g.mode = 'libero'; g.twa = Math.max(aT, 80 * D); g.side = side; }
+      else if (q && e.leg === 'poppa' && ai.noGen && dist < 90 && (sT === side && aT < 168 * D || side < 0 && r + .3 * (a + this.low) < 7)) { g.mode = 'libero'; g.twa = sT === side ? Math.min(aT, 160 * D) : 163 * D; g.side = side; } // il gennaker scende e la boa e' li' sotto: ci si va diritti anche se e' bassa, senza due strambate in trenta metri
       else { const x = (r - 12) / Math.max(30, (a + this.low) * Math.tan(Math.PI - dn)); g.side = side; if (s2 !== side && Math.abs(T2) < lay + 2 * D && ai.manT > 5) g.side = -side; else if (Math.abs(r) > 140 && Math.sign(r) === -side && ai.manT > 8) g.side = -side; else if (M?.poppa && e.leg === 'poppa' && ai.manT > 11 && dist > 90 && !b.genBusy && (side > 0 ? x < M.poppa[0] : x > M.poppa[1])) g.side = -side; }
     }
 
