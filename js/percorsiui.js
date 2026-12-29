@@ -12,7 +12,7 @@ export function disegno(id, len = 260) {
 }
 // i nomi coi disegni, dentro un gruppo di bottoni gia' fatto (uno per percorso, dataset.v dice quale)
 export const decora = el => { el.classList.add('per'); for (const b of el.children) if (PERCORSI[b.dataset.v]) b.insertAdjacentHTML('afterbegin', disegno(b.dataset.v)); };
-const PRONTI = ['bastone', 'trapezio', 'slalom']; // quelli che si possono scegliere
+const PRONTI = ['bastone', 'trapezio', 'slalom', 'lunga']; // quelli che si possono scegliere
 export const scelto = (p, luogo) => percorsoBuono(PRONTI.includes(p) ? p : 'bastone', luogo);
 export const nomi = () => Object.entries(PERCORSI).filter(([k]) => PRONTI.includes(k));
 const RETE = ['bastone', 'trapezio', 'slalom']; // e quelli che si possono scegliere in una stanza

@@ -194,7 +194,7 @@ export class Waves {
   // Scrive in M: lunghe, corte, e l'altezza a cui li' un'onda si rompe
   monta(x, y, t, M) {
     M.l = M.c = 1; M.r = this.Hr; if (this.fiume) { this.corrente.in(x, y, t, CO); M.l = M.c = clamp(onda(CO.cx * this.dx + CO.cy * this.dy, this.fiume).p / this.fiume.qui, MONTA[0], MONTA[1]); }
-    else if (this.secca) { const Z = this.secca, q = Math.max(0, Z.nx * x + Z.ny * y + Z.d), v = smooth(Z.fine[0], Z.fine[1], y); M.l = 1 + Z.alza * smooth(Z.da, Z.a, q) * v; M.r = Math.min(this.Hr, .78 * Math.max(1, Z.pende * q + 12e-5 * Math.max(0, q - Z.da) ** 2) + 60 * (1 - v)); } return M;
+    else if (this.secca) { const Z = this.secca, q = Math.max(0, Z.nx * x + Z.ny * y + Z.d + Z.k * y * y), v = smooth(Z.fine[0], Z.fine[1], y); M.l = 1 + Z.alza * smooth(Z.da, Z.a, q) * v; M.r = Math.min(this.Hr, .78 * Math.max(1, Z.pende * q + 12e-5 * Math.max(0, q - Z.da) ** 2) + 60 * (1 - v)); } return M;
   }
   // per la scheda grafica: monta() e' quasi una retta nei trecento metri attorno a chi guarda. o: quanto cambia per metro verso est e verso nord, e quanto varrebbe nell'origine
   attorno(x, y, t, o) { if (!this.fiume) { o[0] = o[1] = 0; o[2] = 1; return o; } const h = 45, M = MA, v = (X, Y) => this.monta(X, Y, t, M).c, a = v(x, y); o[0] = (v(x + h, y) - v(x - h, y)) / (2 * h); o[1] = (v(x, y + h) - v(x, y - h)) / (2 * h); o[2] = a - o[0] * x - o[1] * y; return o; }
@@ -250,9 +250,9 @@ export class Waves {
   }
 }
 // La stessa superficie per la scheda grafica: chi la cambia qui sopra la cambia anche qui. uOn: R, coseno e seno di quanto pende la cresta, due diviso l'altezza che sta in piedi. oS e oC restano a disposizione di chi disegna la schiuma
-// uMo: quanto le onde sono piu' alte o piu' basse attorno a chi guarda (monta): x, y quanto cambia per metro, z quanto vale nell'origine. uSe, uSf, uSg: la spiaggia davanti a cui si alzano e si rompono (secca): nx ny d alza, da a pende e uno se c'e', fine
-export const ONDE_GLSL = `uniform vec4 uW[${TUTTE}]; uniform float uP[${TUTTE}]; uniform vec4 uOn,uMo,uSe,uSf; uniform vec2 uSg; float oS,oC,oR;
-vec3 onda(vec2 p, float t){ float mo=clamp(dot(uMo.xy,p)+uMo.z,${MONTA[0]},${MONTA[1]}),ml=mo; oR=uOn.w; if(uSf.w>0.){ float q=max(0.,dot(uSe.xy,p)+uSe.z),v=1.-smoothstep(uSg.y,uSg.x,p.y),x=max(0.,q-uSf.x); ml=1.+uSe.w*(1.-smoothstep(uSf.y,uSf.x,q))*v; oR=max(oR,2./(.78*max(1.,uSf.z*q+12e-5*x*x)+60.*(1.-v))); } float h=0.,S=0.,C=0.; vec2 g=vec2(0.),a=vec2(0.),b=vec2(0.); for(int i=0;i<${TUTTE};i++){ float f=uW[i].x*p.x+uW[i].y*p.y-uW[i].z*t+uP[i], am=uW[i].w*(i<${LUNGHE}?ml:mo), s=sin(f)*am, c=cos(f)*am; if(i<${LUNGHE}){ S+=s; C+=c; a+=c*uW[i].xy; b-=s*uW[i].xy; } else { h+=s; g+=c*uW[i].xy; } }
+// uMo: quanto le onde sono piu' alte o piu' basse attorno a chi guarda (monta): x, y quanto cambia per metro, z quanto vale nell'origine. uSe, uSf, uSg: la spiaggia davanti a cui si alzano e si rompono (secca): nx ny d alza, da a pende e uno se c'e', fine e quanto curva
+export const ONDE_GLSL = `uniform vec4 uW[${TUTTE}]; uniform float uP[${TUTTE}]; uniform vec4 uOn,uMo,uSe,uSf; uniform vec3 uSg; float oS,oC,oR;
+vec3 onda(vec2 p, float t){ float mo=clamp(dot(uMo.xy,p)+uMo.z,${MONTA[0]},${MONTA[1]}),ml=mo; oR=uOn.w; if(uSf.w>0.){ float q=max(0.,dot(uSe.xy,p)+uSe.z+uSg.z*p.y*p.y),v=1.-smoothstep(uSg.y,uSg.x,p.y),x=max(0.,q-uSf.x); ml=1.+uSe.w*(1.-smoothstep(uSf.y,uSf.x,q))*v; oR=max(oR,2./(.78*max(1.,uSf.z*q+12e-5*x*x)+60.*(1.-v))); } float h=0.,S=0.,C=0.; vec2 g=vec2(0.),a=vec2(0.),b=vec2(0.); for(int i=0;i<${TUTTE};i++){ float f=uW[i].x*p.x+uW[i].y*p.y-uW[i].z*t+uP[i], am=uW[i].w*(i<${LUNGHE}?ml:mo), s=sin(f)*am, c=cos(f)*am; if(i<${LUNGHE}){ S+=s; C+=c; a+=c*uW[i].xy; b-=s*uW[i].xy; } else { h+=s; g+=c*uW[i].xy; } }
   float R=uOn.x,A2=S*S+C*C,f=sqrt(max(.02,1.-R*R*A2)),N=S-uOn.y*R*A2/(1.+f),Q=1.-R*(S*uOn.y-C*uOn.z),H=f*N/Q,u=-R*R/f; oS=S; oC=C;
   return vec3(h+H, g+a*((u*S*N+f-uOn.y*R*S+H*R*uOn.y)/Q)+b*((u*C*N-uOn.y*R*C-H*R*uOn.z)/Q)); }
 float matura(){ return smoothstep(.92,1.14,oR*sqrt(oS*oS+oC*oC)); }
