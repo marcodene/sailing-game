@@ -232,11 +232,16 @@ export class Session {
   }
   // il lago ha delle rive: prima si avvisa, poi si riparte dal largo
   shore() {
-    const b = this.b, sp = Math.sin(b.psi), cp = Math.cos(b.psi), d = [[b.x - SHORE.w, -sp], [SHORE.e - b.x, sp], [SHORE.n - b.y, cp], [b.y - SHORE.s, -cp]]; for (const [m, out] of d) {
+    if (this.race.riva) { this.costa(); return; } const b = this.b, sp = Math.sin(b.psi), cp = Math.cos(b.psi), d = [[b.x - SHORE.w, -sp], [SHORE.e - b.x, sp], [SHORE.n - b.y, cp], [b.y - SHORE.s, -cp]]; for (const [m, out] of d) {
       if (m < 0 && this.specchio) { } else if (m < 0 && this.flotta.rete) { b.x = clamp(b.x, SHORE.w, SHORE.e); b.y = clamp(b.y, SHORE.s, SHORE.n); if (out > 0) { b.u *= .97; b.v *= .97; } } // in rete gli altri ci vedono: niente salti, il fondale basso ferma la barca
       else
       if (m < 0) { b.x = clamp(b.x * .2, -150, 150); b.y = clamp(b.y * .2, -150, 150); b.posa(this.waves); this.steerHold = null; this.say(T('A riva non si passa: si riparte dal largo'), 4, 3.5); return; }
       if (m < 150 && out > .15) { if (this.auto && this.o.mode === 'libera') { if (!this.auto.man && this.msgIdle('rivaA', 25)) this.auto.request('auto'); return; } if (this.role === 'prodiere' && this.o.mode === 'libera' && !this.insieme && !this.specchio && !this.ai.man && this.msgIdle('rivaAI', 25)) this.ai.request('auto'); if (this.msgIdle('riva', 7)) this.say(T(Math.abs(b.TWA) < 95 * D ? 'Riva: vira!' : 'Riva: stramba!'), 4, 2.2); return; } }
+  }
+  // la lunga distanza arriva sotto riva: li' il fondale basso ferma la barca, e nessuno la riporta al largo
+  costa() {
+    const b = this.b, o = this.race.sponda(b.x, b.y, this._sp ||= {}), s = Math.sin(b.psi), c = Math.cos(b.psi), n = o.nx * s + o.ny * c, l = o.nx * c - o.ny * s, va = b.u * n + b.v * l; if (this.specchio) return;
+    if (o.d < 0) { b.x += o.nx * o.d; b.y += o.ny * o.d; if (va > 0) { b.u -= va * n; b.v -= va * l; } b.u *= .985; b.v *= .985; this.steerHold = null; } if (b.mode === 'sail' && va > .3 && o.d < Math.max(0, va * 9) && this.msgIdle('riva', 8)) this.say(T(Math.abs(b.TWA) < 95 * D ? 'Riva: vira!' : 'Riva: stramba!'), 4, 2.2);
   }
   onBoat(e) {
     this.ev.push(e); const [k, v, w] = e, b = this.b, c = b.cmd;

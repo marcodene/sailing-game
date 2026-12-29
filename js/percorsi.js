@@ -23,20 +23,21 @@ const TRACCIATI = {
       gambe: [{ tipo: 'su', boa: '1', lato: -1, nome: ['Boa {0}', 1] }, { tipo: 'largo', boa: '2', lato: -1, nome: ['Boa {0}', 2] }, ...Array.from({ length: giri }, (_, i) => [{ tipo: 'giu', porta: ['3s', '3p'], lato: 0, lap: i + 1, nome: ['Cancello'] }, { tipo: 'su', boa: '2', lato: -1, lap: i + 1, nome: ['Boa {0}', 2] }]).flat(), { tipo: 'giu', boa: '3p', lato: -1, lap: giri, nome: ['Boa {0}', 3] }, { tipo: 'largo', arrivo: true }] };
   },
   // Lo slalom: tutto in discesa col gennaker, una strambata a ogni boa. Si parte al traverso, con la linea di traverso alla prima gamba e il comitato all'estremo sopravvento, come le tavole
-  slalom({ L, w }) {
-    const S = .6 * L, N = 5, prima = verso(118, -1), boe = {}, gambe = []; let p = [0, 0]; for (let i = 0; i < N; i++) { p = piu(p, i ? verso(128, i % 2 ? 1 : -1) : prima, i ? S : 1.25 * S); const lato = i % 2 ? 1 : -1; boe[i + 1] = [p, lato < 0 ? ARANCIO : GIALLA]; gambe.push({ tipo: 'largo', boa: String(i + 1), lato, nome: ['Boa {0} di {1}', i + 1, N] }); }
-    const fine = verso(124, N % 2 ? 1 : -1); return { centro: [0, -230], boe, via: { c: [0, 0], n: prima, w }, arrivo: { c: piu(p, fine, .8 * S), n: fine, w: 22 }, gambe: [...gambe, { tipo: 'largo', arrivo: true }] };
+  slalom({ L, w, due }) {
+    const S = .6 * L, N = 5, prima = verso(due ? 124 : 118, -1), via = due ? 137 : 128, boe = {}, gambe = []; let p = [0, 0]; for (let i = 0; i < N; i++) { p = piu(p, i ? verso(via, i % 2 ? 1 : -1) : prima, i ? S : 1.25 * S); const lato = i % 2 ? 1 : -1; boe[i + 1] = [p, lato < 0 ? ARANCIO : GIALLA]; gambe.push({ tipo: 'largo', boa: String(i + 1), lato, nome: ['Boa {0} di {1}', i + 1, N] }); }
+    const fine = verso(via - 4, N % 2 ? 1 : -1); return { centro: [0, -230], boe, via: { c: [0, 0], n: prima, w }, arrivo: { c: piu(p, fine, .8 * S), n: fine, w: 22 }, gambe: [...gambe, { tipo: 'largo', arrivo: true }] };
   },
   lunga({ L, w }) {
     const G = GIRI[L <= 200 ? 'corto' : L <= 300 ? 'medio' : 'lungo'], [sx, sy] = G.via, q = ([x, y]) => [sy - y, sx - x], punti = G.boe.map(b => q(b.p)), F = q(G.arrivo), n = G.tipi[0] === 'su' ? [1, 0] : uno(punti[0]), fine = uno(meno(F, punti[punti.length - 1]));
     return { centro: G.via, riva: ACQUA, boe: Object.fromEntries(G.boe.map((b, i) => [i + 1, [punti[i], b.lato < 0 ? ARANCIO : GIALLA, 2.1]])), via: { c: [0, 0], n, w }, arrivo: { c: F, n: fine, w: 30 }, gambe: [...G.boe.map((b, i) => ({ tipo: G.tipi[i], boa: String(i + 1), lato: b.lato, nome: [b.nome || 'Boa {0}', i + 1] })), { tipo: G.tipi[G.tipi.length - 1], arrivo: true }] };
   },
 };
-// La lunga distanza sull'Alto Garda, coi posti veri: metri est e nord del gioco (js/terra.js). Tre giri diversi, tutti con le boe a dritta: Torbole e il Sarca; Torbole, Ponale e ritorno; Torbole, Corno di Bo', Ponale e ritorno
+// La lunga distanza sull'Alto Garda, coi posti veri: metri est e nord del gioco (js/terra.js), boe tutte a dritta. Al massimo una decina di minuti col vento medio.
+// Corto: da Torbole una bolina verso la Busatte, giu' alla foce del Sarca, e ritorno. Medio: una bolina, gennaker fino a San Nicolo' sotto il Brione, e indietro stretti. Lungo: si parte sotto il Corno di Bo', gennaker fino a Ponale, strambata, gennaker fino a Torbole
 const GIRI = {
-  corto: { via: [1180, 620], boe: [{ p: [1290, 270], lato: 1 }, { p: [700, 740], lato: 1, nome: 'Sarca' }], arrivo: [1180, 800], tipi: ['su', 'largo', 'largo'] },
-  medio: { via: [1120, 640], boe: [{ p: [-1050, 150], lato: 1, nome: 'Ponale' }], arrivo: [1120, 900], tipi: ['largo', 'largo'] },
-  lungo: { via: [1180, -60], boe: [{ p: [1110, -1330], lato: 1, nome: 'Corno di Bo’' }, { p: [-1050, 150], lato: 1, nome: 'Ponale' }], arrivo: [1150, 700], tipi: ['su', 'largo', 'largo'] },
+  corto: { via: [1180, 600], boe: [{ p: [1290, 270], lato: 1 }, { p: [760, 740], lato: 1, nome: 'Sarca' }], arrivo: [1150, 800], tipi: ['su', 'largo', 'largo'] },
+  medio: { via: [1000, 700], boe: [{ p: [1190, 370], lato: 1 }, { p: [200, 1080], lato: 1, nome: 'San Nicolò' }], arrivo: [900, 890], tipi: ['su', 'largo', 'largo'] },
+  lungo: { via: [960, -900], boe: [{ p: [-900, 150], lato: 1, nome: 'Ponale' }], arrivo: [820, 700], tipi: ['largo', 'largo'] },
 };
 // dove l'acqua finisce, un centinaio di metri prima della riva vera (data/terra.json): in giro antiorario, metri est e nord
 const ACQUA = [[-1290, 1760], [-1110, 1270], [-1110, 560], [-1190, 230], [-1110, -60], [-1110, -760], [-1020, -1080], [-820, -1400], [-850, -2600], [1300, -2600], [1300, -1900], [1200, -1420], [1230, -1240], [1420, -830], [1540, -420], [1790, 40], [1690, 470], [1720, 820], [1450, 950], [1150, 1080], [840, 1160], [830, 1420], [690, 1500], [350, 1320], [90, 1330], [-150, 1540], [-880, 1560]];
@@ -60,7 +61,7 @@ class Sguardo {
 }
 export class Giro extends Race {
   constructor(o) {
-    super(o); this.che = o.percorso; const F = TRACCIATI[this.che]({ L: this.len, giri: this.laps, w: this.w, B: o.scheda?.L || 4.45 }); if (this.che !== 'trapezio') this.laps = 1; if (F.centro) [this.cx, this.cy] = F.centro; this.riva = F.riva || null;
+    super(o); this.che = o.percorso; const F = TRACCIATI[this.che]({ L: this.len, giri: this.laps, w: this.w, B: o.scheda?.L || 4.45, due: o.scheda?.trapezi > 1 }); if (this.che !== 'trapezio') this.laps = 1; if (F.centro) [this.cx, this.cy] = F.centro; this.riva = F.riva || null;
     this.B = Object.fromEntries(Object.entries(F.boe).map(([id, [p, c, k]]) => [id, { id, q: p, p: this.pt(...p), c, k: k || 1 }])); this.boe_ = Object.values(this.B);
     for (const L of [F.via, F.arrivo]) { L.t = destra(L.n); L.com = this.pt(...piu(L.c, L.t, L.w)); L.pin = this.pt(...piu(L.c, L.t, -L.w)); } this.via = F.via; this.arrivo = F.arrivo; this.pin = this.via.pin; this.com = this.via.com; this.comitati = [this.via.com, this.arrivo.com]; this.segni = [...this.boe_.map(b => [b.id, b.p, .78 * b.k]), ['pin', this.via.pin, .42], ['pin2', this.arrivo.pin, .42]]; // quello che si puo' toccare: nome, dove, raggio (js/urti.js)
     // le gambe: da dove, a dove, con che rotta; o: dalla boa verso fuori, dove ci si gira attorno; d: il verso in cui si passa di li'. S: metri di percorso fatti quando comincia
@@ -98,6 +99,8 @@ export class Giro extends Race {
   tardi(e, b) { const g = this.g(e), giu = g.tipo !== 'su' && g.leg !== 'fine' && g.leg !== 'via'; return !giu || g.tipo === 'largo' && e.vista?.gen === false || this.posa(g) && this.manca(e) < 40 + b.u * 6; }
   chiama(e, b) { const g = this.g(e); return g.tipo === 'giu' && g.leg !== 'via' && Math.abs(b.TWA) > 112 * D || g.tipo === 'largo' && g.leg !== 'via' && !!e.vista?.gen && Math.abs(b.TWA) > 98 * D; }
   issabile(e, b, ai) { const g = this.g(e); if (g.leg === 'via' || g.leg === 'fine' || g.tipo === 'su') return false; const m = this.manca(e) - (this.posa(g) ? 62 + b.u * 3 : 0); return m > 0 && (g.tipo === 'giu' || this.conviene(b, ai, Math.abs(b.TWA) / D, m)); }
+  // quanto manca alla riva, dove il percorso arriva fin la' (ACQUA): d metri, sotto zero se si e' gia' oltre; n: da che parte sta
+  sponda(x, y, o = {}) { const P = this.riva; let m = 1e18, dentro = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, ay] = P[j], [bx, by] = P[i], ex = bx - ax, ey = by - ay, t = clamp(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey), 0, 1), dx = ax + ex * t - x, dy = ay + ey * t - y, d2 = dx * dx + dy * dy; if (d2 < m) { m = d2; o.nx = dx; o.ny = dy; } if (ay > y !== by > y && x < ex * (y - ay) / ey + ax) dentro = !dentro; } const l = Math.sqrt(m) || 1; o.d = dentro ? l : -l; const s = dentro ? 1 / l : -1 / l; o.nx *= s; o.ny *= s; return o; }
   // chi timona da se' ha a prua uno che sa quando il gennaker paga: al lasco non lo issa se non serve, e se serve non aspetta i 112 gradi
   consiglia(e, ai) { const g = this.g(e), b = e.b, su = b.hoist > .3 || b.cmd.gen_up; ai.issaDa = undefined; ai.noGen = false; if (g.tipo === 'largo' && g.leg !== 'via' && !su) { const si = this.issabile(e, b, ai); ai.noGen = !si; if (si) ai.issaDa = 100; } }
   voce(e, che) {
@@ -127,7 +130,7 @@ export class Giro extends Race {
   // ---------- la partenza ----------
   // il posto k di n: dove, con che prua, e in che punto della linea si va. Con la prima gamba di bolina e' quello di sempre
   posto(i, kn, n, S, avanti = 0) {
-    if (this.gambe[1].tipo === 'su') return super.posto(i, kn, n, S, avanti); const Q = posti(n, S), [da, dr] = Q[i % Q.length], L = this.via, T0 = Math.atan2(-L.n[1], L.n[0]), giu = -rincorsa(S, kn) + da + avanti, w = Math.max(6.5, L.w - 6.5), l = clamp(dr, -w, w);
+    if (this.gambe[1].tipo === 'su') return super.posto(i, kn, n, S, avanti); const Q = posti(n, S), [da, dr] = Q[i % Q.length], L = this.via, T0 = Math.atan2(-L.n[1], L.n[0]), giu = -rincorsa(S, kn, Math.abs(T0) / D) + da + avanti, w = Math.max(6.5, L.w - 6.5), l = clamp(dr, -w, w);
     return { p: this.pt(...piu(piu(L.c, L.n, giu), L.t, l)), gradi: T0 / D, rv: l };
   }
 
@@ -191,7 +194,7 @@ export class Giro extends Race {
   // il gennaker conviene, per andare a tanti gradi dal vento (x) per tanti metri (m)? Lo dice la polare della barca; issarlo e ammainarlo costa qualche secondo
   conviene(b, ai, x, m) {
     const P = b.scheda, kn = (ai.twsS || b.w.tws) / KN, su = b.hoist > .3 || b.cmd?.gen_up; if (!P.gennaker || troppo(b, ai.twsS || b.w.tws) || b.dn?.palo) return false; const con = P.possibile(kn, clamp(x, 100, 155), true), se = P.possibile(kn, x, false), forte = .10 * smooth(17, 22, kn);
-    return su ? x > 96 && con > se * .96 && m > 0 : x > 101 && con > se * (1.06 + forte) && m / KN * (1 / se - 1 / con) > 4;
+    const regge = tabella(REGGE[P.id] || REGGE['29er'], kn); return su ? x > regge - 5 && con > se * .96 && m > 0 : x > regge && con > se * (1.06 + forte) && m / KN * (1 / se - 1 / con) > 4;
   }
   // Dove porta una strambata cominciata adesso: [metri a, metri r] a passi di due decimi. La prua va come la fa andare il marinaio (Computer.manoeuvre): si poggia piano, si attraversa in fretta, di la' si orza fino a T2. H: prua, W: vento, v: metri al secondo
   svolta(ai, H, W, v, T2) {
@@ -224,7 +227,13 @@ export class Giro extends Race {
     const b = v.e.b, g = ai.goal, p = this.ar(b.x, b.y), P = b.scheda, kn = (ai.twsS || b.w.tws) / KN, side = Math.sign(b.TWA) || 1, lee = clamp(Math.atan2(Math.abs(b.v), Math.max(1.5, b.u)), 0, 9 * D), q = meno(A, p), t = wrap(Math.atan2(-q[1], q[0]) + wrap((b.ar?.twd || b.w.twd) - this.dir) * .8), aT = Math.abs(t), s = Math.sign(t) || 1, up = upTWA(kn, P), da = Math.hypot(...q); g.hold = g.piano = g.preciso = false; g.twa = null;
     if (s !== side && !stramba && da > 12 && aT > up + 1 * D) { g.side = s; g.mode = 'libero'; g.twa = clamp(aT, up, 150 * D); this.tela(v, ai, G, aT, dist); return; } // si e' sul bordo sbagliato
     if (aT < up + 3 * D) { g.mode = 'bolina'; g.side = side; ai.noGen = true; return; } // caduti sotto la rotta: si stringe, e si vira quando di la' ci si arriva
-    this.tela(v, ai, G, aT, dist); g.side = side; const gen = b.hoist > .5; if (aT > 152 * D && da > 60) { g.mode = 'lasco'; g.twa = null; return; } g.mode = gen && aT > 99 * D ? 'lasco' : 'libero'; g.twa = clamp(aT - lee, up, 160 * D); g.preciso = da < 60;
+    const alto = !stramba || dist > 260 ? this.alza(v, ai, aT, dist) : 0; if (alto) { v.gen = false; ai.noGen = true; ai.issaDa = undefined; g.side = side; g.mode = 'libero'; g.twa = Math.max(up, alto - lee); return; }
+    this.tela(v, ai, G, aT, dist); g.side = side; const gen = b.hoist > .5; if (aT > 152 * D && da > 60) { g.mode = 'lasco'; g.twa = null; return; } g.mode = gen && aT > 99 * D ? 'lasco' : 'libero'; v.corr = gen ? clamp((v.corr || 0) + (Math.abs(b.TWA) - aT) * .02, 0, 22 * D) : 0; g.twa = clamp(aT - lee - v.corr, up, 160 * D); /* corr: col gennaker chi timona poggia a ogni sbandata, e in media si scade: si mira altrettanto piu' su */ g.preciso = da < 60;
+  }
+  // Quando la boa sta a un angolo dove il gennaker non si tiene, e la strada e' lunga, si va prima piu' alti senza, veloci, e poi giu' col gennaker: due rotte buone invece di una lenta. Torna l'angolo a cui andare adesso, o 0 se conviene tirare dritto
+  alza(v, ai, aT, m) {
+    const b = v.e.b, P = b.scheda, kn = (ai.twsS || b.w.tws) / KN, x = aT / D; if (!P.gennaker || b.hoist > .3 || m < 230 || troppo(b, ai.twsS || b.w.tws)) return v.alto = 0; const basso = tabella(REGGE[P.id] || REGGE['29er'], kn) + 4; if (x < 98 || x > basso - 1) return v.alto = 0;
+    if ((v.altoT = (v.altoT || 0) - 1) > 0 && v.alto !== undefined) return v.alto; v.altoT = 20; const dritto = m / P.possibile(kn, x, false); let c = dritto * (v.alto ? 1 : .94) - 7 * KN, t1 = 0; for (let a = 84; a <= x - 4; a += 4) for (let z = basso; z <= basso + 15; z += 5) { const s = Math.sin((z - a) * D), l1 = m * Math.sin((z - x) * D) / s, l2 = m * Math.sin((x - a) * D) / s, T = l1 / P.possibile(kn, a, false) + l2 / (P.possibile(kn, z, true) * .97); if (T < c) { c = T; t1 = a; } } return v.alto = t1 * D;
   }
   // gennaker su o giu', per la gamba G ad aT radianti dal vento, con m metri ancora da fare
   // v.scade: da quanto, col gennaker su, si va piu' bassi di dove si dovrebbe: chi non tiene la rotta lo ammaina e per quella gamba non ci riprova
@@ -236,10 +245,12 @@ export class Giro extends Race {
     const e = v.e, b = e.b, g = ai.goal, L = this.via, p = this.ar(b.x, b.y), s = per(meno(p, L.c), L.n), l = per(meno(p, L.c), L.t), w = Math.max(6.5, L.w - 6.5), T0 = Math.atan2(-L.n[1], L.n[0]), lato = Math.sign(T0) || 1, kn = (ai.twsF || b.w.tws) / KN, side = Math.sign(b.TWA) || 1; ai.noGen = true; g.hold = false; g.twa = null; g.piano = true; g.preciso = false; e.rv ??= clamp(l, -w, w);
     const sh = wrap((b.ar?.twd || b.w.twd) - this.dir), angolo = q => wrap(Math.atan2(-(q[1] - p[1]), q[0] - p[0]) + sh * .8), up = upTWA(kn, b.scheda), V = b.scheda.possibile(kn, Math.abs(T0) / D, false) * KN * .94, lee = Math.atan2(Math.abs(b.v), Math.max(1.5, b.u)); if (b.mode !== 'sail' || ai.man) return;
     if (clock > 0 && s > 1.5 || v.torna) { v.torna = s > -14 || Math.abs(l) > L.w - 4; if (v.torna) { const t = angolo(piu(piu(L.c, L.t, clamp(l, -w + 8, w - 8)), L.n, -22)); g.mode = 'libero'; g.side = Math.abs(t) > 150 * D ? side : Math.sign(t) || 1; g.twa = clamp(Math.abs(t), up, 150 * D); return; } } // di la' senza essere partiti: si torna indietro
-    const A = piu(piu(L.c, L.t, e.rv), L.n, 6), t = angolo(A), manca = -s / Math.max(.6 * V, .25 * V + .75 * b.u) + 2.2 * clamp(1 - b.u / (.85 * V), 0, 1) + (ai.lateStart || 0); g.side = lato; g.mode = 'libero'; g.twa = clamp(Math.sign(t) === lato ? Math.abs(t) - lee : up, up, 140 * D);
+    const A = piu(piu(L.c, L.t, e.rv), L.n, 6), t = angolo(A), manca = -s / Math.max(.6 * V, .25 * V + .75 * b.u) + 2.2 * clamp(1 - b.u / (.85 * V), 0, 1) + (ai.lateStart || 0) - .35 - 4 / Math.max(3, b.u); g.side = lato; g.mode = 'libero'; g.twa = clamp(Math.sign(t) === lato ? Math.abs(t) - lee : up, up, 140 * D);
     if (clock < -manca - .4 && s < -5) { g.hold = true; g.twa = null; } else if (clock < -.6 && s > -5) g.frena = true; // troppo presto
   }
 }
-// quanti metri si fanno al traverso, da fermi e senza gennaker, nei trenta secondi prima del via: tanto sta la griglia dalla linea, cosi' chi va subito e non sbaglia niente ci arriva con lo sparo. [nodi, metri], misurati col marinaio al computer
-const CORSA = { '29er': [[6, 61], [8, 75], [10, 95], [12, 104], [14, 115], [16, 128], [20, 177], [25, 217]], '49er': [[6, 76], [8, 98], [10, 157], [12, 183], [16, 197], [20, 205], [25, 237]] };
-const rincorsa = (S, kn) => { const Q = CORSA[S.id] || CORSA['29er']; let i = 0; while (i < Q.length - 2 && Q[i + 1][0] < kn) i++; const [a, b] = [Q[i], Q[i + 1]]; return lerp(a[1], b[1], clamp((kn - a[0]) / (b[0] - a[0]), 0, 1)); };
+// quanti metri si fanno al traverso, da fermi e senza gennaker, nei trenta secondi prima del via: tanto sta la griglia dalla linea, cosi' chi va subito e non sbaglia niente ci arriva con lo sparo. Due angoli dal vento, poi [nodi, metri al primo, metri al secondo], misurati col marinaio al computer
+const CORSA = { '29er': [108, 118, [[6, 61, 57], [8, 75, 71], [10, 95, 88], [12, 104, 102], [16, 128, 126], [20, 177, 172], [25, 217, 217]]], '49er': [108, 124, [[6, 76, 66], [8, 98, 91], [10, 157, 132], [12, 183, 144], [16, 197, 196], [20, 205, 200], [25, 237, 237]]] };
+const tabella = (Q, kn) => { let i = 0; while (i < Q.length - 2 && Q[i + 1][0] < kn) i++; const [a, b] = [Q[i], Q[i + 1]]; return lerp(a[1], b[1], clamp((kn - a[0]) / (b[0] - a[0]), 0, 1)); }, rincorsa = (S, kn, t) => { const [t0, t1, Q] = CORSA[S.id] || CORSA['29er']; return lerp(tabella(Q, kn), tabella(Q.map(q => [q[0], q[2]]), kn), clamp((t - t0) / (t1 - t0), 0, 1)); };
+// quanto stretti al vento si va davvero col gennaker, e ci si guadagna: [nodi, gradi]. Piu' su la barca sbanda e chi timona deve poggiare, e senza gennaker si arriva prima. Misurato tenendo una rotta per un minuto con e senza, raffiche comprese
+const REGGE = { '29er': [[6, 100], [12, 104], [14, 110], [16, 115], [20, 124], [23, 131]], '49er': [[6, 110], [8, 116], [10, 122], [12, 127], [16, 129], [20, 138], [23, 143]] };
