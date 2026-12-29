@@ -12,6 +12,8 @@ export const CAMPIONATI = [
   { id: 'europeo', breve: 'Europeo', nome: 'Campionato Europeo', titolo: 'Campione europeo', giorni: [2, 2, 2], vento: [8, 18], percorsi: ['bastone', 'trapezio'], luogo: 'nazare', altri: ['jonas', 'freya', 'greta', 'nina', 'luca', 'sofie', 'tommaso', 'matteo', 'bianca'], forza: 1.3, sale: 5, pubblico: 2 },
   { id: 'mondiale', breve: 'Mondiale', nome: 'Campionato del Mondo', titolo: 'Campione del mondo', giorni: [2, 2, 2, 2], vento: [12, 22], percorsi: ['bastone', 'trapezio'], luogo: 'sanfrancisco', altri: ['jonas', 'freya', 'greta', 'nina', 'luca', 'sofie', 'tommaso', 'matteo', 'bianca', 'elia'], forza: 1.8, sale: 0, pubblico: 3, finale: ['49er'] },
 ];
+// Quali posti e quali percorsi il gioco sa gia' fare. Un campionato che ne vuole uno che manca si corre intanto sul Garda, a bastone, coi suoi venti di sempre, e a schermo c'e' scritto quello che si corre davvero; quando arriva basta aggiungerlo qui, e chi e' a meta' continua li'
+export const CI_SONO = { luoghi: ['garda'], percorsi: ['bastone'] };
 export const quante = k => CAMPIONATI[k].giorni.reduce((a, b) => a + b, 0), CHIAVI = ['29er:solo', '29er:due', '49er:solo', '49er:due'], DIVISO = 2.25;
 // dopo quante prove comincia la finale, 0 se non c'e'
 export const finale = (k, barca) => (CAMPIONATI[k].finale?.includes(barca) ? quante(k) - CAMPIONATI[k].giorni.at(-1) : 0);
@@ -33,9 +35,9 @@ const LUNGO = { '29er': [[7, 140], [9, 160], [11, 200], [14, 250], [17, 280], [2
 // Il giorno ha il suo vento: la prima prova si corre mentre entra, le altre con un nodo o due in piu', come fa l'Ora. Un campionato non e' mai tutto di poco vento: il primo giorno e l'ultimo stanno in parti diverse della fascia
 export function calendario(k, seme, barca = '29er') {
   const Z = CAMPIONATI[k], c = dado(mischia(seme, k)), G = Z.giorni, [a, b] = Z.vento, parte = G.map((_, i) => (i + .15 + .7 * c()) / G.length); for (let i = parte.length - 1; i > 0; i--) { const j = Math.floor(c() * (i + 1)); [parte[i], parte[j]] = [parte[j], parte[i]]; }
-  const L = [], F = finale(k, barca); G.forEach((n, g) => { const onda = Math.floor(c() * 8), base = a + (b - a) * parte[g], cresce = .6 + 1.4 * c(), raffiche = c(), salti = c(); for (let i = 0; i < n; i++) {
+  const L = [], F = finale(k, barca), luogo = CI_SONO.luoghi.includes(Z.luogo) ? Z.luogo : 'garda'; G.forEach((n, g) => { const onda = Math.floor(c() * 8), base = a + (b - a) * parte[g], cresce = .6 + 1.4 * c(), raffiche = c(), salti = c(); for (let i = 0; i < n; i++) {
     const kn = Math.round(Math.min(b, Math.max(a, base + cresce * (i - (n - 1) / 2) + (c() - .5) * 1.2))), gust = Math.min(tondo(.15 + .17 * raffiche + .05 * c(), .05), Math.floor((RAFFICA / kn - 1) * 20) / 20), P = Z.percorsi, corta = F && L.length >= F, percorso = P[P.length > 1 && !corta && (L.length + (seme & 1)) % 3 === 2 ? 1 : 0];
-    L.push({ giorno: g, percorso, luogo: Z.luogo, ...(CORRENTE.includes(Z.luogo) ? { marea: MAREA[(onda + i) % 8] } : null), pubblico: Z.pubblico, ...(corta ? { finale: L.length - F + 1 } : null), len: tondo(fra(LUNGO[barca] || LUNGO['29er'], kn) * (corta ? CORTA : 1), 10), laps: 1, seed: 1 + Math.floor(c() * 99998), wind: { mean: kn, gust, gustFreq: tondo(.35 + .2 * raffiche, .05), lull: tondo(.15 + .15 * c(), .05), lullFreq: tondo(.25 + .15 * c(), .05), shift: Math.round(3 + 5 * salti), waves: tondo(Math.min(.7, .12 + kn * .03), .05) } }); } });
+    L.push({ giorno: g, percorso: CI_SONO.percorsi.includes(percorso) ? percorso : 'bastone', luogo, ...(CORRENTE.includes(luogo) ? { marea: MAREA[(onda + i) % 8] } : null), pubblico: Z.pubblico, ...(corta ? { finale: L.length - F + 1 } : null), len: tondo(fra(LUNGO[barca] || LUNGO['29er'], kn) * (corta ? CORTA : 1), 10), laps: 1, seed: 1 + Math.floor(c() * 99998), wind: { mean: kn, gust, gustFreq: tondo(.35 + .2 * raffiche, .05), lull: tondo(.15 + .15 * c(), .05), lullFreq: tondo(.25 + .15 * c(), .05), shift: Math.round(3 + 5 * salti), waves: tondo(Math.min(.7, .12 + kn * .03), .05) } }); } });
   return L;
 }
 
