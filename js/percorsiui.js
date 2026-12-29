@@ -12,7 +12,8 @@ export function disegno(id, len = 260) {
 }
 // i nomi coi disegni, dentro un gruppo di bottoni gia' fatto (uno per percorso, dataset.v dice quale)
 export const decora = el => { el.classList.add('per'); for (const b of el.children) if (PERCORSI[b.dataset.v]) b.insertAdjacentHTML('afterbegin', disegno(b.dataset.v)); };
-const PRONTI = ['bastone', 'trapezio', 'slalom', 'lunga'];
+const PRONTI = ['bastone', 'trapezio']; // quelli che si possono scegliere
+export const scelto = p => (PRONTI.includes(p) ? p : 'bastone');
 export const nomi = () => Object.entries(PERCORSI).filter(([k]) => PRONTI.includes(k));
 // la mappa della regata: dove sta il centro, metri est e nord, e quanti pixel fa un metro. Ci sta tutto il percorso, e se chi gioca ne esce la mappa gli va dietro. W, H: la mappa
 export function quadro(R, b, W, H) {

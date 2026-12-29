@@ -28,7 +28,7 @@ import { Gocce } from './gocce.js';
 import { inAcqua, guardaNuoto, passaggio } from './nuoto.js';
 import { DueUI } from './duoui.js';
 import { FlottaUI, AVVERSARI } from './flottaui.js';
-import { decora, nomi, conGiri, spiega } from './percorsiui.js';
+import { decora, nomi, conGiri, spiega, scelto } from './percorsiui.js';
 import { Registro } from './registro.js';
 import { Replay } from './replay.js';
 import { Analisi } from './analisiui.js';
@@ -50,7 +50,7 @@ const cfg = { eq: 'solo', mode: 'libera', barca: '29er', role: 'timoniere', hold
 // scelte salvate da versioni precedenti: "in due" era un modo di giocare, esercizi e lezioni non ci sono piu'
 if (cfg.mode === 'due') { cfg.eq = 'due'; cfg.mode = cfg.duo?.gioco === 'libera' ? 'libera' : 'regata'; } if (!['libera', 'regata', 'sfide', 'carriera', 'online'].includes(cfg.mode)) cfg.mode = 'libera'; for (const k of ['voice', 'ex', 'step', 'done']) delete cfg[k]; for (const k in cfg.best) if (k.startsWith('e:')) delete cfg.best[k];
 // il vento pronto e' sempre quello di adesso; quello fatto a mano (cfg.mio) resta da parte e si ritrova
-if (PRESETS[cfg.preset]) cfg.wind = { ...PRESETS[cfg.preset] }; else { cfg.preset = 'mio'; cfg.mio ||= { ...cfg.wind }; }
+if (PRESETS[cfg.preset]) cfg.wind = { ...PRESETS[cfg.preset] }; else { cfg.preset = 'mio'; cfg.mio ||= { ...cfg.wind }; } cfg.percorso = scelto(cfg.percorso);
 // Diagnosi: aprendo la pagina con #prova l'indirizzo racconta a che punto e' l'avvio
 const probe = location.hash.startsWith('#prova'), forced = (location.hash.match(/^#prova-(minima|bassa|media|piena|alta)$/) || [])[1], tell = t => { if (probe) try { location.hash = 'prova-' + String(t).replace(/[^a-z0-9]+/gi, '-').slice(0, 90); } catch { } };
 // Le qualita' cambiano solo misure e passaggi, mai gli shader: passare dall'una all'altra non ferma il gioco

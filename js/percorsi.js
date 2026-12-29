@@ -24,8 +24,8 @@ const TRACCIATI = {
   },
   // Lo slalom: tutto in discesa col gennaker, una strambata a ogni boa. Si parte al traverso, con la linea di traverso alla prima gamba e il comitato all'estremo sopravvento, come le tavole
   slalom({ L, w }) {
-    const S = .6 * L, N = 5, prima = verso(108, -1), boe = {}, gambe = []; let p = [0, 0]; for (let i = 0; i < N; i++) { p = piu(p, i ? verso(122, i % 2 ? 1 : -1) : prima, i ? S : 1.25 * S); const lato = i % 2 ? 1 : -1; boe[i + 1] = [p, lato < 0 ? ARANCIO : GIALLA]; gambe.push({ tipo: 'largo', boa: String(i + 1), lato, nome: ['Boa {0} di {1}', i + 1, N] }); }
-    const fine = verso(118, N % 2 ? 1 : -1); return { centro: [0, -230], boe, via: { c: [0, 0], n: prima, w }, arrivo: { c: piu(p, fine, .8 * S), n: fine, w: 22 }, gambe: [...gambe, { tipo: 'largo', arrivo: true }] };
+    const S = .6 * L, N = 5, prima = verso(118, -1), boe = {}, gambe = []; let p = [0, 0]; for (let i = 0; i < N; i++) { p = piu(p, i ? verso(128, i % 2 ? 1 : -1) : prima, i ? S : 1.25 * S); const lato = i % 2 ? 1 : -1; boe[i + 1] = [p, lato < 0 ? ARANCIO : GIALLA]; gambe.push({ tipo: 'largo', boa: String(i + 1), lato, nome: ['Boa {0} di {1}', i + 1, N] }); }
+    const fine = verso(124, N % 2 ? 1 : -1); return { centro: [0, -230], boe, via: { c: [0, 0], n: prima, w }, arrivo: { c: piu(p, fine, .8 * S), n: fine, w: 22 }, gambe: [...gambe, { tipo: 'largo', arrivo: true }] };
   },
   lunga({ L, w }) {
     const G = GIRI[L <= 200 ? 'corto' : L <= 300 ? 'medio' : 'lungo'], [sx, sy] = G.via, q = ([x, y]) => [sy - y, sx - x], punti = G.boe.map(b => q(b.p)), F = q(G.arrivo), n = G.tipi[0] === 'su' ? [1, 0] : uno(punti[0]), fine = uno(meno(F, punti[punti.length - 1]));
@@ -93,7 +93,7 @@ export class Giro extends Race {
   posa(g) { return !!g.poi && (g.poi.tipo === 'su' || g.poi.tipo === 'largo' && Math.abs(g.poi.T0) < 98 * D); }
   ammaina(e, b) { const g = this.g(e); if (g.leg === 'via' || g.arrivo || g.leg === 'fine' || !this.posa(g)) return false; const [x, y] = this.target(e); return Math.hypot(b.x - x, b.y - y) < 24 + b.u * 3.6; }
   get lunghezza() { return this.fineS / 700; }
-  manca(e) { const g = this.g(e), p = this.ar(e.b.x, e.b.y); return g.P ? per(meno(g.P, p), g.d1) : 1e3; }
+  manca(e) { const g = this.g(e), p = this.ar(e.b.x, e.b.y); return g.d1 ? per(meno(g.P, p), g.d1) : 1e3; }
   // al lasco il gennaker si chiama solo se paga (v.gen, js/percorsi.js tela)
   tardi(e, b) { const g = this.g(e), giu = g.tipo !== 'su' && g.leg !== 'fine' && g.leg !== 'via'; return !giu || g.tipo === 'largo' && e.vista?.gen === false || this.posa(g) && this.manca(e) < 40 + b.u * 6; }
   chiama(e, b) { const g = this.g(e); return g.tipo === 'giu' && g.leg !== 'via' && Math.abs(b.TWA) > 112 * D || g.tipo === 'largo' && g.leg !== 'via' && !!e.vista?.gen && Math.abs(b.TWA) > 98 * D; }
@@ -127,7 +127,7 @@ export class Giro extends Race {
   // ---------- la partenza ----------
   // il posto k di n: dove, con che prua, e in che punto della linea si va. Con la prima gamba di bolina e' quello di sempre
   posto(i, kn, n, S, avanti = 0) {
-    if (this.gambe[1].tipo === 'su') return super.posto(i, kn, n, S, avanti); const Q = posti(n, S), [da, dr] = Q[i % Q.length], L = this.via, T0 = Math.atan2(-L.n[1], L.n[0]), t = Math.abs(T0) / D, V = S.possibile(kn, t, false) * KN, giu = -V * RINCORSA(S, kn) + da + avanti, w = Math.max(6.5, L.w - 6.5), l = clamp(dr, -w, w);
+    if (this.gambe[1].tipo === 'su') return super.posto(i, kn, n, S, avanti); const Q = posti(n, S), [da, dr] = Q[i % Q.length], L = this.via, T0 = Math.atan2(-L.n[1], L.n[0]), giu = -rincorsa(S, kn) + da + avanti, w = Math.max(6.5, L.w - 6.5), l = clamp(dr, -w, w);
     return { p: this.pt(...piu(piu(L.c, L.n, giu), L.t, l)), gradi: T0 / D, rv: l };
   }
 
@@ -195,7 +195,7 @@ export class Giro extends Race {
   }
   // Dove porta una strambata cominciata adesso: [metri a, metri r] a passi di due decimi. La prua va come la fa andare il marinaio (Computer.manoeuvre): si poggia piano, si attraversa in fretta, di la' si orza fino a T2. H: prua, W: vento, v: metri al secondo
   svolta(ai, H, W, v, T2) {
-    const M = ai.come?.strambata || PASSO.strambata, h = .2, P = []; let t = wrap(W - H), s = Math.sign(t) || 1, x = Math.abs(t) / D, a = 0, r = 0, k = 0, oltre = false; const fine = Math.min(Math.abs(T2) / D, 180 - M.esce); for (let i = 0; i < 60; i++) { k += h; if (!oltre) { if (k > .3 + Math.max(0, (ai.voce ?? .5) - .5)) x += (180 - x > M.via ? M.r0 : M.r1) * h; if (x >= 180 + M.oltre) oltre = true; } else x = Math.min(360 - fine, x + M.r2 * h); const b = W - s * x * D - this.dir, u = v * (1 - .12 * Math.min(1, k / 3)); a += Math.cos(b) * u * h; r += Math.sin(b) * u * h; P.push([a, r]); } return P;
+    const M = ai.come?.strambata || PASSO.strambata, h = .2, P = []; let t = wrap(W - H), s = Math.sign(t) || 1, x = Math.abs(t) / D, a = 0, r = 0, k = 0, oltre = false; const fine = Math.min(Math.abs(T2) / D, 180 - M.esce); for (let i = 0; i < 60; i++) { k += h; if (!oltre) { if (k > .3 + Math.max(0, (ai.voce ?? .5) - .5)) x += (180 - x > M.via ? M.r0 * lerp(.45, 1, smooth(95, 122, x)) : M.r1) * h; if (x >= 180 + M.oltre) oltre = true; } else x = Math.min(360 - fine, x + M.r2 * h); const b = W - s * x * D - this.dir, u = v * (1 - .12 * Math.min(1, k / 3)); a += Math.cos(b) * u * h; r += Math.sin(b) * u * h; P.push([a, r]); } return P;
   }
   largo(v, ai, G) {
     const b = v.e.b, g = ai.goal, p = this.ar(b.x, b.y), P = b.scheda, kn = (ai.twsS || b.w.tws) / KN, side = Math.sign(b.TWA) || 1; g.hold = false; g.twa = null; g.piano = g.preciso = false; if (b.mode !== 'sail' || ai.man) return;
@@ -204,7 +204,7 @@ export class Giro extends Race {
     else {
       const q = G.giri[0], M = q.M, dM = Math.hypot(...meno(M, p)), T2 = N.tipo === 'largo' ? Math.atan2(-q.d2[1], q.d2[0]) + sh * .8 : 0; stramba = N.tipo === 'largo' && Math.sign(T2) !== side && Math.sign(T2) !== 0; dist = dM;
       if (stramba && Math.abs(b.TWA) > 100 * D) { // si stramba attorno alla boa: da quando la strambata ci passa fuori di quel che serve, si va
-        const X = this.svolta(ai, b.psi, ai.twdS ?? W, V, T2), t = X.reduce((m, x) => Math.max(m, per(x, q.o)), -1e9), i = X.findIndex(x => per(x, q.o) === t), d1 = uno(meno(M, p)), giu = per(X[i], q.d); let c = ro - t + giu / Math.max(.3, per(d1, q.d)) * per(d1, q.o); c = clamp(c, 3, 60); A = piu(M, q.o, c);
+        const X = this.svolta(ai, b.psi, ai.twdS ?? W, V, T2), t = X.reduce((m, x) => Math.max(m, per(x, q.o)), -1e9), i = X.findIndex(x => per(x, q.o) === t); A = piu(meno(M, X[i]), q.o, ro); // si mira a dove la strambata va cominciata: larghi prima della boa, stretti dopo
         if (dM < 70) { let x0 = p, fuori = null; for (const x of X) { const x1 = piu(p, x), s0 = per(meno(x0, M), q.d), s1 = per(meno(x1, M), q.d); if (s0 < 0 && s1 >= 0) { fuori = lerp(per(meno(x0, M), q.o), per(meno(x1, M), q.o), s0 / (s0 - s1)); break; } x0 = x1; } if (fuori !== null && fuori >= ro && fuori < 60 && ai.manT > 2) { g.side = -side; g.mode = b.hoist > .5 ? 'lasco' : 'libero'; g.twa = clamp(Math.abs(T2), 100 * D, 150 * D); this.tela(v, ai, N, Math.abs(T2), N.lungo); return; } }
       } else if (stramba) { // si arriva stretti e si deve tornare indietro: si passa sopra la boa, le si gira attorno poggiando e si stramba di la'
         const s = per(meno(p, M), q.d); if (s > -13 && per(meno(p, M), q.o) > -6 && dM < 45) { g.side = side; g.mode = 'libero'; g.twa = (s < -4 && per(meno(p, M), q.o) < 3 ? Math.abs(b.TWA) / D : 140) * D; ai.noGen = true; return; } A = piu(M, q.d, -(ro + 5)); }
@@ -229,7 +229,8 @@ export class Giro extends Race {
   // gennaker su o giu', per la gamba G ad aT radianti dal vento, con m metri ancora da fare
   // v.scade: da quanto, col gennaker su, si va piu' bassi di dove si dovrebbe: chi non tiene la rotta lo ammaina e per quella gamba non ci riprova
   tela(v, ai, G, aT, m) {
-    const b = v.e.b, giu = this.posa(G) ? 62 + 3 * Math.max(1, b.u) : 0; if (v.scade < 4) v.scade = b.hoist > .9 && Math.abs(b.TWA) > aT + 7 * D && aT < 122 * D && m > 30 ? (v.scade || 0) + .1 : Math.max(0, (v.scade || 0) - .1); const si = v.gen = !(v.scade >= 4) && this.conviene(b, ai, aT / D, m - giu); ai.noGen = !si; ai.issaDa = si ? 100 : undefined; }
+    const b = v.e.b, giu = this.posa(G) ? 62 + 3 * Math.max(1, b.u) : 0; if (v.scade < 4) v.scade = b.hoist > .9 && Math.abs(b.TWA) > aT + 7 * D && aT < 122 * D && m > 30 ? (v.scade || 0) + .1 : Math.max(0, (v.scade || 0) - .1); let si = !(v.scade >= 4) && this.conviene(b, ai, aT / D, m - giu); if (!si && b.hoist > .9 && m > giu && !(v.scade >= 4)) { v.dubbio = (v.dubbio || 0) + .1; si = v.dubbio < 1.2; } else v.dubbio = 0; /* gia' su: non lo si ammaina per un istante storto */ v.gen = si; ai.noGen = !si; ai.issaDa = si ? 100 : undefined;
+  }
   // la partenza al traverso: ognuno va al suo punto della linea a tutta velocita'. Chi e' in anticipo orza, lascia sbattere le vele e aspetta
   viaLarga(v, ai, clock) {
     const e = v.e, b = e.b, g = ai.goal, L = this.via, p = this.ar(b.x, b.y), s = per(meno(p, L.c), L.n), l = per(meno(p, L.c), L.t), w = Math.max(6.5, L.w - 6.5), T0 = Math.atan2(-L.n[1], L.n[0]), lato = Math.sign(T0) || 1, kn = (ai.twsF || b.w.tws) / KN, side = Math.sign(b.TWA) || 1; ai.noGen = true; g.hold = false; g.twa = null; g.piano = true; g.preciso = false; e.rv ??= clamp(l, -w, w);
@@ -239,5 +240,6 @@ export class Giro extends Race {
     if (clock < -manca - .4 && s < -5) { g.hold = true; g.twa = null; } else if (clock < -.6 && s > -5) g.frena = true; // troppo presto
   }
 }
-// quanti secondi di strada piena separano la griglia dalla linea, quando si parte al traverso: da fermi, a chi va subito e non sbaglia niente, la linea arriva appena dopo lo sparo (provato, test/giri.mjs)
-const RINCORSA = (S, kn) => 25.5;
+// quanti metri si fanno al traverso, da fermi e senza gennaker, nei trenta secondi prima del via: tanto sta la griglia dalla linea, cosi' chi va subito e non sbaglia niente ci arriva con lo sparo. [nodi, metri], misurati col marinaio al computer
+const CORSA = { '29er': [[6, 61], [8, 75], [10, 95], [12, 104], [14, 115], [16, 128], [20, 177], [25, 217]], '49er': [[6, 76], [8, 98], [10, 157], [12, 183], [16, 197], [20, 205], [25, 237]] };
+const rincorsa = (S, kn) => { const Q = CORSA[S.id] || CORSA['29er']; let i = 0; while (i < Q.length - 2 && Q[i + 1][0] < kn) i++; const [a, b] = [Q[i], Q[i + 1]]; return lerp(a[1], b[1], clamp((kn - a[0]) / (b[0] - a[0]), 0, 1)); };
