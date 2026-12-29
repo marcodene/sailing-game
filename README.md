@@ -66,6 +66,7 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | `js/luoghi.js`, `corrente.js`, `correnti/`, `stratega.js`, `luoghiui.js`, `acquaviva.js`, `tools/corrente/` | The places (one sheet each), the tidal current of San Francisco, how the computer sailors race in it, how it looks. The first four have no graphics |
 | `js/corpi.js`, `cavo.js`, `inacqua.js`, `recupero.js` | Bodies in the water, hanging on the trapeze wire, swimming, picked up again |
 | `js/ai.js`, `session.js`, `flotta.js`, `personaggi.js` | The computer sailor, rules of the race, other boats and who sails them |
+| `js/tracciati.js`, `percorsi.js`, `percorsiui.js`, `staffetta.js` | The courses besides windward-leeward: trapezoid, slalom, long distance along the real shores of the lake, team relay. Where the marks are, when a mark is really rounded, how the computer sails each leg, the small drawings in the menu, the teams. The first has no physics: the server reads it too |
 | `js/registro.js`, `regia.js`, `replay.js`, `clip.js`, `mp4.js` | Recorder, camera direction, replay, video |
 | `js/analisi.js`, `analisiui.js` | After a race: where the seconds were lost and why. No graphics in the first |
 | `js/duo.js`, `duoui.js` | Two people on one keyboard |
@@ -124,6 +125,9 @@ node test/movimenti.test.mjs  # how the two sailors move: nobody passes through 
 node test/barche.test.mjs     # the other boats: parts, pivots, weight, deck, crew places and sails agree with their data sheets
 node test/contatto.test.mjs   # what touches the water: weight, heel, jumps, landings, bodies, capsizes; reading it never changes the physics
 node test/race.mjs            # races at 8, 12 and 16 knots
+node test/percorsi.test.mjs   # the courses: angles, marks passed on the right and on the wrong side, gates, finish, relay changeover, the computer finishes every course; a word runs one group
+node test/giri.mjs trapezio 49er 8,14 1-3 5 # many races on one course, boat, winds, seeds, boats: arrivals, times, capsizes, marks missed, penalties
+node test/rete/percorsi.mjs   # the courses online: the same legs on every page, a page reloaded, relay teams, a series; a word runs one group
 node test/personaggi.test.mjs # ten opponents: who they are, starts, marks, ranking
 node test/bustine.test.mjs    # bodies in the water: forces, wire, swimming, recovery
 node test/registro.test.mjs   # the recorder gives back the same game
