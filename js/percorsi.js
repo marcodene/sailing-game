@@ -78,7 +78,7 @@ export class Giro extends Race {
   update(e, tempo) {
     const clock = this.ora(e, tempo), p = this.ar(e.b.x, e.b.y), q = e.pa; e.pa = p; if (!q || e.done || e.b.manca) return null; const g = this.g(e);
     if (e.leg === 'via') {
-      const c = this.taglia(this.via, q, p); if (clock < 0) { if (c === 1) e.ocs = true; if (c === -1) e.ocs = false; return null; } if (e.ocs) { if (per(meno(p, this.via.c), this.via.n) < 0) { e.ocs = false; if (e.penId === 'partenza') e.pen = 0; return 'ripulita'; } return null; }
+      const c = this.taglia(this.via, q, p); if (clock < 0) { if (c === 1) { e.ocs = true; e.ocsT = tempo; } if (c === -1) e.ocs = false; return null; } if (e.ocs) { if (per(meno(p, this.via.c), this.via.n) < 0) { e.ocs = false; if (e.penId === 'partenza') e.pen = 0; return 'ripulita'; } return null; }
       if (c === 1) { this.metti(e, 1); return 'partito'; } return c === 2 ? 'fuori' : null; }
     if (g.arrivo) { const c = this.taglia(this.arrivo, q, p); if (c === 1 && e.pen > 0) return 'arrivopen'; if (c === 1) { this.metti(e, g.k + 1); e.done = true; e.time = tempo; return 'arrivo'; } return c === 2 ? 'mancato' : null; }
     if (g.porta) { // il cancello: prima si passa fra le due boe, poi se ne gira una. Chi torna indietro fra le due ricomincia

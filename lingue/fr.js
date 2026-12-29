@@ -1124,4 +1124,10 @@ export default {
 "Una bolina sotto le Busatte, poi la foce del Sarca e Torbole: circa 6 minuti.": "Un bord de près sous les Busatte, puis l’embouchure du Sarca et Torbole : environ 6 minutes.",
 "Una bolina sotto le Busatte, poi San Nicolò ai piedi del Brione e ritorno: circa 9 minuti.": "Un bord de près sous les Busatte, puis San Nicolò au pied du Brione et retour : environ 9 minutes.",
 "Dal Corno di Bo’ alla strada del Ponale, poi Torbole: circa 10 minuti.": "Du Corno di Bo’ à la route du Ponale, puis Torbole : environ 10 minutes.",
+"Squadre da due barche, una frazione a testa. I posti vuoti li prende il computer.": "Équipes de deux bateaux, un relais chacun. L’ordinateur prend les places vides.",
+"Fai la seconda frazione: parti quando {0} taglia la linea": "Tu fais le deuxième relais : pars quand {0} franchit la ligne",
+"Fai la prima frazione, poi tocca a {0}": "Tu fais le premier relais, puis c’est à {0}",
+"Primo al cambio": "Premier au relais",
+"Secondo al cambio": "Deuxième au relais",
+"Terzo al cambio": "Troisième au relais",
 };
