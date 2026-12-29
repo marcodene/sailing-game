@@ -6,7 +6,7 @@ import { PERSONE } from './personaggi.js';
 import { tabellone } from './tabellone.js';
 import { SCARTI } from './punti.js';
 import { diRegata } from './livelliui.js';
-import { tastiera } from './barcaui.js';
+import { ridisegna } from './barcaui.js';
 import { CAMPIONATI, apri, aperti, prossima, parti, segna, finito, migliore, superato, soglia, quante, tabella, bilancio, ricomincia } from './carriera.js';
 const E = (tag, cl, testo, ...figli) => { const e = document.createElement(tag); if (cl) e.className = cl; if (testo != null) e.textContent = testo; e.append(...figli); return e; }, B = (t, f, cl) => { const b = E('button', cl, T(t)); b.type = 'button'; b.onclick = f; return b; };
 const PERCORSI = { bastone: 'Bastone', trapezio: 'Trapezio', slalom: 'Slalom' }, LUOGHI = { garda: 'Garda', sanfrancisco: 'San Francisco', nazare: 'Nazaré' }, MAREE = { calante: 'marea calante', crescente: 'marea crescente', stanca: 'marea stanca' }; // i nomi che si leggono: quelli di dove si corre davvero (js/carriera.js, CI_SONO)
@@ -30,7 +30,7 @@ export class CarrieraUI {
     CAMPIONATI.forEach((q, i) => { const m = migliore(s, i, this.barca), j = s.c[i].p.length, a = i < su, meta = !finito(s, i) && j > 0, b = E('button'), o = E('i', a ? (m && m < 4 ? 'g' + m : '') : 'no', m || ''); b.type = 'button'; b.dataset.v = i; b.disabled = !a; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(i === k)); if (!a) o.innerHTML = CHIUSO; else if (meta) o.style.setProperty('--fatto', j / quante(i)); if (meta) o.classList.add('meta'); b.append(o, E('span', null, T(q.breve))); b.onclick = () => { s.sel = i; this.vede = false; this.a.store(); this.a.refresh(); }; via.append(E('li', i < su - 1 ? 'fatto' : '', null, b)); });
     const p = soglia(k, barche), riga = [T('{0} prove', n) + (SCARTI(n) ? ', ' + T('uno scarto') : ''), ...(p && !superato(s, k, this.barca) ? [p > 1 ? T('passano i primi {0}', p) : T('passa il primo')] : [])].join(' · '), L = [via, E('p', 'camp', null, E('b', null, T(Z.nome)), ' ', riga), E('p', 'cprova', this.riga())];
     if (corse) { const b = B('Classifica', () => { this.vede = !this.vede; this.sicuro = false; this.a.refresh(); }, 'glink'); b.setAttribute('aria-expanded', String(this.vede)); L.push(b); if (this.vede) { L.push(this.foglio(k)); if (!finito(s, k)) { const r = B(this.sicuro ? 'Ricominciare davvero?' : 'Ricomincia il campionato', () => { clearTimeout(this.tS); if (this.sicuro) { this.sicuro = this.vede = false; ricomincia(s, k, this.barca); this.a.store(); } else { this.sicuro = true; this.tS = setTimeout(() => { this.sicuro = false; if (this.attiva && r.isConnected) r.textContent = T('Ricomincia il campionato'); }, 4000); } this.a.refresh(); }, 'glink'); L.push(r); } } }
-    const fuoco = tastiera(M)?.dataset.v; M.replaceChildren(E('div', 'ccasa', null, ...L)); if (fuoco != null) M.querySelector(`[data-v="${fuoco}"]`)?.focus();
+    ridisegna(M, 'v', () => M.replaceChildren(E('div', 'ccasa', null, ...L)));
   }
   foglio(k) { return tabellone(tabella(this.s, k, this.barca, T(this.a.inDue() ? 'Voi' : 'Tu')), { io: 0, colore: l => tinte(l).segno, nota: r => this.nota(r) }); }
   // accanto al rivale, nella classifica: chi e' stato davanti all'altro piu' volte, contando tutta la carriera
@@ -58,7 +58,7 @@ export class CarrieraUI {
     this.mio = o.time ? 1 + arrivi.indexOf(0) : 0; this.aperta = aperta; this.E = segna(P.s, P.k, P.j, { arrivi, sigle }, P.barca); this.a.store(); this.scrivi(); if (!aperta && this.a.liv.riga?.isConnected) this.chiudi();
   }
   // Il campionato e' finito e sono arrivati tutti: adesso si sa chi l'ha vinto, e il livello conta anche quello. Una volta sola; chi se ne va prima che siano arrivati prende la classifica com'e'
-  chiudi() { const { P, E: R } = this; if (!R?.fine || P.premiato) return; P.premiato = true; this.a.liv.ancora('campionato', { k: P.k, prove: P.n, titolo: R.primo }); }
+  chiudi() { const { P, E: R } = this; if (!R?.fine || P.premiato) return; P.premiato = true; if (R.primo) this.a.campione?.(); this.a.liv.ancora('campionato', { k: P.k, prove: P.n, titolo: R.primo }); }
   scrivi() {
     const { P, o, E: R } = this, Z = CAMPIONATI[P.k], i = this.mio;
     $('etit').textContent = R.fine ? R.posto === 1 ? T(Z.titolo) : T('{0}º posto', R.posto) : o.ritiro ? T('Ritirato') : o.late ? T('Tempo scaduto') : o.albero ? T('Albero rotto') : i > 2 ? T('Arrivato {0}º', i) : T(i === 1 ? 'Primo al traguardo' : 'Arrivato secondo');

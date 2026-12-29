@@ -13,7 +13,7 @@ export const CAMPIONATI = [
   { id: 'mondiale', breve: 'Mondiale', nome: 'Campionato del Mondo', titolo: 'Campione del mondo', giorni: [2, 2, 2, 2], vento: [12, 22], percorsi: ['bastone', 'trapezio'], luogo: 'sanfrancisco', altri: ['jonas', 'freya', 'greta', 'nina', 'luca', 'sofie', 'tommaso', 'matteo', 'bianca', 'elia'], forza: 1.8, sale: 0, pubblico: 3, finale: ['49er'] },
 ];
 // Quali posti e quali percorsi il gioco sa gia' fare. Un campionato che ne vuole uno che manca si corre intanto sul Garda, a bastone, coi suoi venti di sempre, e a schermo c'e' scritto quello che si corre davvero; quando arriva basta aggiungerlo qui, e chi e' a meta' continua li'
-export const CI_SONO = { luoghi: ['garda'], percorsi: ['bastone'] };
+export const CI_SONO = { luoghi: ['garda', 'sanfrancisco', 'nazare'], percorsi: ['bastone', 'trapezio'] };
 export const quante = k => CAMPIONATI[k].giorni.reduce((a, b) => a + b, 0), CHIAVI = ['29er:solo', '29er:due', '49er:solo', '49er:due'], DIVISO = 2.25;
 // dopo quante prove comincia la finale, 0 se non c'e'
 export const finale = (k, barca) => (CAMPIONATI[k].finale?.includes(barca) ? quante(k) - CAMPIONATI[k].giorni.at(-1) : 0);

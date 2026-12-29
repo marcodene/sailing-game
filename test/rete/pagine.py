@@ -1,8 +1,8 @@
 # Due pagine vere del gioco in Chrome: stanza, link, via, regata col computer al timone, un urto cercato, una caduta e una ricarica. Confronta la barca vera con quella vista dall'altro allo stesso passo.
-# python3 test/rete/pagine.py [--a http://127.0.0.1:8151 --b http://127.0.0.1:8151] [--sec 25] [--urti 3]     (prima: PORTA=8151 npm run locale)
+# python3 test/rete/pagine.py [--a http://127.0.0.1:8151 --b http://127.0.0.1:8151] [--sec 25] [--urti 3] [--luogo sanfrancisco --marea crescente]     (prima: PORTA=8151 npm run locale)
 import argparse, json, math, sys, time
 from playwright.sync_api import sync_playwright
-P = argparse.ArgumentParser(); P.add_argument('--a', default='http://127.0.0.1:8151'); P.add_argument('--b', default='http://127.0.0.1:8151'); P.add_argument('--sec', type=float, default=25); P.add_argument('--urti', type=int, default=3); o = P.parse_args(); NO = []
+P = argparse.ArgumentParser(); P.add_argument('--a', default='http://127.0.0.1:8151'); P.add_argument('--b', default='http://127.0.0.1:8151'); P.add_argument('--sec', type=float, default=25); P.add_argument('--urti', type=int, default=3); P.add_argument('--luogo', default=''); P.add_argument('--marea', default='crescente'); o = P.parse_args(); NO = []
 def v(n, c): print(('  ' if c else 'NO  ') + n, flush=True); c or NO.append(n)
 def pct(L, q): L = sorted(L); return L[min(len(L) - 1, int(q * len(L)))] if L else float('nan')
 # il ciclo di gioco senza disegnare: qui non c'e' scheda grafica
@@ -13,7 +13,12 @@ with sync_playwright() as p:
     def apri(nome, url):
         g = br.new_context(viewport={'width': 420, 'height': 260}, locale='it-IT').new_page(); g.on('pageerror', lambda e: er.append(nome + ' ' + str(e)[:300])); g.on('console', lambda m: er.append(nome + ' ' + m.text[:200]) if m.type == 'error' and 'ERR_' not in m.text and 'WebSocket' not in m.text else None); g.add_init_script("window.__hold=true; if(!localStorage.getItem('ventinove-1')) localStorage.setItem('ventinove-1',JSON.stringify({quality:'bassa',lang:'it',mode:'online',nome:%s}))" % json.dumps(nome)); g.goto(url); g.wait_for_function("window.__v && __v.state==='menu' && __v.online", timeout=240000); return g
     A = apri('Anna', o.a + '/'); A.click('.rcasa .rdue button >> nth=0'); A.wait_for_selector('.rcodice'); cod = A.inner_text('.rcodice b'); B = apri('Bruno', o.b + '/#' + cod); B.wait_for_selector('.rcodice'); v('entrati con il link', B.inner_text('.rcodice b') == cod); B.click('[data-f=pronto]'); time.sleep(.6)
-    A.evaluate("__v.online.filo.manda({t:'conf',conf:{conto:6,vento:{mean:12,gust:0,lull:0,shift:0,waves:.3}}})"); time.sleep(.4); A.click('[data-f=via]'); [g.wait_for_function("__v.S.flotta.rete && __v.state==='play'", timeout=60000) for g in (A, B)]; [g.evaluate(GIRA) for g in (A, B)]; time.sleep(3); n0 = [g.evaluate('({...__v.online.filo.conta})') for g in (A, B)]; t0 = time.time()
+    A.evaluate("__v.online.filo.manda({t:'conf',conf:{conto:6,vento:{mean:12,gust:0,lull:0,shift:0,waves:.3}}})"); time.sleep(.4)
+    if o.luogo: # dove l'acqua corre: chi comanda cambia posto, l'altro lo vede e intanto scarica il paesaggio
+        A.evaluate("([l, m]) => __v.online.filo.manda({t:'conf',conf:{luogo:l,marea:m}})", [o.luogo, o.marea]); [g.wait_for_function(f"__v.world.pronto('{o.luogo}') && __v.S.luogo.id === '{o.luogo}'", timeout=240000) for g in (A, B)]; v('il posto cambia per tutti e due, anche dietro al menu', all(g.evaluate("[__v.S.luogo.id, __v.S.o.marea].join()") == o.luogo + ',' + o.marea for g in (A, B))); v('chi non comanda lo legge', o.luogo[:3] in B.inner_text('.rsala').lower().replace(' ', ''))
+    A.click('[data-f=via]'); [g.wait_for_function("__v.S.flotta.rete && __v.state==='play'", timeout=60000) for g in (A, B)]; [g.evaluate(GIRA) for g in (A, B)]; time.sleep(3)
+    if o.luogo: C = [g.evaluate("(() => { const S = __v.S, C = S.corrente, q = C.in(200, -200, 5, {}); return [S.luogo.id, S.o.marea, q.cx, q.cy]; })()") for g in (A, B)]; v(f'stessa corrente su tutte e due le pagine: {C[0][0]}, {C[0][1]}, {math.hypot(C[0][2], C[0][3]) / .5144:.2f} nodi nel fiume', C[0] == C[1] and C[0][0] == o.luogo)
+    n0 = [g.evaluate('({...__v.online.filo.conta})') for g in (A, B)]; t0 = time.time()
     for g in (A, B): g.evaluate('__reg = { io: {}, altri: {}, eta: [] }')
     time.sleep(o.sec); dt = time.time() - t0; n1 = [g.evaluate('({...__v.online.filo.conta})') for g in (A, B)]; R = [g.evaluate('__reg') for g in (A, B)]; E = []
     for i, j, n in ((0, 1, '1'), (1, 0, '0')):

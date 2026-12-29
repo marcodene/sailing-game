@@ -10,7 +10,7 @@ export const PASSO = .25, ALTRE = 2; // secondi fra due righe; le altre barche u
 // la mia barca: nome della colonna e come si legge. sb: gradi sottovento; y: metri sopravvento
 const GAMBE = ['via', 'bolina', 'poppa', 'arrivo', 'fine', 'lasco'], w = b => b.windSide, k = kn => kn / KN;
 export const COLONNE = {
-  t: S => S.clock, x: S => S.b.x, y: S => S.b.y, psi: S => S.b.psi, u: S => S.b.u, v: S => S.b.vl * Math.cos(S.b.sb), r: S => S.b.r, sb: S => S.b.heelLee / D, twa: S => S.b.TWA / D, kn: S => k(S.b.w.tws), twd: S => S.b.w.twd,
+  t: S => S.race.ora(S.me, S.clock), x: S => S.b.x, y: S => S.b.y, psi: S => S.b.psi, u: S => S.b.u, v: S => S.b.vl * Math.cos(S.b.sb), r: S => S.b.r, sb: S => S.b.heelLee / D, twa: S => S.b.TWA / D, kn: S => k(S.b.w.tws), twd: S => S.b.w.twd,
   kn0: S => k(S.b.ar?.tws || S.b.w.tws), twd0: S => (S.b.ar?.tws ? S.b.ar.twd : S.b.w.twd), // il vento pulito, senza le altre barche
   leg: S => GAMBE.indexOf(S.me.leg), lap: S => S.me.k ?? S.me.lap, pen: S => S.me.pen, ocs: S => (S.me.ocs ? 1 : 0), su: S => (S.b.mode === 'sail' ? 1 : 0), acqua: S => (S.b.uomo?.helm ? 1 : 0) + (S.b.uomo?.crew || S.b.cavo ? 2 : 0),
   main: S => S.b.sMain, jib: S => S.b.sJib, gen: S => S.b.sGen, out: S => S.b.out, vang: S => S.b.vang, cun: S => S.b.cun, der: S => S.b.der, issa: S => S.b.hoist, pieno: S => S.b.fill.gen, boma: S => S.b.boom / D,
@@ -30,7 +30,7 @@ export class Diario {
   }
   stacca() { this.via?.(); this.via = null; }
   passo(S) {
-    const t = S.clock; if (t < this.u + PASSO - 1e-6 || this.finita) return; if (t < -3) { this.u = t; return; } this.u = t; const n = this.n, C = this.C; if (n >= C.t.length) for (const q of NOMI) C[q] = cresce(C[q]); for (let i = 0; i < NOMI.length; i++) C[NOMI[i]][n] = LEGGE[i](S); this.n++;
+    const t = S.race.ora(S.me, S.clock); if (t < this.u + PASSO - 1e-6 || this.finita) return; if (t < -3) { this.u = t; return; } this.u = t; const n = this.n, C = this.C; if (n >= C.t.length) for (const q of NOMI) C[q] = cresce(C[q]); for (let i = 0; i < NOMI.length; i++) C[NOMI[i]][n] = LEGGE[i](S); this.n++;
     if (S.b.mode !== 'sail' && this.giu !== S.b.capsizes) { this.giu = S.b.capsizes; this.fatti.push([t, 'scuffia', S.b.cause?.id || 'altro', S.b.cause?.txt || '']); } if (S.me.pen && !this.pen) this.fatti.push([t, 'penalita', S.me.penId || '']); this.pen = S.me.pen;
     if (n % ALTRE === 0) { const L = S.altri; for (const q of L) { let j = this.chi.indexOf(q.id); if (j < 0) { j = this.chi.push(q.id) - 1; this.A.push(new Float32Array(Math.max(1024, this.na + 1) * NA)); } let a = this.A[j]; if ((this.na + 1) * NA > a.length) a = this.A[j] = cresce(a); const o = this.na * NA; a[o] = q.b.x; a[o + 1] = q.b.y; a[o + 2] = GAMBE.indexOf(q.e.leg) + 8 * (q.e.k ?? q.e.lap); a[o + 3] = (q.b.mode === 'sail' ? 1 : 2) * (q.b.windSide || 1); } this.na++; }
     if (S.me.done) this.finita = true;
@@ -267,5 +267,5 @@ export function perche(v, nome = () => null) {
 
 // quello che serve per i conti, staccato dalla partita: cosi' si puo' anche mettere da parte. paragone: il primo degli altri, quello arrivato o quello piu' avanti
 export function raccogli(G, S = G.S) {
-  const A = S.altri, t = q => (q.e.done && q.e.time ? q.e.time : 1e6 - S.flotta.strada(q.e)), primo = A.filter(q => !q.ritirata).sort((p, q) => t(p) - t(q))[0]; return { C: G.C, n: G.n, A: G.A, na: G.na, chi: G.chi, fatti: G.fatti, race: S.race, field: S.field, scarto: G.scarto, scheda: S.b.scheda, seme: S.o.seed, vento: S.field.cfg, gara: { len: S.race.len, laps: S.race.laps, w: S.race.w }, tempo: S.me.done ? S.me.time : null, paragone: primo ? G.chi.indexOf(primo.id) : -1, altri: A.map(q => ({ id: q.id, nome: q.nome, livrea: q.livrea, t: q.e.done ? q.e.time : null, via: !!q.ritirata })) };
+  const A = S.altri, t = q => (q.e.done && q.e.time ? q.e.time : 1e6 - S.flotta.strada(q.e)), primo = A.filter(q => !q.ritirata).sort((p, q) => t(p) - t(q))[0]; return { C: G.C, n: G.n, A: G.A, na: G.na, chi: G.chi, fatti: G.fatti, race: S.race, field: S.field, scarto: G.scarto - (S.me.via0 || 0), scheda: S.b.scheda, seme: S.o.seed, vento: S.field.cfg, gara: { len: S.race.len, laps: S.race.laps, w: S.race.w }, tempo: S.me.done ? S.race.ora(S.me, S.me.time) : null, paragone: primo && !S.flotta.squadre ? G.chi.indexOf(primo.id) : -1, altri: A.map(q => ({ id: q.id, nome: q.nome, livrea: q.livrea, t: q.e.done ? q.e.time : null, via: !!q.ritirata })) };
 }

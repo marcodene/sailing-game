@@ -2,9 +2,11 @@
 import { LUOGHI, luogo, marea, MAREE } from './luoghi.js';
 import { PRESETS } from './wind.js';
 const NOMI = { calante: 'Calante', stanca: 'Stanca', crescente: 'Crescente' };
-export const nomiLuoghi = () => LUOGHI.map(id => [id, luogo(id).nome]), nomiMaree = () => MAREE.map(m => [m, NOMI[m]]);
+// APERTI: quelli che si possono scegliere; con uno solo la riga non c'e'
+export const APERTI = LUOGHI;
+export const nomiLuoghi = () => APERTI.map(id => [id, luogo(id).nome]), nomiMaree = () => MAREE.map(m => [m, NOMI[m]]);
 // scelte salvate: un nome che nessuno conosce diventa quello di serie, e il vento «del posto» e' sempre quello di adesso
-export function ripulisci(cfg) { cfg.luogo = luogo(cfg.luogo).id; cfg.marea = marea(cfg.marea); const u = luogo(cfg.luogo).usuale; if (cfg.preset === 'posto') { if (u) cfg.wind = { ...u }; else { cfg.preset = 'medio'; cfg.wind = { ...PRESETS.medio }; } } }
+export function ripulisci(cfg) { cfg.luogo = luogo(APERTI.includes(cfg.luogo) ? cfg.luogo : 'garda').id; cfg.marea = marea(cfg.marea); const u = luogo(cfg.luogo).usuale; if (cfg.preset === 'posto') { if (u) cfg.wind = { ...u }; else { cfg.preset = 'medio'; cfg.wind = { ...PRESETS.medio }; } } }
 // cambiato posto: il menu propone il suo vento e il suo mare. Tornando sul Garda si ritrova quello che si era scelto li'
 export function cambiato(cfg) { const u = luogo(cfg.luogo).usuale; if (u) { if (cfg.preset !== 'posto') cfg.presetGarda = cfg.preset; cfg.preset = 'posto'; cfg.wind = { ...u }; } else if (cfg.preset === 'posto') { const p = PRESETS[cfg.presetGarda] ? cfg.presetGarda : cfg.mio && cfg.presetGarda === 'mio' ? 'mio' : 'medio'; cfg.preset = p; cfg.wind = { ...(PRESETS[p] || cfg.mio) }; } }
 // la riva di quel posto per la mappa: l'acqua e' tutto quello che sta alla sua sinistra, fin dove la mappa arriva
