@@ -3,6 +3,7 @@
 import { clamp, lerp } from './wind.js';
 import { BOOM, SAILTOP, BD } from './hull3d.js';
 import { tex, TELL } from './sails.js';
+import { pannelli, insegne } from './tele.js';
 const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647, FONDO = '#2a2c2f', NERO = '#141517', ORLO = '#3d4145';
 // una vela da disegnare: corda a ogni altezza, altezza, e il modo di passare dai metri ai punti dell'immagine (che e' larga quanto la corda: i raggi si piegano da soli)
 const foglio = (g, w, h, corda, H) => { const P = (x, y) => { const v = clamp(y / H, 0, 1); return [clamp(x / corda(v), -.02, 1.02) * w, h * (1 - v)]; }, px = v => w / corda(v), py = h / H; return { g, w, h, H, corda, P, px, py }; };
@@ -28,17 +29,19 @@ const occhiello = (F, x, y, r) => { const [a, b] = F.P(x, y), v = clamp(y / F.H,
 const scritta = (F, t, v, x, a, mir, c, font = '700') => { const g = F.g, [X, Y] = F.P(x, v * F.H); g.save(); g.translate(X, Y); g.scale((mir ? -1 : 1) * F.px(v) * a / 72, F.py * a / 72); g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${font} 100px "Titillium Web",sans-serif`; g.fillText(t, 0, 0); g.restore(); };
 const bordi = (F, cad = .024) => { const { g, w, h, py } = F; for (let i = 0; i < 64; i++) { const v = (i + .5) / 64, c = cad * F.px(v); g.fillStyle = ORLO; g.fillRect(w - c, h * (1 - v) - h / 128 - 1, c, h / 64 + 2); g.fillStyle = NERO; g.fillRect(0, h * (1 - v) - h / 128 - 1, .042 * F.px(v), h / 64 + 2); } g.fillStyle = ORLO; g.fillRect(0, h - .030 * py, w, .030 * py); g.fillStyle = NERO; g.fillRect(0, 0, w, .05 * py); };
 
-export const randa49 = big => tex(big ? 1024 : 512, big ? 2048 : 1024, (g, w, h) => {
-  const Z = BD.randa, H = SAILTOP - BOOM - .02, F = foglio(g, w, h, Z.corda, H), R = rng(49), B = Z.corda(0); nastri(F, R, [B - .03, .03], big ? 1500 : 700);
+// s: quello che ha scelto chi gioca (js/aspetto.js). Il «fumo» qui e' fibra chiara
+const chiara = (g, w, h) => { g.fillStyle = 'rgba(168,177,184,.62)'; g.fillRect(0, 0, w, h); };
+export const randa49 = (big, s, naz) => tex(big ? 1024 : 512, big ? 2048 : 1024, (g, w, h) => {
+  const Z = BD.randa, H = SAILTOP - BOOM - .02, F = foglio(g, w, h, Z.corda, H), R = rng(49), B = Z.corda(0); nastri(F, R, [B - .03, .03], big ? 1500 : 700); if (s?.d === 3) chiara(g, w, h); pannelli(g, w, h, s, { corda: Z.corda, H, chi: 'randa', nera: true });
   rinforzo(F, B, 0, .95, Math.PI * .5, Math.PI); rinforzo(F, 0, 0, .55, 0, Math.PI * .5); rinforzo(F, 0, H, .75, -Math.PI * .5, 0); rinforzo(F, Z.corda(1), H, .70, Math.PI, Math.PI * 1.5);
   for (const v of Z.stecche) stecca(F, v, .030); finestra(F, .34, .30, 1.72, .78); for (const v of TELL.main) { const c = Z.corda(v), u = TELL.u * c; if (Z.stecche.every(q => Math.abs(q - v) > .03)) finestra(F, u - .13, v * H - .085, u + .34, v * H + .085, .05); }
-  bordi(F); occhiello(F, B - .045, .045, .020); occhiello(F, .05, .05, .016); occhiello(F, .05, .17, .014); occhiello(F, .06, H - .05, .018);
+  bordi(F); occhiello(F, B - .045, .045, .020); occhiello(F, .05, .05, .016); occhiello(F, .05, .17, .014); occhiello(F, .06, H - .05, .018); insegne(g, w, h, s, naz, { corda: Z.corda, H, dove: { band: [.98, .800, .62], segno: [1.18, .897, .15] } });
   g.fillStyle = 'rgba(236,240,241,.8)'; for (const v of TELL.main) { const c = Z.corda(v), [x, y] = F.P(TELL.u * c, v * H); g.beginPath(); g.ellipse(x, y, .018 * F.px(v), .018 * F.py, 0, 0, 7); g.fill(); }
 });
 // La tela scura non fa trasparire niente: ogni faccia ha le sue lettere. Rosso: quelle di dritta, piu' in alto come vuole la regola; verde: quelle di sinistra
 export const lettere49 = (num, big, naz = 'ITA') => tex(big ? 512 : 256, big ? 1024 : 512, (g, w, h) => { const Z = BD.randa, F = foglio(g, w, h, Z.corda, SAILTOP - BOOM - .02); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter'; for (const [c, mir, n, m] of [['#f00', true, .742, .688], ['#0f0', false, .588, .534]]) { scritta(F, '49er', .895, .66, .24, mir, c, 'italic 700'); scritta(F, naz, n, 1.00, .34, mir, c); scritta(F, num, m, 1.04, .34, mir, c); } }, false);
-export const fiocco49 = big => tex(big ? 768 : 384, big ? 1536 : 768, (g, w, h) => {
-  const Z = BD.fiocco, H = Z.y1 - Z.y0, F = foglio(g, w, h, Z.corda, H), R = rng(94), B = Z.corda(0); nastri(F, R, [B - .02, .02], big ? 800 : 400); rinforzo(F, B, 0, .60, Math.PI * .5, Math.PI); rinforzo(F, 0, 0, .40, 0, Math.PI * .5); rinforzo(F, 0, H, .55, -Math.PI * .5, 0);
+export const fiocco49 = (big, s) => tex(big ? 768 : 384, big ? 1536 : 768, (g, w, h) => {
+  const Z = BD.fiocco, H = Z.y1 - Z.y0, F = foglio(g, w, h, Z.corda, H), R = rng(94), B = Z.corda(0); nastri(F, R, [B - .02, .02], big ? 800 : 400); if (s?.d === 3) chiara(g, w, h); pannelli(g, w, h, s, { corda: Z.corda, H, chi: 'fiocco', nera: true }); rinforzo(F, B, 0, .60, Math.PI * .5, Math.PI); rinforzo(F, 0, 0, .40, 0, Math.PI * .5); rinforzo(F, 0, H, .55, -Math.PI * .5, 0);
   for (const v of Z.stecche) stecca(F, v, .020, .07); finestra(F, .62, .16, 1.26, .50); for (const v of TELL.jib) { const c = Z.corda(v), u = TELL.ju * c; finestra(F, u - .11, v * H - .10, Math.min(c * .80, u + .40), v * H + .10, .05); } bordi(F, .018); occhiello(F, B - .035, .035, .016); occhiello(F, .035, .035, .012);
   g.fillStyle = 'rgba(236,240,241,.8)'; for (const v of TELL.jib) { const [x, y] = F.P(TELL.ju * Z.corda(v), v * H); g.beginPath(); g.ellipse(x, y, .014 * F.px(v), .014 * F.py, 0, 0, 7); g.fill(); }
 });

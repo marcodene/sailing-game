@@ -131,7 +131,7 @@ export class Registro {
       } }
   }
   parola(v) { const n = this.nomi.length; if (n > 254) return 0; this.nomi.push(v); this.di.set(v, n); return n; }
-  chi(k, q, t) { const tr = this.tracce[k] = { q, f: SANO, nd: 0 }; (this.tagli[k] ||= []).push({ t, id: q.id, nome: q.nome || '', livrea: q.livrea ?? null }); const f = COPIE.dn.firma(q.b); this.foto(tr, k, q.b, f, t); }
+  chi(k, q, t) { const tr = this.tracce[k] = { q, f: SANO, nd: 0 }, a = q.aspetto || (k ? '' : this.o0?.aspetto); (this.tagli[k] ||= []).push({ t, id: q.id, nome: q.nome || '', livrea: q.livrea ?? null, ...(a ? { aspetto: a } : null) }); const f = COPIE.dn.firma(q.b); this.foto(tr, k, q.b, f, t); }
   foto(tr, k, b, f, t) { tr.f = f; if (f === SANO && !this.copie.some(c => c.k === k)) return; this.copie.push({ t, k, c: COPIE.dn.copia(b) }); }
   // una boa toccata si sposta e si corica: si segna solo mentre si muove
   boe(S, t) { const O = S.race?.ost; if (!O) return; let v = 0; for (const k in O) { const o = O[k]; if ('x' in o) v += Math.abs(o.x) + Math.abs(o.y) + .2 * (Math.abs(o.vx) + Math.abs(o.vy)); } const q = v > .012; if (q || this.mosse) this.ost.push([t, q ? Object.fromEntries(Object.entries(O).filter(e => 'x' in e[1]).map(([k, o]) => [k, [o.x, o.y, o.vx, o.vy].map(x => Math.round(x * 1e3) / 1e3)])) : null]); this.mosse = q; if (this.ost.length > 3000) this.ost.splice(0, 600); }
@@ -205,7 +205,7 @@ export class Registro {
     b.TWA = wrap(b.w.twd - b.psi); b.aw.x = -b.AWS * Math.cos(b.AWA); b.aw.y = -b.AWS * Math.sin(b.AWA); const W = this.onde; if (W) { const FETTE = b.K.fette, NS = b.K.nf, i8 = b.K.im * 8, s = Math.sin(b.psi), c = Math.cos(b.psi), A = b.A, E = b.mo, w = b.wave, wl = b.wl = W.lungo || 0; W.fila(b.x + s * FETTE.x0, b.y + c * FETTE.x0, t, s, c, FETTE.d, NS, A, E); w.h = A[i8]; w.sx = A[i8 + 1] * s + A[i8 + 2] * c; w.sy = A[i8 + 1] * c - A[i8 + 2] * s; let l = 0, p = 0; if (wl > 0) for (let i = 0; i < NS; i++) { l += E[i * 4] / NS; p += A[i * 8 + 1] / NS; } b.pende = wl * Math.atan(l); b.monte = wl * Math.atan(p); b.mare = W; if (wl > 0) W.lunga(b.x, b.y, t, b.w0); }
     let c = null, n = 0; const L = this.copie; for (let i = 0; i < L.length && L[i].t <= t + 1e-6; i++) if (L[i].k === k) { c = L[i].c; n = i + 1; } if (b._dn !== n) { b._dn = n; COPIE.dn.rimetti(b, c, n + k * 1000); }
   }
-  // chi e' a bordo della traccia k al tempo t: { id, nome, livrea }
+  // chi e' a bordo della traccia k al tempo t: { id, nome, livrea, aspetto se ne ha scelto uno }
   nome(k, t = this.a) { const L = this.tagli[k]; if (!L) return null; let r = L[0]; for (const q of L) if (q.t <= t + 1e-6) r = q; return r; }
   // boe spostate al tempo t
   boa(t) { const L = this.ost; let a = 0, b = L.length; while (a < b) { const m = (a + b) >> 1; if (L[m][0] <= t) a = m + 1; else b = m; } return a && t - L[a - 1][0] < .2 ? L[a - 1][1] : null; }
