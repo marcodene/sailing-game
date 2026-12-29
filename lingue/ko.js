@@ -1130,4 +1130,5 @@ export default {
 "Terzo al cambio": "3위로 교대",
 "Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "세 팀, 팀당 두 척, 한 척이 한 구간씩. 두 번째 구간은 내 차례.",
 "Il tuo compagno è in acqua…": "팀 동료가 경기 중…",
+"Squadra incompleta": "팀 미완주",
 };

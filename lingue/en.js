@@ -1130,4 +1130,5 @@ export default {
 "Terzo al cambio": "Third at the changeover",
 "Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "Three teams of two boats, one leg each. You sail the second.",
 "Il tuo compagno è in acqua…": "Your teammate is racing…",
+"Squadra incompleta": "Incomplete team",
 };

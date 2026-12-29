@@ -1130,4 +1130,5 @@ export default {
 "Terzo al cambio": "Dritter beim Wechsel",
 "Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "Drei Teams mit je zwei Booten, jedes segelt einen Abschnitt. Du segelst den zweiten.",
 "Il tuo compagno è in acqua…": "Dein Teamkollege ist unterwegs…",
+"Squadra incompleta": "Team unvollständig",
 };

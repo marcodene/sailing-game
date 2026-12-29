@@ -1130,4 +1130,5 @@ export default {
 "Terzo al cambio": "3位で交代",
 "Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "3チーム、各2艇、1艇1区間。あなたは第2区間。",
 "Il tuo compagno è in acqua…": "チームメイトがレース中…",
+"Squadra incompleta": "チーム不成立",
 };

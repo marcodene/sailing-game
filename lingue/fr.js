@@ -1130,4 +1130,5 @@ export default {
 "Terzo al cambio": "Troisième au relais",
 "Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "Trois équipes de deux bateaux, un relais chacun. Tu fais le deuxième.",
 "Il tuo compagno è in acqua…": "Ton coéquipier est en course…",
+"Squadra incompleta": "Équipe incomplète",
 };

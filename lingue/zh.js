@@ -1130,4 +1130,5 @@ export default {
 "Terzo al cambio": "交接时第三",
 "Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "三支队伍，每队两条船，每船跑一棒。你跑第二棒。",
 "Il tuo compagno è in acqua…": "队友正在比赛…",
+"Squadra incompleta": "队伍不完整",
 };

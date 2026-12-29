@@ -35,6 +35,8 @@ export const aSquadre = Base => class extends Base {
   // chi corre prima di lui nella stessa squadra. null se e' il primo, o se il compagno non c'e' piu'
   prima(q) { return q.turno ? this.persone.find(p => p.sq === q.sq && p.turno === q.turno - 1) || null : null; }
   get compagno() { return this.prima(this.S.io); }
+  // il mio compagno non ha finito la sua frazione: si corre lo stesso, ma la squadra sta dietro a quelle intere
+  get incompleta() { const m = this.compagno; return this.S.io.turno > 0 && (!m || !!m.ritirata); }
   // Il via di chi aspetta e' l'arrivo del compagno. Finche' non e' arrivato e' una stima: il computer ci regola la partenza, e chi passa la linea e' in anticipo. Se il compagno si ritira tocca a lui subito
   cambi(c) {
     if (!this.nSq) return; const S = this.S; for (const q of this.persone) {
