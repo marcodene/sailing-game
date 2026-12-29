@@ -46,7 +46,7 @@ import { LivelliUI, diRegata } from './livelliui.js';
 import { CAMPIONATI, vinti } from './carriera.js';
 import { tondi } from './giorno.js';
 // di chi e' cio' che non abbiamo fatto noi: lo chiedono le licenze
-const FONTI = [...CREDITI, 'Corpi dei velisti: MakeHuman, CC0', 'Caratteri: Titillium Web, Accademia di Belle Arti di Urbino, SIL Open Font License 1.1', 'Grafica 3D: three.js, licenza MIT'];
+const FONTI = [...CREDITI, 'Corpi dei velisti: MakeHuman, CC0', 'Grida della folla: Gregor Quendel, «Free Crowd Cheering Sounds», opengameart.org, CC BY 4.0, accorciate e filtrate', 'Altre voci, applausi, trombe e gabbiani: registrazioni CC0 di freesound.org e opengameart.org', 'Caratteri: Titillium Web, Accademia di Belle Arti di Urbino, SIL Open Font License 1.1', 'Grafica 3D: three.js, licenza MIT'];
 import { T, LINGUE, PRONTE, lang, caricaLingua, linguaBrowser, setTocco, traduci, touchy, tasti } from './lingua.js';
 
 const KEY = 'ventinove-1', load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, store = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { } };
@@ -261,7 +261,7 @@ const seg = (id, items, key, after) => { const el = $(id); el.replaceChildren(..
 function buildMenu() {
   { const c = $('velato'), g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 190, 0); for (const [t, a] of [[0, .93], [470 / 760, .80], [1, 0]]) q.addColorStop(t, `rgba(4,28,34,${a})`); g.fillStyle = q; g.fillRect(0, 0, 190, 2); } // il velo dietro al menu: una striscia di 190 pixel stirata. Come sfumatura CSS sopra il lago Chrome la ricalcolava a ogni fotogramma, e su un Mac la scena si fermava sette volte al secondo
  
-  $('cred').replaceChildren(...FONTI.map(t => { const p = document.createElement('p'); p.textContent = t; return p; }));
+  $('cred').replaceChildren(...FONTI.map(t => { const p = document.createElement('p'); p.textContent = T(t); return p; }));
   { const el = $('oLang'); el.hidden = PRONTE.length < 2; el.replaceChildren(...Object.entries(LINGUE).filter(([k]) => PRONTE.includes(k)).map(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.lang = k; b.setAttribute('role', 'radio'); b.dataset.v = k; b.onclick = () => lingua(k); return b; })); }
   seg('oEq', [['solo', 'Da solo'], ['due', 'In due']], 'eq'); $('oEq').hidden = touch; seg('oMode', [['libera', 'Vela libera'], ['regata', 'Regata'], ['sfide', 'Sfide'], ['carriera', 'Carriera'], ['giorno', 'Regata del giorno'], ...(online ? [['online', 'Online']] : [])], 'mode', v => { if (v === 'giorno' || v === 'regata') { cfg.mode = 'regata'; cfg.regata = v === 'giorno' ? v : 'flotta'; } }); seg('oRole', [['timoniere', 'Timoniere'], ['prodiere', 'Prodiere']], 'role'); seg('oHold', [['helm', 'Al timoniere'], ['crew', 'Al prodiere']], 'holder'); seg('oBarca', BARCHE.map(id => [id, SCHEDE[id].nome]), 'barca'); seg('oLuogo', nomiLuoghi(), 'luogo', () => cambiato(cfg)); seg('oMarea', nomiMaree(), 'marea'); seg('oWind', [['posto', 'Del posto'], ...Object.entries(PRESETS).map(([k, p]) => [k, p.nome]), ['mio', 'Personalizzato']], 'preset', v => { cfg.wind = { ...(v === 'posto' ? luogo(posto()).usuale : PRESETS[v] || cfg.mio || cfg.wind) }; });
   mia.testi(); due.aggancia(); seg('oPer', nomi(), 'percorso'); decora($('oPer')); seg('oAvv', AVVERSARI.map(n => [n, String(n)]), 'rivali');

@@ -1130,4 +1130,6 @@ export default {
 "Secondo al cambio": "2위로 교대",
 "Terzo al cambio": "3위로 교대",
 "Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "세 팀, 팀당 두 척, 한 척이 한 구간씩. 두 번째 구간은 내 차례.",
+"Grida della folla: Gregor Quendel, «Free Crowd Cheering Sounds», opengameart.org, CC BY 4.0, accorciate e filtrate": "관중의 함성: Gregor Quendel, “Free Crowd Cheering Sounds”, opengameart.org, CC BY 4.0, 줄이고 필터 처리함",
+"Altre voci, applausi, trombe e gabbiani: registrazioni CC0 di freesound.org e opengameart.org": "그 밖의 목소리, 박수, 경적, 갈매기: freesound.org와 opengameart.org의 CC0 녹음",
 };
