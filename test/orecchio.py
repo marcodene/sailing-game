@@ -1,4 +1,4 @@
-# Si ascolta la pagina vera. Prima dal vivo: un tocco, il menu, la partenza, lo sparo, la pausa, l'arrivo, il replay, l'interruttore, e che cosa suona in ogni momento. Poi sul nastro (test/orecchio.js): livelli, picchi, buchi, giunture. In rete: due pagine e il servitore vero. uso: PORTA=8125 python3 test/orecchio.py [vivo] [rete] [nastro]
+# Si ascolta la pagina vera. Prima dal vivo: un tocco, il menu, la partenza, lo sparo, la pausa, l'arrivo, il replay, l'interruttore, e che cosa suona in ogni momento. Poi sul nastro (test/orecchio.js): livelli, picchi, buchi, giunture. In rete: due pagine e il servitore vero. uso: PORTA=8125 python3 test/orecchio.py [vivo] [rete] [nastro] [gente]
 import asyncio, sys, os, json, base64, subprocess, numpy as np
 from scipy.signal import lfilter, butter, sosfiltfilt
 from playwright.async_api import async_playwright
@@ -47,9 +47,13 @@ async def vivo(p):
     for n,c_,d in await g.evaluate(VIVO): prova(n,c_,d)
     prova('nessun errore nella pagina',not er,er[:4]); await b.close()
 
-async def nastro(p):
+async def registratore(p):
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']); g=await b.new_page(); g.on('pageerror',lambda e:print('PAGINA',str(e)[:400])); await g.goto(P+'/CREDITS.md')
     async def prendi(js): r=await g.evaluate("async js=>{ const O=await import('/test/orecchio.js'); return await (new Function('O','return ('+js+')'))(O); }",js); x=np.frombuffer(base64.b64decode(r.pop('pcm')),np.int16).reshape(-1,r['can'])/16384.; return r,x
+    return b,prendi
+
+async def nastro(p):
+    b,prendi=await registratore(p)
     r,x=await prendi("O.scena('via')"); sr=r['sr']; V,M=x[:,:2],x[:,2:4]; A=[(lufs(V[a*sr:(a+5)*sr],sr),lufs(M[a*sr:(a+5)*sr],sr)) for a in range(0,30,5)]; print('  partenza, 12 nodi. Vento e acqua / musica, ogni 5 s:',A); prova('la musica della partenza sta sempre almeno 4 LU sotto a vento e acqua',all(m<v-4 for v,m in A)); prova('e cresce',A[-1][1]>A[0][1]+5); prova('allo sparo si ferma: niente dopo 60 ms',np.abs(M[int(30.03*sr):]).max()<1e-4,db(np.abs(M[int(30.03*sr):]).max())); prova('niente passa il tetto',np.abs(x.sum(1)).max()<1 and np.abs(V+M).max()<.9,db(np.abs(V+M).max())); prova('un solo pezzo, nessun salto',[d[1] for d in r['diario']]==['via:via',None] and not r['salti'],r['diario'])
     r,x=await prendi("O.scena('fine')"); V,M=x[:,:2],x[:,2:4]; print('  arrivo:',[lufs(M[a*sr:(a+4)*sr],sr) for a in range(1,41,4)]); prova('arrivo: tetto',np.abs(V+M).max()<.9,db(np.abs(V+M).max())); prova('arrivo: dal pezzo al giro calmo senza buchi',buco(M[int(1.2*sr):],sr)<60,buco(M[int(1.2*sr):],sr)); t0=r['diario'][0][0]+12+24; prova('il giro calmo si richiude senza schiocchi',giuntura(M,sr,t0)<6,giuntura(M,sr,t0))
     r,x=await prendi("O.scena('menu')"); sr=r['sr']; print('  menu:',lufs(x[:190*sr],sr),'LUFS, poi',r['diario']); prova('menu fra -31 e -24 LUFS',-31<lufs(x[:190*sr],sr)<-24); prova('due giri senza buchi',buco(x[int(1.5*sr):int(192*sr)],sr)<80,buco(x[int(1.5*sr):int(192*sr)],sr)); t0=r['diario'][0][0]+97.95918; prova('il giro si richiude senza schiocchi',giuntura(x,sr,t0)<6,giuntura(x,sr,t0)); prova('poi tocca all\'altro',[d[1] for d in r['diario']]==['menu:ora',None,'menu:peler']); prova('menu: tetto',np.abs(x).max()<.9,db(np.abs(x).max()))
@@ -69,11 +73,22 @@ async def rete(p):
         prova('in rete nessun errore',not er,er[:3])
     finally: await b.close(); s.terminate()
 
+# la gente: ogni modo di farsi sentire dalle barche a sessanta metri, poi una partenza e un arrivo di circolo e di un mondiale
+async def gente(p):
+    b,prendi=await registratore(p); forte=lambda x,sr: max(lufs(x[i:i+int(.6*sr)],sr) for i in range(0,len(x)-int(.6*sr),int(.2*sr)))
+    r,x=await prendi("O.scena('modi')"); sr=r['sr']; V=lufs(x[:,:2],sr)
+    for i,n in enumerate(('onda','urlo','incita','ooh','bravi','festa','arriva','cortese')): g=x[i*8*sr:(i+1)*8*sr,4:6]; f=forte(g,sr); prova(f'{n}: si sente, e resta dietro alla barca',V-12<f<V+(3 if n=='festa' else 1.5),(round(f,1),V))
+    prova('gente: niente passa il tetto',np.abs(x[:,:2]+x[:,4:6]).max()<.95,db(np.abs(x[:,:2]+x[:,4:6]).max()))
+    for q in (1,3):
+        r,x=await prendi("O.scena('via',{sec:12,gente:true,S:()=>O.regata({pubblico:%d},26)})"%q); f=forte(x[4*sr:8*sr,4:6],sr); v=lufs(x[4*sr:8*sr,:2],sr); prova(f'livello {q}: allo sparo un\'onda di voci',v-13<f<v+4,(f,v)); prova(f'livello {q}: prima dello sparo e dopo dieci secondi silenzio',np.abs(x[:int(3.8*sr),4:6]).max()<.02 and np.abs(x[11*sr:,4:6]).max()<.02)
+    await b.close()
+
 async def main():
     async with async_playwright() as p:
-        q=sys.argv[1:] or ['vivo','rete','nastro']
+        q=sys.argv[1:] or ['vivo','rete','nastro','gente']
         if 'vivo' in q: print('dal vivo'); await vivo(p)
         if 'rete' in q: print('in rete'); await rete(p)
         if 'nastro' in q: print('sul nastro'); await nastro(p)
+        if 'gente' in q: print('la gente'); await gente(p)
     print(f'\n{ok} superati, {ko} falliti'); sys.exit(1 if ko else 0)
 asyncio.run(main())
