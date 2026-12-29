@@ -1109,4 +1109,6 @@ export default {
 "Fine del campo: vira!": "수역 끝: 태킹!",
 "Fine del campo: stramba!": "수역 끝: 자이빙!",
 "Onde giganti": "거대한 파도",
+"Cambio": "교대",
+"Vai!": "출발!",
 };

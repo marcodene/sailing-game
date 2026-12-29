@@ -1109,4 +1109,6 @@ export default {
 "Fine del campo: vira!": "水域の端：タック！",
 "Fine del campo: stramba!": "水域の端：ジャイブ！",
 "Onde giganti": "巨大波",
+"Cambio": "交代",
+"Vai!": "ゴー！",
 };

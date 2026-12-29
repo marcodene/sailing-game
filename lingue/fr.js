@@ -1109,4 +1109,6 @@ export default {
 "Fine del campo: vira!": "Fin de zone : vire !",
 "Fine del campo: stramba!": "Fin de zone : empanne !",
 "Onde giganti": "Vagues géantes",
+"Cambio": "Relais",
+"Vai!": "Vas-y !",
 };

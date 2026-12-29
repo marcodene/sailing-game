@@ -1109,4 +1109,6 @@ export default {
 "Fine del campo: vira!": "Reviergrenze: wenden!",
 "Fine del campo: stramba!": "Reviergrenze: halsen!",
 "Onde giganti": "Riesenwellen",
+"Cambio": "Wechsel",
+"Vai!": "Los!",
 };

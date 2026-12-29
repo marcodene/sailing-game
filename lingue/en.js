@@ -1109,4 +1109,6 @@ export default {
 "Fine del campo: vira!": "Edge ahead: tack!",
 "Fine del campo: stramba!": "Edge ahead: gybe!",
 "Onde giganti": "Giant waves",
+"Cambio": "Changeover",
+"Vai!": "Go!",
 };

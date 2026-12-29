@@ -1109,4 +1109,6 @@ export default {
 "Fine del campo: vira!": "边界：迎风转向！",
 "Fine del campo: stramba!": "边界：顺风转向！",
 "Onde giganti": "巨浪",
+"Cambio": "交接",
+"Vai!": "出发！",
 };
