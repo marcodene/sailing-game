@@ -139,7 +139,7 @@ class Schermi {
   }
   // la staffetta: finche' la squadra non ha finito si dice com'e' andata al cambio, poi il posto della squadra
   titoloSquadra(S, finita) {
-    const F = S.flotta, L = F.membri(S.io.sq), u = L[L.length - 1], T0 = F.persone.filter(q => q.turno && q.sq !== S.io.sq && q.e.time != null); if (u?.turno && u.e.done && u.e.time != null) return T(['Vince la tua squadra', 'La tua squadra è seconda', 'La tua squadra è terza'][T0.filter(q => q.e.time < u.e.time).length]); if (finita || !S.me.done) return T(this.mio?.albero ? 'Albero rotto' : 'Regata finita'); return T(['Primo al cambio', 'Secondo al cambio', 'Terzo al cambio'][this.mio?.posto - 1] || 'Regata finita');
+    const F = S.flotta; if (S.me.done && F.incompleta) return T('Squadra incompleta'); const L = F.membri(S.io.sq), u = L[L.length - 1], T0 = F.persone.filter(q => q.turno && q.sq !== S.io.sq && q.e.time != null); if (u?.turno && u.e.done && u.e.time != null) return T(['Vince la tua squadra', 'La tua squadra è seconda', 'La tua squadra è terza'][T0.filter(q => q.e.time < u.e.time).length]); if (finita || !S.me.done) return T(this.mio?.albero ? 'Albero rotto' : 'Regata finita'); return T(['Primo al cambio', 'Secondo al cambio', 'Terzo al cambio'][this.mio?.posto - 1] || 'Regata finita');
   }
   // una riga per squadra, coi nomi in ordine di frazione
   ordinatiSquadre({ barche, arrivi, ritiri }) {

@@ -1114,7 +1114,6 @@ export default {
 "corrente migliore a sinistra, dov’era {0}": "mejor corriente a la izquierda, donde estaba {0}",
 "corrente migliore dov’era {0}": "mejor corriente donde estaba {0}",
 "{0} sta arrivando: parti quando taglia la linea": "{0} está llegando: sal cuando cruce la línea",
-"I tuoi compagni sono in acqua…": "Tus compañeros están regateando…",
 "Vince la tua squadra": "Gana tu equipo",
 "La tua squadra è seconda": "Tu equipo queda segundo",
 "La tua squadra è terza": "Tu equipo queda tercero",
@@ -1132,4 +1131,6 @@ export default {
 "Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "Tres equipos de dos barcos, un relevo cada uno. Tú haces el segundo.",
 "Grida della folla: Gregor Quendel, «Free Crowd Cheering Sounds», opengameart.org, CC BY 4.0, accorciate e filtrate": "Gritos del público: Gregor Quendel, «Free Crowd Cheering Sounds», opengameart.org, CC BY 4.0, recortados y filtrados",
 "Altre voci, applausi, trombe e gabbiani: registrazioni CC0 di freesound.org e opengameart.org": "Otras voces, aplausos, bocinas y gaviotas: grabaciones CC0 de freesound.org y opengameart.org",
+"Il tuo compagno è in acqua…": "Tu compañero está regateando…",
+"Squadra incompleta": "Equipo incompleto",
 };

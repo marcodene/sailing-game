@@ -1114,7 +1114,6 @@ export default {
 "corrente migliore a sinistra, dov’era {0}": "左は潮がよかった、{0} がいた側",
 "corrente migliore dov’era {0}": "{0} のいた所は潮がよかった",
 "{0} sta arrivando: parti quando taglia la linea": "{0}がもうすぐ到着：ラインを切ったらスタート",
-"I tuoi compagni sono in acqua…": "チームメイトがレース中…",
 "Vince la tua squadra": "あなたのチームの勝利",
 "La tua squadra è seconda": "あなたのチームは2位",
 "La tua squadra è terza": "あなたのチームは3位",
@@ -1132,4 +1131,6 @@ export default {
 "Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "3チーム、各2艇、1艇1区間。あなたは第2区間。",
 "Grida della folla: Gregor Quendel, «Free Crowd Cheering Sounds», opengameart.org, CC BY 4.0, accorciate e filtrate": "観客の歓声：Gregor Quendel「Free Crowd Cheering Sounds」、opengameart.org、CC BY 4.0、短縮・フィルター処理済み",
 "Altre voci, applausi, trombe e gabbiani: registrazioni CC0 di freesound.org e opengameart.org": "その他の声、拍手、ホーン、カモメ：freesound.org と opengameart.org の CC0 録音",
+"Il tuo compagno è in acqua…": "チームメイトがレース中…",
+"Squadra incompleta": "チーム不成立",
 };

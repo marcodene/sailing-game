@@ -1114,7 +1114,6 @@ export default {
 "corrente migliore a sinistra, dov’era {0}": "왼쪽 조류가 더 좋았음, {0} 쪽",
 "corrente migliore dov’era {0}": "{0} 쪽 조류가 더 좋았음",
 "{0} sta arrivando: parti quando taglia la linea": "{0} 도착 임박: 라인을 통과하면 출발",
-"I tuoi compagni sono in acqua…": "팀 동료들이 경기 중…",
 "Vince la tua squadra": "우리 팀 우승",
 "La tua squadra è seconda": "우리 팀 2위",
 "La tua squadra è terza": "우리 팀 3위",
@@ -1132,4 +1131,6 @@ export default {
 "Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "세 팀, 팀당 두 척, 한 척이 한 구간씩. 두 번째 구간은 내 차례.",
 "Grida della folla: Gregor Quendel, «Free Crowd Cheering Sounds», opengameart.org, CC BY 4.0, accorciate e filtrate": "관중의 함성: Gregor Quendel, “Free Crowd Cheering Sounds”, opengameart.org, CC BY 4.0, 줄이고 필터 처리함",
 "Altre voci, applausi, trombe e gabbiani: registrazioni CC0 di freesound.org e opengameart.org": "그 밖의 목소리, 박수, 경적, 갈매기: freesound.org와 opengameart.org의 CC0 녹음",
+"Il tuo compagno è in acqua…": "팀 동료가 경기 중…",
+"Squadra incompleta": "팀 미완주",
 };

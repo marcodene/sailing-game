@@ -1114,7 +1114,6 @@ export default {
 "corrente migliore a sinistra, dov’era {0}": "左边水流更有利，{0} 就在那里",
 "corrente migliore dov’era {0}": "{0} 那里水流更有利",
 "{0} sta arrivando: parti quando taglia la linea": "{0}快到了：冲线后你再出发",
-"I tuoi compagni sono in acqua…": "队友正在比赛…",
 "Vince la tua squadra": "你的队伍获胜",
 "La tua squadra è seconda": "你的队伍获得第二名",
 "La tua squadra è terza": "你的队伍获得第三名",
@@ -1132,4 +1131,6 @@ export default {
 "Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "三支队伍，每队两条船，每船跑一棒。你跑第二棒。",
 "Grida della folla: Gregor Quendel, «Free Crowd Cheering Sounds», opengameart.org, CC BY 4.0, accorciate e filtrate": "人群欢呼声：Gregor Quendel，“Free Crowd Cheering Sounds”，opengameart.org，CC BY 4.0，经剪短和滤波",
 "Altre voci, applausi, trombe e gabbiani: registrazioni CC0 di freesound.org e opengameart.org": "其他人声、掌声、号角和海鸥声：来自 freesound.org 和 opengameart.org 的 CC0 录音",
+"Il tuo compagno è in acqua…": "队友正在比赛…",
+"Squadra incompleta": "队伍不完整",
 };
