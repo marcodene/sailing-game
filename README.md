@@ -81,6 +81,8 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | `js/world.js`, `water.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `vele49.js`, `sailor3d.js`, `motion.js`, `mosse.js`, `trapezio.js`, `ingombri.js`, `mare.js`, `lontane.js`, `leggera.js`, `telo.js`, `fx.js`, `post.js` | Everything you see |
 | `js/contatto.js`, `scia.js`, `lame.js` | What touches the water, and how the water answers: waves, foam, sheets of spray |
 | `js/ui.js`, `input.js`, `audio.js`, `lingua.js`, `lingue/` | Interface, controls, sound, languages |
+| `js/musica.js`, `data/suoni/`, `tools/musica/` | The music: which piece, when, how loud (menu, last 30 seconds, finish, pause; never in a race, in the replay or in the videos). Original pieces, rendered to files by the Python scripts in `tools/musica` |
+| `js/tribuna.js`, `pubblico.js`, `tifo.js`, `data/gente.json` | The people watching (option `pubblico`, 0 to 3): where their boats stay, how they get out of the way and when they cheer; what you see; what you hear, from real recordings (`CREDITS.md`). The race never knows they are there |
 | `data/` | Boats, crew and terrain, made by the scripts in `tools/`. The 49er (`49er.json` and two pictures, 1.4 MB) is downloaded only when somebody chooses it |
 | `data/barche/` | 3D models and measures of 49er, ILCA 7 and Optimist. The game uses the first, the other two not yet: [docs/BARCHE.md](docs/BARCHE.md) |
 | `vendor/` | three.js |
@@ -108,6 +110,8 @@ node test/onde.test.mjs       # surfing, nosedives, jumps, weight fore and aft, 
 node test/randa.test.mjs      # mainsail with the gennaker up: tell-tales, advice, the computer's rudder
 node test/forma.test.mjs      # the sails you see have the shape the physics is computing; every trim advice has something to see
 node test/session.test.mjs    # rules, messages
+node test/musica.test.mjs     # the music: what plays when, never two pieces, countdowns of any length end at the gun, silence in the race, missing files
+node test/pubblico.test.mjs   # the people watching: outside the course, never hit, the race does not notice, when and from where they are heard
 node test/gioco.test.mjs      # whole games played by a simulated person
 node test/duo.test.mjs        # two people on one keyboard
 node test/sfide.test.mjs      # the challenges: same conditions every time, every ending, medals are earned and gold is possible
@@ -133,7 +137,7 @@ node test/torneo.test.mjs     # club series: published results recomputed, crews
 npm run prove-rete            # rooms, referee, whole online races
 ```
 
-`test/scenes.py` with `test/play.py` takes pictures of the real page. `test/occhi.py` does the same through the eyes of the sailors, `test/acqua_foto.py` takes pictures and films of the water in repeatable scenes, `test/scuffia.py` capsizes in nine ways and watches every frame, live and in the replay, `test/sfide_mani.py`, `test/carriera_mani.py` and `test/barca_mani.py` play the challenges, a whole championship and «La mia barca» with real keys and clicks. They need Python, Playwright and Chrome. `test/misura.html` measures the cost of a frame on your own machine; both can put another copy of the game beside this one.
+`test/orecchio.py` listens to the real page: what plays at each moment, live and online, then levels, peaks, gaps and loop joints on a tape. `test/scenes.py` with `test/play.py` takes pictures of the real page. `test/occhi.py` does the same through the eyes of the sailors, `test/acqua_foto.py` takes pictures and films of the water in repeatable scenes, `test/scuffia.py` capsizes in nine ways and watches every frame, live and in the replay, `test/sfide_mani.py`, `test/carriera_mani.py` and `test/barca_mani.py` play the challenges, a whole championship and «La mia barca» with real keys and clicks. They need Python, Playwright and Chrome. `test/misura.html` measures the cost of a frame on your own machine; both can put another copy of the game beside this one.
 
 ## Credits
 
