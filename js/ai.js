@@ -87,7 +87,7 @@ export class Computer {
   // cio' che vede e sente, in ritardo
   sense() {
     const b = this.b, N = Math.max(1, Math.round(this.k.delay / (DT * 4)));
-    this.buf.push({ phi: b.sb, p: b.vsb, TWA: b.TWA, AWA: b.AWA, AWS: b.AWS, tws: b.w.tws, twd: b.w.twd, psi: b.psi, r: b.r, u: b.u, K: b.q.heel, curl: b.curl[2], cur1: b.curl[1], gt: b.al.genTop, mode: b.mode, prua: b.prua + .35 * Math.min(0, b.pitchV) * -1.2, fase: b.w0.fase, alta: b.w0.alta, rel: b.rel ?? -1, corre: b.mare && b.mare.lungo > 0 ? this.corre() : undefined, pende: b.pende });
+    this.buf.push({ phi: b.sb, p: b.vsb, TWA: b.TWA, AWA: b.AWA, AWS: b.AWS, tws: b.w.tws, twd: b.w.twd, psi: b.psi, r: b.r, u: b.u, K: b.q.heel, curl: b.curl[2], cur1: b.curl[1], gt: b.al.genTop, mode: b.mode, prua: b.prua + .35 * Math.min(0, b.pitchV) * -1.2, fase: b.w0.fase, alta: b.w0.alta, pi: b.pitch, rel: b.rel ?? -1, corre: b.mare && b.mare.lungo > 0 ? this.corre() : undefined, pende: b.pende });
     if (this.buf.length > N + 1) this.buf.shift();
     const o = this.buf[0]; if (o.done === undefined) { o.done = 1; o.phi += clamp(o.p, -1.2, 1.2) * this.k.delay * this.k.pred; if (o.corre !== undefined) this.vedeOnda(o); } return o; // anticipa: sa dove sta andando la barca
   }
@@ -173,7 +173,7 @@ export class Computer {
     } else if (g.mode === 'lasco') {
       const gen = b.hoist > .5, ks = this.twsS / KN; twa = g.twa || (gen ? dnTWA(ks, this.P) + (this.dn0 || 0) * D : senza(this.P, ks, 140));
       if (gen && !g.twa && this.onda) { const O = this.uso.onda, t = this.onda === 'poggia' ? O.giu(ks) * D : O.su(ks) * D - (b.onPlane || ks < 7.9 || !this.ctl.aft || this.dopoT !== 'strambata' || this.manT > 25 ? 0 : clamp((this.ondaT - 8) * 1.2, 0, 8) * D); /* appena strambato: se dopo otto secondi la planata non riparte si orza ancora un poco, finche' riparte */ this.ondaA = this.ondaA === undefined ? Math.abs(s.TWA) : this.ondaA + clamp(t - this.ondaA, -13 * D * dt, 10 * D * dt); twa = this.ondaA; } else this.ondaA = undefined;
-      if (gen || this.uso.ruota) { const R = this.uso.ruota || RUOTA; twa += (clamp((heel + R[6] * -s.p * (Math.sign(s.TWA) || 1) / D - R[0]) * R[1], 0, R[2]) - clamp((-heel - R[6] * -s.p * (Math.sign(s.TWA) || 1) / D - R[3]) * R[4], 0, R[5])) * D - (gen ? clamp((Math.abs(s.AWA) / D - 97) * .55, 0, 20) * D : 0); } // poggia se sbanda troppo, orza se l'apparente scappa a poppa
+      if (gen || this.uso.ruota) { const R = this.uso.ruota || RUOTA; twa += (clamp((heel + R[6] * -s.p * (Math.sign(s.TWA) || 1) / D - R[0]) * R[1], 0, R[2]) - clamp((-heel - R[6] * -s.p * (Math.sign(s.TWA) || 1) / D - R[3]) * R[4], 0, R[5])) * D - (gen ? clamp((Math.abs(s.AWA) / D - 97) * .55, 0, this.uso.scalda ? lerp(this.uso.scalda[0], this.uso.scalda[1], smooth(14, 18, ks)) : 20) * D : 0); } // poggia se sbanda troppo, orza se l'apparente scappa a poppa
       if (gen && !this.onda && (b.onPlane || this.plan)) twa -= clamp((4.5 - s.u) * 9, 0, 11) * D;         // vicino alla soglia orza per restare in planata
       twa += this.dAr; this.twaB = twa; twa = clamp(twa + this.dW, 100 * D, 165 * D);
     } else { twa = g.twa; if (b.K.dueFili && twa && !b.manca) { const q = Math.abs(s.TWA); if (this.rottaL === undefined || kn < 9) this.rottaL = q; this.rottaL += clamp(twa - this.rottaL, -14 * D * dt, 26 * D * dt); if (kn >= 9) twa = this.rottaL; } if (twa > 100 * D && b.hoist > .5) twa += clamp((heel - 8) * 1.7, 0, 25) * D; else if (twa > 84 * D && this.uso.ruota) twa += (clamp((heel - 6) * 2, 0, 28) - clamp((-heel - 3) * 2, 0, 20)) * D; else twa -= clamp((heel - 12) * 1, 0, 14) * D; this.twaB = twa; twa += this.dW; }
@@ -482,7 +482,8 @@ export class Computer {
       this.gF = this.gF === undefined ? a.gen : this.gF + (a.gen - this.gF) * Math.min(1, dt / (.12 / k.trim)); let g = this.gF + (this.gB ?? (.02 + .025 * smooth(12, 16, s.tws / KN)) * this.mosso) + this.nz.g * .015 / Math.max(.6, k.trim);
       if (heel > (this.ctl.rud ? 14 : 18)) g -= .22; if (heel > 25 && Math.abs(s.TWA) < 112 * D) g = Math.min(g, .06); if (stra ? stra.e < 24 : this.turning === 'strambata') g = GT.gen; if (b.hoist < 1 && b.hoist > 0) g = Math.max(.2, a.gen);
       if (b.K.dueFili && giraP && heel > 14 && !(stra && stra.e > 0)) { g = Math.min(g, .05); } if (b.K.dueFili) { this.molla = heel > 30 || heel > 20 && Math.abs(s.TWA) < 105 * D ? true : heel < 17 ? false : !!this.molla; if (this.molla) g = 0; } // in straorza si lascia andare tutto, e si ricazza quando la barca e' di nuovo in piedi
-      c.gen = slow(c.gen, clamp(g, 0, 1), this.molla ? 5 : .9 * k.trim);
+      { const Z = this.uso.tuffo, x = s.pi / D; this.tuffo = !!Z && b.hoist > .5 && (this.tuffo ? x < -Z[1] : x < -Z[0] && s.prua > Z[2]); if (this.tuffo) g = Math.min(g, Z[3]); } // la prua va sotto: chi ha in mano la scotta del gennaker la lascia correre subito, e la riprende quando la prua torna su. Tenendola la barca fa la capriola
+      c.gen = slow(c.gen, clamp(g, 0, 1), this.molla || this.tuffo ? 5 : .9 * k.trim);
     }
     // issata e ammainata
     if (this.ctl.hoist) {
@@ -660,7 +661,8 @@ export class Race {
     const da = A[0] - a, dr = A[1] - r, dist = Math.hypot(da, dr);
     // angolo della meta rispetto al vento medio; positivo = vento da dritta (la meta e' a sinistra)
     const shift = wrap((b.ar.twd || b.w.twd) - this.dir), T = wrap(Math.atan2(-dr, da) + shift * .8), aT = Math.abs(T), sT = Math.sign(T) || 1;
-    ai.noGen = !(e.leg === 'poppa' && e.wp === 0 && dist > (62 + b.u * 3) * (M?.giu ?? 1)) || (e.leg === 'poppa' && a < -this.low + 20) || troppo(b, ai.twsS || b.w.tws);
+    if (ai.prima > 0 && e.leg === 'poppa' && e.wp === 0) { g.mode = 'lasco'; g.twa = null; g.side = -side; return; } // ha gia' deciso di strambare e sta ammainando: non ci ripensa, se no riissa, passa la layline e ricomincia
+    const q = b.scheda.marinaio?.giu; ai.noGen = !(e.leg === 'poppa' && e.wp === 0 && dist > (q ? q[0] + b.u * q[1] : 62 + b.u * 3) * (M?.giu ?? 1)) || (e.leg === 'poppa' && a < -this.low + 20) || troppo(b, ai.twsS || b.w.tws);
     if (e.wp === 1) { g.side = sT; g.mode = 'libero'; g.twa = clamp(aT, up, 160 * D); if (g.twa <= up + .03) { g.mode = 'bolina'; g.twa = null; } if (sT !== side && aT > 150 * D) g.side = sT; return; }
     if (aT < 95 * D && (e.leg !== 'poppa')) {
       g.mode = 'bolina'; const lay = up + 4.5 * D;
@@ -671,8 +673,9 @@ export class Race {
       }
     } else {
       const dn = b.hoist > .5 ? (ai.tecNow === 'onda' ? 131 * D : dnTWA((ai.twsS || b.w.tws) / KN, b.scheda)) : senza(b.scheda, (ai.twsS || b.w.tws) / KN, 138); g.mode = 'lasco';
-      const lay = dn - 5 * D, V = Math.max(1.5, b.u), T2 = e.leg === 'poppa' ? wrap(Math.atan2(-dr, da + V * (6.5 - 2.5 * smooth(2.5, 6, V))) + shift * .8) : T, s2 = Math.sign(T2) || 1; // T2: la meta vista da dove si sara' a strambata finita, piu' sotto
+      const lay = dn - 5 * D, V = Math.max(1.5, b.u), T2 = e.leg === 'poppa' ? wrap(Math.atan2(-dr, q && e.wp === 0 ? Math.min(da + V * (6.5 - 2.5 * smooth(2.5, 6, V)), -5) : da + V * (6.5 - 2.5 * smooth(2.5, 6, V))) + shift * .8) : T, s2 = Math.sign(T2) || 1; // T2: la meta vista da dove si sara' a strambata finita, piu' sotto
       if (sT === side && aT < lay) { g.mode = 'libero'; g.twa = Math.max(aT, 80 * D); g.side = side; }
+      else if (q && e.leg === 'poppa' && ai.noGen && dist < 90 && (sT === side && aT < 168 * D || side < 0 && r + .3 * (a + this.low) < 7)) { g.mode = 'libero'; g.twa = sT === side ? Math.min(aT, 160 * D) : 163 * D; g.side = side; } // il gennaker scende e la boa e' li' sotto: ci si va diritti anche se e' bassa, senza due strambate in trenta metri
       else { const x = (r - 12) / Math.max(30, (a + this.low) * Math.tan(Math.PI - dn)); g.side = side; if (s2 !== side && Math.abs(T2) < lay + 2 * D && ai.manT > 5) g.side = -side; else if (Math.abs(r) > 140 && Math.sign(r) === -side && ai.manT > 8) g.side = -side; else if (M?.poppa && e.leg === 'poppa' && ai.manT > 11 && dist > 90 && !b.genBusy && (side > 0 ? x < M.poppa[0] : x > M.poppa[1])) g.side = -side; }
     }
 
