@@ -4,6 +4,12 @@ import argparse, json, math, sys, time
 from playwright.sync_api import sync_playwright
 P = argparse.ArgumentParser(); P.add_argument('--url', default='http://127.0.0.1:8131'); P.add_argument('--urlb', default=''); P.add_argument('--dir', default='/tmp/i'); P.add_argument('--lingua', default='en'); P.add_argument('--barca', default='29er'); P.add_argument('--sec', type=float, default=40); o = P.parse_args(); NO = []
 def v(n, c): print(('  ' if c else 'NO  ') + n, flush=True); c or NO.append(n)
+def aspetta(g, js, sec): # vero appena la cosa succede, falso se non succede entro sec secondi: con la macchina carica un'attesa fissa mente
+    t = time.time()
+    while time.time() - t < sec:
+        if g.evaluate(js): return True
+        time.sleep(.2)
+    return False
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--no-first-run', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows']); er = []
     def apri(nome, url, w=1280, h=720, tocco=False):
@@ -23,7 +29,7 @@ with sync_playwright() as p:
     time.sleep(o.sec); GIRO = [g.evaluate('Math.round(__v.online.filo.rtt)') for g in (A, B)]
     ra, rb = A.evaluate('__reg'), B.evaluate('__reg'); d = [math.hypot(ra[k][0] - rb[k][0], ra[k][1] - rb[k][1]) for k in ra if k in rb]; d.sort(); h = sorted(abs(ra[k][2] - rb[k][2]) for k in ra if k in rb); v(f'le due pagine, giro {GIRO[0]} e {GIRO[1]} ms: {len(d)} passi uguali, posizione mediana {d[len(d) // 2] * 1000:.0f} mm, 95% {d[int(len(d) * .95)] * 1000:.0f} mm, sbandamento 95% {h[int(len(h) * .95)]:.1f}°', len(d) > 100 and d[int(len(d) * .95)] < .15); y = sorted(max(abs(ra[k][3] - rb[k][3]), abs(ra[k][4] - rb[k][4])) for k in ra if k in rb); v(f'i due corpi nello stesso posto: 95% entro {y[int(len(y) * .95)] * 100:.0f} cm; timoniere al trapezio in {sum(1 for k in ra if ra[k][5] > .5) * 100 // len(ra)}% dei passi', y[int(len(y) * .95)] < .25); v('il prodiere e’ dallo stesso lato e naviga', A.evaluate('__v.S.b.mode') == B.evaluate('__v.S.b.mode'))
     for g, n in ((A, 'ga1'), (B, 'ga2'), (C, 'ga3')): g.evaluate("() => { __v.shot(); }"); time.sleep(.2); foto(g, n)
-    B.evaluate("__v.act('pause')"); time.sleep(1.5); v('prodiere al menu: c’e’ il computer', A.evaluate("!__v.S.insieme && __v.S.ai.ctl.crewY")); A.evaluate("() => { __v.shot(); }"); foto(A, 'ga4'); foto(B, 'ga5'); B.evaluate("__v.act('pause')"); time.sleep(1.2); v('torna', A.evaluate("__v.S.insieme"))
+    B.evaluate("__v.act('pause')"); time.sleep(1.5); v('prodiere al menu: c’e’ il computer', A.evaluate("!__v.S.insieme && __v.S.ai.ctl.crewY")); A.evaluate("() => { __v.shot(); }"); foto(A, 'ga4'); foto(B, 'ga5'); B.evaluate("__v.act('pause')"); time.sleep(1.2); v('torna', aspetta(A, '!!__v.S.insieme', 20))
     v('in pausa, in rete, niente replay', B.evaluate("document.getElementById('pvedi').hidden")); FINE = "() => { __v.S.over = { late: false, albero: false, time: 99, posto: 1, win: true, caps: 0 }; __v.finish(); }"
     for g, n in ((A, 'timoniere'), (B, 'prodiere')): # a regata finita ognuno dei due la rivede e ne fa un video, e la stanza va avanti
         g.evaluate(FINE); r = json.loads(g.evaluate("async () => { const v = __v, r = v.replay, T = (await import('/js/lingua.js')).T, q = [...document.querySelectorAll('#ebtn button')].find(q => q.textContent === T('Rivedi')); if (!q) return '{}'; q.click(); const st = v.state, V = r.vera, t = V.b.t, c = r.clip; c.scala = 1 / 6; c.fps = 10; for (let i = 0; i < 4; i++) { v.render(r.avanza(.03)); await new Promise(f => setTimeout(f, 120)); } const altri = r.finta.altri.length; c.apri(); r.giro = [r.giro[0], r.giro[0] + 2]; await c.fai(); const o = { st, va: V.b.t - t, fase: c.fase, kB: c.file ? c.file.size / 1e3 : 0, altri }; r.esci(); r.esci(); return JSON.stringify({ ...o, dopo: v.state, S: v.S === V }); }"))

@@ -54,6 +54,6 @@ with sync_playwright() as p:
         else: c[1].evaluate("__v.online.filo.manda({t:'conf',conf:{tipo:'regata',conto:3,prove:Math.max(2,__v.online.S0.conf.prove)}})"); c[1].evaluate("__v.online.filo.manda({t:'via',forza:1})")
         time.sleep(.6)
     time.sleep(1); S = [y[1].evaluate(STATO) for y in G if y[1].evaluate("__v.online.stanza")]; print(f'  {o.mosse} mosse in {time.time() - t0:.0f} s: {dict(fatto)}; prove corse {prove}\n  pulsanti: {dict(testi.most_common(40))}'); v('alla fine il torneo si finisce, con la stessa classifica per tutti', ok and len({s['Q'] for s in S}) == 1, S); v('mai due classifiche diverse', diversi == 0, diversi); v('niente testi rotti, e a schermo la classifica dei conti', not guai, guai.most_common(5)); v('nessun errore nelle pagine', not er, er[:5])
-    if o.dir: G[0][1].screenshot(path=o.dir + '/scimmie_stanza.jpg', type='jpeg', quality=88)
+    if o.dir: G[0][1].screenshot(path=o.dir + '/scimmie_stanza.jpg', type='jpeg', quality=88, timeout=120000)
     br.close()
 print('tutto bene' if not NO else f'{len(NO)} cose da guardare'); sys.exit(1 if NO else 0)

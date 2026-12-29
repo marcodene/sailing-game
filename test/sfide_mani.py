@@ -15,7 +15,7 @@ async def main(out, parte):
         async def apri():
             await g.goto('http://localhost:' + os.environ.get('PORTA', '8125') + '/index.html'); await g.wait_for_function("window.__v&&document.getElementById('load').hidden", timeout=120000); await J("()=>{const v=__v;v.hold(true);v.cfg.quality='bassa';v.cfg.sound=false;v.setQ()}")
         async def foto(n):
-            if out: await J("()=>{if(__v.state==='play')__v.shot();else for(let i=0;i<6;i++)__v.render(.016)}"); await g.wait_for_timeout(300); await g.screenshot(path=f'{out}/{n}.jpg', type='jpeg', quality=88)
+            if out: await J("()=>{if(__v.state==='play')__v.shot();else for(let i=0;i<6;i++)__v.render(.016)}"); await g.wait_for_timeout(300); await g.screenshot(path=f'{out}/{n}.jpg', type='jpeg', quality=88, timeout=120000)
         testo = lambda q: J("q=>document.querySelector(q)?.textContent||''", q)
         # la partita va avanti senza disegnare, portata dal computer; f: che cosa fare a ogni decimo
         corri = lambda sec, pilota=True: J("([sec,p])=>{const S=__v.S;S.pilota(p);for(let i=0;i<sec*120&&!S.over;i++){S.step(1/120,S.duo?{timoniere:{},prodiere:{}}:{});S.ev.length=0}S.msgs.length=0;return !!S.over}", [sec, pilota])

@@ -17,7 +17,7 @@ with sync_playwright() as p:
         g = c.new_page(); g.on('pageerror', lambda e: er.append(nome + ' ' + str(e)[:400])); g.on('console', lambda m: er.append(nome + ' ' + m.text[:300]) if m.type == 'error' and 'ERR_' not in m.text and 'WebSocket' not in m.text else None); g.goto(url); g.wait_for_function("window.__v && __v.state==='menu' && __v.online", timeout=240000); return g
     def foto(g, n, lago=False):
         if lago and o.foto: g.evaluate("() => { __v.shot(); }"); time.sleep(.3)
-        g.screenshot(path=f'{o.dir}/{n}.jpg', type='jpeg', quality=88)
+        g.screenshot(path=f'{o.dir}/{n}.jpg', type='jpeg', quality=88, timeout=120000)
     T = lambda g, *t: g.evaluate("async t => (await import('/js/lingua.js')).T(...t)", list(t)); carte = lambda g: g.evaluate("[...document.querySelectorAll('.rsala .sfide button')].map(b => b.dataset.v)")
     def partiti(L):
         for k, g in enumerate(L): g.wait_for_function("__v.S?.flotta?.gioco && __v.state==='play'", timeout=60000)
