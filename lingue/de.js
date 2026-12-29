@@ -988,4 +988,7 @@ export default {
 "Nessun errore sopra i {0} s: {1} s persi un po’ alla volta": "Kein Fehler über {0} s: {1} s nach und nach verloren",
 "{0}, {1} volte": "{0}, {1} Mal",
 "Sfide e regata del giorno si fanno col 29er.": "Challenges und Regatta des Tages segelt man im 29er.",
+"Musica": "Musik",
+"Accesa": "An",
+"Spenta": "Aus",
 };

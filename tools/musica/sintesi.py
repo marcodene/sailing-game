@@ -289,6 +289,10 @@ class Pezzo:
         if not s.giro: return f(x)
         n = min(s.L, sec(prima)); return f(np.r_[x[-n:], x, x[:sec(.05)]])[n:n + s.L]
 
+    def passa(s, x, lo=None, hi=None, ord=2):
+        """il taglio di una pista: anche i filtri devono fare il giro, se no alla giuntura si sente uno scatto"""
+        return s.in_giro(lambda y: passa(y, lo, hi, ord), x, 1.)
+
     def ondeggia(s, x, prof=.0035, base=.011, giri=None, mix=.5, voci=2):
         """chorus: copie che arrivano un po' prima e un po' dopo. giri: quante oscillazioni in tutto il pezzo (intere, cosi' il cerchio si chiude)"""
         N = len(x); giri = giri or max(1, int(round(.55 * N / SR))); i = np.arange(N); o = x * (1 - mix * .5)

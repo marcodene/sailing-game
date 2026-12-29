@@ -988,4 +988,7 @@ export default {
 "Nessun errore sopra i {0} s: {1} s persi un po’ alla volta": "No mistake over {0} s: {1} s lost bit by bit",
 "{0}, {1} volte": "{0}, {1} times",
 "Sfide e regata del giorno si fanno col 29er.": "Challenges and the race of the day are sailed in the 29er.",
+"Musica": "Music",
+"Accesa": "On",
+"Spenta": "Off",
 };

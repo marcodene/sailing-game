@@ -988,4 +988,7 @@ export default {
 "Nessun errore sopra i {0} s: {1} s persi un po’ alla volta": "没有超过 {0} 秒的失误：一点点丢了 {1} 秒",
 "{0}, {1} volte": "{0}，{1} 次",
 "Sfide e regata del giorno si fanno col 29er.": "挑战和每日竞赛都使用 29er。",
+"Musica": "音乐",
+"Accesa": "开",
+"Spenta": "关",
 };

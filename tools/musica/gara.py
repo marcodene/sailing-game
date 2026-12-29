@@ -36,7 +36,7 @@ def via():
     ARM = ['Em9', 'Em9', 'G/E', 'Em9'] * 2 + ['Em9', 'Em9', 'G6', 'D/F#', 'Gmaj9', 'A9sus', 'Bm7', 'Gmaj9', 'A9sus', 'A9sus', 'A7']; T0 = 5 # la battuta 5 e' a trenta secondi dallo sparo
     for b in range(1, 20):
         k = b if b > 8 else (b - 1) % 4 + 5; u = np.clip((b - 9) / 10, 0, 1); bas, n = A[ARM[b - 1]]; r = np.random.default_rng(100 + k); s = -30 + (b - 5) * 2 # secondi allo sparo
-        ap = np.interp(b, [1, 8, 12, 15, 19, 20], [520, 560, 950, 1500, 3000, 4600]); P.metti('tappeto', tappeto(n, 2.03, ap, 1.12, 11, 'sega', .22, .7, k), P.a(b) - sec(.03))
+        ap = np.interp(b, [1, 8, 12, 15, 19, 20], [520, 560, 950, 1500, 3000, 4600]); P.metti('tappeto', tappeto(n, 2.03, ap, 1.12, 11, 'sega', .22, .7, k), P.a(b) - (0 if b in (1, 5, 9) else sec(.03)))
         if b >= 13: P.metti('coro', coro(n[-3:], 1.98, 1, 'o' if b < 17 else 'a', .3, .6, k), P.a(b) - sec(.03), db(np.interp(b, [13, 19], [-8, 0])))
         # il battito: ottavi di basso su una nota sola, il filtro si apre
         for p in range(0, 16, 2):
@@ -105,9 +105,9 @@ def colpi(P, X, casse, b, cassa_=(0, 4, 8, 12), mani_=(4, 12), piatti=1., aperti
     if cemb: [P.metti('piatti', X['TB'][i // 4 % 2], P.a(b, i), .34 * (1 if i % 8 == 4 else .6), -.35) for i in (0, 4, 8, 12)]
 
 
-def sotto(P, b, nome, ap=1700, bassi=((0, 0, 1.7), (2, 0, 1.5), (4, 12, 1.5), (6, 0, 1.6), (8, 0, 1.7), (10, 7, 1.5), (12, 12, 1.5), (14, 0, 1.6)), spr=True, lungo=2.03, coda=1.2, tag=700):
+def sotto(P, b, nome, ap=1700, bassi=((0, 0, 1.7), (2, 0, 1.5), (4, 12, 1.5), (6, 0, 1.6), (8, 0, 1.7), (10, 7, 1.5), (12, 12, 1.5), (14, 0, 1.6)), spr=True, lungo=2.03, coda=1.2, tag=700, rilb=.07):
     bas, n = A[nome]; M = sorted(nota(q) for q in n); P.metti('tappeto', tappeto(n, lungo, ap, 1.2, 11, 'sega', .12, coda, b), P.a(b) - sec(.02)); P.metti('aria', tappeto([m + 12 for m in M[-3:]], lungo, 3400, 1.1, 14, 'triang', .2, coda, b + 60), P.a(b))
-    for p, i, d in bassi: m = nota(bas) + i; m -= 12 if m > 52 else 0; P.metti('basso', basso(m, d * P.s16 / SR * .92, .95 if p % 8 == 0 else .8, tag, .5, b * 5 + p), P.a(b, p))
+    for p, i, d in bassi: m = nota(bas) + i; m -= 12 if m > 52 else 0; P.metti('basso', basso(m, d * P.s16 / SR * .92, .95 if p % 8 == 0 else .8, tag, .5, b * 5 + p, rilb if d > 8 else .07, .25 if d < 8 else 1.1), P.a(b, p))
     if spr:
         sc = (M + [q + 12 for q in M])[:8]; S1 = [0, 2, 4, 5, 3, 4, 2, 5, 1, 3, 5, 6, 2, 4, 3, 6]
         for i in range(16): P.metti('spruzzi', pizzico(sc[S1[i] % len(sc)], .1, [1, .45, .6, .5][i % 4], 2600, 240, .11, b * 16 + i, 'sega', 7, .15), P.a(b, i), 1, .55 * np.sin(i * 2.4 + b))
@@ -124,7 +124,7 @@ def vinta():
     P.metti('coro', coro(A['Bm7'][1][-3:], 2, 1, 'a', .2, .5, 1), P.a(3)); P.metti('coro', coro(A['G6'][1][-3:], 2, 1, 'a', .2, .5, 2), P.a(4)); P.metti('coro', coro(['A4', 'D5', 'F#5'], 3.2, 1, 'a', .1, 2., 3), P.a(5), 1.2)
     canta(P, 1, [(0, 'A4', 2), (2, 'D5', 2), (4, 'E5', 2), (6, 'F#5', 4), (10, 'A5', 3), (13, 'F#5', 3), (16, 'E5', 6), (22, 'F#5', 2), (24, 'A5', 8), (32, 'A4', 2), (34, 'D5', 2), (36, 'E5', 2), (38, 'F#5', 4), (42, 'A5', 3), (45, 'B5', 3), (48, 'B5', 4), (52, 'A5', 4), (56, 'B5', 4), (60, 'C#6', 4), (64, 'D6', 18)], 1., True, TERZA, 1., True, 1)
     for p, q, v in ((8, 'a', .6), (9, 'a', .5), (10, 'm', .7), (11, 'm', .6), (12, 'b', .8), (13, 'b', .7), (14, 'b', .9)): P.metti('toni', X['T'][q], P.a(4, p), v, {'a': -.3, 'm': .05, 'b': .35}[q])
-    sotto(P, 5, 'Dadd9', 1500, ((0, 0, 14),), False, 3.6, 2.2, 520); larghi(P, 5, 'Dadd9', ((0, 20),), 1., 3600, True); K.append((P.a(5), 1)); P.metti('cassa', X['K'], P.a(5)); P.metti('rullante', X['RH'], P.a(5), .8); P.metti('rullante', X['C'][0], P.a(5), .7)
+    sotto(P, 5, 'Dadd9', 1500, ((0, 0, 18),), False, 3.6, 2.2, 520, 1.6); larghi(P, 5, 'Dadd9', ((0, 20),), 1., 3600, True); K.append((P.a(5), 1)); P.metti('cassa', X['K'], P.a(5)); P.metti('rullante', X['RH'], P.a(5), .8); P.metti('rullante', X['C'][0], P.a(5), .7)
     for i, m in enumerate(['A5', 'F#5', 'E5', 'D5', 'A4', 'F#5', 'E5', 'A4']): P.metti('risposta', vetro(nota(m) + (12 if i < 5 else 0), .5, .8 - .07 * i, 2., i, 3.), P.a(5, 6 + i * 3), 1, .5 if i % 2 else -.5)
     piatti(P, X, ((1, 1.), (3, .5), (5, 1.1))); P.metti('mare', onda(3.5, .12, 250, 4200, 8), P.a(5)); return banco(P, K, LIVELLI(P, (P.a(1), P.a(4))), 5., 1., 6)
 
@@ -136,7 +136,7 @@ def piazzata():
     larghi(P, 3, 'Em9', TTD, .6, 2600); larghi(P, 4, 'A9sus', TTD[:4], .65, 3000)
     canta(P, 1, [(0, 'A4', 2), (2, 'D5', 2), (4, 'E5', 2), (6, 'F#5', 4), (10, 'A5', 3), (13, 'F#5', 3), (16, 'E5', 6), (22, 'F#5', 2), (24, 'D5', 6), (32, 'B4', 2), (34, 'D5', 2), (36, 'E5', 2), (38, 'F#5', 4), (42, 'G5', 3), (45, 'F#5', 3), (48, 'E5', 6), (54, 'D5', 2), (56, 'E5', 8), (64, 'D5', 14)], .95, False, TERZA, 1., False, 2)
     for p, q, v in ((10, 'a', .5), (12, 'm', .6), (14, 'b', .75)): P.metti('toni', X['T'][q], P.a(4, p), v, {'a': -.3, 'm': .05, 'b': .35}[q])
-    sotto(P, 5, 'Dadd9', 1200, ((0, 0, 14),), False, 2.6, 2.2, 420); larghi(P, 5, 'Dadd9', ((0, 14),), .6, 2200, True); K.append((P.a(5), 1)); P.metti('cassa', X['K'], P.a(5), .8); P.metti('rullante', X['C'][1], P.a(5), .5)
+    sotto(P, 5, 'Dadd9', 1200, ((0, 0, 13),), False, 2.6, 2.2, 420, 1.4); larghi(P, 5, 'Dadd9', ((0, 14),), .6, 2200, True); K.append((P.a(5), 1)); P.metti('cassa', X['K'], P.a(5), .8); P.metti('rullante', X['C'][1], P.a(5), .5)
     piatti(P, X, ((1, .7), (5, .7))); P.metti('mare', onda(3.2, .15, 250, 3000, 9) * .7, P.a(5)); return banco(P, K, LIVELLI(P, (P.a(1), P.a(4))), 4.5, 1., 5)
 
 
@@ -148,10 +148,10 @@ def ultima():
         for i, m in enumerate(M): P.metti('rodi', rodi(m, 1.9, .7 * (.9 + .15 * r.random()), i), P.a(b) + i * sec(.016), 1, (i - 2) * .18)
         for k, p in enumerate((3, 6, 10, 13)): P.metti('corda', corda((M + [M[1] + 12])[(k * 2 + b) % 6], .5, .55, .4, 2., .2, b * 5 + k), P.a(b, p) + int(r.normal(0, 120)), 1, .5 * np.sin(k * 2.3 + b))
         for i in range(0, 16, 2): P.metti('uova', uovo(.11, .8 if i % 8 == 4 else .4, b * 16 + i), P.a(b, i), 1, -.4)
-    M = [nota(q) for q in A['Dadd9'][1]]; P.metti('tappeto', tappeto(M, 2.4, 1000, 1.2, 9, 'morbida', .3, 2.2, 7), P.a(4) - sec(.05)); P.metti('basso', basso('D2', 2., .7, 280, .5, 4, .6, .8), P.a(4))
+    M = [nota(q) for q in A['Dadd9'][1]]; P.metti('tappeto', tappeto(M, 2.4, 1000, 1.2, 9, 'morbida', .3, 2.2, 7), P.a(4) - sec(.05)); P.metti('basso', basso('D2', 2., .7, 280, .5, 4, 1.4, .8), P.a(4))
     for i, m in enumerate(M): P.metti('rodi', rodi(m, 2.8, .65, i), P.a(4) + i * sec(.024), 1, (i - 2) * .18)
     canta(P, 1, [(0, 'A4', 3), (3, 'D5', 3), (6, 'F#5', 8), (16, 'E5', 6), (22, 'D5', 2), (24, 'B4', 6), (32, 'B4', 4), (36, 'D5', 4), (40, 'E5', 6), (46, 'E5', 2), (48, 'D5', 14)], .7, False, None, .8, False, 6); P.metti('mare', onda(6, .5, 230, 1700, 12), P.a(2))
-    c = (P.a(1), P.a(4)); return banco(P, [], {'tappeto': (-25, *c), 'aria': (-33, *c), 'rodi': (-22.5, *c), 'corda': (-27, *c), 'basso': (-23.5, *c), 'uova': (-38, *c), 'tema': (-21, *c), 'vetro': (-28, *c), 'mare': (-33, *c)}, 0, 1.1)
+    c = (P.a(1), P.a(4)); return banco(P, [], {'tappeto': (-25, *c), 'aria': (-33, *c), 'rodi': (-22.5, *c), 'corda': (-27, *c), 'basso': (-23.5, *c), 'uova': (-38, *c), 'tema': (-22.5, *c), 'vetro': (-29, *c), 'mare': (-33, *c)}, 0, 1.1)
 
 
 def campione():
@@ -164,7 +164,7 @@ def campione():
     L = [(0, 'A4', 2), (2, 'D5', 2), (4, 'E5', 2), (6, 'F#5', 4), (10, 'A5', 3), (13, 'F#5', 3), (16, 'E5', 6), (22, 'F#5', 2), (24, 'A5', 8), (32, 'A4', 2), (34, 'D5', 2), (36, 'E5', 2), (38, 'F#5', 4), (42, 'A5', 3), (45, 'B5', 3), (48, 'B5', 6), (54, 'A5', 2), (56, 'B5', 8), (64, 'A#4', 2), (66, 'D5', 2), (68, 'F5', 2), (70, 'A5', 4), (74, 'D6', 6), (80, 'C6', 2), (82, 'D6', 2), (84, 'E6', 8), (96, 'D6', 24)]; L2 = [q if q[1] != 'A#4' else (q[0], 'A#4', q[2]) for q in L]
     canta(P, 2, L2, 1., True, {**TERZA, 'F5': 'D5', 'C6': 'G5', 'E6': 'C6', 'A5': 'F#5'} if False else {k: v for k, v in TERZA.items() if k not in ('A5', 'F#5')}, 1., True, 8)
     for p, q, v in ((8, 'a', .6), (9, 'a', .5), (10, 'm', .7), (11, 'm', .6), (12, 'b', .8), (13, 'b', .7), (14, 'b', .9), (15, 'b', .8)): P.metti('toni', X['T'][q], P.a(7, p), v, {'a': -.3, 'm': .05, 'b': .35}[q])
-    sotto(P, 8, 'Dadd9', 1900, ((0, 0, 6), (6, 0, 2), (8, 0, 12)), False, 4.2, 2.4, 620); larghi(P, 8, 'Dadd9', ((0, 24),), 1.1, 4200, True); P.metti('coro', coro(['A4', 'D5', 'F#5', 'A5'], 4., 1, 'a', .08, 2.2, 77), P.a(8), 1.5)
+    sotto(P, 8, 'Dadd9', 1900, ((0, 0, 6), (6, 0, 2), (8, 0, 20)), False, 4.2, 2.4, 620, 1.8); larghi(P, 8, 'Dadd9', ((0, 24),), 1.1, 4200, True); P.metti('coro', coro(['A4', 'D5', 'F#5', 'A5'], 4., 1, 'a', .08, 2.2, 77), P.a(8), 1.5)
     for p in (0, 6, 8): K.append((P.a(8, p), 1)); P.metti('cassa', X['K'], P.a(8, p)); P.metti('rullante', X['RH'], P.a(8, p), .8 if p in (0, 8) else .5); P.metti('rullante', X['C'][p % 4], P.a(8, p), .6)
     for i, m in enumerate(['D6', 'A5', 'F#5', 'E5', 'D5', 'A5', 'F#5', 'E5', 'A4']): P.metti('risposta', vetro(nota(m) + (12 if i < 5 else 0), .5, .8 - .06 * i, 2., i, 3.), P.a(8, 8 + i * 3), 1, .5 if i % 2 else -.5)
     piatti(P, X, ((2, 1.1), (4, .5), (6, .9), (8, 1.2))); P.metti('crash', X['CR'], P.a(8, 8), .8, .2); P.metti('mare', onda(4.5, .1, 250, 4800, 18), P.a(8)); return banco(P, K, LIVELLI(P, (P.a(2), P.a(6))), 5., 1., 9)
@@ -179,7 +179,7 @@ def banco(P, casse, LIV, giu=5., bagno=1., fine=None):
     """lo stesso banco per tutti: tagli in basso, volumi misurati, due sale e due echi, la cassa che fa respirare il resto"""
     B = P.bus; duck = P.pompa(casse, giu, .17) if casse else np.ones(P.N); lieve = P.pompa(casse, giu * .55, .15) if casse else duck
     for k, lo, hi in (('tappeto', 180, None), ('aria', 700, None), ('coro', 320, None), ('spruzzi', 300, None), ('corda', 150, None), ('rodi', 130, None), ('tema', 280, None), ('tema2', 280, None), ('risposta', 500, None), ('voce', 350, None), ('vetro', 350, None), ('accordi', 250, None), ('mare', 160, None), ('piatti', 420, None), ('uova', 2500, None), ('rullante', 130, None), ('rullata', 130, None), ('crash', 500, None), ('lancetta', 500, None), ('basso', 30, 5200)):
-        if k in B: B[k] = passa(B[k], lo, hi)
+        if k in B: B[k] = P.passa(B[k], lo, hi)
     if 'tappeto' in B: B['tappeto'] = P.ondeggia(B['tappeto'], .0030, .010, mix=.5)
     for k, (L, a, b) in LIV.items():
         if k in B: B[k] = a_lufs(B[k], L, a, b)
@@ -194,6 +194,6 @@ if __name__ == '__main__':
     import sys, soundfile as sf
     for n in sys.argv[1:] or ['via', 'molo', 'vinta', 'piazzata', 'ultima', 'campione']:
         R = globals()[n](); P, x = R[0], R[1]; print(n); V = {'molo': -21, 'ultima': -18, 'piazzata': -16}.get(n, -15.5)
-        if n == 'via': x = maestro(P, x, -17.5, -1.5, .6, da=P.a(12), a=P.a(20)); x = x[R[2]:R[3]]; x[-sec(.25):] = 0
-        else: x = maestro(P, x, V, -1.5, .55)
+        if n == 'via': x = maestro(P, x, -17.5, -1.5, .6, da=P.a(12), a=P.a(20)); x = x[R[2]:R[3]]; x[-sec(.25):] = 0; x *= db(np.interp(np.arange(len(x)) / SR, [0, 8, 10, 20, 25, 29], [-6.5, -6.5, -4.5, -2., -.7, 0]))[:, None] # cresce fino allo sparo
+        else: x = maestro(P, x, V, -1.5, .75 if n in ('molo', 'ultima') else .55)
         sf.write(f'/tmp/b4musica/{n}.wav', x, SR, subtype='FLOAT'); print('  secondi', round(len(x) / SR, 3))

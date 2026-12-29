@@ -988,4 +988,7 @@ export default {
 "Nessun errore sopra i {0} s: {1} s persi un po’ alla volta": "{0}초 넘는 실수 없음: 조금씩 {1}초 잃음",
 "{0}, {1} volte": "{0}, {1}번",
 "Sfide e regata del giorno si fanno col 29er.": "챌린지와 오늘의 레이스는 29er로 합니다.",
+"Musica": "음악",
+"Accesa": "켜짐",
+"Spenta": "꺼짐",
 };
