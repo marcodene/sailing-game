@@ -9,13 +9,13 @@ const scarto = R => R.some(r => r.celle.some(c => c.via));
 export const titolo = t => T(t.finito ? 'Classifica finale' : t.prove.length === 1 ? 'Classifica dopo una prova' : 'Classifica dopo {0} prove', t.prove.length);
 const conti = (t, R) => [...(t.finito ? [t.prove.length === 1 ? T('una prova') : T('{0} prove', t.prove.length)] : []), ...(scarto(R) ? [T('uno scarto')] : [])].join(', ');
 
-// io: il numero del mio equipaggio; colore: livrea -> il colore che ha sulla mappa
-export function tabellone(t, { io, colore }) {
+// io: il numero del mio equipaggio; colore: livrea -> il colore che ha sulla mappa; nota: che cosa scrivere accanto a un nome, se c'e' qualcosa da dire (nella carriera il bilancio col rivale)
+export function tabellone(t, { io, colore, nota }) {
   if (!document.getElementById('tabcss')) { const l = E('link'); l.id = 'tabcss'; l.rel = 'stylesheet'; l.href = new URL('../tabellone.css', import.meta.url); document.head.append(l); }
   const R = righe(t), th = (s, cl) => { const e = E('th', cl, s); e.scope = 'col'; return e; }, segno = r => { const i = E('i'); i.style.setProperty('--c', r.id === io ? '#fff' : colore(r.l)); return i; }, S = E('section', 'tab'), n = t.prove.length;
   S.append(E('header', null, null, E('div', null, null, E('h2', null, titolo(t)), E('p', null, conti(t, R))))); if (t.finito && t.prove.length && R.length > 1) S.append(podio(R));
-  const corpo = R.map(r => E('tr', r.id === io ? 'io' : '', null, E('td', 'posto', r.posto), E('td', 'chi', null, E('div', null, null, segno(r), E('span', null, null, ...r.nomi.map(n => E('b', null, n))))), ...r.celle.map(c => E('td', c.via ? 'via' : '', fra(c, cifra(c.p)), ...(c.sigla ? [E('small', null, c.sigla)] : []))), E('td', 'tot', cifra(r.netto))));
-  S.append(E('table', null, null, E('thead', null, null, E('tr', null, null, th('', 'posto'), th(T('Equipaggio'), 'chi'), ...t.prove.map((_, i) => th(i + 1)), th(T('Totale'), 'tot'))), E('tbody', null, null, ...corpo)));
+  const corpo = R.map(r => E('tr', r.id === io ? 'io' : '', null, E('td', 'posto', r.posto), E('td', 'chi', null, E('div', null, null, segno(r), E('span', null, null, ...r.nomi.map(n => E('b', null, n)), ...(nota?.(r) ? [E('em', null, nota(r))] : [])))), ...r.celle.map(c => E('td', c.via ? 'via' : '', fra(c, cifra(c.p)), ...(c.sigla ? [E('small', null, c.sigla)] : []))), E('td', 'tot', cifra(r.netto))));
+  S.append(E('table', null, null, E('thead', null, null, E('tr', null, null, th('', 'posto'), th(T('Equipaggio'), 'chi'), ...t.prove.map((p, i) => th(p.resta ? 'M' : i + 1)), th(T('Totale'), 'tot'))), E('tbody', null, null, ...corpo)));
   // quanto stringere le colonne lo dice lo spazio che c'e' davvero, non lo schermo: largo, medio (m), stretto (s)
   let visto = false; const o = new ResizeObserver(([e]) => { if (!S.isConnected) { if (visto) o.disconnect(); return; } visto = true; const w = e.contentRect.width; S.dataset.m = w > 210 + 36 * n ? '' : w > 192 + 27 * n ? 'm' : 's'; }); o.observe(S); return S; // guarda una volta anche prima che il foglio sia nella pagina: si smette solo quando se n'e' andato
 }
