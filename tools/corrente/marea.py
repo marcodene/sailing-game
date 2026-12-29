@@ -41,7 +41,7 @@ X0, X1, Y0, Y1, PASSO = -13000, 7200, -9400, 9600, float(os.environ.get('PASSO',
 def maglia():
     nx, ny = int((X1 - X0) / PASSO), int((Y1 - Y0) / PASSO); x = X0 + (np.arange(nx) + .5) * PASSO; y = Y0 + (np.arange(ny) + .5) * PASSO; S = 4; im = np.zeros((ny * S, nx * S), np.uint8)
     for T in TERRE: p = gioco(T); cv2.fillPoly(im, [np.round(np.stack([(p[:, 0] - X0) / PASSO * S - .5, (p[:, 1] - Y0) / PASSO * S - .5], 1) * 16).astype(np.int32)], 1, shift=4)
-    terra = cv2.resize(im.astype(np.float32), (nx, ny), interpolation=cv2.INTER_AREA) > .5; XX, YY = np.meshgrid(x, y); P, z = quote(); h = griddata(P, z, (XX, YY), 'linear'); h2 = griddata(P, z, (XX, YY), 'nearest'); h = np.where(np.isnan(h), h2, h); h = ndi.gaussian_filter(h, 1.); h = np.clip(h, 1.2, 110)
+    terra = cv2.resize(im.astype(np.float32), (nx, ny), interpolation=cv2.INTER_AREA) > .5; XX, YY = np.meshgrid(x, y); P, z = quote(); h = griddata(P, z, (XX, YY), 'linear'); h2 = griddata(P, z, (XX, YY), 'nearest'); h = np.where(np.isnan(h), h2, h); h = ndi.gaussian_filter(h, 1.); h = np.clip(h, 2.5, 110)  # sotto i due metri e mezzo la bassa marea scoprirebbe le caselle, e il conto non lo prevede
     a, b = scala(O[0]); t = math.radians(GIRO); e = XX * math.cos(t) + YY * math.sin(t); n = YY * math.cos(t) - XX * math.sin(t); lat, lon = O[0] + n / a, O[1] + e / b
     tipo = np.zeros_like(h); h[terra] = 0; ov = (lon < -122.565) | (lat < 37.79) & (lon < -122.53); tipo[ov] = 1; tipo[(lat < 37.782) & (lon > -122.40)] = 2; tipo[(lat > 37.922) & (lon > -122.50)] = 3
     acqua = h > 0; et, k = ndi.label(acqua); qui = et[int((150 - Y0) / PASSO), int((0 - X0) / PASSO)]; h[(et != qui)] = 0; return x, y, h, tipo, lat, lon
@@ -55,7 +55,7 @@ def stazioni():  # nome, x, y, (inizio flusso, massimo flusso, inizio riflusso, 
     return R
 T = 44712.  # M2, secondi
 def fai(D, qs=6.3e4, fs=-50., qn=7.2e4, fn=12., z=.62, man=.025, cs=.12, nu=1.5, dt=None):
-    dt = dt or PASSO * .0145
+    dt = dt or PASSO * .013
     os.makedirs(D, exist_ok=True); x, y, h, tipo, lat, lon = maglia(); np.savez(f'{D}/maglia.npz', x=x, y=y, h=h, tipo=tipo); a = np.concatenate([np.array([len(x), len(y), PASSO, dt, T, qs, fs * 60, qn, fn * 60, z, man, cs, nu], np.float32), h.astype(np.float32).ravel(), tipo.astype(np.float32).ravel()]); a.tofile(f'{D}/griglia.bin')
     subprocess.check_call(['gcc', '-O3', '-march=native', '-ffast-math', '-o', f'{D}/acque', f'{QUI}/acque.c', '-lm']); tt = np.arange(-T / 2, T / 2 + 1, 900.); np.save(f'{D}/tempi.npy', tt); subprocess.check_call([f'{D}/acque', f'{D}/griglia.bin', f'{D}/uscita.bin', *map(str, tt)])
 def leggi(D):
@@ -77,7 +77,25 @@ def confronta(D):
         su = [giro(a - [q for q, s in z0 if s][0]) for a, s in z if s] if any(s for _, s in z0) else [None]; giu = [giro(a - [q for q, s in z0 if not s][0]) for a, s in z if not s]; print(f"{n:24s} {'  - ' if kf is None else f'{kf:4.1f}'} {f / F0:4.2f}          {'  - ' if ke is None else f'{ke:4.1f}'} {r / R0:4.2f}         {fo(rit[1])} {giro(tf - tf0):5.0f}   {fo(rit[3])} {giro(tr - tr0):5.0f}         {fo(rit[0])} {fo(su[0] if su else None)}   {fo(rit[2])} {fo(giu[0] if giu else None)}")
         if kf: e += [f / F0 - kf, r / R0 - ke]
     print('scarto medio dei rapporti', np.round(np.sqrt(np.mean(np.square(e))), 3)); return F0, R0
+# --- le griglie per il gioco ---
+# due momenti della stessa marea, minuti dopo il massimo flusso all'entrata: la partita comincia nel primo e in tre quarti d'ora arriva al secondo. poi quanto conta, e di quanti metri l'orlo della corrente e' portato verso la citta'
+# col flusso il modello fa il ritorno dietro Fort Point largo piu' di un chilometro; chi ci regata lo trova stretto lungo la spiaggia di Crissy Field: percio' lo spostamento (stima)
+MOMENTI = dict(calante=(302, 347, 1.12, 0), stanca=(182, 212, .6, 0), crescente=(-58, -28, 1.2, 500))
+PASSOG, XG, YG, TETTO = 75., (-2125., 1625.), (-3000., 2175.), 3.3 * .514444
+liscia = lambda a, b, q: (lambda t: t * t * (3 - 2 * t))(np.clip((q - a) / (b - a), 0, 1))
+def scrivi(D, dove=f'{QUI}/../../js/correnti/sanfrancisco.js'):
+    x, y, h, tt, U, V, E = leggi(D); nx, ny = int(round((XG[1] - XG[0]) / PASSOG)) + 1, int(round((YG[1] - YG[0]) / PASSOG)) + 1; X, Y = np.meshgrid(XG[0] + PASSOG * np.arange(nx), YG[0] + PASSOG * np.arange(ny)); R = []
+    for m, (a, b, k, su) in MOMENTI.items():
+        F = []
+        for q in (a, b):
+            i = int(np.argmin(abs(tt - q * 60))); s = su * liscia(-2400, -1000, Y) * liscia(1700, 600, Y) * liscia(1000, 700, X) * liscia(-1700, -500, X); u, v = [ndi.map_coordinates(ndi.gaussian_filter(A[i], 45 / PASSO), [(Y - y[0]) / PASSO, (X - s - x[0]) / PASSO], order=1, mode='nearest') * k for A in (U, V)]; w = np.hypot(u, v); g = (1 + (w / TETTO) ** 6) ** (-1 / 6); F += [ndi.spline_filter(u * g, 3, mode='mirror'), ndi.spline_filter(v * g, 3, mode='mirror')]
+        F = np.stack(F, -1); z = abs(F).max() / 127; B = np.round(F / z).astype(np.int8); R.append(f"  {m}: {{ scala: {z:.6g}, dati: '{base64.b64encode(B.tobytes()).decode()}' }},"); print(m, 'massima', round(float(abs(F).max() / .514444), 2), 'nodi', B.size, 'byte')
+    open(dove, 'w').write(f'''// La corrente davanti a San Francisco: conti fatti una volta con le equazioni delle acque basse (tools/corrente/marea.py e acque.c), non a mano. SCRITTO DAL PROGRAMMA: per cambiarlo, python3 tools/corrente/marea.py scrivi <cartella>
+// Nodi ogni {PASSOG:.0f} metri, una riga per y, quattro numeri per nodo: verso est e verso nord all'inizio della partita, poi gli stessi tre quarti d'ora dopo; un byte l'uno, da moltiplicare per scala (m/s). Sono i pesi di una B-spline cubica, non i valori nei nodi
+export default {{ x0: {XG[0]:g}, y0: {YG[0]:g}, d: {PASSOG:g}, nx: {nx}, ny: {ny},
+''' + '\n'.join(R) + '\n};\n')
 if __name__ == '__main__':
     che, D = sys.argv[1], sys.argv[2]
     if che == 'fai': fai(D, **{k: float(v) for k, v in (q.split('=') for q in sys.argv[3:])})
     if che == 'guarda': confronta(D)
+    if che == 'scrivi': scrivi(D)
