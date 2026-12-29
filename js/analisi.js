@@ -40,7 +40,7 @@ export const SALTO = 14; // metri fra due posti segnati di un'altra barca, mezzo
 const cresce = a => { const b = new Float32Array(a.length * 2); b.set(a); return b; };
 // ---------- quanto si puo' andare con quel vento ----------
 // TIENE: quanto della polare tiene davvero un buon marinaio fra raffiche, buchi e onde, barca per barca: [nodi, quanto], di bolina, col gennaker, in poppa senza. Misurato sulle regate pulite del computer, come GIUSTI qui sotto, nei tratti coi pesi a posto: node test/analisi_giudice.mjs misure <cartella>. Una barca che non c'e' prende quelli del 29er
-const PARI = [[6, .95], [20, .95]]; export const TIENE = { '29er': { su: PARI, giu: PARI, nudo: PARI }, '49er': { su: [[6, .96], [8, .94], [12, .93], [16, .90], [20, .82]], giu: [[6, .94], [14, .93], [16, .97]], nudo: [[14, .95], [20, 1]] } };
+const PARI = [[6, .95], [20, .95]]; export const TIENE = { '29er': { su: PARI, giu: PARI, nudo: PARI }, '49er': { su: [[6, .93], [8, .915], [10, .935], [12, .965], [20, .945]], giu: [[6, .91], [8, .955], [10, .945], [14, .88], [16, .89], [20, .92]], nudo: [[14, .95], [20, 1]] } };
 // SCARR: gradi di scarroccio di una barca portata bene
 const SCARR = 3.5, GN = 24, mete = new WeakMap(); // GN: oltre questi nodi nessuno deve issare per forza
 // di bolina non si chiede di stringere piu' di quanto dicono l'assistente e il marinaio al computer (js/ai.js): con poco vento la polare renderebbe un filo di piu' ancora piu' stretti, ma nessuno in barca lo farebbe
@@ -64,7 +64,7 @@ const fra = (T, kn) => { let i = 0; while (i < T.length - 2 && T[i + 1][0] < kn)
 // quanto costa, in secondi, farli bene: [nodi, secondi]
 export const GIUSTI = {
   '29er': { partenza: [[6, 2.5], [9, 2], [16, 2.2], [20, 2.8]], virata: [[6, 2.8], [9, 1.5], [12, 1.4], [16, 1.8], [20, 2]], strambata: [[6, .7], [9, 3], [12, 2], [16, 1.5], [20, 1]], boa: [[6, 15], [9, 11.5], [12, 10.5], [16, 7], [20, 5]], ammaina: [[6, 10], [9, 12.5], [12, 11.7], [14, 7], [16, 3.4], [20, 3.1]], boa2: [[6, 8.3], [9, 8.3], [12, 7.4], [16, 4.6], [20, 5]] },
-  '49er': { partenza: [[6, 2.5], [12, 2.5], [14, 4], [16, 3.6], [20, 2.8]], virata: [[6, 1.8], [12, 2], [16, 2.3], [20, 3.4]], strambata: [[6, 1.8], [8, 2.3], [10, 1.8], [12, .8], [20, .7]], boa: [[6, 16.5], [8, 16.5], [10, 13], [12, 10.6], [14, 10], [16, 8.7], [20, 8.3]], ammaina: [[6, 22.5], [8, 16.2], [10, 6.2], [14, 6.3], [16, 6.8], [20, 3]], boa2: [[6, 8.6], [8, 7.4], [10, 5.2], [12, 5], [14, 5.8], [16, 7.3], [20, 8]] },
+  '49er': { partenza: [[6, 5.5], [8, 9], [10, 3], [12, 2.5], [20, 2.2]], virata: [[6, 1.8], [8, 2.1], [12, 1.9], [16, 2], [20, 2.5]], strambata: [[6, 2], [8, 2], [10, 1.6], [12, .9], [20, .8]], boa: [[6, 15.8], [8, 13.7], [10, 10.8], [12, 9.8], [14, 8.9], [20, 7.9]], ammaina: [[6, 30], [8, 13.8], [10, 6.1], [12, 5.4], [20, 4.5]], boa2: [[6, 8], [8, 6], [10, 4.4], [12, 4.7], [14, 7.5], [20, 7.4]] },
 };
 const GROSSO = .8, FASCIA = .03, SEGUE = .075; // SEGUE: misurato sul 49er, con uno dei due seduto la randa sta un cinque per cento sotto il consiglio, con la randa davvero lasca dieci e piu'. il costo di una regolazione oltre il quale non e' una lettura; di quanto la scotta puo' scostarsi dal consiglio (la fascia verde del pannello, js/regola.js)
 const POCO = .015, DRITTA = 3; // un angolo che costa meno di cosi' e' buono: la polare non e' piu' precisa. DRITTA: col gennaker, se la raffica sbanda la barca piu' di cosi', si poggia per rimetterla sotto l'albero: due gradi per ognuno in piu' sono navigar bene, non una rotta troppo bassa
