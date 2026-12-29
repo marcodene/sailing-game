@@ -58,7 +58,7 @@ export class CarrieraUI {
     this.mio = o.time ? 1 + arrivi.indexOf(0) : 0; this.aperta = aperta; this.E = segna(P.s, P.k, P.j, { arrivi, sigle }, P.barca); this.a.store(); this.scrivi(); if (!aperta && this.a.liv.riga?.isConnected) this.chiudi();
   }
   // Il campionato e' finito e sono arrivati tutti: adesso si sa chi l'ha vinto, e il livello conta anche quello. Una volta sola; chi se ne va prima che siano arrivati prende la classifica com'e'
-  chiudi() { const { P, E: R } = this; if (!R?.fine || P.premiato) return; P.premiato = true; this.a.liv.ancora('campionato', { k: P.k, prove: P.n, titolo: R.primo }); }
+  chiudi() { const { P, E: R } = this; if (!R?.fine || P.premiato) return; P.premiato = true; if (R.primo) this.a.campione?.(); this.a.liv.ancora('campionato', { k: P.k, prove: P.n, titolo: R.primo }); }
   scrivi() {
     const { P, o, E: R } = this, Z = CAMPIONATI[P.k], i = this.mio;
     $('etit').textContent = R.fine ? R.posto === 1 ? T(Z.titolo) : T('{0}º posto', R.posto) : o.ritiro ? T('Ritirato') : o.late ? T('Tempo scaduto') : o.albero ? T('Albero rotto') : i > 2 ? T('Arrivato {0}º', i) : T(i === 1 ? 'Primo al traguardo' : 'Arrivato secondo');

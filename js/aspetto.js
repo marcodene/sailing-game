@@ -44,6 +44,8 @@ export function leggi(s) { const m = typeof s === 'string' && s.length < 48 ? /^
 export function scrivi(o) { const c = CAMPI.map(([k, max]) => C36[Number.isInteger(o[k]) && o[k] > 0 && o[k] <= max ? o[k] : 0]).join('').replace(/0+$/, ''), t = (nazioneBuona(o.naz) || SERIE.naz) + (numeroBuono(o.num) || SERIE.num) + (c ? '-' + c : ''); return t === SERIE.naz + SERIE.num ? '' : t; }
 // Qualunque cosa arrivi, da un salvataggio o dalla rete: la riga giusta, o quella vuota. Rileggerla da' la stessa
 export const aspettoPulito = s => scrivi(leggi(s));
+// Due persone sulla stessa barca da due computer: numero, vele e scafo sono di chi la barca l'ha portata, e ognuno dei due ha addosso le sue cose
+export function equipaggio(barca, timoniere, prodiere) { const o = leggi(barca), t = leggi(timoniere), p = leggi(prodiere); for (const c of CAPI) { o['t' + c.id] = t['t' + c.id]; o['p' + c.id] = p['p' + c.id]; } return scrivi(o); }
 
 // ---------- i colori per chi disegna ----------
 const tinta = (i, d) => (i ? COLORI[i - 1].hex : d), scuro = (h, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');

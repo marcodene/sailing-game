@@ -2,18 +2,19 @@
 // Le regole non sono qui: precedenze e contorni sono quelli di js/urti.js, i danni quelli di js/danni.js.
 import { precedenza, distanza } from '../urti.js';
 import { WindField, wrap } from '../wind.js';
+import { colPosto } from '../luoghi.js';
 import { danniPuliti } from './messaggi.js';
 import { scheda } from '../barche/tutte.js';
 const DT = 1 / 120, PRIMA = 180, vel = k => { const c = Math.cos(k.phi), s = Math.sin(k.psi), o = Math.cos(k.psi); return [k.u * s + k.v * c * o, k.u * o - k.v * c * s]; };
 
 export class Arbitro {
-  // barca: di che classe sono le barche della stanza
-  constructor({ vento, seme, barca }) { this.scheda = scheda(barca); this.largo = this.scheda.L / 4.45; this.campo = new WindField(vento, seme); this.barche = new Map(); this.coppie = new Map(); this.w = { tws: 0, twd: 0, g: 0 }; this.no = 0; }
+  // barca: di che classe sono le barche della stanza; luogo, marea: dove si corre, perche' dove l'acqua corre il vento che conta per le mure e' quello sull'acqua, e una barca ferma va via con lei
+  constructor({ vento, seme, barca, luogo, marea }) { this.scheda = scheda(barca); this.largo = this.scheda.L / 4.45; this.campo = new WindField(colPosto(vento, luogo, marea), seme); this.barche = new Map(); this.coppie = new Map(); this.w = { tws: 0, twd: 0, g: 0 }; this.no = 0; }
   // s: testata di uno stato. Falso se e' piu' vecchio di quello che si sa gia'
   stato(s) { let q = this.barche.get(s.n); if (!q) this.barche.set(s.n, q = []); if (q.length && s.passo <= q[q.length - 1].passo) return false; q.push(s); if (q.length > 40) q.shift(); return true; }
   togli(n) { this.barche.delete(n); }
   // dove stava la barca n al passo t, partendo dall'ultimo stato di prima: cosi' le velocita' sono quelle con cui e' arrivata
-  presso(n, t, largo = 60) { const q = this.barche.get(n); if (!q) return null; let i = q.length - 1; while (i >= 0 && q[i].passo > t) i--; const k = q[i]; if (!k || t - k.passo > largo) return null; const [vx, vy] = vel(k), h = (t - k.passo) * DT; return { ...k, scheda: this.scheda, x: k.x + vx * h, y: k.y + vy * h, psi: k.psi + k.r * h, vx, vy }; }
+  presso(n, t, largo = 60) { const q = this.barche.get(n); if (!q) return null; let i = q.length - 1; while (i >= 0 && q[i].passo > t) i--; const k = q[i]; if (!k || t - k.passo > largo) return null; let [vx, vy] = vel(k); const h = (t - k.passo) * DT, C = this.campo.corrente; if (C) { C.in(k.x, k.y, k.passo * DT, this.c ||= {}); vx += this.c.cx; vy += this.c.cy; } return { ...k, scheda: this.scheda, x: k.x + vx * h, y: k.y + vy * h, psi: k.psi + k.r * h, vx, vy }; }
   colpa(a, b, t) { // le precedenze guardano com'erano le barche un secondo e mezzo prima dell'urto, quando si poteva ancora evitare
     const L = [a, b].map(n => this.presso(n, t - PRIMA) || this.presso(n, t)); if (!L[0] || !L[1]) return null; for (const k of L) { this.campo.sample(k.x, k.y, k.passo * DT, this.w); k.TWA = wrap(this.w.twd - k.psi); k.windSide = k.TWA >= 0 ? 1 : -1; }
     return precedenza(L[0], L[1], { penA: L[0].pen > 0, penB: L[1].pen > 0 });
