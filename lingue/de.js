@@ -1133,4 +1133,8 @@ export default {
 "Altre voci, applausi, trombe e gabbiani: registrazioni CC0 di freesound.org e opengameart.org": "Weitere Stimmen, Applaus, Hörner und Möwen: CC0-Aufnahmen von freesound.org und opengameart.org",
 "Il tuo compagno è in acqua…": "Dein Teamkollege ist unterwegs…",
 "Squadra incompleta": "Team unvollständig",
+"Boa {0}": "Tonne {0}",
+"Cancello": "Tor",
+"Lunga distanza": "Langstrecke",
+"Staffetta": "Staffel",
 };

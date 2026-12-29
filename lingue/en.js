@@ -1133,4 +1133,8 @@ export default {
 "Altre voci, applausi, trombe e gabbiani: registrazioni CC0 di freesound.org e opengameart.org": "Other voices, applause, horns and gulls: CC0 recordings from freesound.org and opengameart.org",
 "Il tuo compagno è in acqua…": "Your teammate is racing…",
 "Squadra incompleta": "Incomplete team",
+"Boa {0}": "Mark {0}",
+"Cancello": "Gate",
+"Lunga distanza": "Long distance",
+"Staffetta": "Team relay",
 };

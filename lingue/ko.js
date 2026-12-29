@@ -1133,4 +1133,8 @@ export default {
 "Altre voci, applausi, trombe e gabbiani: registrazioni CC0 di freesound.org e opengameart.org": "그 밖의 목소리, 박수, 경적, 갈매기: freesound.org와 opengameart.org의 CC0 녹음",
 "Il tuo compagno è in acqua…": "팀 동료가 경기 중…",
 "Squadra incompleta": "팀 미완주",
+"Boa {0}": "마크 {0}",
+"Cancello": "게이트",
+"Lunga distanza": "장거리",
+"Staffetta": "릴레이",
 };

@@ -1133,4 +1133,8 @@ export default {
 "Altre voci, applausi, trombe e gabbiani: registrazioni CC0 di freesound.org e opengameart.org": "Autres voix, applaudissements, cornes et mouettes : enregistrements CC0 de freesound.org et opengameart.org",
 "Il tuo compagno è in acqua…": "Ton coéquipier est en course…",
 "Squadra incompleta": "Équipe incomplète",
+"Boa {0}": "Bouée {0}",
+"Cancello": "Porte",
+"Lunga distanza": "Longue distance",
+"Staffetta": "Relais",
 };

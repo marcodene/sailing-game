@@ -1133,4 +1133,8 @@ export default {
 "Altre voci, applausi, trombe e gabbiani: registrazioni CC0 di freesound.org e opengameart.org": "其他人声、掌声、号角和海鸥声：来自 freesound.org 和 opengameart.org 的 CC0 录音",
 "Il tuo compagno è in acqua…": "队友正在比赛…",
 "Squadra incompleta": "队伍不完整",
+"Boa {0}": "标 {0}",
+"Cancello": "门标",
+"Lunga distanza": "长距离",
+"Staffetta": "接力赛",
 };
