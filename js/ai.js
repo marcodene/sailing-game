@@ -171,9 +171,9 @@ export class Computer {
     this.turning = null; const pieno = this.solo || b.crewPos * (Math.sign(s.TWA) || 1) > (this.trapWant || b.trap > .1 ? this.P.yTrap - .35 : .7 * this.s); // finche' il prodiere ha ancora peso da portare fuori la prua non si tocca
     if (g.mode === 'bolina') {
       twa = upTWA(kn, this.P) + (this.up0 || 0) * D; if (g.twa) twa = Math.max(twa, g.twa);
-      const su = Math.abs(twa - upTWA(kn, this.P)) < .2 ? clamp((heel - (pieno ? 7 : 12)) * 1.0, 0, 11) * smooth(3, 7, kn) : 0; twa -= su * D; this.orzo = su;   // orza un po' in raffica
-      twa += clamp((-heel - 1) * 1.2, 0, 10) * D + clamp((1.9 - s.u) * 7, 0, 12) * D;                       // buco: poggia un po'
-      if (g.piano) { } else if (b.onPlane) twa += 6.5 * D; else if (this.plan) twa += 9 * D;                                      // per planare di bolina si poggia qualche grado
+      const due = b.K.dueFili, su = Math.abs(twa - upTWA(kn, this.P)) < .2 ? clamp((heel - (pieno ? 7 : 12)) * (due ? .5 : 1), 0, 11) * smooth(3, 7, kn) : 0; twa -= su * D; this.orzo = su;   // orza un po' in raffica
+      twa += clamp((-heel - 1) * (due ? .6 : 1.2), 0, 10) * D + clamp((1.9 - s.u) * 7, 0, 12) * D;                       // buco: poggia un po'
+      if (g.piano || b.K.dueFili) { } else if (b.onPlane) twa += 6.5 * D; else if (this.plan) twa += 9 * D;                                      // per planare di bolina si poggia qualche grado; chi ha due fili plana sempre, e la sua rotta lo sa gia'
       twa += this.dAr;
       if (b.K.dueFili && kn > 13) { const q = Math.abs(s.TWA); if (q > 78 * D && this.salgo === undefined) this.salgo = q; if (this.salgo !== undefined) { this.salgo = Math.min(this.salgo, q + 12 * D) - 14 * D * dt * (1 - smooth(8, 17, heel)); if (this.salgo <= twa) this.salgo = undefined; else twa = this.salgo; } } else this.salgo = undefined; // dal lasco alla bolina ci si torna piano, e se la barca sbanda ci si ferma li' finche' e' di nuovo in piedi
     } else if (g.mode === 'lasco') {
@@ -428,7 +428,7 @@ export class Computer {
     const b = this.b, x = Math.abs(s.TWA) / D, gen = b.hoist > .5, kn = this.twsF / KN, W = b.mare; let w = this.plan || b.onPlane ? (gen ? this.uso.poppa?.(kn) ?? 1 : lerp(.7, 1, smooth(4.6, 6.4, s.u))) : gen && s.u > 2.8 ? .25 : lerp(-.9, 0, smooth(5, 7.5, kn));
     if (W && x > 104 && !this.man && !this.turning && s.alta * W.k0 > .04) { const q = s.fase; if (q > -1.1 && q < 1.7 && s.rel > -.62 && s.rel < -.05 && s.u < 4.6) { this.prende = true; w = -.8; } else if (s.rel >= -.05 && s.u > 3.3) w = Math.max(w, .7); }
     const g = this.goal, poggia = b.K.dueFili && !this.turning && x > 40 && (g.mode === 'lasco' || g.mode === 'libero' && (g.twa || 0) > 100 * D) && smooth(13, 17, kn) > .5; if (this.uso.poppa && kn > 10 && (gen || poggia || x > 96 && s.u > 2.5)) w = Math.max(w, this.uso.poppa(kn) * smooth(10, 12.5, kn)); // con vento non si torna avanti neanche quando la barca si e' fermata: riparte di colpo, e la prua va sotto. poggia: prima di poggiare si va a poppa, non dopo: al traverso la barca accelera in un secondo
-    w = Math.max(w, clamp((s.prua + .24) / .16, -1, 1) * (this.uso.poppa?.(99) ?? 1)); // margine di prua, visto un attimo prima
+    if (b.K.dueFili && !gen && x < 72 && !poggia && kn > 9) w = 0; else w = Math.max(w, clamp((s.prua + .24) / .16, -1, 1) * (this.uso.poppa?.(99) ?? 1)); // margine di prua, visto un attimo prima. Di bolina no: li' la prua che bagna non pianta la barca, e i pesi indietro a venti nodi costavano un decimo della velocita'
     if (Math.abs(w - this.wL) < .12) this.wT = 0; else if ((this.wT += dt) > (s.prua > -.10 ? .5 : 1) * this.k.peso) { this.wL = w; this.wT = 0; }
     if (!this.suoi?.[0]) c.aftH = this.wL; if (this.suoi?.[1]) return; // in due ciascuno puo' essersi preso il suo
     // fino a quattro nodi e mezzo il prodiere va davanti all'albero: lo specchio esce dall'acqua. Non ci va se ha la randa in mano, a meno che il computer porti tutta la barca, ne' se e' una persona
