@@ -24,7 +24,7 @@ export const LUCI = {
     nebbia: NEBBIA_SF, orizzonte: [.47, .76, 1.08], zenit: [.045, .205, .640], sfuma: 2.5, velo: [.96, 1.04, 1.10], veloA: 9.5, veloK: [.44, .38], alone: [1, .92, .80], aloneK: [.15, .30, 1.3], disco: [1, .95, .86],
     aria: [4.4, 5.4, 7.0], spesso: 900, vicino: [.42, .61, .83], lontano: [.77, .885, .985], verso: [1.03, .98, .88], versoK: .55, riempi: 3.6e-5,
     sole: [1.36, 1.21, .98], su: [.31, .42, .57], lato: [.265, .32, .385], giu: [.12, .155, .155], rimb: [.050, .036, .018], barca: { sole: 0xffecd2, forza: 3.35, cielo: 0xbfd6ee, acqua: 0x35564f, mezza: 1.2 },
-    acqua: { fondo: [.0060, .0330, .0330], sss: [.022, .155, .120], sole: [1, .92, .76], chiara: [.085, .200, .200] }, fondale: [.0095, .0600, .0560],
+    acqua: { fondo: [.0085, .0350, .0320], sss: [.030, .152, .108], sole: [1, .92, .76], chiara: [.100, .205, .195] }, fondale: [.0095, .0600, .0560],
   },
   nazare: {
     nebbia: SALE_NZ, orizzonte: [.57, .80, 1.02], zenit: [.056, .225, .620], sfuma: 2.9, velo: [.95, 1.0, 1.02], veloA: 8.0, veloK: [.36, .46], alone: [1, .90, .74], aloneK: [.16, .32, 1.35], disco: [1, .94, .82],
@@ -48,8 +48,8 @@ export const LUCE = l => /* glsl */`
 const vec3 SOLE=${v3(l.sole)};
 vec3 cieloSu(vec3 n){ return n.y>0.?mix(${v3(l.lato.map((x, i) => +(x + l.rimb[i]).toFixed(4)))},${v3(l.su)},n.y):mix(${v3(l.lato.map((x, i) => +(x + l.rimb[i]).toFixed(4)))},${v3(l.giu)},-n.y); }
 vec3 luce(vec3 al, vec3 n, float o, float ao){ return al*(SOLE*(max(dot(n,uSun),0.)*o)+cieloSu(n)*(ao*(1.+.35*max(dot(normalize(vec3(n.x,.0001,n.z)),normalize(vec3(uSun.x,0.,uSun.z))),0.)*(1.-abs(n.y))))); }`;
-// i colori dell'acqua, scritti dentro lo shader di js/world.js. costa: quanto valgono le onde alte vicino a riva (p: posto in metri di gioco). riva: metri di schiuma contro la sabbia e contro la roccia
-const SPENTE = 'mix(1.,smoothstep(-925.,-800.,p.x)*(1.-smoothstep(910.,1130.,p.x))*(1.-smoothstep(1185.,1335.,p.y)),uGr)', acqua = (l, costa) => ({ sole: v3(l.acqua.sole), fondo: v3(l.acqua.fondo), sss: v3(l.acqua.sss), chiara: v3(l.acqua.chiara), costa });
+// i colori dell'acqua, scritti dentro lo shader di js/world.js. costa: quanto valgono le onde alte vicino a riva (p: posto in metri di gioco). riva: metri di schiuma contro la sabbia e contro la roccia. basso: l'orizzonte e' aperto e la terra ci sta come una striscia sottile e scura: dove il riflesso passa per l'orizzontale non deve pescarla, se no sulle creste chiare compaiono trattini scuri (sul Garda li' c'e' sempre montagna)
+const SPENTE = 'mix(1.,smoothstep(-925.,-800.,p.x)*(1.-smoothstep(910.,1130.,p.x))*(1.-smoothstep(1185.,1335.,p.y)),uGr)', acqua = (l, costa) => ({ sole: v3(l.acqua.sole), fondo: v3(l.acqua.fondo), sss: v3(l.acqua.sss), chiara: v3(l.acqua.chiara), costa, basso: 1 });
 export const ACQUE = { garda: { sole: 'vec3(1.,.87,.66)', fondo: 'vec3(.0035,.030,.040)', sss: 'vec3(.012,.165,.150)', chiara: 'vec3(.10,.235,.262)', costa: SPENTE }, sanfrancisco: { ...acqua(LUCI.sanfrancisco, '1.'), riva: [2.5, 3.5] }, nazare: { ...acqua(LUCI.nazare, '1.'), riva: [9, 13] } };
 // il cielo di un luogo: base, cirri sottili, disco del sole, e davanti la nebbia se c'e'
 export const VOLTA = l => /* glsl */`varying vec3 vD; void main(){ vec3 d=normalize(vD); vec3 c=skyBase(d); float s=max(dot(d,uSun),0.); vec2 p=d.xz/(max(d.y,0.)+.16);
