@@ -18,7 +18,7 @@ C = {
     'nave': [('jup_ship_horn_01.mp3', .27, 2.95, 70, 0)],
     'via': [('kar/airhorn_pol.mp3', 0, 1.79, 200, 0)],
     'gabbiani': [('../reg/mt/sounds_seagull_01.ogg', 2.42, 5.08, 700, .9), ('gulls/amb1.wav', 0, 1.95, 700, .9), ('gulls/amb2.wav', .30, .98, 700, .9), ('gulls/big2.wav', 2.05, 3.55, 1200, .9)],
-    'motore': [('red/boats_idle.flac', 6., 9.4, 45, 0)],
+    'motore': [('red/boats_outboard.flac', 10., 13.4, 45, 0)],
 }
 # le sorelle delle voci singole: (quale, altezza, gola, quanto si muove la melodia, durata)
 SORELLE = [(0, .62, .84, .8, .95), (0, .80, .92, 1.3, 1.1), (1, .58, .82, 1.5, .8), (1, .74, .90, .5, .9), (0, 1.22, 1.10, 1.2, .85), (1, 1.12, 1.05, 1.9, .7)]

@@ -19,3 +19,36 @@ All the other movements of the crew (trapeze, hiking, sheets, halyard, hanging f
 The boat was modelled for this game from the public dimensions of the 29er class. This is not an official 29er class product.
 
 The three boats in `data/barche` (49er, ILCA 7, Optimist) were modelled for this game with the scripts in `tools/barche`: shapes, colours and textures are ours, no third-party models, scans or photographs. The dimensions come from class rules and public sources, listed in each boat's `.json`; what is estimated is marked there. They carry no logos or trademarks and are not official products of those classes.
+
+## Sounds
+
+The music is original: written and played by the scripts in `tools/musica` for this game, nothing sampled from songs. Only some drum hits are recordings: the drum kit by menegass (freesound.org 100051 to 100067) and the hats and snap that come with [Sonic Pi](https://github.com/sonic-pi-net/sonic-pi/tree/dev/etc/samples), CC0; tambourine by Samulis (375721, 375715) and shaker by marvman (51318), CC0.
+
+The people watching, the horns, the gulls and the engine are real recordings, cut and cleaned by `tools/musica/gente.py`. The licences are the ones written in the lists of the projects that carry the files (last column) or, for ESC-50, in its own `LICENSE`, clip by clip.
+
+| What | Recording | Author | Licence | Read in |
+|---|---|---|---|---|
+| Applause of a few people | cheering and clapping crowd 1, freesound.org 221568 | AlaskaRobotics | CC0 | ESC-50 |
+| Applause of a few people, one of them shouting | Small Crowd Clapping 2, freesound.org 138114 | snakebarney | CC0 | ESC-50 |
+| Applause of a crowd | Applause, enthusiastic, short, freesound.org 196091 | peridactyloptrix | CC0 | karaoke-app |
+| Claps, one by one | Clapping.mp3, freesound.org 425663 | Camo1018 | CC0 | rochasaurus-rex |
+| A shout | whoooo.mp3, freesound.org 361074 | Topschool | CC0 | rochasaurus-rex |
+| A group cheering | Group_Yay_Cheer.wav, freesound.org 393402 | Stevedrums | CC0 | rochasaurus-rex |
+| A group cheering | BerlinGameScene.com Crowd Cheer 1, freesound.org 267249 | BerlinGameScene | CC0 | karaoke-app |
+| A group cheering | G29-44-Fight Crowd Yelling, freesound.org 438404 | craigsmith | CC0 | 1---7 |
+| "Oooh" | Crowd Oooh.wav, freesound.org 324890 | Adam_N | CC0 | karaoke-app |
+| "Oooh" | Soccer stadium Oehh, freesound.org 494362 | Sandermotions | CC0 | kokpar_app |
+| Laughter | Man's laugh, freesound.org 670839 | quavosh | CC0 | rochasaurus-rex |
+| Laughter | Crowd laugh.wav, freesound.org 324894 | Adam_N | CC0 | karaoke-app |
+| Whistles | freesound.org 411638 | taure | CC0 | space-station-14 |
+| Horn of the committee boat | S026_Airhorn_Bright_Sound_Mono.wav, freesound.org 385922 | Pól | CC0 | pass-the-aux |
+| Hand-held air horn | Air Horn Hype, freesound.org 581334 | zar.265 | CC0 | 1---7 |
+| Boat horn | airhorn-short.wav, freesound.org 68999 | guitarguy1985 | CC0 | karaoke-app |
+| Ship horn | freesound.org 181949 | qubodup | CC0 | jupixels/game-sounds |
+| Gulls | freesound.org 353416 | squashy555 | CC0 | AntumMT/mod-sounds |
+| Outboard engine | River boat with outboard engine (at a constant speed), freesound.org 690161 | nomadas | CC0 | Redline |
+| A big crowd, for the championships | [Free Crowd Cheering Sounds](https://opengameart.org/content/free-crowd-cheering-sounds) | Gregor Quendel | CC BY 4.0, shortened and filtered | horse-racing |
+| Whistles, two of them; single hand claps | [OpenGameArt](https://opengameart.org) | OwlishMedia; TokyoGeisha | CC0 | zuujis-cc0 |
+| Gulls | Solo Seagull, [OpenGameArt](https://opengameart.org) | Rango Mango | CC0 | zuujis-cc0 |
+
+The people watching are one light body made from the helm's (MakeHuman, CC0) by `tools/pubblico/persona.py`; their boats are modelled for this game in `js/pubblico.js`.
