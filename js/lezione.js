@@ -25,4 +25,4 @@ export class Lezione {
   }
 }
 // la prova d'acqua: lago libero, 11 nodi regolari, onda piccola, niente danni
-export const ACQUA = { mode: 'libera', help: 'normale', mate: 'esperto', danni: false, consigli: false, seed: 5, wind: { nome: '', mean: 11.5, gust: .04, lull: .04, gustFreq: 0, lullFreq: 0, shift: 2, waves: .15 } };
+export const ACQUA = { mode: 'libera', luogo: 'garda', help: 'normale', mate: 'esperto', danni: false, consigli: false, seed: 5, wind: { nome: '', mean: 11.5, gust: .04, lull: .04, gustFreq: 0, lullFreq: 0, shift: 2, waves: .15 } };

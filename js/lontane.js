@@ -15,13 +15,15 @@ export class Lontana {
     // anche da tre metri un centimetro non si vede: persone e ferramenta delle altre barche hanno un terzo dei triangoli in meno di quelle della mia
     R.traverse(q => { if (q.isMesh && !q.userData.muta && (q.isSkinnedMesh || /^(black|strap|steel|alu|grip|cord)$/.test(q.name) && q.geometry.index.count > 1200 && !q.geometry.morphAttributes.position)) q.geometry = magra(q.geometry, .010); });
     this.intera = R.children; this.grandi = { main: V.main, skirt: V.skirt, jib: V.jib, gen: V.gen }; const p = (nu, nv, S) => { const q = new Sail(nu, nv, S.m.material); q.m.renderOrder = S.m.renderOrder; q.m.castShadow = false; q.m.parent = R; return q; }; this.piccole = { main: p(10, 14, V.main), skirt: p(2, 2, V.skirt), jib: p(6, 9, V.jib), gen: p(10, 10, V.gen) }; // da lontano le stesse vele su una griglia piu' larga
-    const l = this.l = new Leggera(m, o), vele = q => [q.gen.m, q.main.m, q.skirt.m, q.jib.m]; l.corpo.parent = R; this.leggere = [[l.corpo, ...vele(this.grandi), V.rb.m], [l.corpo, ...vele(this.piccole)]];
+    const l = this.l = new Leggera(m), vele = q => [q.gen.m, q.main.m, q.skirt.m, q.jib.m]; l.corpo.parent = R; this.leggere = [[l.corpo, ...vele(this.grandi), V.rb.m], [l.corpo, ...vele(this.piccole)]];
     // l'ombra di una barca intera la fa la leggera, muta: un disegno invece di trenta
     { const s = this.sagoma = new THREE.SkinnedMesh(forma(1, m.Z.id), ombra); s.bindMode = 'detached'; s.bind(l.sk, l.corpo.bindMatrix); s.frustumCulled = false; s.castShadow = s.userData.muta = true; s.customDepthMaterial = l.corpo.customDepthMaterial; s.layers.set(1); s.matrixAutoUpdate = false; R.traverse(q => { if (q.isMesh) q.castShadow = false; }); R.add(s); }
     // le immagini che serviranno piu' avanti (gennaker, giubbini) vanno alla scheda grafica una per fotogramma, prima che servano: chi si avvicina non fa scattare niente
     this.fredde = [m.helm, m.crew].flatMap(s => Object.values(s.mats).flatMap(q => [q.map, q.bumpMap])).concat(V.gen.m.material.map).filter(Boolean);
     this.gente = [R.userData.gente, [l.corpo]]; R.children = [...this.intera, l.corpo, ...vele(this.piccole)]; // finche' non la disegna nessuno ci sono tutti i pezzi: l'avvio prepara gli shader di tutti
   }
+  // non serve piu' a nessuno: esce dalla scena e le sue immagini lasciano la memoria della scheda. Forme e fogli dei vestiti sono di tutti e restano
+  via() { const m = this.m, V = this.grandi; m.root.removeFromParent(); m.dec.dispose(); for (const k in V) { V[k].g.dispose(); this.piccole[k].g.dispose(); V[k].m.material.map.dispose(); V[k].m.material.dispose(); } this.l.sk.boneTexture?.dispose(); }
   // si: questa barca c'e'. Chi esce dalla regata sparisce dal lago
   reset(si) { this.viva = si; this.fresca = 0; this.m.reset(); this.m.root.visible = this.vista = si; this.acc = 0; this.cieca = 0; this.fatta = this.vuole = false; if (si && this.piena) this.veste(false, 0); } // chi nasce fuori dall'inquadratura e' leggero da subito
   // intera o leggera: cambiano solo gli elenchi, nessun pezzo si costruisce adesso

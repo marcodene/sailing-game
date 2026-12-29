@@ -58,7 +58,7 @@ export class Lame {
       P[j] = o.x; P[j + 1] = o.q; P[j + 2] = -o.y; P[j + 3] = o.w; V[j] = o.vx; V[j + 1] = o.vz; V[j + 2] = -o.vy; if (eta) { P[j] += (V[j] - c.vx) * eta; P[j + 1] += V[j + 1] * eta; P[j + 2] += (V[j + 2] + c.vy) * eta; } }
   }
   vola(r, dt, w, pelo, cade, ala) {
-    const { P, V } = this, q = r.i * K * 4, d = Math.min(1, dt * (.5 + 2.2 * r.t)); for (let j = q; j < q + K * 4; j += 4) { V[j + 1] -= 9.4 * dt; V[j] += (w[0] - V[j]) * d; V[j + 2] += (-w[1] - V[j + 2]) * d; P[j] += V[j] * dt; P[j + 1] += V[j + 1] * dt; P[j + 2] += V[j + 2] * dt; if (ala) ala.sotto(P, V, j); }
+    const { P, V } = this, [gx, gy] = this.giu || [0, 0], q = r.i * K * 4, d = Math.min(1, dt * (.5 + 2.2 * r.t)); for (let j = q; j < q + K * 4; j += 4) { V[j + 1] -= 9.4 * dt; V[j] += (w[0] - V[j]) * d; V[j + 2] += (-w[1] - V[j + 2]) * d; P[j] += (V[j] + gx) * dt; P[j + 1] += V[j + 1] * dt; P[j + 2] += (V[j + 2] - gy) * dt; if (ala) ala.sotto(P, V, j); }
     // ricade? La quota dell'acqua si chiede solo quando il punto puo' esserci arrivato: a meta' del tempo che gli serve se l'onda gli sale incontro a 1,5 m/s
     for (let k = 0; k < K; k++) { const j = q + k * 4, f = P[j + 3]; if (r.giu[k] || f < .03 || r.t < r.poi[k]) continue; const x = P[j], y = -P[j + 2], h = pelo(x, y); if (h === null) continue; const su = P[j + 1] - h; if (su > 0) { const v = V[j + 1] - 1.5; r.poi[k] = r.t + .5 * (v + Math.sqrt(v * v + 18.8 * su)) / 9.4; continue; } r.giu[k] = 1; const i = q + (k ? k - 1 : 1) * 4, ax = (P[i] - x) * .55, ay = (-P[i + 2] - y) * .55, l = Math.hypot(ax, ay) || 1, m = clamp(1, .34 / l, .8 / l); cade(x, y, ax * m, ay * m, .22 + .08 * f, .46 * Math.min(f, 1.6) * r.sc); }
   }

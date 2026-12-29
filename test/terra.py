@@ -9,7 +9,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--no-first-run'])
         pg = await b.new_page(viewport=dict(width=w, height=h)); msgs = []; pg.on('console', lambda m: msgs.append(m.type + ': ' + m.text[:900]) if 'GPU stall' not in m.text else None); pg.on('pageerror', lambda e: msgs.append('ERR ' + str(e)[:900])); t = time.time()
-        await pg.goto(f"http://localhost:{os.environ.get('PORTA', '8140')}/test/terra.html?acqua={os.environ.get('ACQUA', '0')}&low={os.environ.get('LOW', '0')}")
+        await pg.goto(f"http://localhost:{os.environ.get('PORTA', '8140')}/test/{os.environ.get('PAGINA','terra')}.html?luogo={os.environ.get('LUOGO','')}&acqua={os.environ.get('ACQUA', '0')}&low={os.environ.get('LOW', '0')}")
         try: await pg.wait_for_function('window.OK===1||window.ERR', timeout=150000)
         except Exception as e: msgs.append('TIMEOUT')
         print('pronto', round(time.time() - t, 1), await pg.evaluate('window.ERR||JSON.stringify(window.INFO)'))

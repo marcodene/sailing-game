@@ -39,9 +39,16 @@ const GIRO = ['greta', 'jonas', 'tommaso', 'nina', 'elia', 'freya', 'luca', 'bia
 const MOLLA = [.080, .068, .033], SBANDA = [9.5, 7.7, 7.2], NODI = [7, 12, 18], fra = (v, kn) => (kn < NODI[1] ? lerp(v[0], v[1], clamp((kn - NODI[0]) / 5, 0, 1)) : lerp(v[1], v[2], clamp((kn - NODI[1]) / 6, 0, 1)));
 // il livello scelto nel menu sposta tutti insieme: piu: sbagli in piu' per tutti, per: quanto contano quelli di ognuno, via: secondi alla partenza
 const LIVELLO = { principiante: { piu: .55, per: 1.15, mani: .5, via: -3 }, buono: { piu: 0, per: 1, mani: 0, via: -1 }, esperto: { piu: 0, per: .45, mani: -.4, via: .2 } };
+// Nei campionati (js/carriera.js) il livello e' un numero, non una delle tre parole: 0 principiante, 1 buono, 2 esperto, e in mezzo quello che sta in mezzo. Sotto zero, fino a -1, chi ha cominciato quest'anno: vele piu' molle, barca meno piatta, manovre lente, via in ritardo. parola: la piu' vicina, per chi conosce solo quelle. Zero preciso no: vorrebbe dire nessun avversario (Session)
+const GRADI = ['principiante', 'buono', 'esperto'], fuso = (a, b, q) => (typeof a === 'number' ? lerp(a, b, q) : Array.isArray(a) ? a.map((x, i) => fuso(x, b[i], q)) : Object.fromEntries(Object.keys(a).map(k => [k, fuso(a[k], b[k], q)])));
+export const parola = l => (typeof l === 'number' ? GRADI[clamp(Math.round(l), 0, 2)] : l);
+const grado = (T, l) => { if (typeof l !== 'number') return T[l] || T.buono; const x = clamp(l, 0, 2), i = Math.floor(x); return x === i ? T[GRADI[i]] : fuso(T[GRADI[i]], T[GRADI[i + 1]], x - i); };
+const acerbo = (L, l) => (l < 0 ? { ...L, piu: L.piu - .45 * Math.max(-1, l), mani: L.mani - .5 * Math.max(-1, l), via: L.via + 3 * Math.max(-1, l) } : L);
+// quanto tardi si rientra dal trapezio: l'esperto non aspetta nessuno sbandamento (30 gradi), e fra il suo numero e quello degli altri non c'e' niente in mezzo
+const mestiere = l => { const S = grado(SKILL, l); return typeof l === 'number' && l > 1 ? { ...S, tardi: SKILL[l > 1.5 ? 'esperto' : 'buono'].tardi } : S; };
 // veste il marinaio al computer: ai (Computer), p la persona, livello, kn il vento della regata
 export function indossa(ai, p, livello, kn) {
-  const c = p.c, L = LIVELLO[livello] || LIVELLO.buono, S = SKILL[livello] || SKILL.buono, v = clamp(fra(c.vele, kn) * L.per + L.piu, 0, 1.6), q = clamp(fra(c.piatta, kn) * L.per + L.piu, 0, 1.6), m = clamp((c.mani || 0) + L.mani, -1, 1.5), forte = clamp((kn - 12) / 5, 0, 1) * (c.spinge || 0);
+  const c = p.c, L = acerbo(grado(LIVELLO, livello), livello), S = mestiere(livello), v = clamp(fra(c.vele, kn) * L.per + L.piu, 0, 1.6), q = clamp(fra(c.piatta, kn) * L.per + L.piu, 0, 1.6), m = clamp((c.mani || 0) + L.mani, -1, 1.5), forte = clamp((kn - 12) / 5, 0, 1) * (c.spinge || 0);
   ai.k = { ...S, delay: S.delay * (ai.uso?.pronti ?? 1), noise: S.noise * lerp(.8, 1.5, clamp((v + q) / 2, 0, 1)), hmax: S.hmax + 5 * forte, aria: c.aria ? { m: S.aria.m * c.aria.m, s: S.aria.s * c.aria.s, uso: Math.max(S.aria.uso * (c.aria.uso ? 1 : 0), c.aria.uso) } : S.aria };
   ai.cazza = -v * fra(MOLLA, kn) + .07 * forte; ai.sbT = q > .02 ? lerp(5, fra(SBANDA, kn), q) : null; ai.up0 = c.stringe || 0; ai.dn0 = (c.scende || 0) * (forte > 0 ? 1 + .5 * forte : 1); ai.osa = 2 * forte;
   // con tanto vento si manovra meno: i bordi si allungano e i salti piccoli si lasciano andare
