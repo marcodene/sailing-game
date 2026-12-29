@@ -1120,7 +1120,6 @@ export default {
 "La tua squadra è terza": "우리 팀 3위",
 "La tua frazione": "내 구간",
 "{0} a {1} m": "{0} {1} m 앞",
-"Tre squadre di tre barche, una frazione a testa. Tu fai l’ultima.": "세 팀, 팀당 세 척, 한 척이 한 구간씩. 마지막 구간은 내 차례.",
 "Una bolina sotto le Busatte, poi la foce del Sarca e Torbole: circa 6 minuti.": "부사테 아래로 풍상, 사르카 강어귀를 돌아 토르볼레까지: 약 6분.",
 "Una bolina sotto le Busatte, poi San Nicolò ai piedi del Brione e ritorno: circa 9 minuti.": "부사테 아래로 풍상, 브리오네 산자락의 산니콜로를 돌아 복귀: 약 9분.",
 "Dal Corno di Bo’ alla strada del Ponale, poi Torbole: circa 10 minuti.": "코르노 디 보에서 포날레 길 아래, 그리고 토르볼레까지: 약 10분.",
@@ -1130,4 +1129,5 @@ export default {
 "Primo al cambio": "1위로 교대",
 "Secondo al cambio": "2위로 교대",
 "Terzo al cambio": "3위로 교대",
+"Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "세 팀, 팀당 두 척, 한 척이 한 구간씩. 두 번째 구간은 내 차례.",
 };

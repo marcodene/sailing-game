@@ -1120,7 +1120,6 @@ export default {
 "La tua squadra è terza": "你的队伍获得第三名",
 "La tua frazione": "你的一棒",
 "{0} a {1} m": "{0} 还有 {1} 米",
-"Tre squadre di tre barche, una frazione a testa. Tu fai l’ultima.": "三支队伍，每队三条船，每船跑一棒。你跑最后一棒。",
 "Una bolina sotto le Busatte, poi la foce del Sarca e Torbole: circa 6 minuti.": "在布萨特下方迎风，再到萨尔卡河口和托尔博莱：约 6 分钟。",
 "Una bolina sotto le Busatte, poi San Nicolò ai piedi del Brione e ritorno: circa 9 minuti.": "在布萨特下方迎风，再到布里奥内山脚的圣尼科洛并返回：约 9 分钟。",
 "Dal Corno di Bo’ alla strada del Ponale, poi Torbole: circa 10 minuti.": "从科尔诺迪博到波纳莱公路，再到托尔博莱：约 10 分钟。",
@@ -1130,4 +1129,5 @@ export default {
 "Primo al cambio": "交接时第一",
 "Secondo al cambio": "交接时第二",
 "Terzo al cambio": "交接时第三",
+"Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "三支队伍，每队两条船，每船跑一棒。你跑第二棒。",
 };
