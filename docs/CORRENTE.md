@@ -10,8 +10,9 @@ Three places: Garda, San Francisco (the City Front, in front of the St. Francis 
 | `tools/corrente/` | The program that computes them |
 | `js/stratega.js` | How the computer sailors race in moving water |
 | `js/acquaviva.js` | What you see of it: marks that lean, their wake, foam lines, water detail that drifts |
+| `js/maree.js` | The faint arrows on the small map and on the map of the analysis, as on a tide chart: as long as the way the water makes in 26 seconds, redrawn twice a second |
 
-Tests: `test/luoghi.test.mjs`, `test/corrente.test.mjs`, `test/rete/corrente.mjs`.
+Tests: `test/luoghi.test.mjs`, `test/corrente.test.mjs`, `test/rete/corrente.mjs`; `LUOGO=sanfrancisco MAREA=crescente node test/rete/urti.mjs` for collisions online in the current.
 
 ## The physics
 The boat sails in the water. Its speeds, the wind it feels, its weights, sails and wake are those seen by somebody drifting with the water. Only marks, line, committee boat and shore stand on the ground. So three things change, and nothing else:
