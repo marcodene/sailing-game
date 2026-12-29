@@ -93,7 +93,7 @@ export class Giro extends Race {
   posa(g) { return !!g.poi && (g.poi.tipo === 'su' || g.poi.tipo === 'largo' && Math.abs(g.poi.T0) < 98 * D); }
   ammaina(e, b) { const g = this.g(e); if (g.leg === 'via' || g.arrivo || g.leg === 'fine' || !this.posa(g)) return false; const [x, y] = this.target(e); return Math.hypot(b.x - x, b.y - y) < 24 + b.u * 3.6; }
   get lunghezza() { return this.fineS / 700; }
-  manca(e) { const g = this.g(e), p = this.ar(e.b.x, e.b.y); return g.P ? per(meno(g.P, p), g.d1) : 1e3; }
+  manca(e) { const g = this.g(e), p = this.ar(e.b.x, e.b.y); return g.d1 ? per(meno(g.P, p), g.d1) : 1e3; }
   // al lasco il gennaker si chiama solo se paga (v.gen, js/percorsi.js tela)
   tardi(e, b) { const g = this.g(e), giu = g.tipo !== 'su' && g.leg !== 'fine' && g.leg !== 'via'; return !giu || g.tipo === 'largo' && e.vista?.gen === false || this.posa(g) && this.manca(e) < 40 + b.u * 6; }
   chiama(e, b) { const g = this.g(e); return g.tipo === 'giu' && g.leg !== 'via' && Math.abs(b.TWA) > 112 * D || g.tipo === 'largo' && g.leg !== 'via' && !!e.vista?.gen && Math.abs(b.TWA) > 98 * D; }
