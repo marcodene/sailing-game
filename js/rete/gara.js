@@ -3,7 +3,7 @@
 import { Boat, DT, DEG as D } from '../physics.js';
 import { Computer } from '../ai.js'; import { aMonte } from '../stratega.js';
 import { Session } from '../session.js';
-import { Flotta, Altra } from '../flotta.js'; import { aSquadre, pronto, COLORI, VELE } from '../staffetta.js'; import { leggi as vestito, scrivi as veste } from '../aspetto.js';
+import { Flotta, Altra } from '../flotta.js'; import { aSquadre, aspetta, pronto, COLORI, VELE } from '../staffetta.js'; import { leggi as vestito, scrivi as veste } from '../aspetto.js';
 import { urto, ostacoli } from '../urti.js';
 import { T } from '../lingua.js';
 import { COMPUTER, spedizione, scrivi, leggi, quante } from './messaggi.js';
@@ -19,8 +19,8 @@ const AI = { principiante: -3, buono: -1, esperto: .5 }, P0 = new Float64Array(7
 // la sfida della stanza, se se ne fa una; e il vento che c'e' nella corsia k
 export const giocoDi = c => (c.tipo === 'sfida' ? (g => (g?.corsia ? g : sfida('slalom')))(sfida(c.sfida)) : null);
 const ventoIn = (g, k, wind, seed) => { const W = new WindField(wind, seed); [W.dx, W.dy] = corsia(g, k); return W; };
-// Il posto sotto la linea. Nella staffetta i primi sono di chi parte per primo; chi fa la seconda frazione aspetta una sessantina di metri piu' indietro
-const sotto = (d, barche) => (d.turno === undefined ? d.posto : d.posto % (barche.length >> 1)), indietro = d => (d.turno ? 62 : 0);
+// Il posto sotto la linea. Nella staffetta quelli della griglia sono di chi parte per primo, chi fa la seconda frazione aspetta piu' indietro (js/staffetta.js)
+const sotto = (d, barche) => (d.turno === undefined ? d.posto : d.posto % (barche.length >> 1));
 // la barca vestita come vuole chi la porta; nella staffetta il gennaker dice la squadra
 const divisa = d => (d.sq ? veste({ ...vestito(d.aspetto || ''), gen: 0, ...VELE[d.sq] }) : d.sq === 0 ? veste({ ...vestito(d.aspetto || ''), gen: 0, g1: 10, g2: 9 }) : d.aspetto || '');
 export const miaBarca = (barche, n) => barche.find(b => b.eq?.includes(n)), inDue = b => b.eq[0] !== null && b.eq[1] !== null && b.eq[0] !== b.eq[1];
@@ -54,7 +54,7 @@ export class FlottaRete extends aSquadre(Flotta) {
   // stessa barca di partenza su tutte le pagine. In una sfida e' quella di quando la si fa da soli, danni compresi e uguale per tutti: se no medaglie e record non direbbero la stessa cosa
   prepara(b, n, passo) { const g = this.gioco; b.t = b.t0 = passo * DT; b.dn.on = !!g || this.conf.danni; b.dn.nome = n; b.dn.forza = .94 + .12 * ((g ? g.o.seed * 7919 % 97 : (this.seme * 7919 + n * 131) % 97) / 97); }
   aggiungi(d) {
-    const S = this.S, a = this.a, qui = this.libera ? { p: S.race.pt(...LARGO[d.posto]), gradi: 58 } : S.race.posto(sotto(d, this.barche), S.ventoVia, 1, S.b.scheda, -indietro(d)), [x, y] = d.dove || (this.libera ? qui.p : aMonte(S.race, qui, S.o.count ?? 30)), r = new Boat({ scheda: S.b.scheda, x, y, psi: (180 - qui.gradi) * D, u: .8 }); r.TWA = qui.gradi * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.scie = this.scie; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.cmd.cun = r.cun = a.cun; r.inAttesa(S.b.w.tws); this.prepara(r, d.n, this.passo);
+    const S = this.S, a = this.a, qui = this.libera ? { p: S.race.pt(...LARGO[d.posto]), gradi: 58 } : d.turno ? aspetta(S.race, d.sq, S.ventoVia, S.b.scheda) : S.race.posto(sotto(d, this.barche), S.ventoVia, 1, S.b.scheda), [x, y] = d.dove || (this.libera ? qui.p : aMonte(S.race, qui, S.o.count ?? 30)), r = new Boat({ scheda: S.b.scheda, x, y, psi: (180 - qui.gradi) * D, u: .8 }); r.TWA = qui.gradi * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.scie = this.scie; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.cmd.cun = r.cun = a.cun; r.inAttesa(S.b.w.tws); this.prepara(r, d.n, this.passo);
     const q = new Altra({ id: d.n, nome: d.nome, b: r, e: S.race.entrant(r), k: d.posto, livrea: d.livrea ?? (d.sq === undefined ? undefined : COLORI[d.sq]), aspetto: divisa(d) }); if (d.turno !== undefined) { this.iscrivi(q, d.sq, d.turno); q.livrea = COLORI[d.sq]; } q.e.rv = qui.rv ?? undefined; q.computer = d.n >= COMPUTER; this.altri.push(q); if (q.computer && this.guido) this.prendi(q); else q.fantasma = new Fantasma(r, this.gioco ? this.vento(d.posto) : S.field, S.waves, this.passo); return q;
   }
   // questa pagina prende il timone di una barca al computer: all'inizio, o quando chi comandava se n'e' andato
@@ -181,5 +181,5 @@ export class FlottaRete extends aSquadre(Flotta) {
 }
 // la partita: come una regata normale, con vento, percorso e seme decisi dalla stanza. o: ruolo, aiuti e preferenze di chi gioca
 export function garaRete(filo, m, o) {
-  const io = miaBarca(m.barche, filo.io); o = { ...o, aspetto: divisa(io) }; if (inDue(io)) o = { ...o, umani: null, role: io.eq[0] === filo.io ? 'timoniere' : 'prodiere', compagno: true }; const gioco = giocoDi(m.conf); if (gioco) { const q = opzioni(gioco.id, { ...o, corsia: io.posto }), S = new Session({ ...q, rival: null, field: ventoIn(gioco, io.posto, q.wind, q.seed), flotta: (S, a) => new FlottaRete(S, { filo, S: m }, a) }); S.flotta.allinea(); return S; } const libera = m.conf.tipo === 'libera'; return new Session({ ...o, mode: libera ? 'libera' : 'regata', rival: null, barca: m.conf.barca, seed: m.seme, wind: m.conf.vento, luogo: m.conf.luogo, marea: m.conf.marea, len: m.conf.len, laps: m.conf.laps, percorso: m.conf.percorso, danni: m.conf.danni, count: -(filo.passo(m.via) ?? 0) * DT, griglia: libera ? LARGO[io.posto] : null, posto: sotto(io, m.barche), indietro: indietro(io), dove: io.dove, flotta: (S, a) => new FlottaRete(S, { filo, S: m }, a) });
+  const io = miaBarca(m.barche, filo.io); o = { ...o, aspetto: divisa(io) }; if (inDue(io)) o = { ...o, umani: null, role: io.eq[0] === filo.io ? 'timoniere' : 'prodiere', compagno: true }; const gioco = giocoDi(m.conf); if (gioco) { const q = opzioni(gioco.id, { ...o, corsia: io.posto }), S = new Session({ ...q, rival: null, field: ventoIn(gioco, io.posto, q.wind, q.seed), flotta: (S, a) => new FlottaRete(S, { filo, S: m }, a) }); S.flotta.allinea(); return S; } const libera = m.conf.tipo === 'libera'; return new Session({ ...o, mode: libera ? 'libera' : 'regata', rival: null, barca: m.conf.barca, seed: m.seme, wind: m.conf.vento, luogo: m.conf.luogo, marea: m.conf.marea, len: m.conf.len, laps: m.conf.laps, percorso: m.conf.percorso, danni: m.conf.danni, count: -(filo.passo(m.via) ?? 0) * DT, griglia: libera ? LARGO[io.posto] : null, posto: sotto(io, m.barche), attende: io.turno ? io.sq : undefined, dove: io.dove, flotta: (S, a) => new FlottaRete(S, { filo, S: m }, a) });
 }

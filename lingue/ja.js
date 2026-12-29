@@ -1120,7 +1120,6 @@ export default {
 "La tua squadra è terza": "あなたのチームは3位",
 "La tua frazione": "あなたの区間",
 "{0} a {1} m": "{0} あと{1} m",
-"Tre squadre di tre barche, una frazione a testa. Tu fai l’ultima.": "3チーム、各3艇、1艇1区間。あなたは最終区間。",
 "Una bolina sotto le Busatte, poi la foce del Sarca e Torbole: circa 6 minuti.": "ブサッテの下をクローズホールド、サルカ河口を回ってトルボレへ：約6分。",
 "Una bolina sotto le Busatte, poi San Nicolò ai piedi del Brione e ritorno: circa 9 minuti.": "ブサッテの下をクローズホールド、ブリオーネ山麓のサン・ニコロを回って戻る：約9分。",
 "Dal Corno di Bo’ alla strada del Ponale, poi Torbole: circa 10 minuti.": "コルノ・ディ・ボからポナーレ街道の下、そしてトルボレへ：約10分。",
@@ -1130,4 +1129,5 @@ export default {
 "Primo al cambio": "1位で交代",
 "Secondo al cambio": "2位で交代",
 "Terzo al cambio": "3位で交代",
+"Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "3チーム、各2艇、1艇1区間。あなたは第2区間。",
 };

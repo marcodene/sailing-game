@@ -1120,7 +1120,6 @@ export default {
 "La tua squadra è terza": "Tu equipo queda tercero",
 "La tua frazione": "Tu relevo",
 "{0} a {1} m": "{0} a {1} m",
-"Tre squadre di tre barche, una frazione a testa. Tu fai l’ultima.": "Tres equipos de tres barcos, un relevo cada uno. Tú haces el último.",
 "Una bolina sotto le Busatte, poi la foce del Sarca e Torbole: circa 6 minuti.": "Una ceñida bajo las Busatte, luego la desembocadura del Sarca y Torbole: unos 6 minutos.",
 "Una bolina sotto le Busatte, poi San Nicolò ai piedi del Brione e ritorno: circa 9 minuti.": "Una ceñida bajo las Busatte, luego San Nicolò al pie del Brione y vuelta: unos 9 minutos.",
 "Dal Corno di Bo’ alla strada del Ponale, poi Torbole: circa 10 minuti.": "Del Corno di Bo’ a la carretera del Ponale y luego Torbole: unos 10 minutos.",
@@ -1130,4 +1129,5 @@ export default {
 "Primo al cambio": "Primero en el relevo",
 "Secondo al cambio": "Segundo en el relevo",
 "Terzo al cambio": "Tercero en el relevo",
+"Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "Tres equipos de dos barcos, un relevo cada uno. Tú haces el segundo.",
 };
