@@ -37,7 +37,7 @@ const TRACCIATI = {
   },
 };
 // La lunga distanza sull'Alto Garda, coi posti veri: metri est e nord del gioco (js/terra.js), boe tutte a dritta. Al massimo una decina di minuti col vento medio.
-// Corto: da Torbole una bolina verso la Busatte, giu' alla foce del Sarca, e ritorno. Medio: una bolina, gennaker fino a San Nicolo' sotto il Brione, e indietro stretti. Lungo: si parte sotto il Corno di Bo', gennaker fino a Ponale, strambata, gennaker fino a Torbole
+// Corto: davanti a Torbole una bolina sotto le Busatte, giu' alla foce del Sarca, e ritorno. Medio: una bolina, gennaker fino a San Nicolo' ai piedi del Brione, e indietro stretti. Lungo: si parte sotto il Corno di Bo', gennaker fin sotto la strada del Ponale, strambata, gennaker fino a Torbole
 const GIRI = {
   corto: { via: [1180, 600], boe: [{ p: [1290, 270], lato: 1 }, { p: [760, 740], lato: 1, nome: 'Sarca' }], arrivo: [1150, 800], tipi: ['su', 'largo', 'largo'] },
   medio: { via: [1000, 700], boe: [{ p: [1190, 370], lato: 1 }, { p: [200, 1080], lato: 1, nome: 'San Nicolò' }], arrivo: [900, 890], tipi: ['su', 'largo', 'largo'] },
