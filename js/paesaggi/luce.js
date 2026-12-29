@@ -12,6 +12,10 @@ ${TELONI.map(([z, H, A, K, x0, x1], i) => `  { float t=(${f(z)}-O.z)/V.z; if(t>0
   }
   if(V.x>.05&&O.x+V.x*dist>5900.){ float t=(5900.-O.x)/V.x; if(t>0.&&t<dist){ vec3 p=O+V*t; if(p.y<640.){ float q=telo(p.z,p.y,335.,90.,9.)*.80*smoothstep(150.,1300.,p.z)*smoothstep(0.,420.,dist-t); W=(1.-a)*q; L+=W*clamp(.50+(p.y-150.)/330.*.62,.40,1.12); a+=W; } } }
   if(a<.003) return vec4(0.); L/=a; float s=max(dot(V,uSun),0.); vec3 c=mix(vec3(.56,.65,.73),vec3(1.02,1.03,1.02),clamp(L,0.,1.12))+vec3(1.,.93,.80)*pow(s,6.)*.38; return vec4(c,min(a,.985)); }`;
+// Il pulviscolo di sale sopra i frangenti di Praia do Norte: vela la spiaggia e le dune dietro, basso e a folate. La curva della riva e' quella letta sull'ortofoto (tools/luoghi.py, RIVA_NZ)
+const SALE_NZ = /* glsl */`
+uniform float uOra;
+vec4 banco(vec3 V,float dist){ if(dist>7000.) return vec4(0.); vec3 P=cameraPosition+V*dist; float y=-P.z; if(y>120.||P.x>-900.||P.y>70.) return vec4(0.); float q=(P.x+1335.5-.2032*y+1.404e-4*y*y)*.93, n=texture2D(uNoise,vec2(P.x*.0011+uOra*.0035,P.z*.0011+uOra*.0021)).r, m=texture2D(uNoise,vec2(P.z*.0043-uOra*.006,P.y*.011+uOra*.004)).r; float k=smoothstep(330.,60.,q)*exp(min(q,0.)/260.)*smoothstep(120.,-160.,y); float a=.46*k*exp(-max(P.y,0.)/(11.+16.*n))*(.45+1.1*m); float s=max(dot(V,uSun),0.); return vec4(vec3(.93,.965,.985)+vec3(.35,.30,.22)*pow(s,6.),clamp(a,0.,.8)); }`;
 // orizzonte, zenit, sfuma: cielo pulito (quanto in fretta sale all'azzurro pieno). velo: fascia chiara bassa, quanto e' alta e quanto conta, anche verso il sole. alone: sole nell'aria
 // aria: quanta luce si perde per metro (per centomila), spesso: altezza dello strato di foschia. lontano, vicino: colore che l'aria mette davanti alle cose. verso: colore verso il sole
 // terra: sole (radianza di un bianco messo di fronte) e luce del cielo dall'alto, di fianco, da sotto; rimb: quel che rimanda in piu' sulle pareti il suolo al sole (solo case e ponti, la terra cotta ce l'ha gia'). barca: le stesse luci per i materiali di three.js
@@ -23,7 +27,7 @@ export const LUCI = {
     acqua: { fondo: [.0060, .0330, .0330], sss: [.022, .155, .120], sole: [1, .92, .76], chiara: [.085, .200, .200] }, fondale: [.0095, .0600, .0560],
   },
   nazare: {
-    orizzonte: [.57, .80, 1.02], zenit: [.056, .225, .620], sfuma: 2.9, velo: [.95, 1.0, 1.02], veloA: 8.0, veloK: [.36, .46], alone: [1, .90, .74], aloneK: [.16, .32, 1.35], disco: [1, .94, .82],
+    nebbia: SALE_NZ, orizzonte: [.57, .80, 1.02], zenit: [.056, .225, .620], sfuma: 2.9, velo: [.95, 1.0, 1.02], veloA: 8.0, veloK: [.36, .46], alone: [1, .90, .74], aloneK: [.16, .32, 1.35], disco: [1, .94, .82],
     aria: [5.2, 6.0, 7.6], spesso: 700, vicino: [.44, .62, .82], lontano: [.79, .895, .97], verso: [1.05, .96, .80], versoK: .60, riempi: 4.2e-5,
     sole: [1.38, 1.18, .91], su: [.30, .41, .57], lato: [.26, .315, .38], giu: [.13, .165, .18], rimb: [.065, .046, .024], barca: { sole: 0xffe8c8, forza: 3.35, cielo: 0xbbd4f0, acqua: 0x2c5a62, mezza: 1.2 },
     acqua: { fondo: [.0026, .0260, .0420], sss: [.010, .150, .160], sole: [1, .89, .70], chiara: [.085, .215, .250] }, fondale: [.0055, .0560, .0720],
