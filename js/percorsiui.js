@@ -15,6 +15,8 @@ export const decora = el => { el.classList.add('per'); for (const b of el.childr
 const PRONTI = ['bastone', 'trapezio', 'slalom']; // quelli che si possono scegliere
 export const scelto = (p, luogo) => percorsoBuono(PRONTI.includes(p) ? p : 'bastone', luogo);
 export const nomi = () => Object.entries(PERCORSI).filter(([k]) => PRONTI.includes(k));
+const RETE = ['bastone', 'trapezio', 'slalom']; // e quelli che si possono scegliere in una stanza
+export const inStanza = (p, luogo) => (RETE.includes(p) ? scelto(p, luogo) : 'bastone');
 // la mappa della regata: dove sta il centro, metri est e nord, e quanti pixel fa un metro. Ci sta tutto il percorso, e se chi gioca ne esce la mappa gli va dietro. W, H: la mappa
 export function quadro(R, b, W, H) {
   const Q = R.quadro_ ||= (() => { const P = [...R.boe.map(m => m.p), ...R.linee.flatMap(l => [l.pin, l.com])].map(p => R.ar(...p)), v = (i, f) => f(...P.map(p => p[i])); return { a: [v(0, Math.min), v(0, Math.max)], r: [v(1, Math.min), v(1, Math.max)] }; })();
