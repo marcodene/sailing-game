@@ -639,7 +639,7 @@ def gradoni(S, V, T):  # hm e' l'altezza mediana del tetto, top quella del punto
     for s, v, t in zip(S, V, T):
         hm, top = s[6], s[7]; d = top - hm; k = int(t[0]) // 8
         if d < 2.6 or hm < 9 or int(t[0]) % 8 or v[0] < .8e-3 or k in (1, 5) or min(s[2], s[3]) < 4: continue
-        grande = d > 9; f = .80 if d > 24 else .66 if grande else .40; b = s.copy(); c, w = np.cos(s[4]), np.sin(s[4]); u, z = ((R.random(2) - .5) * 2 * (1 - f) * .7) * s[2:4]; b[0] += u * c - z * w; b[1] += u * w + z * c; b[2] *= f; b[3] *= f; b[6] = top if grande else min(top, hm + 5); q = t.copy(); q[0] = t[0] if grande else 8 * 8; q[2:5] = t[2:5] if grande else t[2:5] * .9; A.append(b[None]); B.append(v[None]); C.append(q[None])
+        grande = d > 9; f = .80 if d > 24 else .66 if grande else .40; b = s.copy(); c, w = np.cos(s[4]), np.sin(s[4]); u, z = ((R.random(2) - .5) * 2 * (1 - f) * .7) * s[2:4]; b[0] += u * c - z * w; b[1] += u * w + z * c; b[2] *= f; b[3] *= f; b[6] = top if grande else min(top, hm + 5); q = t.copy(); q[0] = t[0] if grande else 8 * 8; q[2:5] = t[2:5] if grande else np.round(t[2:5] * .9); A.append(b[None]); B.append(v[None]); C.append(q[None])
     print('gradoni', len(A) - 1); return np.vstack(A), np.vstack(B), np.vstack(C)
 TEGOLE = {'sf': [[.245, .112, .070], [.215, .128, .094]], 'nz': [[.36, .160, .085], [.30, .165, .105]]}[L['pre']]  # le due tinte fra cui stanno i tetti di coppi
 def scrivi(scala='1', qual='62', qualc='78'):
@@ -649,6 +649,7 @@ def scrivi(scala='1', qual='62', qualc='78'):
     J = dict(luogo=ID, seg=[SX, SYS, SYN], nu=MU, nv=MV, ns=NS, cw=CW, ch=CH, da=DA, db=DB, za=ZA, zb=ZB, luce=SCALA_LUCE, q=[round(float(v), 2) for v in q], d=scarti(cd), z=scarti(cz), riva=riva, case='', alberi='', pos=[XA, YA, KP], tegole=TEGOLE)
     if os.path.exists(F('scatole.npy')):
         S, V = np.load(F('scatole.npy')), np.load(F('visti.npy')); m = V[:, 0] > .35e-3; S, V, T = S[m], V[m], np.load(F('scatole_tipo.npy'))[m]; o = np.argsort(-V[:, 0]); S, V, T = S[o], V[o], T[o]; S, V, T = gradoni(S, V, T); kc = KT * ((S[:, 0] - SX) ** 2 + (S[:, 1] - np.clip(S[:, 1], SYS, SYN)) ** 2)
+        assert np.allclose(T, np.round(T)) and T[:, 1:].min() >= 0 and T[:, 1:].max() <= 255, 'colori non interi: due per numero, una frazione del primo sporca il secondo'
         J['edifici'] = b16(np.c_[(S[:, 0] + XA) * KP, (S[:, 1] + YA) * KP, (S[:, 5] - kc + 30) * 50, S[:, 6] * 100, S[:, 2] * 100, S[:, 3] * 100, np.mod(S[:, 4], np.pi) * 1e4, T[:, 0] * 256 + T[:, 1], T[:, 2] * 256 + T[:, 3], T[:, 4] * 256 + T[:, 5]]); J['colonne'] = 10; print('edifici', len(S), 'dei quali oltre 1.2 mrad', (V[:, 0] > 1.2e-3).sum())
     for n, k in (('alberi.npy', 'alberi'), ('barche.npy', 'barche')):
         if not os.path.exists(F(n)): continue
@@ -674,7 +675,7 @@ def tipi():  # per scatola: tipo, seme, parete r g b (radice), tetto grigio
     if L['pre'] == 'nz': return tipi_nz()
     S = np.load(F('scatole.npy')); C = np.load(F('c1_grezzo.npy'), mmap_mode='r'); C4 = np.load(F('c4_grezzo.npy')); r1, X1, Y1, W1, H1 = CO['c1']; r4, X4, Y4, W4, H4 = CO['c4']; R = np.random.default_rng(29); o = np.zeros((len(S), 6)); n = 0
     # tinte vere di quella costa: bianchi, crema, grigi chiari, pastelli; piu' rare terracotta, verde salvia, ardesia
-    P = np.array([[.72, .70, .64], [.76, .75, .72], [.66, .62, .52], [.70, .66, .57], [.58, .55, .48], [.62, .62, .61], [.70, .60, .46], [.52, .56, .58], [.66, .53, .44], [.60, .61, .50], [.48, .47, .45], [.42, .33, .27], [.74, .71, .60], [.36, .36, .37]]); PP = np.array([16, 14, 10, 12, 8, 8, 6, 5, 4, 4, 5, 3, 10, 2.]); PP /= PP.sum()
+    P = np.array([[.72, .70, .64], [.76, .75, .72], [.66, .62, .52], [.70, .66, .57], [.58, .55, .48], [.62, .62, .61], [.70, .60, .46], [.52, .56, .58], [.66, .53, .44], [.60, .61, .50], [.48, .47, .45], [.43, .35, .29], [.74, .71, .60], [.36, .36, .37]]); PP = np.array([16, 14, 10, 12, 8, 8, 6, 5, 4, 4, 5, 3, 10, 2.]); PP /= PP.sum()
     G = np.array([[.62, .60, .55], [.55, .54, .51], [.70, .67, .60], [.46, .45, .43], [.60, .52, .43], [.40, .36, .33], [.66, .66, .65]])
     la, lo = mondo(S[:, 0], S[:, 1])
     for i, b in enumerate(S):
@@ -693,7 +694,7 @@ def tipi():  # per scatola: tipo, seme, parete r g b (radice), tetto grigio
         elif A > 1500 and hm < 16 and (la[i] > 37.8055 or lo[i] > -122.402): tipo, col = 5, P[R.integers(0, 6)] * .85
         elif A > 420 or hm > 14.5: tipo, col = 2, P[R.choice(len(P), p=PP)]
         else: tipo, col = 1, P[R.choice(len(P), p=PP)]
-        if pr and tipo in (1, 2): tipo, col = 2 if A > 300 else 1, np.array([.74, .70, .60]) if m < .75 else np.array([.45, .20, .13])
+        if pr and tipo in (1, 2): tipo, col = 2 if A > 300 else 1, np.array([.74, .70, .60]) if m < .75 else np.array([.42, .25, .18])
         if pr_arte(x, y): tipo, col = 8, np.array([.46, .37, .26])
         col = np.clip(col * (.92 + .16 * R.random()), .02, .9); tr = 1 if rosso > 1.28 and lum < .34 else 0; n += tr
         o[i] = tipo * 8 + tr, R.integers(0, 256), *np.round(np.sqrt(col) * 255), np.round(np.sqrt(np.clip(lum, .02, .8)) * 255)
