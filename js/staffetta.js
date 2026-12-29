@@ -3,13 +3,14 @@
 import { Flotta, tinte } from './flotta.js';
 import { DT, DEG as D } from './physics.js';
 import { persona, scelti } from './personaggi.js';
+import { leggi, scrivi } from './aspetto.js';
 import { upTWA, dnTWA } from './ai.js';
 import { KN, clamp } from './wind.js';
 import { T } from './lingua.js';
 
 export const SQUADRE = 3, FRAZIONI = 3;
 const PRIMA = 30, ENTRA = 42, ESCE = 25, MASSIMO = 1500; // secondi: quanto prima del cambio si comincia a giocare; quanto prima chi aspetta scende in acqua; dopo quanto chi e' arrivato non conta piu'; oltre i quali non si aspetta nessuno
-const COLORI = [5, 1, 0]; // le squadre si riconoscono dal gennaker: la mia blu, poi rossa e gialla (LIVREE, js/flotta.js)
+const COLORI = [5, 1, 0], VELE = [null, { g1: 4, g2: 16 }, { g1: 6, g2: 5 }]; // le squadre si riconoscono dal gennaker: la mia e' vestita come la mia barca, poi una rossa e una gialla. COLORI: sulla mappa e nel foglio (LIVREE, js/flotta.js); VELE: js/aspetto.js. Il numero e' di chi la porta
 
 export class Squadre extends Flotta {
   constructor(S) { super(S); this.tutte = []; this.pronta = false; this.fatto = 0; Object.assign(S.io, { sq: 0, turno: FRAZIONI - 1, livrea: COLORI[0] }); }
@@ -17,7 +18,7 @@ export class Squadre extends Flotta {
   // otto persone: i miei due compagni, poi le altre squadre
   schiera(n, a) {
     const S = this.S, o = S.o, voluti = (o.avversari || []).map(persona).filter(Boolean), L = [...voluti, ...scelti(o.seed, 10).filter(p => !voluti.includes(p))].slice(0, SQUADRE * FRAZIONI - 1);
-    L.forEach((p, k) => { const sq = k < FRAZIONI - 1 ? 0 : 1 + Math.floor((k - FRAZIONI + 1) / FRAZIONI), turno = sq ? (k - FRAZIONI + 1) % FRAZIONI : k, q = this.computer(k, a, p, sq, SQUADRE); q.sq = sq; q.turno = turno; q.livrea = COLORI[sq]; if (turno < FRAZIONI - 1) q.b.dn.on = false; }); // chi corre prima non si rompe: nessuno lo vede, e la squadra resterebbe a terra
+    L.forEach((p, k) => { const sq = k < FRAZIONI - 1 ? 0 : 1 + Math.floor((k - FRAZIONI + 1) / FRAZIONI), turno = sq ? (k - FRAZIONI + 1) % FRAZIONI : k, q = this.computer(k, a, p, sq, SQUADRE); q.sq = sq; q.turno = turno; q.livrea = COLORI[sq]; q.aspetto = scrivi({ ...leggi(sq ? '' : o.aspetto), ...VELE[sq], segno: 0, naz: p.naz, num: p.num }); if (turno < FRAZIONI - 1) q.b.dn.on = false; }); // chi corre prima non si rompe: nessuno lo vede, e la squadra resterebbe a terra
     this.tutte = [...this.altri]; this.altri = this.tutte.filter(q => !q.turno); const b = S.b; this.casa = { x: b.x, y: b.y, psi: b.psi, u: b.u }; b.x = 1e6;
   }
   di(e) { return e === this.S.me ? this.S.io : this.tutte.find(q => q.e === e); }
@@ -42,15 +43,18 @@ export class Squadre extends Flotta {
   // --- le frazioni prima della mia ---
   // gli stessi passi di Session.step e raceTick per le sole altre barche, come Resto (js/flotta.js)
   passo() {
-    const S = this.S, R = S.race, m = this.compagno; S.t += DT; S.b.t += DT; this.aria(DT); for (const q of this.altri) S.girata(q.e, DT); S.clock += DT; S.rn = (S.rn || 0) + 1;
-    if (S.rn % 12 === 0) {
+    const S = this.S, R = S.race, m = this.compagno, h = this.passo_ || DT; S.t += h; S.b.t += h; this.aria(h); for (const q of this.altri) S.girata(q.e, h); S.clock += h; S.rn = (S.rn || 0) + 1;
+    if (S.rn % Math.round(.1 / h) === 0) {
       const c = S.clock; this.cambi(c); for (const q of this.altri) if (q.e.ocs && R.ora(q.e, c) >= 0 && !q.e.pen && q.e.leg === 'via') S.penalita(q.e, 'partenza'); for (const q of this.altri) { if (q.ritirata) continue; R.update(q.e, c); if (q.ai) R.steer(q.e, q.ai, c, this.vicini(q)); } this.altri = this.altri.filter(q => !(q.e.done && c > q.e.time + ESCE));
       const manca = this.quanto(m); this.fatto = clamp(c / Math.max(60, c + manca + (m.e.leg === 'via' ? 120 : 0)), 0, 1); if (manca < PRIMA && m.e.leg === 'arrivo' || c > MASSIMO) this.comincia();
     }
-    this.muovi(DT); this.contatti(DT); this.eventi(); S.ev.length = S.msgs.length = 0; S.msg = null;
+    this.muovi(h); this.contatti(h); this.eventi(); S.ev.length = S.msgs.length = 0; S.msg = null;
   }
   // va avanti per ms millisecondi; vero quando tocca a chi gioca
-  corri(ms = Infinity) { const t = performance.now(); while (!this.pronta && performance.now() - t < ms) for (let i = 0; i < 24 && !this.pronta; i++) this.passo(); return this.pronta; }
+  corri(ms = Infinity) {
+    const t = performance.now(); while (!this.pronta && performance.now() - t < ms) for (let i = 0; i < 24 && !this.pronta; i++) this.passo();
+    if (this.pronta && !this.detto) { this.detto = true; this.S.say(T('{0} sta arrivando: parti quando taglia la linea', this.compagno.nome), 2, 4.2); } return this.pronta;
+  }
   comincia() {
     const S = this.S, b = S.b; for (const q of this.tutte) if (q.turno === FRAZIONI - 1 && !this.altri.includes(q)) this.entra(q); Object.assign(b, this.casa); S.field.sample(b.x, b.y, b.t, b.w); b.posa(S.waves); S.me.pa = null; this.pronta = true; this.fatto = 1; this.coppie.clear(); if (S.auto) S.auto.manT = 9;
   }
