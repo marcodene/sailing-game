@@ -69,6 +69,17 @@ The host picks the boat, for races and free sailing; everybody in the room sails
 
 On a 49er the helm goes on the wire too: his trapeze and its phase travel in the state and in the crew's commands (`PROTOCOLLO` 15, 118 bytes a state).
 
+## Courses and the team relay
+
+The host picks the course too (`conf.percorso`): windward-leeward, trapezoid, slalom, long distance on Lake Garda, team relay. In a club series it can change from one race to the next. The marks never travel: every page and the service build them from the course, the length, the laps and the boat (`js/tracciati.js`).
+
+- The state is still 118 bytes. The leg has one more name, `lasco` (a reach). On the new courses the byte of the lap carries the number of the leg; the receiver knows which it is from the room.
+- **Relay**: teams of two boats, one leg each. Four boats, or six when there are more than four people; computers fill the empty places. The service draws the teams, one person per team first, and writes `sq` (team) and `turno` (first or second leg) next to each boat. Who has a computer as mate sails the second leg.
+- The second boat may cross the start only after its mate has finished: its own clock starts from the arrival the service has confirmed. Until the news comes the page uses an estimate; if a boat crossed after the real arrival but before the news, it is not early.
+- If a mate leaves or retires the other can go at once, but the team stays behind the complete ones. The race ends when every second boat has finished, computers included, because only then is there a winner. In a series the place of the team counts for both boats.
+
+Tested with `node test/rete/percorsi.mjs` (pages on a simulated line, late and lossy) and with two real pages, `python3 test/rete/pagine_percorsi.py`.
+
 ## Free sailing together
 
 The host chooses **Race / Free sailing** in the room. Same wind and waves for everybody; no start, marks, finish, results or penalties, no computer boats.
