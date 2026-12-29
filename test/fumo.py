@@ -1,7 +1,7 @@
 # giro veloce di tutta la pagina a schermo piccolo: ogni modalita' parte, avanza e si disegna senza errori. BARCA=49er: con l'altra classe. LUOGO=sanfrancisco o nazare: in un altro posto
 import asyncio, sys, json, os
 from playwright.async_api import async_playwright
-JS="""async()=>{ const v=__v, out=[], T0=performance.now(); const prova=async(n,f)=>{ try{ await f(); out.push(n+' ok'); }catch(e){ out.push(n+' ERRORE '+(e.stack||e).toString().slice(0,300)); } };
+JS="""async()=>{ const v=__v, out=[], T0=performance.now(); const prova=async(n,f)=>{ if(window.__solo&&!n.includes(window.__solo)) return; try{ await f(); out.push(n+' ok'); }catch(e){ out.push(n+' ERRORE '+(e.stack||e).toString().slice(0,300)); } };
  v.hold(true); v.cfg.quality='bassa'; v.setQ();
  const go=(o)=>{ Object.assign(v.cfg,o); v.begin(true); v.hold(true); v.step(1.2,()=>({})); v.shot(); };
  for(const ui of ['ess','det']) for(const role of ['timoniere','prodiere']) { await prova('libera '+role+' '+ui,()=>go({ui,mode:'libera',role,holder:'crew'})); await prova('regata '+role+' '+ui,()=>go({ui,mode:'regata',role})); }
@@ -33,5 +33,6 @@ async def main(w,h,mob):
         await g.goto('http://localhost:'+os.environ.get('PORTA','8125')+'/index.html'); await g.wait_for_function("window.__v&&document.getElementById('load').hidden",timeout=120000)
         if os.environ.get('BARCA'): await g.evaluate("b=>__v.prepara(b).then(()=>{__v.cfg.barca=b;return 1})", os.environ['BARCA']) # un'altra classe: BARCA=49er
         if os.environ.get('LUOGO'): await g.evaluate("async l=>{const v=__v;v.hold(true);v.cfg.luogo=l;v.cfg.mode='libera';document.querySelector('#oMode [data-v=libera]').click();for(let i=0;i<4000&&!v.world.pronto(l);i++)await new Promise(r=>setTimeout(r,50));if(!v.world.pronto(l))throw new Error('non arriva '+l);}", os.environ['LUOGO']) # un altro posto
+        await g.evaluate("s=>{window.__solo=s}", os.environ.get('SOLO','')) # SOLO=staffetta: soltanto le prove che hanno quella parola nel nome
         r=await g.evaluate(JS); print('luogo:',await g.evaluate('__v.world.qui')); print('\n'.join(x for x in r.split('\n') if os.environ.get('TUTTO') or not x.endswith(' ok'))); print(len([x for x in r.split('\n') if x.endswith(' ok')]),'ok;','errori:',er[:8]); await b.close()
 asyncio.run(main(int(sys.argv[1]) if len(sys.argv)>1 else 400,int(sys.argv[2]) if len(sys.argv)>2 else 225,len(sys.argv)>3))
