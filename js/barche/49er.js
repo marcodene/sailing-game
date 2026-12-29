@@ -47,7 +47,7 @@ export const S49 = {
     onda: { su: () => 124, giu: () => 140, da: 99, a: 0 }, // carica e scarica: qui non rende, si va dritti
     kd: 5, pesi: [[122, 2.8], [134, 2.2], [144, 1.3], [152, .7], [160, .3]], lasca: [9, .05, .015], poggia: [.32, .035, .015], torna: [10, .05, .018], fuori: [-3, .25, 14, .06, 2.4, 4.5, 40, .8, .01, .012, .008, .6, .12, .15], uomo: { vicino: 17, frena: 7, piano: 2, aspetta: 26, prova: 10, prua: 24, orza: [28, .035, .7] }, tardi: .3, pronti: .6, ruota: [4, 3, 30, 0, 3, 24, .2], passo: { strambata: { esce: 40, r2: 20 }, strambataF: { esce: 32, r2: 17, r1: 20, mdopo: .30 } }, plana: { gen: 6.5, largo: 8, bolina: 99 }, poppa: kn => lerp(1, 1.5, smooth(9, 13, kn)), // poppa: quanto indietro si va col gennaker in planata
     giro: (kn, su, gen) => (su ? lerp(4, 7, smooth(16, 21, kn)) : gen ? lerp(4, 30, smooth(7, 14, kn)) - 10 * smooth(15, 20, kn) : lerp(3, 8, smooth(12, 18, kn))),
-    sale: [[4, 25, 31], [6, 32, 41], [8, 40, 50], [10, 48, 60], [12, 56, 69], [15, 61, 73], [18, 60, 77], [22, 60, 81]], linea: 5.0,
+    sale: [[4, 37, 42], [6, 52, 56], [8, 70, 80], [10, 74, 85], [12, 77, 93], [15, 74, 97], [18, 70, 97], [22, 67, 98]], linea: 5.0,
   },
   ingombro: { poppa: -2.52, prua: 2.52, alto: .58, basso: -.45, stretto: 2.1, punta: .37, specchio: -2.5, fianco: 1.3, dentro: 1.9, sale: [-2.2, .1], bordo: .565, presa: 1.81, mani: 1.71 },
   posti: { poppa: s => [-3.1, s * .60], deriva: s => [-.2, -s * 1.6], pozzetto: s => [-1.2, s * .9], posto: s => [-1.3, s * 1.1], cade: [-1.3, -.6] },
