@@ -19,7 +19,7 @@ export const LEGGI = {
   cd: .7, cw: .16, // freno di piatto di una sezione che batte sull'acqua; quanta onda fa beccheggiando da ferma, in radici di (g larghezza)
   cy: .8, // freno di traverso di una sezione
   // specchio di poppa immerso: finche' l'acqua lo bagna dietro c'e' un vuoto che tira. Misurato sul Laser appoppato (Day e Nixon 2014): +30% a 4,5 nodi, niente sopra gli 8
-  sp: .20, sp0: 3.2, sp1: 4.5,
+  sp: .20, sp0: 2.8, sp1: 3.9,
   // lo specchio che si stacca dall'acqua lascia a pressione d'aria l'ultimo pezzo di carena: quanto galleggiamento perde, e in quante volte la sua immersione (al massimo meta' barca)
   secco: .67, coda: 10,
   plana: [.80, 1.15], pila: 1.35, // fra che numeri di Froude il freno passa dall'onda alla planata; quanto fondo in piu' bagna al massimo l'acqua che si ammucchia davanti a chi plana, rispetto a quello sotto il pelo
@@ -87,7 +87,7 @@ export function onda(f, dx, dz, U, N = 120) {
 const Ge = new Float64Array(40), mz = new Float64Array(40), my = new Float64Array(40), Vz = new Float64Array(40), Vy = new Float64Array(40), Rb = new Float64Array(40 * 8);
 export function forze(b, H, O) {
   const { C } = H, n = C.n, d = C.d, A = b.A, E = b.mo, Q = LEGGI, wl = b.wl, tw = O.tw || 0, sp = Math.sin(b.pitch), st = sp - tw, cf = Math.cos(b.phi), sf = Math.sin(b.phi), z0 = b.heave, zv = b.heaveV, tv = b.pitchV, u = b.u, mid = n >> 1;
-  let X = 0, Y = 0, Z = 0, M = 0, K = 0, N = 0, D = 0, S = 0, B = 0, a0 = 0, a1 = 0, a2 = 0, ay = 0, ay1 = 0, ay2 = 0, sm = 0, uo = 0, vo = 0, so = 0, ss = 0, Sf = 0, Zd = 0, Kf = 0, Vf = 0, xa = 1e9, xb = -1e9;
+  let X = 0, Y = 0, Z = 0, M = 0, K = 0, N = 0, D = 0, S = 0, B = 0, a0 = 0, a1 = 0, a2 = 0, ay = 0, ay1 = 0, ay2 = 0, sm = 0, uo = 0, vo = 0, so = 0, ss = 0, Sf = 0, Zd = 0, Kf = 0, Vf = 0, ct = 0, c0 = 0, c1 = 0, xa = 1e9, xb = -1e9; const Mp = O.dt ? b.qb : null;
   for (let i = 0; i < n; i++) {
     const k = i * 8, hy = A[k + 2], q = Math.sqrt(1 + hy * hy), zc = z0 + C.x[i] * sp - tw * (C.x[i] - O.xg), r = taglia(C.P[i], C.L[i], C.m[i], -(sf + hy * cf) / q, (cf - hy * sf) / q, (A[k] - zc) / q), j = i * 8;
     Rb[j] = r.a; Rb[j + 1] = r.y * cf + r.z * sf; Rb[j + 2] = r.g; Rb[j + 3] = r.b; Rb[j + 4] = r.t; Rb[j + 5] = r.f; Rb[j + 6] = r.z * cf - r.y * sf; const ur = u - A[k + 3], h = r.b / 2;
@@ -111,11 +111,11 @@ export function forze(b, H, O) {
     let y = ur * (Ge[i] - Ge[i + 1]); if (y * Vy[i] < 0) y *= Q.suc; y += .5 * RW * Q.cy * Rb[k + 5] * d * Vy[i] * Math.abs(Vy[i]) * (1 - .6 * Math.min(1, fr)); Y += y; N += y * (x - O.xg); K += y * (Rb[k + 6] - .3 * Rb[k + 5]);
     if (i > mid) { const o = A[k] - (z0 + x * st + C.g[i] * cf); if (o > 0) { const w = Math.min(o, .35), t = .5 * RW * ur * Math.abs(ur) * H.ponte * 2 * C.w[i] * w; D += t; T -= t * .35; } } // la prua sotto: l'acqua batte sulla coperta, frena e tiene giu'
     Z += T; M += T * x; B += F; K -= F * Rb[k + 1] + L * (Rb[k + 4] + Rb[k + 1]) * .5; S += Rb[k + 2] * d; Sf += Rb[k + 2] * d * ur * Math.abs(ur);
-    const m = mz[i] * d; a0 += m; a1 += m * x; a2 += m * x * x; { const t = my[i] * d; ay += t; ay1 += t * x; ay2 += t * x * x; } const t = m * (ur * tv + u * A[k + 6] + A[k + 7]); Z += t; M += t * x; }
+    const m = mz[i] * d; a0 += m; a1 += m * x; a2 += m * x * x; { const t = my[i] * d; ay += t; ay1 += t * x; ay2 += t * x * x; } let t = m * (ur * tv + u * A[k + 6] + A[k + 7]); if (Mp) { if (m > Mp[i] && V > 0) t += V * (m - Mp[i]) / O.dt; Mp[i] = m; } Z += t; M += t * x; ct += t * incl; c0 += m * incl; c1 += m * x * incl; } // l'acqua che si muove con la fetta: la sua accelerazione vista dalla barca, e quella nuova che la fetta deve mettere in moto quando affonda (von Karman 1929, Zarnick 1978). ct c0 c1: la sua spinta avanti e indietro, perche' preme di traverso a un fondo inclinato
   if (aT > 0) { const l = Math.min(.5 * H.L, Q.coda * fT), p = Math.min(.8 * Z, Q.secco * stacca * RW * G * aT * l * .5); Z -= p; M -= p * (C.xp + l / 3); }
   // attrito, specchio, onda
   let Rf = .5 * RW * cfITTC(au, .7 * Lw) * (1 + Q.forma) * Sf; const Rs = (.5 * RW * au * au * aT * Q.sp * (1 - smooth(Q.sp0, Q.sp1, FT)) + RW * G * aT * fT * .45 * stacca) * Math.sign(ua), Fn = au / Math.sqrt(G * H.L), h = Math.abs(b.sb) * 180 / Math.PI / 20;
   // onda (piega: quanto cambia con la prua in giu' o in su), e sopra la gobba planata. O.gal: quanti chili regge l'acqua, in media, rispetto a quelli di progetto; O.xs: dove sta il loro centro; O.as: gradi di prua in su rispetto alla sua acqua
   const W = H.T, j = clamp((au - W.u0) / W.du, 0, W.r.length - 1.001), i = Math.floor(j), q = j - i, p = lerp(W.p[i], W.p[i + 1], q), as = (O.as || 0) / 1.5, e = Math.min(3, Math.abs(as)), v1 = W.as[as < 0 ? 1 : 2], v2 = W.as[as < 0 ? 0 : 3], w1 = lerp(v1[i], v1[i + 1], q), piega = e < 1 ? lerp(1, w1, e) : Math.max(.4, w1 + (lerp(v2[i], v2[i + 1], q) - w1) * (e - 1)), peso = clamp(O.gal ?? B / (H.m0 * G), 0, 2), pl = O.pl = smooth(Q.plana[0], Q.plana[1], Fn); let Rw = au < .05 || pl >= 1 ? 0 : lerp(W.r[i], W.r[i + 1], q) * smooth(0, W.u0, au) * correggi(Fn) * Math.pow(peso, p) * (1 - pl) * piega; const tara = H.tara; if (tara) Rw *= lerp(1, tara.gobba, smooth(.36, .56, Fn)); if (pl > 0) { const w = peso * H.m0 * G; Rw += pl * w * Math.tan(O.tau = savitsky(w, au, O.xs - C.xp, C.piana, H.L)); Rf = lerp(Rf, .5 * RW * (cfITTC(au, SV.l) + .0004) * Math.min(SV.s, Q.pila * S) * au * ua, pl); } Rw *= (1 + Q.sbanda * h * h * smooth(4, 14, h * 20)) * Math.sign(ua);
-  O.at = st * 180 / Math.PI; O.td = Q.siede * Rw / (H.m0 * G); O.X = X; O.Y = Y; O.Z = Z; O.M = M; O.K = K + Kf; O.N = N; O.D = D + Rs; O.Rs = Rs; O.Rf = Rf; O.Rw = Rw; O.R = tara ? (D + Rs + Rf + Rw) * lerp(1, tara.piena, pl) : D + Rs + Rf + Rw; O.S = S; O.B = B; O.Zd = Zd; O.a0 = a0; O.a1 = a1; O.a2 = a2; O.ay = ay; O.ay1 = ay1; O.ay2 = ay2; O.Lw = Lw; O.Fn = Fn; O.ro = so / Math.max(.2, Lw * Lw / 12); O.frV = Vf; return O;
+  O.at = st * 180 / Math.PI; O.td = Q.siede * Rw / (H.m0 * G); O.X = X; O.Y = Y; O.Z = Z; O.M = M; O.K = K + Kf; O.N = N; O.D = D + Rs; O.Rs = Rs; O.Rf = Rf; O.Rw = Rw; O.R = D + Rs + Rf + Rw; O.S = S; O.B = B; O.Zd = Zd; O.a0 = a0; O.a1 = a1; O.a2 = a2; O.ct = ct; O.c0 = c0; O.c1 = c1; O.ay = ay; O.ay1 = ay1; O.ay2 = ay2; O.Lw = Lw; O.Fn = Fn; O.ro = so / Math.max(.2, Lw * Lw / 12); O.frV = Vf; return O;
 }

@@ -24,8 +24,8 @@ export const S49 = {
     { che: 'deriva', x: -.22, alto: -.14, basso: -1.34, c: .29, cd0: .0090, sp: .032, attaccata: true, resta: .13 },
     { che: 'timone', x: -2.93, alto: -.03, basso: -.82, c: .208, cd0: .0090, sp: .022, scia: .95 },
   ],
-  // tara: i due numeri tarati (e non calcolati) di questa barca, sui tempi al miglio della classe 49er (docs/BARCA.md, «49er: tempi della classe»). gobba: quanta resta dell'onda prima della planata, che la formula, corretta sul Laser, esagera per uno scafo cosi' lungo e leggero; piena: quante volte di piu' frena in planata, dove la formula non vede spruzzo, baffi bagnati e onda corta
-  scafo: { tipo: 'formule', forma: F, tara: { gobba: .45, piena: 1.85 }, ponte: .3, gal: { sf: .25, sg: .5 } }, // quanto tirano in su fiocco [29] e gennaker: la forza sta di traverso al filo della vela, che a un terzo della corda pende all'indietro di 28 gradi, e la tangente fa mezzo [s]. ponte: coperta liscia e prua sottile, l'acqua che ci passa sopra scivola via [s]
+  // tara: il numero tarato (e non calcolato) di questa barca, sulle regate vere col GPS e sui tempi al miglio della classe 49er (docs/BARCA.md, «49er: tempi della classe»). gobba: quanta resta dell'onda prima della planata, che la formula, corretta sul Laser, esagera per uno scafo cosi' lungo e leggero
+  scafo: { tipo: 'formule', forma: F, tara: { gobba: .25 }, ponte: .3, gal: { sf: .25, sg: .5 } }, // quanto tirano in su fiocco [29] e gennaker: la forza sta di traverso al filo della vela, che a un terzo della corda pende all'indietro di 28 gradi, e la tangente fa mezzo [s]. ponte: coperta liscia e prua sottile, l'acqua che ci passa sopra scivola via [s]
   rollio: { zg: .80, I: 1340 }, imbarda: 241, beccheggio: 700, // dai pesi della scheda, con l'aria attorno alle vele [s]
 
   resiste: { main: 150, jib: 360, gen: 130, albero: 6500, schianto: 2.3 }, allaga: { siede: 4100, sotto: .14, pieno: 260, avvisi: [25, 90, 190] },
