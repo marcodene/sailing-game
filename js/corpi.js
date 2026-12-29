@@ -76,7 +76,7 @@ export function corpi(b, dt, waves) {
 const _z = new Float64Array(NP * 3);
 // chi: 'crew' o 'helm'
 export function franco(b, waves, T = 0, fuori = b.trap, vr = b.vsb, chi = 'crew') {
-  const s = Math.sign(b[FILO[chi].y]) || 1, x = chi === 'crew' ? b.scheda.xPro(b.aftC, fuori, b.sv) : FILO.helm.x(b), Z = pezziTrap(fuori, altoTrap(b), x, _z, b.K), fi = b.phi + clamp(vr * T, -.6, .6), c = Math.cos(fi), n = Math.sin(fi), sp = Math.sin(b.psi), cp = Math.cos(b.psi), dx = (b.u * sp + b.v * cp) * T, dy = (b.u * cp - b.v * sp) * T; let dh = 0, m = 9; if (waves && T) { dh = waves.at(b.x + dx, b.y + dy, b.t + T, S0).h - b.A[b.K.im * 8]; } // la barca sale e scende con l'onda che avra' sotto
+  const s = Math.sign(b[FILO[chi].y]) || 1, x = chi === 'crew' ? b.scheda.xPro(b.aftC, fuori, b.sv) : FILO.helm.x(b), Z = pezziTrap(fuori, altoTrap(b), x, _z, b.K), fi = b.phi + clamp(vr * T, -.6, .6), c = Math.cos(fi), n = Math.sin(fi), sp = Math.sin(b.psi), cp = Math.cos(b.psi), dx = (b.u * sp + b.v * cp + (b.w.cx || 0)) * T, dy = (b.u * cp - b.v * sp + (b.w.cy || 0)) * T; let dh = 0, m = 9; if (waves && T) { dh = waves.at(b.x + dx, b.y + dy, b.t + T, S0).h - b.A[b.K.im * 8]; } // la barca sale e scende con l'onda che avra' sotto
   for (let i = 1; i < NP; i++) { const y = s * Z[i * 3], z = Z[i * 3 + 1], l = y * c + z * n, h = z * c - y * n, w = waves ? waves.at(b.x + dx + x * sp + l * cp, b.y + dy + x * cp - l * sp, b.t + T, S0).h : 0; m = Math.min(m, b.heave + dh + h + x * b.pitch - PEZZI[i].r - w); } return m;
 }
 

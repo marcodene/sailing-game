@@ -85,7 +85,7 @@ export class Computer {
   rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647 * 2 - 1; }
   say(who, id, gap = 4) { if (this.muto || this.b.manca) return false; const t = this.b.t; if (t - (this.callT[id] ?? -99) < gap) return false; this.callT[id] = t; this.calls.push({ who, id, txt: T(id), t }); return true; }
   // L'onda davanti: quanto starebbe sotto la coperta di prua fra t secondi (metri, sopra zero e' sotto), andando avanti cosi'. E' quello che vede chi guarda avanti: l'acqua dove la prua arrivera'
-  davanti(t) { const b = this.b, F = b.K.fette, n = b.K.nf, s = Math.sin(b.psi), c = Math.cos(b.psi), x = F.x0 + (n - .5) * F.d, a = x + b.u * t; b.mare.fila(b.x + s * a + c * b.v * t, b.y + c * a - s * b.v * t, b.t + t, s, c, 1, 1, O8, O4); return O8[0] - (b.heave + b.heaveV * t * .5 + x * Math.sin(b.pitch + b.pitchV * t * .5) + F.g[n - 1]); }
+  davanti(t) { const b = this.b, F = b.K.fette, n = b.K.nf, s = Math.sin(b.psi), c = Math.cos(b.psi), x = F.x0 + (n - .5) * F.d, a = x + b.u * t; b.mare.fila(b.x + s * a + c * b.v * t + (b.w.cx || 0) * t, b.y + c * a - s * b.v * t + (b.w.cy || 0) * t, b.t + t, s, c, 1, 1, O8, O4); return O8[0] - (b.heave + b.heaveV * t * .5 + x * Math.sin(b.pitch + b.pitchV * t * .5) + F.g[n - 1]); }
   corre() { const b = this.b, q = this.qb ||= {}; b.mare.lunga(b.x, b.y, b.t, q); return q.corre; }
   // cio' che vede e sente, in ritardo
   sense() {
@@ -96,7 +96,7 @@ export class Computer {
   }
   // Fra onde grandi quello che conta e' il vento rispetto all'acqua, che in cresta corre avanti e nel cavo indietro: la vela si scarica in cresta e si carica nel cavo, a ogni onda. E l'acqua sotto cambia pendenza. Ma l'onda si vede arrivare: chi e' bravo si muove un attimo prima
   vedeOnda(o) {
-    const b = this.b, W = b.mare, q = this.qa ||= {}, l = W.lungo, T = .8, s = Math.sin(b.psi), c = Math.cos(b.psi); W.lunga(b.x + (b.u * s + b.v * c) * T, b.y + (b.u * c - b.v * s) * T, b.t + T, q); const df = W.dx * s + W.dy * c, ds = W.dx * c - W.dy * s, du = (q.corre - o.corre) * l;
+    const b = this.b, W = b.mare, q = this.qa ||= {}, l = W.lungo, T = .8, s = Math.sin(b.psi), c = Math.cos(b.psi); W.lunga(b.x + (b.u * s + b.v * c + (b.w.cx || 0)) * T, b.y + (b.u * c - b.v * s + (b.w.cy || 0)) * T, b.t + T, q); const df = W.dx * s + W.dy * c, ds = W.dx * c - W.dy * s, du = (q.corre - o.corre) * l;
     o.phi += l * Math.atan(q.pend * ds) - o.pende; const x = -Math.cos(o.AWA) * o.AWS - du * df, y = -Math.sin(o.AWA) * o.AWS - du * ds; const v0 = Math.max(1, o.AWS); o.AWS = Math.hypot(x, y); o.K *= clamp((o.AWS / v0) ** 2, 0, 2); if (o.AWS > .3) o.AWA = Math.atan2(-y, -x);
     const wx = -Math.sin(o.twd) * o.tws - q.corre * l * W.dx, wy = -Math.cos(o.twd) * o.tws - q.corre * l * W.dy; o.tws = Math.max(.6, -(wx * Math.sin(o.twd) + wy * Math.cos(o.twd)));
   }
@@ -142,8 +142,8 @@ export class Computer {
   // e si cerca la prossima. Una correzione per volta: si cambia idea solo se conviene davvero
   guarda(dt, s) {
     const b = this.b, W = b.mare, x = Math.abs(s.TWA) / D, R = b.hoist > .5 ? LEGGE.gen : LEGGE.giu, rate = R.v * D * dt; if (!W || W.H < .06 || W.lungo > GRANDI || this.man || this.turning || this.goal.hold || this.goal.frena || this.goal.preciso || !this.ctl.rud || x < 104) { this.dT = 0; this.dW -= clamp(this.dW, -rate, rate); return; }
-    if ((this.gT -= dt) <= 0 && this.twaB) { this.gT = .20; const o = this._w || (this._w = {}), w = Math.sign(s.TWA) || 1, V = Math.max(1.5, s.u), P0 = b.psi, h = .42, n = 5, passo = R.p * D, kq = R.k; let best = -9, bd = 0, ora = -9;
-      for (let j = -2; j <= 2; j++) { const d = j * passo, H = wrap(s.twd - w * clamp(this.twaB + d, 38 * D, 168 * D)); let X = b.x, Y = b.y, a = P0, J = 0; for (let k = 1; k <= n; k++) { a += clamp(wrap(H - a), -.55 * h, .55 * h); const sa = Math.sin(a), ca = Math.cos(a); X += sa * V * h; Y += ca * V * h; W.at(X, Y, b.t + k * h, o); J -= (o.sx * sa + o.sy * ca) * (k > 3 ? .7 : 1); }
+    if ((this.gT -= dt) <= 0 && this.twaB) { this.gT = .20; const o = this._w || (this._w = {}), w = Math.sign(s.TWA) || 1, V = Math.max(1.5, s.u), P0 = b.psi, h = .42, n = 5, passo = R.p * D, kq = R.k, cx = b.w.cx || 0, cy = b.w.cy || 0; let best = -9, bd = 0, ora = -9;
+      for (let j = -2; j <= 2; j++) { const d = j * passo, H = wrap(s.twd - w * clamp(this.twaB + d, 38 * D, 168 * D)); let X = b.x, Y = b.y, a = P0, J = 0; for (let k = 1; k <= n; k++) { a += clamp(wrap(H - a), -.55 * h, .55 * h); const sa = Math.sin(a), ca = Math.cos(a); X += sa * V * h + cx * h; Y += ca * V * h + cy * h; W.at(X, Y, b.t + k * h, o); J -= (o.sx * sa + o.sy * ca) * (k > 3 ? .7 : 1); }
         J = J * G * h * Math.abs(Math.cos(this.twaB + d)) - kq * V * (d / D / 10) ** 2; if (Math.abs(d - this.dT) < 1e-6) ora = J; if (J > best) { best = J; bd = d; } }
       if (best > ora + R.s) this.dT = bd; }
     const hl = -s.phi * (Math.sign(s.TWA) || 1) / D; if (hl < -3.5) this.dT = Math.min(0, this.dT); else if (hl > 13) this.dT = Math.max(0, this.dT); // prima la barca in piedi, poi le onde
