@@ -545,7 +545,7 @@ const FIANCO = [[0, 9], [-4, -13], [-8, -2], [-2, 21], [-6, -23], [-19, 2]];
 export const posti = (n, P) => (n <= FIANCO.length ? FIANCO : ((w, p) => { const L = Array.from({ length: n }, (_, k) => [-(k % 3) * 1.5, -w + 2 * w * k / (n - 1)]), io = L.reduce((m, q, k) => (Math.abs(q[1] - 9) < Math.abs(L[m][1] - 9) ? k : m), 0); p = L.splice(io, 1)[0]; return [[0, p[1]], ...L]; })(mezza(n, P) - 6.5));
 // mezza linea, metri. La regola di World Sailing per il 29er e' due lunghezze (4,4 m) per ogni barca (docs/FONTI.md); fino a sette barche resta quella di sempre
 export const mezza = (n, P) => Math.max(32, di(P).linea * n);
-const sale = (kn, P) => { const SALE = di(P).sale; let k = 0; while (k < SALE.length - 2 && SALE[k + 1][0] < kn) k++; const a = SALE[k], b = SALE[k + 1], p = clamp((kn - a[0]) / (b[0] - a[0]), 0, 1); return [lerp(a[1], b[1], p), lerp(a[2], b[2], p)]; };
+export const sale = (kn, P) => { const SALE = di(P).sale; let k = 0; while (k < SALE.length - 2 && SALE[k + 1][0] < kn) k++; const a = SALE[k], b = SALE[k + 1], p = clamp((kn - a[0]) / (b[0] - a[0]), 0, 1); return [lerp(a[1], b[1], p), lerp(a[2], b[2], p)]; };
 export function schiera(i, kn, n = 1, S = null) { const P = posti(n, S), [su, lato] = sale(kn, S), [da, dr] = P[i % P.length]; return [-su * 1.07 + da, lato * 1.07 + dr]; }
 const TRATTO = .45, PASSI = Array.from({ length: 23 }, (_, i) => i); // chi si scansa guarda avanti dieci secondi, a passi di mezzo
 export class Race {

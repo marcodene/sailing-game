@@ -1,7 +1,7 @@
 // I percorsi oltre al bastone. Un percorso e' un elenco di gambe: ognuna ha la boa da passare (o le due di un cancello), da che parte la si lascia, e che cosa e' per chi naviga: bolina, lasco, poppa. Nessun codice grafico.
 // Il bastone resta in ai.js (Race), numero per numero quello di sempre. Qui ci sono gli altri: come sono fatti, quando una boa e' girata davvero, e come li naviga il computer. Di bolina e in poppa usa la stessa testa del bastone: ogni gamba la guarda come se fosse la sua (vista).
 // Come sono fatti, in metri [a, r] (a verso il vento dalla linea di partenza, r a destra guardando il vento), sta in js/tracciati.js
-import { Race, upTWA, dnTWA, senza, troppo, posti, schiera, PASSO } from './ai.js';
+import { Race, upTWA, dnTWA, senza, troppo, posti, schiera, sale, PASSO } from './ai.js';
 import { incrocio } from './urti.js';
 import { nellAcqua, staLargo } from './stratega.js';
 import { TRACCIATI, misura, per, meno, piu, uno, sinistra, destra } from './tracciati.js';
@@ -37,7 +37,7 @@ export class Giro extends Race {
   entrant(b) { return { ...super.entrant(b), k: 0 }; }
   g(e) { return this.gambe[(e.e || e).k || 0]; }
   // mette il concorrente alla gamba k. Lo usa anche chi riceve lo stato dalla rete
-  metti(e, k) { k = clamp(k | 0, 0, this.gambe.length - 1); e.k = k; e.leg = this.gambe[k].leg; e.lap = this.gambe[k].lap || (k ? this.laps : 1); e.wp = 0; e.dentro = false; e.filo = 0; e.ang = null; const v = e.vista; if (v) { v.wp = 0; v.tr = undefined; v.quale = null; v.rifa = v.torna = false; v.scade = 0; } }
+  metti(e, k) { k = clamp(k | 0, 0, this.gambe.length - 1); e.k = k; e.leg = this.gambe[k].leg; e.lap = this.gambe[k].lap || (k ? this.laps : 1); e.wp = 0; e.dentro = false; e.filo = 0; e.ang = null; const v = e.vista; if (v) { v.rientra = false; v.wp = 0; v.tr = undefined; v.quale = null; v.rifa = v.torna = false; v.scade = 0; } }
   partito(e) { this.metti(e, 1); }
   // per disegnarlo: i punti da toccare in fila, e quali tratti sono di bolina (js/percorsiui.js, la mappa in ui.js)
   disegno() { const G = this.gambe.filter(g => g.P && g.leg !== 'via'); return this.disegno_ ||= { via: [this.pt(...this.via.c), ...G.map(g => this.pt(...g.P))], su: G.map(g => (g.tipo === 'su' ? 1 : 0)) }; }
@@ -106,8 +106,9 @@ export class Giro extends Race {
   steer(e, ai, tempo, altri) {
     const clock = this.ora(e, tempo), v = this.sguardo(e), g = ai.goal, L = !altri ? [] : Array.isArray(altri) ? altri : [altri]; g.frena = false; if (this.corrente) nellAcqua(this, e, ai, clock, L, () => this.meta(e, ai, clock, L)); else this.meta(e, ai, clock, L); if (e.pen > 0 && v.fase === 2) return; if (ai.man) { ai.dA = 0; return; } if (e.leg === 'fine') { ai.dA = 0; this.evita(v, ai, L, 1); return; }
     const G = this.g(e), su = G.tipo === 'su' && G.leg === 'bolina', V = su ? G.V : G.tipo === 'giu' && !G.arrivo ? G.V[v.quale || (G.porta || [G.boa])[0]] : null, s = -(G.lato || -1), [a] = V ? V.ar(e.b.x, e.b.y) : [0]; if (L.length && V) V.aria(v, ai, clock, L); else ai.dA = 0;
+    const corta = G.tipo === 'largo' || G.arrivo && G.tipo === 'giu'; // dove si deve strambare adesso o mai piu'
     const sopra = su && e.b.windSide === -s && a > V.len + 1; // sopra la boa di bolina, venendo dalla parte sbagliata: li' si vira appena c'e' un buco
-    if (g.side !== e.b.windSide && !L.every(o => this.libera(v, ai, o, g.side, sopra ? (v.aspetta > 3 ? 4.6 : 6) : v.aspetta > 9 || G.tipo === 'largo' ? 5.5 : 8.5)) && (v.aspetta = (v.aspetta || 0) + .1) < (sopra ? 9 : G.tipo === 'largo' ? 3 : 30)) { g.frena = sopra; g.side = e.b.windSide; } else if (g.side === e.b.windSide) v.aspetta = Math.max(0, (v.aspetta || 0) - .05);
+    if (g.side !== e.b.windSide && !L.every(o => this.libera(v, ai, o, g.side, sopra ? (v.aspetta > 3 ? 4.6 : 6) : v.aspetta > 9 || corta ? 5.5 : 8.5)) && (v.aspetta = (v.aspetta || 0) + .1) < (sopra ? 9 : corta ? 3 : 30)) { g.frena = sopra; g.side = e.b.windSide; } else if (g.side === e.b.windSide) v.aspetta = Math.max(0, (v.aspetta || 0) - .05);
     this.piano(v, ai); this.evita(v, ai, L); this.stacca(v, ai, L); if (this.luogo) staLargo(this, e, ai);
   }
   meta(e, ai, clock, altri) {
@@ -115,7 +116,7 @@ export class Giro extends Race {
     // il 360 si fa lontano dalle boe: prima si finisce di girarla
     if (e.pen > 0 && clock > 0 && e.leg !== 'fine' && b.mode === 'sail' && !ai.man) { const vicino = !v.fase && [...this.boe_.map(q => q.p), this.via.pin, this.via.com, this.arrivo.pin, this.arrivo.com].some(q => Math.hypot(b.x - q[0], b.y - q[1]) < 27) && (v.vicina = (v.vicina || 0) + .1) < 25; if (!vicino) { g.hold = false; g.piano = g.preciso = false; g.twa = null; this.paga(v, ai, altri); return; } } else if (!(e.pen > 0)) { v.vicina = v.fase = 0; v.passi = null; ai.gG = null; }
     if (e.leg === 'fine') { if (this.che === 'staffetta') { this.vai(v, ai, this.gambe[0], [-70, 170], 0); return; } v.leg = 'fine'; this.gambe[0].V.meta(v, ai, clock, altri); return; } // staffetta: dalla parte opposta a chi aspetta di partire
-    if (e.leg === 'via') { if (this.gambe[1].tipo === 'su') { v.leg = 'via'; G.V.meta(v, ai, clock, altri); } else this.viaLarga(v, ai, clock); return; }
+    if (e.leg === 'via') { if (e.via0 !== undefined && (e.ocs || !e.vero) && this.attesa(v, ai, clock)) return; if (this.gambe[1].tipo === 'su') { v.leg = 'via'; G.V.meta(v, ai, clock, altri); } else this.viaLarga(v, ai, clock); return; }
     v.sana = true; if (G.giri && b.mode === 'sail' && !ai.man && this.riprova(v, ai, G)) { v.sana = false; return; }
     if (G.arrivo && G.tipo === 'giu') { const p = this.ar(b.x, b.y), s = per(meno(p, this.arrivo.c), this.arrivo.n); if (s > 0 || v.torna) this.largo(v, ai, G); else this.scendi(v, ai); } else if (G.arrivo && G.tipo === 'su') { v.leg = 'arrivo'; G.V.meta(v, ai, clock, altri); } else if (G.tipo === 'su') { v.leg = 'bolina'; this.guarda(G.V, v, ai, clock, altri, G.lato); }
     else if (G.tipo === 'giu') { v.leg = 'poppa'; v.quale = G.porta ? this.scelta(v, ai, G, altri) : G.boa; this.guarda(G.V[v.quale], v, ai, clock, altri, G.porta ? G.giri.find(q => q.id === v.quale).lato : G.lato); } else this.largo(v, ai, G);
@@ -154,15 +155,26 @@ export class Giro extends Race {
     const vuole = g.mode === 'bolina' ? Math.max(up, g.twa || 0) : g.twa; if (!vuole || x < vuole + (v.orzo === undefined ? 24 : 7) * D) { v.orzo = undefined; return; } v.orzo = Math.max(vuole, Math.min(v.orzo ?? x, x + 2 * D) - 1.7 * D * (1 - smooth(9, 17, b.heelLee / D))); g.mode = 'libero'; g.twa = v.orzo;
   }
 
+  // --- la staffetta: chi aspetta il compagno ---
+  // clock: secondi al cambio, sotto zero; finche' il compagno non e' arrivato e' una stima, e puo' tornare indietro. Fino a mezzo minuto prima si sta fermi sotto la linea, a destra del proprio posto: con le vele che sbattono si scade verso sinistra e un po' in su (DERIVA), e quando si e' andati troppo avanti si torna al punto di partenza. Poi si parte come sempre (partenza, js/ai.js). Torna vero finche' ci pensa lui
+  attesa(v, ai, clock) {
+    const e = v.e, b = e.b, g = ai.goal, G = this.gambe[0], [a, q] = this.ar(b.x, b.y), L = this.via, r = q - L.c[1], m = -clock; if (b.mode !== 'sail' || ai.man) return true; const [su, lato] = sale((ai.twsF || b.w.tws) / KN, b.scheda); e.rv ??= 0; const oltre = clamp(m - 30, 0, 26), casa = [-su - .5 * oltre, e.rv + lato + 1.05 * oltre];
+    if (e.ocs) v.rientra = true; else if (m > 30 ? a > casa[0] + 14 || r < casa[1] - 26 : m > 11 && a > -11) v.rientra = true; const P = [casa[0] - 5, casa[1] + 10], d = Math.hypot(P[0] - a, P[1] - r); if (v.rientra && !e.ocs && (d < 13 || m < 5 - a / 3)) v.rientra = false;
+    if (v.rientra) { this.vai(v, ai, G, e.ocs && m < 25 ? [-14, clamp(q, L.c[1] - L.w + 14, L.c[1] + L.w - 10)] : [P[0], P[1] + L.c[1]], 0); ai.noGen = true; return true; }
+    if (m <= 30) return false; ai.noGen = true; g.mode = 'libero'; g.side = 1; g.hold = true; g.twa = null; g.piano = true; return true;
+  }
+
   // --- in poppa verso una linea ---
   // dove si taglia l'arrivo andando a t gradi dal vento sulle mure s, da [a, r]: metri a destra guardando il vento
-  dove(s, t, sh, a, r) { const h = sh - s * t, c = Math.cos(h); return c > -.05 ? 1e4 : r + Math.sin(h) * (a - this.arrivo.c[0]) / -c; }
-  // Si scende alla rotta che rende di piu', col gennaker su fino in fondo. Si stramba quando di la' la linea la si prende in mezzo; chi e' sceso troppo orza e punta dritto
+  dove(s, t, sh, a, r) { const h = sh - s * t, c = Math.cos(h); return c > -.05 ? r + Math.sign(Math.sin(h)) * 1e4 : r + Math.sin(h) * (a - this.arrivo.c[0]) / -c; }
+  // Si scende alla rotta che rende di piu', col gennaker su fino in fondo. Si stramba quando di la' la linea la si prende in mezzo; se da questa parte non ci si arriva piu' nemmeno orzando, si stramba comunque, finche' c'e' acqua per farlo
   scendi(v, ai) {
-    const b = v.e.b, g = ai.goal, P = b.scheda, L = this.arrivo, [a, r] = this.ar(b.x, b.y), kn = (ai.twsS || b.w.tws) / KN, s = b.windSide, sh = wrap((ai.twdS ?? b.w.twd) - this.dir), dn = b.hoist > .5 || !troppo(b, ai.twsS || b.w.tws) ? dnTWA(kn, P) : senza(P, kn, 140), V = Math.max(2, b.u), h = sh - s * dn, c = L.c[1], w = L.w; ai.noGen = troppo(b, ai.twsS || b.w.tws); g.hold = g.piano = g.preciso = false; g.side = s; g.mode = 'lasco'; g.twa = null; if (ai.man) return;
-    const x1 = this.dove(s, dn, sh, a, r), x2 = this.dove(-s, dn, sh, a - 2.6 * V, r + Math.sin(h) * V * 1.3), verso = Math.sign(Math.sin(h)) || 1; if (Math.abs(x1 - c) < w - 6) return; // cosi' si passa dentro
-    if (a > 22 && ai.manT > 5 && (x2 - c) * verso > -.35 * w && Math.abs(x2 - c) < w + 30) { g.side = -s; return; } // di la' si va in mezzo, o e' gia' tardi
-    if ((c - x1) * verso > 0) { const q = wrap(sh - Math.atan2(c - verso * w * .45 - r, L.c[0] - 4 - a)) * s; g.mode = b.hoist > .5 ? 'lasco' : 'libero'; g.twa = clamp(q, 95 * D, dn); } // troppo bassi: si orza verso la linea
+    const b = v.e.b, g = ai.goal, P = b.scheda, L = this.arrivo, [a, r] = this.ar(b.x, b.y), kn = (ai.twsS || b.w.tws) / KN, s = b.windSide, sh = wrap((ai.twdS ?? b.w.twd) - this.dir), forte = troppo(b, ai.twsS || b.w.tws), gen = b.hoist > .5, dn = gen || !forte && a > 35 ? dnTWA(kn, P) : senza(P, kn, 140), V = Math.max(2, b.u), c = L.c[1], w = L.w - 6; ai.noGen = forte || a < 35 && b.hoist < .3; g.hold = g.piano = g.preciso = false; g.side = s; g.mode = 'lasco'; g.twa = null; if (ai.man) return;
+    const alta = (gen ? 108 : 95) * D, tratto = (t, a, r) => { const p = this.dove(t, dn, sh, a, r), q = this.dove(t, alta, sh, a, r); return [Math.min(p, q), Math.max(p, q)]; }, entra = ([p, q]) => p < c + w && q > c - w, qui = tratto(s, a, r), h = sh - s * dn, a2 = a - 2.6 * V, la = tratto(-s, a2, r + Math.sin(h) * V * 1.3), x1 = this.dove(s, dn, sh, a, r), x2 = this.dove(-s, dn, sh, a2, r + Math.sin(h) * V * 1.3);
+    if (Math.abs(x1 - c) < w) return; // cosi' si passa dentro
+    const via = (x1 - c) * Math.sign(x1 - r || 1) > 0; // di qua si finisce oltre la linea: piu' si scende e piu' ci si allontana
+    if (a2 > 5 && ai.manT > 2.2 && (via ? Math.abs(x2 - c) < .6 * w || (x2 - c) * Math.sign(x2 - r || 1) > 0 && entra(la) : !entra(qui) && entra(la))) { g.side = -s; return; }
+    if (entra(qui)) { const q = wrap(sh - Math.atan2(clamp(x1, c - w * .55, c + w * .55) - r, L.c[0] - 4 - a)) * s; g.mode = gen ? 'lasco' : 'libero'; g.twa = clamp(q, alta, 160 * D); } // troppo bassi: si orza verso la linea
   }
 
   // --- al lasco ---

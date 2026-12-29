@@ -3,7 +3,7 @@
 import { Boat, DT, DEG as D } from '../physics.js';
 import { Computer } from '../ai.js'; import { aMonte } from '../stratega.js';
 import { Session } from '../session.js';
-import { Flotta, Altra } from '../flotta.js'; import { aSquadre, COLORI, VELE } from '../staffetta.js'; import { leggi as vestito, scrivi as veste } from '../aspetto.js';
+import { Flotta, Altra } from '../flotta.js'; import { aSquadre, pronto, COLORI, VELE } from '../staffetta.js'; import { leggi as vestito, scrivi as veste } from '../aspetto.js';
 import { urto, ostacoli } from '../urti.js';
 import { T } from '../lingua.js';
 import { COMPUTER, spedizione, scrivi, leggi, quante } from './messaggi.js';
@@ -58,7 +58,7 @@ export class FlottaRete extends aSquadre(Flotta) {
     const q = new Altra({ id: d.n, nome: d.nome, b: r, e: S.race.entrant(r), k: d.posto, livrea: d.livrea ?? (d.sq === undefined ? undefined : COLORI[d.sq]), aspetto: divisa(d) }); if (d.turno !== undefined) { this.iscrivi(q, d.sq, d.turno); q.livrea = COLORI[d.sq]; } q.e.rv = qui.rv ?? undefined; q.computer = d.n >= COMPUTER; this.altri.push(q); if (q.computer && this.guido) this.prendi(q); else q.fantasma = new Fantasma(r, this.gioco ? this.vento(d.posto) : S.field, S.waves, this.passo); return q;
   }
   // questa pagina prende il timone di una barca al computer: all'inizio, o quando chi comandava se n'e' andato
-  prendi(q) { const S = this.S, k = q.id - COMPUTER, b = q.b, riprende = !!q.fantasma; this.dopo(q.e, q.fantasma); q.fantasma = null; b.dn.ospite = false; b.t0 = b.t = this.passo * DT; q.ai = new Computer(b, S.field, { skill: this.conf.livello, seed: this.seme * 29 + 11 + k * 1009, solo: true }); q.ai.lateStart = AI[this.conf.livello] + [0, .9, -.6][k % 3]; if (riprende) { q.ai.goal.side = b.windSide; q.ai.hoistWant = b.hoist > .3 || b.cmd.gen_up; q.ai.manT = q.ai.upT = 2; } }
+  prendi(q) { const S = this.S, k = q.id - COMPUTER, b = q.b, riprende = !!q.fantasma; this.dopo(q.e, q.fantasma); q.fantasma = null; b.dn.ospite = false; b.t0 = b.t = this.passo * DT; q.ai = new Computer(b, S.field, { skill: this.conf.livello, seed: this.seme * 29 + 11 + k * 1009, solo: true }); q.ai.lateStart = AI[this.conf.livello] + [0, .9, -.6][k % 3]; if (q.turno) q.ai.lateStart = pronto(q.ai); if (riprende) { q.ai.goal.side = b.windSide; q.ai.hoistWant = b.hoist > .3 || b.cmd.gen_up; q.ai.manT = q.ai.upT = 2; } }
   // nei secondi di silenzio prima di un passaggio di mano la barca va avanti e nessuno guarda boe e linee: si riparte dall'ultima posizione che si e' ricevuta, cosi' quello che ha girato o tagliato intanto conta
   dopo(e, f) { const u = f?.ult; e.pa = u ? this.S.race.ar(u.x, u.y) : null; if (u) e.ripresa = this.passo; }
   lascia(q) { q.ai = null; q.fantasma = new Fantasma(q.b, this.S.field, this.S.waves, this.passo); }
