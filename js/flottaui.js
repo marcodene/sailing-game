@@ -40,11 +40,11 @@ export class FlottaUI {
   }
 
   // --- fine regata: tutti, con posto, nome, colore e distacco. Chi e' ancora in acqua si calcola in fretta, a pezzetti, su una copia della regata che nessuno vede
-  // dove: l'elenco da riempire; noi: come si chiama la mia barca
-  classifica(S, dove, noi) { this.resto = S.altri.some(q => !q.e.done && !q.ritirata) ? new Resto(S) : null; this.foglio = { S, dove, noi }; this.scrivi(); }
+  // dove: l'elenco da riempire; noi: come si chiama la mia barca; alla: chi vuole l'ordine lo riceve ogni volta che cambia, e se qualcuno deve ancora arrivare
+  classifica(S, dove, noi, alla) { this.resto = S.altri.some(q => !q.e.done && !q.ritirata) ? new Resto(S) : null; this.foglio = { S, dove, noi, alla }; this.scrivi(); }
   avanti() { const R = this.resto; if (this.a.stato() !== 'end') { this.resto = null; return; } const n = R.arrivati; R.corri(MS); if (R.finita) { this.resto = null; this.fatto = R; this.scrivi(R); } else if (R.arrivati !== n) this.scrivi(R); }
   scrivi(R = this.resto) {
-    const { S, dove, noi } = this.foglio, L = (R || S.flotta).ordine(S), primo = L[0]?.t ?? null, aperta = !!this.resto; dove.replaceChildren(...L.map((q, i) => { const r = E('li', q.io ? 'io' : ''); r.style.setProperty('--c', q.io ? '#fff' : q.colore); r.append(E('span', null, q.t !== null || !q.via ? String(i + 1) : '–'), E('i'), E('b', null, q.io ? q.squadra || noi : q.nome), E('em', null, q.t !== null ? (i && primo !== null ? '+' + mmss(q.t - primo) : mmss(q.t)) : q.via ? T('ritirato') : aperta ? '…' : T('non arrivato'))); return r; }));
+    const { S, dove, noi } = this.foglio, L = (R || S.flotta).ordine(S), primo = L[0]?.t ?? null, aperta = !!this.resto; dove.replaceChildren(...L.map((q, i) => { const r = E('li', q.io ? 'io' : ''); r.style.setProperty('--c', q.io ? '#fff' : q.colore); r.append(E('span', null, q.t !== null || !q.via ? String(i + 1) : '–'), E('i'), E('b', null, q.io ? q.squadra || noi : q.nome), E('em', null, q.t !== null ? (i && primo !== null ? '+' + mmss(q.t - primo) : mmss(q.t)) : q.via ? T('ritirato') : aperta ? '…' : T('non arrivato'))); return r; })); this.foglio.alla?.(L, aperta);
   }
 }
 const n0 = e => Math.max(24, e.offsetWidth);

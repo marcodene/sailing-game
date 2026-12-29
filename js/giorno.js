@@ -4,6 +4,7 @@ import { Session, HELP } from './session.js';
 import { Registro } from './registro.js';
 import { DT } from './physics.js';
 import { condizioni, giornoBuono } from './giorni.js';
+import { aspettoPulito } from './aspetto.js';
 export * from './giorni.js';
 
 export const CLASSI = ['timoniere', 'prodiere', 'due'];
@@ -13,12 +14,12 @@ const CONTO = 30, POCO = 10; // secondi prima del via; con meno comandi di cosi'
 // ---------- la partita ----------
 export const classe = s => (s.due ? 'due' : s.role);
 const CHIAVI = new Set(['scotta', 'peso', 'aft', 'jib', 'out', 'vang', 'cun', 'der', 'pass', 'trap', 'hoist', 'gatto', 'right', 'farf']), LATO = { sx: 'dx', dx: 'sx' };
-// delle scelte di chi gioca valgono solo queste: ruolo, chi tiene la randa, aiuti, comandi dati al computer. Vento, percorso, compagno e danni sono uguali per tutti. Tutto cio' che non si riconosce si butta
+// delle scelte di chi gioca valgono solo queste: ruolo, chi tiene la randa, aiuti, comandi dati al computer, e com'e' vestita la barca, che resta sul nastro del fantasma e non cambia niente di quello che fa. Vento, percorso, compagno e danni sono uguali per tutti. Tutto cio' che non si riconosce si butta
 export function scelte(o = {}) {
   const due = !!(o.due || o.umani?.timoniere && o.umani?.prodiere), chi = o.duo?.chi?.timoniere, s = { due, role: !due && o.role === 'prodiere' ? 'prodiere' : 'timoniere', holder: o.holder === 'helm' ? 'helm' : 'crew', help: Object.hasOwn(HELP, o.help || '') ? o.help : 'normale', consigli: !!o.consigli, remind: o.remind === false ? false : null, tocco: !!o.tocco, auto: {} };
-  for (const k in o.auto || {}) if (o.auto[k] && (CHIAVI.has(k) || /^(scotta|peso|aft):(timoniere|prodiere)$/.test(k))) s.auto[k] = true; if (due) s.duo = { chi: { timoniere: LATO[chi] ? chi : 'dx', prodiere: LATO[chi] || 'sx' } }; return s;
+  for (const k in o.auto || {}) if (o.auto[k] && (CHIAVI.has(k) || /^(scotta|peso|aft):(timoniere|prodiere)$/.test(k))) s.auto[k] = true; if (due) s.duo = { chi: { timoniere: LATO[chi] ? chi : 'dx', prodiere: LATO[chi] || 'sx' } }; const a = aspettoPulito(o.aspetto); if (a) s.aspetto = a; return s;
 }
-export function opzioni(giorno, s) { const c = condizioni(giorno); return { mode: 'regata', role: s.role, holder: s.holder, help: s.help, mate: 'buono', rival: null, laps: c.laps, len: c.len, wind: { ...c.wind }, seed: c.seed, count: CONTO, danni: true, remind: s.due ? false : s.remind, consigli: s.consigli, auto: { ...s.auto }, ...(s.due ? { umani: { timoniere: true, prodiere: true }, duo: { chi: { ...s.duo.chi } } } : {}) }; }
+export function opzioni(giorno, s) { const c = condizioni(giorno); return { mode: 'regata', role: s.role, holder: s.holder, help: s.help, mate: 'buono', rival: null, laps: c.laps, len: c.len, wind: { ...c.wind }, seed: c.seed, count: CONTO, danni: true, remind: s.due ? false : s.remind, consigli: s.consigli, auto: { ...s.auto }, ...(s.aspetto ? { aspetto: s.aspetto } : null), ...(s.due ? { umani: { timoniere: true, prodiere: true }, duo: { chi: { ...s.duo.chi } } } : {}) }; }
 export function partita(giorno, s, altro = {}) { const era = Session.tocco; Session.tocco = s.tocco; try { const S = new Session({ ...opzioni(giorno, s), ...altro }); S.giorno = new Prova(S, giorno, s); return S; } finally { Session.tocco = era; } }
 
 // Il tempo si legge quando la prua passa la linea, fra un passo di fisica e l'altro: l'arbitro della partita guarda dieci volte al secondo, qui serve il millesimo.

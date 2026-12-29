@@ -18,3 +18,5 @@
 .rfilo{position:absolute;left:50%;top:124px;transform:translateX(-50%);margin:0;padding:4px 14px;border-radius:10px;font-size:15px;font-weight:600;color:#2b0a04;background:#ffc43a}
 .vola .rordine{opacity:0}.exp .rordine,.touch .rordine{display:none}.touch .rfilo{top:150px}
 @media (max-height:700px){.rordine{display:none}}@media (max-width:640px){.rsala{padding:18px 16px 0}.rvia{margin:0 -16px;padding:14px 16px 18px}.rvia::before{background:linear-gradient(rgba(4,28,34,0),rgba(4,28,34,.92) 28%,rgba(4,28,34,.92) 82%,rgba(4,28,34,0));-webkit-mask-image:none;mask-image:none}.rgente li{grid-template-columns:minmax(0,1fr) auto 84px 30px;gap:6px}}
+/* il titolo con la scelta a destra; e mentre si sceglie com'e' vestita la barca (barca.css) la stanza aspetta */
+.rtit{display:flex;justify-content:space-between;align-items:baseline;gap:14px}#menu.mia .rsala{display:none}

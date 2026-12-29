@@ -3,7 +3,7 @@
 import { clamp, lerp, smooth, wrap } from './wind.js';
 // m/s: scatto di pochi secondi e passo che si tiene (0,4-0,5 misurati in acqua fredda e vestiti, docs/FONTI.md; qui muta e pochi metri); riserva: secondi di scatto; presa: velocita' a cui si riesce ad afferrare lo scafo (3-3,5 nodi per una cima); molla: a cui le mani cedono; sale: a cui l'acqua tira giu' quanto le braccia tirano su, piu' piano si va prima si sale; tSale: secondi per salire (stima); tuffo: secondi prima di tornare a galla e capire dov'e' la barca
 export const NUOTO = { scatto: 1.0, passo: .6, riserva: 16, presa: 1.6, molla: 2.1, sale: 2.0, tSale: 3.2, tuffo: 1.1 };
-const _o = new Float64Array(8), _e = new Float64Array(4), CONTATTO = .62;
+const _o = new Float64Array(8), _e = new Float64Array(4), _c = {}, CONTATTO = .62; // _c: la corrente dove sta chi nuota; le velocita' di tutti sono quelle nell'acqua
 // l'acqua in quel punto: quota, e quanto corre verso est e verso nord. Dentro un frangente corre con l'onda
 const acqua = (W, x, y, t, o) => { if (!W) { o.h = o.x = o.y = o.b = 0; return o; } W.fila(x, y, t, 0, 1, 1, 1, _o, _e); o.h = _o[0]; o.x = _o[4]; o.y = _o[3]; o.b = _e[1]; return o; }, _w = { h: 0, x: 0, y: 0, b: 0 };
 export const quotaAcqua = (W, x, y, t) => acqua(W, x, y, t, _w).h;
@@ -30,12 +30,12 @@ export function inMare(b, k, dt, waves, Q) {
     const va2 = u.forza < 0 ? 0 : u.mio || u.forza > 0 || vuole, tira = va2 && (u.forza > 0 || !u.mio && d < 12) && u.fiato > 0; u.fiato = clamp(u.fiato + (tira ? -dt / NUOTO.riserva : va2 ? dt / 120 : dt / 40), 0, 1); const dritto = u.mio ? 1 : smooth(1.4, .5, Math.abs(wrap(verso - u.psi))), V = va2 ? lerp(NUOTO.passo, NUOTO.scatto, tira ? smooth(0, .15, u.fiato) : 0) * dritto * (1 - .8 * w.b) : 0; u.v += clamp(V - u.v, -1.5 * dt, .9 * dt); u.vx = ax + Math.sin(u.psi) * u.v; u.vy = ay + Math.cos(u.psi) * u.v; const st = u.v > .15 ? 'nuota' : 'galla'; if (st !== u.st) { u.st = st; u.t = 0; }
     if ((d < CONTATTO || g.dentro) && corre < NUOTO.presa && b.mode === 'sail') { u.st = 'tiene'; u.t = 0; u.v = 0; u.gx = g.x; u.gy = g.y; u.lato = g.x < b.scheda.ingombro.specchio + .06 ? 0 : Math.sign(g.y) || 1; u.molla = 0; }
   }
-  u.x += u.vx * dt; u.y += u.vy * dt; if (g.dentro && u.st !== 'tiene') { const p = d + .25, q = d > 1e-3 ? p / d : 0; u.x += (da * sp + dl * cp) * q; u.y += (da * cp - dl * sp) * q; } // lo scafo gli e' passato addosso: scivola fuori
+  u.x += u.vx * dt; u.y += u.vy * dt; if (b.corrente) { const C = b.corrente.in(u.x, u.y, b.t, _c); u.x += C.cx * dt; u.y += C.cy * dt; } if (g.dentro && u.st !== 'tiene') { const p = d + .25, q = d > 1e-3 ? p / d : 0; u.x += (da * sp + dl * cp) * q; u.y += (da * cp - dl * sp) * q; } // lo scafo gli e' passato addosso: scivola fuori
 }
 // attaccato allo scafo: frena la barca dalla sua parte, si sposta fino a dove si riesce a salire, e sale. Sottovento non si sale, la barca verrebbe addosso: si va allo specchio di poppa. Dal lato il prodiere sale davanti e il timoniere dietro, dove l'altro non e' seduto
 function aggrappato(b, u, k, dt, waves, Q, corre, sp, cp, w) {
   const SP = b.scheda.ingombro.specchio, su = b.scheda.risale, ab = k === 'helm' ? 'abH' : 'abC', posto = k === 'helm' ? 'helmY' : 'crewY', giu = u.lato && u.lato !== b.windSide, vaX = giu || !u.lato ? SP : clamp(u.gx, ...su[k]), sx = vaX - u.gx, m = Math.min(Math.abs(sx), .7 * dt); u.gx += Math.sign(sx) * m; if (u.gx < SP + .04) { u.lato = 0; u.gy += clamp(clamp(u.gy, -.42, .42) - u.gy, -.7 * dt, .7 * dt); } else if (u.lato) u.gy = u.lato * b.K.latoY(u.gx);
-  const oy = u.lato ? u.lato * .28 : 0, ox = u.lato ? 0 : -.30, a = u.gx + ox, l = (u.gy + oy) * Math.cos(b.phi); u.x = b.x + a * sp + l * cp; u.y = b.y + a * cp - l * sp; u.vx = b.u * sp + b.v * cp; u.vy = b.u * cp - b.v * sp; u.psi = u.lato ? wrap(b.psi - u.lato * Math.PI / 2) : b.psi;
+  const oy = u.lato ? u.lato * .28 : 0, ox = u.lato ? 0 : -.30, a = u.gx + ox, l = (u.gy + oy) * Math.cos(b.phi); u.x = b.x + a * sp + l * cp; u.y = b.y + a * cp - l * sp; if (b.corrente) { u.x += b.w.cx * dt; u.y += b.w.cy * dt; } u.vx = b.u * sp + b.v * cp; u.vy = b.u * cp - b.v * sp; u.psi = u.lato ? wrap(b.psi - u.lato * Math.PI / 2) : b.psi;
   { const ub = b.u - (w.x * sp + w.y * cp), vb = b.v - (w.x * cp - w.y * sp), V = Math.hypot(ub, vb), f = 50 * V * (1 - .8 * u.q), X = -f * ub, Y = -f * 2 * vb; Q.X += X; Q.Y += Y; Q.N += a * Y - l * X; Q.si = true; } // mezzo corpo in acqua, per il lungo: 0,10 m2
   u.molla = corre > NUOTO.molla ? u.molla + dt : 0; if (u.molla > .8 || b.mode !== 'sail') { u.st = 'nuota'; u.t = 0; u.q = 0; b[ab] = 0; return; }
   if (u.st === 'tiene') { if (u.t > .6 && Math.abs(vaX - u.gx) < .05 && corre < NUOTO.sale && Math.abs(b.sb) < .6) { u.st = 'sale'; u.t = 0; u.q = 0; } return; }
