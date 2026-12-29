@@ -13,14 +13,18 @@ const PRIMA = 30, ENTRA = 42, ESCE = 25, MASSIMO = 1500; // secondi: quanto prim
 const LARGO = DT * 2; // le frazioni che nessuno vede si navigano a passi doppi: gli stessi tempi e la meta' dei conti
 export const COLORI = [5, 1, 0], VELE = [null, { g1: 4, g2: 16 }, { g1: 6, g2: 5 }]; // le squadre si riconoscono dal gennaker: la prima e' vestita come la barca di chi gioca, poi una rossa e una gialla. COLORI: sulla mappa e nel foglio (LIVREE, js/flotta.js); VELE: js/aspetto.js. Il numero e' di chi la porta
 
-// fra quanti secondi arriva la barca q: la strada che le resta, al passo che si tiene con quel vento. Gli ultimi metri con la velocita' che ha
+// fra quanti secondi arriva la barca q: la strada che le resta, al passo che si tiene con quel vento. Gli ultimi metri con la velocita' che ha. Undici secondi per virate, giro di boa e gennaker
 export function quanto(S, q) {
   const R = S.race, e = q.e, b = q.b, P = b.scheda; if (e.done) return 0; const kn = Math.max(3, (b.ar?.tws || b.w.tws) / KN), su = upTWA(kn, P), giu = dnTWA(kn, P), L = R.B[1].q[0], [a, r] = R.ar(b.x, b.y), vSu = P.possibile(kn, su / D, false) * Math.cos(su) * KN * .86, vGiu = -P.possibile(kn, giu / D, true) * Math.cos(giu) * KN * .84, h = clamp(a, 0, L);
   const giuT = b.mode === 'sail' ? 0 : b.righting ? 9 : 20; // coricata: prima bisogna raddrizzarla
-  if (e.leg === 'arrivo') { const A = R.arrivo, [a1, r1] = R.ar(b.x + Math.sin(b.psi), b.y + Math.cos(b.psi)), x = a1 < a ? r + (r1 - r) * a / (a - a1) : 1e4, v = -Math.cos(b.w.twd - b.psi) * b.u, vg = Math.max(1.2, h > 60 || giuT ? vGiu : (vGiu + 2 * Math.max(0, v)) / 3), di = Math.max(0, Math.abs(r - A.c[1]) - A.w + 5), fuori = Math.abs(x - A.c[1]) > A.w; return giuT + Math.max(h / vg, Math.hypot(h, di) / (1.3 * vg)) + (a < 0 ? 14 : fuori ? (h < 18 ? 12 : 3) : 0); } // di: quanto sta di lato; fuori: cosi' com'e' passa fuori dalla linea, deve strambare o tornare
-  return giuT + (L - (e.leg === 'bolina' ? h : 0)) / vSu + L / vGiu + (e.leg === 'via' ? Math.max(0, -R.ora(e, S.clock)) : 0);
+  if (e.leg === 'arrivo') { const A = R.arrivo, [a1, r1] = R.ar(b.x + Math.sin(b.psi), b.y + Math.cos(b.psi)), x = a1 < a ? r + (r1 - r) * a / (a - a1) : 1e4, v = -Math.cos(b.w.twd - b.psi) * b.u, vg = Math.max(1.2, h > 60 || giuT ? vGiu : (vGiu + 2 * Math.max(0, v)) / 3), di = Math.max(0, Math.abs(r - A.c[1]) - A.w + 5), fuori = Math.abs(x - A.c[1]) > A.w; return giuT + Math.max(h / vg, Math.hypot(h, di) / (1.3 * vg)) + (a < 0 ? 14 : fuori ? (h < 18 ? 12 : 3) : 0) + (b.hoist < .5 && h > 60 ? 4 : 0); } // di: quanto sta di lato; fuori: cosi' com'e' passa fuori dalla linea, deve strambare o tornare
+  return giuT + (L - (e.leg === 'bolina' ? h : 0)) / vSu + L / vGiu + 11 + (e.leg === 'via' ? Math.max(0, -R.ora(e, S.clock)) : 0);
 }
 
+// il posto sulla linea di chi parte al cambio, metri dal suo centro: una squadra accanto all'altra, piu' verso il comitato che verso la boa
+export const POSTO = sq => 16 - 10 * sq;
+// dove comincia in rete chi fa la seconda frazione: dietro a chi parte adesso
+export const aspetta = (R, sq, kn, P) => { const [a, r] = R.dietro(99, POSTO(sq), kn, P); return { p: R.pt(a - 30, r + 28), gradi: 58, rv: POSTO(sq) }; };
 // al cambio sono tutti svegli: chi in regata si prende sei secondi qui non fa aspettare la squadra
 export const pronto = ai => clamp(ai.lateStart || 0, -.8, .3);
 
@@ -51,13 +55,13 @@ export class Squadre extends aSquadre(Flotta) {
   // otto persone: i miei due compagni, poi le altre squadre
   schiera(n, a) {
     const S = this.S, o = S.o, voluti = (o.avversari || []).map(persona).filter(Boolean), L = [...voluti, ...scelti(o.seed, 10).filter(p => !voluti.includes(p))].slice(0, SQUADRE * FRAZIONI - 1);
-    L.forEach((p, k) => { const sq = k < FRAZIONI - 1 ? 0 : 1 + Math.floor((k - FRAZIONI + 1) / FRAZIONI), turno = sq ? (k - FRAZIONI + 1) % FRAZIONI : k, q = this.computer(k, a, p, sq, SQUADRE); this.iscrivi(q, sq, turno); if (turno) q.ai.lateStart = pronto(q.ai); q.livrea = COLORI[sq]; q.aspetto = scrivi({ ...leggi(sq ? '' : o.aspetto), ...VELE[sq], segno: 0, naz: p.naz, num: p.num }); if (turno < FRAZIONI - 1) q.b.dn.on = false; }); // chi corre prima non si rompe: nessuno lo vede, e la squadra resterebbe a terra
+    L.forEach((p, k) => { const sq = k < FRAZIONI - 1 ? 0 : 1 + Math.floor((k - FRAZIONI + 1) / FRAZIONI), turno = sq ? (k - FRAZIONI + 1) % FRAZIONI : k, q = this.computer(k, a, p, sq, SQUADRE); this.iscrivi(q, sq, turno); if (turno) { q.ai.lateStart = pronto(q.ai); q.e.rv = POSTO(sq); } q.livrea = COLORI[sq]; q.aspetto = scrivi({ ...leggi(sq ? '' : o.aspetto), ...VELE[sq], segno: 0, naz: p.naz, num: p.num }); if (turno < FRAZIONI - 1) q.b.dn.on = false; }); // chi corre prima non si rompe: nessuno lo vede, e la squadra resterebbe a terra
     this.tutte = [...this.altri]; this.altri = this.tutte.filter(q => !q.turno); const b = S.b; this.casa = { x: b.x, y: b.y, psi: b.psi, u: b.u }; b.x = 1e6;
   }
   di(e) { return this.persone.find(q => q.e === e); }
   // chi aspetta sta a terra finche' non gli manca poco
   scende(q, manca) { if (q !== this.S.io && manca < ENTRA && !this.altri.includes(q)) this.entra(q); }
-  entra(q) { const b = q.b, S = this.S; b.t = S.b.t; b.posa(S.waves); q.e.pa = null; this.altri.push(q); this.altri.sort((p, q) => p.k - q.k); }
+  entra(q) { const b = q.b, S = this.S, R = S.race; [b.x, b.y] = R.pt(...R.dietro(q.e.via0 - S.clock, q.e.rv, S.ventoVia, b.scheda)); b.t = S.b.t; b.posa(S.waves); q.e.pa = null; this.altri.push(q); this.altri.sort((p, q) => p.k - q.k); }
 
   // --- le frazioni prima della mia ---
   // gli stessi passi di Session.step e raceTick per le sole altre barche, come Resto (js/flotta.js)
