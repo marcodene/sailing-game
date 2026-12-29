@@ -39,7 +39,7 @@ const FONTI = [...CREDITI, 'Corpi dei velisti: MakeHuman, CC0', 'Caratteri: Titi
 import { T, LINGUE, PRONTE, lang, caricaLingua, linguaBrowser, setTocco, traduci, touchy, tasti } from './lingua.js';
 
 const KEY = 'ventinove-1', load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, store = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { } };
-const cfg = { eq: 'solo', mode: 'libera', role: 'timoniere', holder: 'crew', preset: 'medio', wind: { ...PRESETS.medio }, help: 'normale', mate: 'buono', rival: 'buono', len: 260, laps: 1, sound: true, remind: null, quality: 'auto', ui: 'ess', aiuto: true, danni: true, vis: 7, best: {}, seed: 1, lang: null, ...load() };
+const cfg = { eq: 'solo', mode: 'libera', barca: '29er', role: 'timoniere', holder: 'crew', preset: 'medio', wind: { ...PRESETS.medio }, help: 'normale', mate: 'buono', rival: 'buono', len: 260, laps: 1, sound: true, remind: null, quality: 'auto', ui: 'ess', aiuto: true, danni: true, vis: 7, best: {}, seed: 1, lang: null, ...load() };
 // scelte salvate da versioni precedenti: "in due" era un modo di giocare, esercizi e lezioni non ci sono piu'
 if (cfg.mode === 'due') { cfg.eq = 'due'; cfg.mode = cfg.duo?.gioco === 'libera' ? 'libera' : 'regata'; } if (!['libera', 'regata', 'sfide', 'online'].includes(cfg.mode)) cfg.mode = 'libera'; for (const k of ['voice', 'ex', 'step', 'done']) delete cfg[k]; for (const k in cfg.best) if (k.startsWith('e:')) delete cfg.best[k];
 // il vento pronto e' sempre quello di adesso; quello fatto a mano (cfg.mio) resta da parte e si ritrova
