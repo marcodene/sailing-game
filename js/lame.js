@@ -46,7 +46,7 @@ export class Lame {
     this.forza = Math.max(this.fogli[0].viva, this.fogli[1].viva); let ult = -1; this.fogli.forEach((L, l) => { if (L.viva > .02) ult = l; }); this.velo.visible = this.gocce.visible = ult >= 0; if (ult < 0) return; this.gI.instanceCount = this.fine[Math.max(1, ult)]; this.velo.geometry.setDrawRange(0, (Math.max(1, ult) + 1) * R * (K - 1) * 6); this.tP.needsUpdate = this.tV.needsUpdate = true;
   }
   foglio(l, nuove, dt, f, c, vento, pelo, cade) {
-    const L = this.fogli[l], { P, V } = this; if (f) this.u.uV.value[l] = f.velo ?? 1; for (const r of L.righe) { if (r.t > VITA + .1) continue; r.t += dt; if (r !== L.righe[L.ora]) this.vola(r, dt, vento, pelo, cade); }
+    const L = this.fogli[l], { P, V } = this; if (f) this.u.uV.value[l] = f.velo ?? 1; for (const r of L.righe) { if (r.t > VITA + .1) continue; r.t += dt; if (r !== L.righe[L.ora]) this.vola(r, dt, vento, pelo, cade, l < 2 && c.F.ala ? c : null); }
     for (let i = nuove; i > 0; i--) { L.ora = (L.ora + 1) % R; const r = L.righe[L.ora]; r.giu.fill(0); r.poi.fill(0); r.sc = f ? f.sc ?? 1 : 1; this.nasce(r, f, c, (i - 1) * OGNI); } if (!nuove) this.nasce(L.righe[L.ora], f, c, 0);
     let viva = 0; for (const r of L.righe) { const q = r.i * K * 4; for (let k = 0; k < K; k++) { V[q + k * 4 + 3] = r.t; if (r.t < VITA) viva = Math.max(viva, P[q + k * 4 + 3]); } } L.viva = viva;
   }
@@ -57,8 +57,8 @@ export class Lame {
       const j = (r.i * K + k) * 4, o = f ? f(S[k], k) : null; if (!o || !(o.w > 0)) { P[j + 3] = 0; if (k) for (let i = 0; i < 3; i++) { P[j + i] = P[j - 4 + i]; V[j + i] = V[j - 4 + i]; } else { P[j] = c.scafo[0].x; P[j + 1] = -3; P[j + 2] = -c.scafo[0].y; V[j] = V[j + 1] = V[j + 2] = 0; } continue; }
       P[j] = o.x; P[j + 1] = o.q; P[j + 2] = -o.y; P[j + 3] = o.w; V[j] = o.vx; V[j + 1] = o.vz; V[j + 2] = -o.vy; if (eta) { P[j] += (V[j] - c.vx) * eta; P[j + 1] += V[j + 1] * eta; P[j + 2] += (V[j + 2] + c.vy) * eta; } }
   }
-  vola(r, dt, w, pelo, cade) {
-    const { P, V } = this, q = r.i * K * 4, d = Math.min(1, dt * (.5 + 2.2 * r.t)); for (let j = q; j < q + K * 4; j += 4) { V[j + 1] -= 9.4 * dt; V[j] += (w[0] - V[j]) * d; V[j + 2] += (-w[1] - V[j + 2]) * d; P[j] += V[j] * dt; P[j + 1] += V[j + 1] * dt; P[j + 2] += V[j + 2] * dt; }
+  vola(r, dt, w, pelo, cade, ala) {
+    const { P, V } = this, q = r.i * K * 4, d = Math.min(1, dt * (.5 + 2.2 * r.t)); for (let j = q; j < q + K * 4; j += 4) { V[j + 1] -= 9.4 * dt; V[j] += (w[0] - V[j]) * d; V[j + 2] += (-w[1] - V[j + 2]) * d; P[j] += V[j] * dt; P[j + 1] += V[j + 1] * dt; P[j + 2] += V[j + 2] * dt; if (ala) ala.sotto(P, V, j); }
     // ricade? La quota dell'acqua si chiede solo quando il punto puo' esserci arrivato: a meta' del tempo che gli serve se l'onda gli sale incontro a 1,5 m/s
     for (let k = 0; k < K; k++) { const j = q + k * 4, f = P[j + 3]; if (r.giu[k] || f < .03 || r.t < r.poi[k]) continue; const x = P[j], y = -P[j + 2], h = pelo(x, y); if (h === null) continue; const su = P[j + 1] - h; if (su > 0) { const v = V[j + 1] - 1.5; r.poi[k] = r.t + .5 * (v + Math.sqrt(v * v + 18.8 * su)) / 9.4; continue; } r.giu[k] = 1; const i = q + (k ? k - 1 : 1) * 4, ax = (P[i] - x) * .55, ay = (-P[i + 2] - y) * .55, l = Math.hypot(ax, ay) || 1, m = clamp(1, .34 / l, .8 / l); cade(x, y, ax * m, ay * m, .22 + .08 * f, .46 * Math.min(f, 1.6) * r.sc); }
   }
@@ -70,10 +70,10 @@ const poca = (sc, f, velo = 1) => { f.sc = sc; f.velo = velo; return f; }; // sc
 export function fianco(c, lato, s, t) {
   const o = c.bordo(lato, s, O), u = Math.abs(c.u); if (!(o.k > 0)) return null;
   // av: davanti, dove lo scafo incontra l'acqua, il foglio parte piu' alto. b: la sezione che ha appena picchiato lo manda lontano, tanto piu' quanto piu' in fretta cadeva
-  const av = 1 - smooth(0, .75, s), b = Math.max(0, Math.max(o.cad, o.botta) - .45), pulsa = 1 + .20 * Math.sin(t * 13.1 + s * 5 + lato) + .16 * Math.sin(t * 23.7 - s * 9 + lato * 2.1), preme = smooth(10, 230, o.din), colpo = smooth(.25, 2.8, b);
+  const av = 1 - smooth(0, .75, s), b = Math.max(0, Math.max(o.cad, o.botta) - .45), pulsa = 1 + .20 * Math.sin(t * 13.1 + s * 5 + lato) + .16 * Math.sin(t * 23.7 - s * 9 + lato * 2.1), preme = smooth(10, 230, o.din * c.F.lun), colpo = smooth(.25, 2.8, b);
   const fuori = (u * lerp(.20, .40, av) * lerp(.6, 1, preme) + 1.45 * b) * pulsa, su = (u * lerp(.12, .34, av) * lerp(.55, 1, preme) + .85 * b) * pulsa, avanti = u * lerp(.55, .38, av);
   U.x = o.x + o.nx * .02; U.y = o.y + o.ny * .02; U.q = o.q + .02; U.w = clamp(o.k * (preme * smooth(2.6, 6.2, u) * lerp(.45, 1.1, av) + 1.9 * colpo), 0, 2.4);
-  U.vx = c.fx * avanti + o.nx * fuori; U.vy = c.fy * avanti + o.ny * fuori; U.vz = su + o.pt + avanti * o.pf + fuori * lato * o.ps; return U; // su: rispetto alla faccia dell'onda, non al piatto
+  U.vx = c.fx * avanti + o.nx * fuori; U.vy = c.fy * avanti + o.ny * fuori; U.vz = su + o.pt + avanti * o.pf + fuori * lato * o.ps; if (c.F.ala && o.X < c.F.ala[1] + .3) U.vz = Math.min(U.vz, 2.1 + o.pt); return U; // sotto l'ala non c'e' posto per salire. su: rispetto alla faccia dell'onda, non al piatto
 }
 // Un corpo. Se entra di colpo alza una corona attorno a se', tanto piu' alta quanto e' svelto; se l'acqua lo trascina ne alza un ventaglio davanti, lungo busto e gambe
 const FILO = [[0, 1], [0, 0], [6, 1], [8, 1]], FILO2 = [[0, 1], [0, 0], [7, 1], [9, 1]]; // dal collo al bacino, al ginocchio, alla caviglia: pezzo di MEMBRA e quale capo

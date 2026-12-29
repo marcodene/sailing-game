@@ -30,7 +30,7 @@ export function avanza(b, dt, waves, V) {
   Kr += Kp;
 
   // === pesi === dove stanno la barca e chi c'e' sopra
-  dn.allaga(dt, fi, b.u, b.ev); const m = P.mMan, mh = m * b.abH, mc = m * b.abC, mt = P.mBoat + mh + mc + dn.acqua, We = mt * G, fuori = b.solo, hx = fuori ? fuori.x : P.xTim(b.aftH), cx = K.due ? P.xPro(b.aftC, b.trap, b.sv) : 0, hy = b.helmY, cy = b.crewPos, hz = fuori ? fuori.z : K.quota(hy), cz = K.due ? K.quota(cy) : 0, zB = P.rollio.zg, R = b.O || (b.O = { X: 0, Y: 0, N: 0, D: 0, K: 0, ss: 0, uo: 0, vo: 0, ro: 0, xg: 0, tw: 0, td: 0, as: 0, at: 0, gal: 1, xs: 0 });
+  dn.allaga(dt, fi, b.u, b.ev); const m = P.mMan, mh = m * b.abH, mc = m * b.abC, mt = P.mBoat + mh + mc + dn.acqua, We = mt * G, fuori = b.solo, hx = fuori ? fuori.x : P.xTim(b.aftH), cx = K.due ? P.xPro(b.aftC, b.trap, b.sv) : 0, hy = b.helmPos, cy = b.crewPos, hz = fuori ? fuori.z : K.quota(hy), cz = K.due ? K.quota(cy) : 0, zB = P.rollio.zg, R = b.O || (b.O = { X: 0, Y: 0, N: 0, D: 0, K: 0, ss: 0, uo: 0, vo: 0, ro: 0, xg: 0, tw: 0, td: 0, as: 0, at: 0, gal: 1, xs: 0 });
   const BA = corpi(b, dt, waves), xg = R.xg = (P.mBoat * P.xg + mh * hx + mc * cx - dn.acqua * .4) / mt, zg = (P.mBoat * zB + mh * hz + mc * cz) / mt; if (BA) { X += BA.X; Y += BA.Y; N += BA.N; Kr += BA.K; Z += BA.Z; M += BA.M; } b.dip = b.bagno.crew;
   R.xs = clamp((We * xg - M) / Math.max(.2 * We, We - Z), F.x0, -F.x0); // dove l'acqua deve reggere la barca
 
@@ -45,13 +45,15 @@ export function avanza(b, dt, waves, V) {
   const ay = clamp(b.ayf, -14, 14), nP = (b.abH + b.abC) / P.persone; let Kc = G * (mh * (hy * cf + hz * sf) + mc * (cy * cf + cz * sf)) - ay * (mh * (hz * cf - hy * sf) + mc * (cz * cf - cy * sf)); if (K.due) Kc += b.mobMoment(m * G, deg);
   // coricata: l'albero e' un tubo pieno d'aria che si appoggia sull'acqua in punta e la regge, finche' non si riempie. La vela sott'acqua frena
   let Kh = P.mBoat * (G * zB * sf - ay * zB * cf); if (cf < 0 && !dn.albero) { const z0 = b.heave - A[K.im * 8], zt = P.mast, zs = clamp(-z0 / cf, 0, zt), q = RW * G * P.albero.sezione * (1 - .9 * b.wet) * (zt * zt - zs * zs) / 2; Kh -= q * sf; Z += RW * G * P.albero.sezione * (1 - .9 * b.wet) * (zt - zs); }
-  Kr += Kc + Kh - (K.smRol[0] + K.smRol[1] * nP + K.smRol[2] * au) * b.vsb * Math.min(1, b.bag + .15) - (vela ? 0 : K.smRol[3] * lerp(.4, 1.4, smooth(60, 88, deg)) * b.vsb) + (b.extK || 0);
-  b.q.heel = V.Kv + Kp; b.q.crew = Kc; b.q.hull = R.K + Kh; { const l = -b.windSide; b.q.sb = b.q.heel * l; b.q.ra = -(Kc + R.K + Kh) * l; } b.rm = m * G * (P.yCinghie + (K.due ? P.yTrap : 0)) + 200;
+  const gambe = K.dueFili ? K.smFuori * (b.abH * Math.max(1.1, hy * hy) + b.abC * Math.max(1.1, cy * cy)) : K.smRol[1] * nP; // 1,1: i metri quadri del 29er, 1,05 per 1,05
+  Kr += Kc + Kh - (K.smRol[0] + gambe + K.smRol[2] * au) * b.vsb * Math.min(1, b.bag + .15) - (vela ? 0 : K.smRol[3] * lerp(.4, 1.4, smooth(60, 88, deg)) * b.vsb) + (b.extK || 0);
+  b.q.heel = V.Kv + Kp; b.q.crew = Kc; b.q.hull = R.K + Kh; { const l = -b.windSide; b.q.sb = b.q.heel * l; b.q.ra = -(Kc + R.K + Kh) * l; } b.rm = m * G * (K.fuoriH + K.fuoriC) + 200;
 
   // === un passo avanti === massa e acqua che si muove con la barca; il peso non sta nell'origine: di lato e in rotazione si risolvono insieme
   const mx = mt * 1.05, my = mt + R.ay + mp, mxg = mt * xg + R.ay1 + mpx, Iz = P.imbarda + mh * (hx * hx + hy * hy) + mc * (cx * cx + cy * cy) + R.ay2 + mpxx, I = P.rollio.I + mh * (hy * hy + hz * hz) + mc * (cy * cy + cz * cz) + (vela ? 0 : P.rollio.I * .7), du = (X + my * b.v * b.r + mt * xg * b.r * b.r) / mx, Yc = Y - mt * b.u * b.r, Nc = N - mt * xg * b.u * b.r, dz = my * Iz - mxg * mxg, dv = (Iz * Yc - mxg * Nc) / dz, dr = (my * Nc - mxg * Yc) / dz;
   { // su e giu', prua su e prua giu': la barca, chi ha a bordo e l'acqua che si porta dietro
-    const L = xg * Math.cos(b.pitch) - zg * cf * th, Fz = Z - We, Mt = M - We * L + mt * b.acc * zg * cf, m1 = mt * L + R.a1, m0 = mt + R.a0, m2 = P.beccheggio + mh * hx * hx + mc * cx * cx + R.a2, de = m0 * m2 - m1 * m1, az = (m2 * Fz - m1 * Mt) / de, ap = (m0 * Mt - m1 * Fz) / de; b.app += (Math.max(0, 1 + (az + L * ap) / G) - b.app) * Math.min(1, dt * 40); b.peso = b.app; b.stab = Math.min(1, b.bag); b.heaveV += az * dt; b.pitchV += ap * dt; b.heave += b.heaveV * dt; b.pitch += b.pitchV * dt; }
+    const L = xg * Math.cos(b.pitch) - zg * cf * th, Fz = Z - We, Mt = M - We * L + mt * b.acc * zg * cf, m1 = mt * L + R.a1, m0 = mt + R.a0, m2 = P.beccheggio + mh * hx * hx + mc * cx * cx + R.a2, de = m0 * m2 - m1 * m1, az = (m2 * Fz - m1 * Mt) / de, ap = (m0 * Mt - m1 * Fz) / de; b.app += (Math.max(0, 1 + (az + L * ap) / G) - b.app) * Math.min(1, dt * 40); b.peso = b.app; b.stab = Math.min(1, b.bag); b.heaveV += az * dt; b.pitchV += ap * dt; b.heave += b.heaveV * dt; b.pitch += b.pitchV * dt;
+    if (!vela) { const e = b.pitch - b.monte, o = Math.abs(e) - .35; if (o > 0) { b.pitchV *= 1 - Math.min(1, dt * 6); b.pitch -= Math.sign(e) * o * Math.min(1, dt * 2.5); } } } // andata giu' di prua non fa la capriola: albero e vele battono sull'acqua e la fermano, poi cade sul fianco
   b.u += du * dt; b.v += dv * dt; b.r += dr * dt; b.p += Kr / I * dt; b.acc = du; b.ayf += (dv + b.u * b.r - b.ayf) * Math.min(1, dt / .10); if (!vela) b.r *= 1 - .8 * dt;
   b.phi = wrap(b.phi + b.p * dt); b.psi = wrap(b.psi + b.r * dt * Math.max(.15, cf)); b.x += (b.u * sp + b.v * cp) * dt; b.y += (b.u * cp - b.v * sp) * dt; b.dist += Math.abs(b.u) * dt; b.t += dt;
   // la prua: quanto sta sotto il pelo; i salti; il volo

@@ -34,6 +34,7 @@ export const DIFETTI = {
   scuffia_poppa: ['scuffia', null, (S, a, b) => { const G = S._g ||= {}; if (S.me.leg === 'poppa' && b.hoist > .98) G.t = (G.t || 0) + DT; if (G.t > 9 && !G.fatto) { b.extK = -b.windSide * 2600; if (b.mode !== 'sail') G.fatto = true; } else b.extK = 0; }],
   deriva_su: ['deriva', null, (S, a, b, c) => { c.der = .3; }],
   seduto: ['peso', (S, a) => { a.noTrap = true; }],
+  seduto_tim: ['peso', (S, a) => { a.noTrapH = true; }], // solo con due trapezi
   pesi_avanti: ['pesi', null, (S, a, b, c) => { c.aftH = Math.min(c.aftH, -.1); c.aftC = Math.min(c.aftC, -.1); }],
   sbandata: ['sbandata', (S, a) => { a.sbT = 13; }],
   fiocco_molle: ['fiocco', null, (S, a, b, c) => { c.jib = clamp(c.jib - .4, 0, 1); }],

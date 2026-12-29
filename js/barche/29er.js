@@ -85,12 +85,26 @@ export const S29 = {
   urti: { contorno: [[2.30, .05], [2.0, .155], [1.5, .31], [1.0, .455], [.5, .62], [.15, .79], [-.15, .875], [-.7, .888], [-1.4, .883], [-1.9, .866], [-2.2, .75]], zb: .43, zf: -.12, I: [340, .9], roll: 430, prua: 1.85, spigolo: [-1.95, .45], specchio: [-2.0, .5], palo: 2.55, alberi: [6.2, 4.8, 3.4, 2], cima: 6.4, vele: 6.5 },
 
   // --- equipaggio: fin dove arrivano dalla mezzeria alle cinghie e al trapezio, quota del peso, velocita' di un corpo che si sposta m/s [t]; dentro: fin dove siede il prodiere sul bordo --------------
-  yCinghie: 1.05, yTrap: 1.8, zMan: .5, vBody: 1.7, dentro: .88,
+  // trapezi: quanti ci vanno, 1 solo il prodiere, 2 anche il timoniere (allora yTrapH dov'e' il suo peso appeso al filo, dentroH fin dove siede). aggancia: da qui in fuori, seduto sul bordo, il prodiere si aggancia al filo; agganciaH il timoniere. sporge: da qui in fuori il timoniere non si sposta piu', si stende. centro: chi sta piu' dentro di cosi' in strambata arriva a prendere il boma [m]
+  trapezi: 1, yCinghie: 1.05, yTrap: 1.8, zMan: .5, vBody: 1.7, dentro: .88, aggancia: .72, sporge: .82, centro: .75,
+  tasti: { timoniere: [0, .42, .76, 1.05], prodiere: [0, .45, .88, 1.34, 1.8], filo: [9, 2] }, // in due sulla tastiera, i posti dove ci si ferma (js/duo.js); filo: oltre quale posto si e' appesi, il timoniere e il prodiere
+  daX: { crew: [-.42, .6], helm: [-.98, .64] }, // dal posto lungo la barca ai pesi avanti o indietro: xPro e xTim al contrario, verso poppa
+  risale: { crew: [-.55, -.12], helm: [-1.55, -1.25], y: [.92, .62] }, // chi risale dall'acqua sul fianco: fra dove e dove lungo la barca, e quanto fuori comincia e finisce [m]
   seduto: [.86, 1.05, .92, 1.0], stringe: -.3, // chi e' seduto: da dove a dove passa dal bordo alle cinghie, e dove stanno le anche nei due casi; davanti a stringe la coperta e' piu' stretta [m]
   lungo: LUNGO, xTim, xPro, inPunta,
   possibile, // quanti nodi puo' fare, a ogni vento e andatura: misurato col marinaio al computer (js/polare.js)
+  // --- come la porta chi la conosce (js/ai.js): gradi dal vento e nodi di vento, trovati provando il marinaio al computer. Le misure di chi ci sta sopra vengono da qui sopra; questi numeri no, dipendono da come va la barca ---
+  marinaio: {
+    bolina: kn => (kn < 7 ? 45 : kn < 13 ? 44 : lerp(44, 49, clamp((kn - 13) / 7, 0, 1))),
+    lasco: kn => (kn < 10 ? lerp(143, 127, smooth(7.6, 9.2, kn)) : lerp(127, 141, clamp((kn - 10) / 8, 0, 1))), // miglior angolo a rotta dritta sotto gennaker: con poco vento basso e diretto, quando si puo' planare un po' piu' alto, con tanto vento di nuovo giu'
+    // carica e scarica: quanto si orza per caricare e quanto si poggia per scaricare. Rende solo sulla soglia: a rotta dritta la planata si perde, orzando un poco si tiene. 9 nodi: 5,9 contro 5,5 di velocita' lungo il vento; da 9,5 in su si plana sempre e dritti si va meglio (10 nodi 7,8 contro 7,3)
+    onda: { su: kn => lerp(120, 126, clamp(kn - 9.5, 0, 1)), giu: () => 140, da: 8.4, a: 9.3 },
+    plana: { gen: 7.9, largo: 9.5, bolina: 14.3 }, // da che vento si provano a mandare i pesi indietro: col gennaker, dal traverso in giu', di bolina
+    giro: (kn, su, gen) => (su ? lerp(3, 5, smooth(16, 21, kn)) : gen ? lerp(3, 26, smooth(7, 14, kn)) - 10 * smooth(15, 20, kn) : lerp(2.5, 7, smooth(12, 18, kn))), // metri che costa una virata o una strambata, misurati (docs/ARIA.md)
+    sale: [[4, 25, 31], [6, 32, 41], [8, 40, 50], [10, 48, 60], [12, 56, 69], [15, 61, 73], [18, 60, 77], [22, 60, 81]], linea: 4.4, // partenza: nodi, metri verso il vento e metri di lato fatti in mezzo minuto; metri di linea per ogni barca
+  },
   // lo scafo visto da chi ci sbatte contro o ci si attacca dall'acqua: poppa e prua, quota del bordo e del fondo, da dove comincia a stringersi e in quanti metri finisce; specchio, fianco: dove ci si tiene; dentro: fin dove e' pieno [m]
-  ingombro: { poppa: -2.18, prua: 2.35, alto: .47, basso: -.45, stretto: 1.98, punta: .37, specchio: -2.16, fianco: 1.3, dentro: 1.9, sale: [-1.95, .15], bordo: .46 },
+  ingombro: { poppa: -2.18, prua: 2.35, alto: .47, basso: -.45, stretto: 1.98, punta: .37, specchio: -2.16, fianco: 1.3, dentro: 1.9, sale: [-1.95, .15], bordo: .46, presa: 1.25, mani: 1.15 }, // presa, mani: fin dove arrivano le braccia di chi si tira su dal fianco, e dove si aggrappano
   // dove si sta in acqua: allo specchio di poppa, alla deriva, e il posto del timoniere fra coperta e boma (avanti, verso dritta; s = lato dell'albero). Pozzetto: in piedi sul fianco basso della barca coricata [m]
-  posti: { poppa: s => [-2.62, s * .60], deriva: s => [.02, -s * 1.28], pozzetto: s => [-.95, s * .62], posto: s => [-.98, s * .72] },
+  posti: { poppa: s => [-2.62, s * .60], deriva: s => [.02, -s * 1.28], pozzetto: s => [-.95, s * .62], posto: s => [-.98, s * .72], cade: [-1.0, -.3] }, // cade: da dove cadono timoniere e prodiere, lungo la barca
 };

@@ -1,6 +1,6 @@
 // Virate e strambate: ogni corpo attraversa la barca una volta sola, e il corpo disegnato sta dove la fisica mette il peso.
 // node test/passaggi.test.mjs        (circa un minuto)
-import { DT, D, WindField, Waves, clamp } from './lib.mjs'; import { rig } from './aiprobe.mjs'; import { PRESETS } from '../js/wind.js'; import { Session } from '../js/session.js'; import { Scena } from './finta.mjs';
+import { DT, D, WindField, Waves, clamp } from './lib.mjs'; import { rig } from './aiprobe.mjs'; import { PRESETS } from '../js/wind.js'; import { Session } from '../js/session.js'; import { Scena, barca } from './finta.mjs';
 let ok = 0, bad = 0; const T = (nome, si, info = '') => { si ? ok++ : bad++; console.log((si ? '  ok   ' : '  FAIL ') + nome + (info !== '' ? '  →  ' + info : '')); }, media = a => a.reduce((p, q) => p + q, 0) / a.length;
 
 // Conta i passaggi nei quindici secondi dopo il comando. Quindici centimetri oltre il centro: meno di cosi' e' solo stare seduti in mezzo
@@ -27,10 +27,10 @@ for (const [tipo, gen, kns] of [['virata', false, [9, 14]], ['strambata', true, 
   T(`${tipo}${tipo === 'strambata' ? (gen ? ' col gennaker' : ' senza gennaker') : ''}, ${kn} nodi: di solito uno a testa`, R.every(r => r.cap || r.fatta && r.tim <= 1) && R.filter(r => r.cap).length <= (gen && kn > 12 ? 1 : 0) && media(R.filter(r => !r.cap).map(r => r.pro)) <= 1.8, dillo(R)); // col gennaker a tredici nodi chi stramba a colpi di tastiera ogni tanto scuffia
 }
 
-console.log('Corpo e peso assieme');
+for (const ID of ['29er', '49er']) { if (ID !== '29er') await barca(ID); console.log(`Corpo e peso assieme, ${ID}`);
 for (const [n, o, che] of [['virata, 13 nodi', { holder: 'crew', wind: { mean: 13 } }, 'virata'], ['strambata col gennaker, 13 nodi', { holder: 'helm', wind: { mean: 13 }, start: 'lasco', gen: true }, 'strambata']]) {
-  const Q = []; for (const seed of [1, 2]) { const s = new Scena({ help: 'normale', role: 'prodiere', ...o, wind: { ...o.wind, gust: .2, gustFreq: .3, lull: .2, lullFreq: .3, shift: 3, waves: .45 }, seed }), S = s.S, P = s.m.people; for (let i = 0; i < 12 * 60; i++) s.passo(1 / 60, {}); S.ai.request(che);
-    let dentro = 0; for (let i = 0; i < 9 * 60; i++) { s.passo(1 / 60, {}); const b = S.b; dentro = b.trap > 0 || b.trapPhase !== 'in' ? 0 : dentro + 1 / 60; Q.push(Math.abs(P.helm.hip.z - b.helmY)); if (dentro > .4) Q.push(Math.abs(P.crew.hip.z - b.crewY)); } }
-  Q.sort((x, y) => x - y); const q = p => Q[Math.floor((Q.length - 1) * p)] * 100; T(`${n}: il bacino resta sul suo peso`, q(.95) < 9 && q(1) < 16, `di solito ${q(.5).toFixed(0)} cm, quasi sempre sotto ${q(.95).toFixed(0)}, al massimo ${q(1).toFixed(0)}`);
-}
+  const Q = []; for (const seed of [1, 2]) { const s = new Scena({ barca: ID, help: 'normale', role: 'prodiere', ...o, wind: { ...o.wind, gust: .2, gustFreq: .3, lull: .2, lullFreq: .3, shift: 3, waves: .45 }, seed }), S = s.S, P = s.m.people; for (let i = 0; i < 12 * 60; i++) s.passo(1 / 60, {}); S.ai.request(che);
+    let dentro = 0, dentroH = 1; for (let i = 0; i < 9 * 60; i++) { s.passo(1 / 60, {}); const b = S.b; dentro = b.trap > 0 || b.trapPhase !== 'in' ? 0 : dentro + 1 / 60; dentroH = b.trapH > 0 || (b.trapPhaseH || 'in') !== 'in' ? 0 : dentroH + 1 / 60; if (dentroH > .4) Q.push(Math.abs(P.helm.hip.z - b.helmY)); if (dentro > .4) Q.push(Math.abs(P.crew.hip.z - b.crewY)); } }
+  Q.sort((x, y) => x - y); const q = p => Q[Math.floor((Q.length - 1) * p)] * 100; T(`${n}: il bacino resta sul suo peso`, q(.95) < (ID === '29er' ? 9 : 13) && q(1) < (ID === '29er' ? 16 : 17), `di solito ${q(.5).toFixed(0)} cm, quasi sempre sotto ${q(.95).toFixed(0)}, al massimo ${q(1).toFixed(0)}`); // da un'ala all'altra sono due metri e mezzo, nello stesso tempo: ci si alza col peso gia' partito
+} }
 console.log(`\n${ok} superati, ${bad} falliti`); process.exit(bad ? 1 : 0);

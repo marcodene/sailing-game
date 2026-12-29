@@ -1,10 +1,11 @@
 // I gesti che hanno un inizio e una fine. Attraversare la barca, in virata e in strambata: la fisica dice dove sta il peso, e da li' si legge a che punto del gesto si e' (f: 0 seduto da una parte, 1 seduto dall'altra).
 // Le pose vengono da movimenti catturati, composti in tools/mosse. I piedi si spostano quando lo dice il gesto e restano fermi dove poggiano.
 import { clamp, lerp, smooth } from './wind.js';
-import { V, deckY } from './hull3d.js';
+import { V, deckY, BD } from './hull3d.js';
+import { pianta } from './trapezio.js';
 import { MOSSE, PASSI } from './mosse_dati.js';
 
-const SEDE = .88, FONDO = .119, ALTRO = { L: 'R', R: 'L' }, S2 = ['L', 'R'], D = Math.PI / 180;
+const SU = V(0, 1, 0), SEDE = .88, FONDO = .119, ALTRO = { L: 'R', R: 'L' }, S2 = ['L', 'R'], D = Math.PI / 180;
 const sta = (A, f, n, k) => { const m = A.length / n - 1, x = clamp(f, 0, 1) * m, i = Math.min(m - 1, Math.floor(x)), u = x - i; return A[i * n + k] * (1 - u) + A[(i + 1) * n + k] * u; };
 const num = (A, f) => sta(A, f, 1, 0), vet = (A, f, s) => V(sta(A, f, 3, 0), sta(A, f, 3, 1), s * sta(A, f, 3, 2));
 
@@ -29,33 +30,37 @@ export function punta_su(g, ank, su, k) {
   if (su > .004) { const c = Math.cos(su), s = Math.sin(su), t = g.toe; g.toe = t.clone().multiplyScalar(c).addScaledVector(g.up, s); g.up = g.up.clone().multiplyScalar(c).addScaledVector(t, -s); } return su;
 }
 
+// Sul 49er dal bordo dell'ala si arriva al pozzetto con due passi in piu': il piede di poppa sull'interno dell'ala (li' e' gia' chi e' appena rientrato dal filo), quello di prua sul fondo; poi uno per volta sul lato nuovo. su e giu si contano come nel movimento composto, sotto zero vuol dire ancora sull'ala. 
+const daFuori = A => A.fuori ||= [{ n: 'L', su: -9, giu: -.13, x: -.13, z: .80, g: 75, p: 'alto' }, { n: 'R', su: -.12, giu: .08, x: .05, z: .20, g: 30, p: 'alto' }, { n: 'L', su: .17, giu: .40, x: .13, z: -.40, g: -40, p: 'alto2' }, { n: 'R', su: .52, giu: .80, x: -.165, z: -.42, g: -84, p: 'radente' }];
+
 export class Traversata {
   constructor(c) { this.c = c; this.D = MOSSE[c.s.who]; this.via(); }
   via() { this.m = 0; this.s = 1; this.f = this.fo = this.v = 0; this.da = 9; this.alza = 0; this.salto = this.va = false; this.T = null; } // va: si e' mosso davvero: fino ad allora i piedi aspettano
   // dal trapezio, in piedi sul bordo: il gesto comincia gia' da li'
-  arriva(su) { if (su > .5) { this.m = 1; this.alza = 1; this.salto = true; } }
+  arriva(su, y) { if (su > .5) { this.m = 1; this.alza = 1; this.salto = true; if (BD.posti.ala) this.s = y > 0 ? 1 : -1; } }
   // m: quanto comanda il gesto (0..1). s: +1 se va da dritta a sinistra, come il movimento composto; -1 specchiato.
   // o.passa: sta per attraversare, il busto e' gia' chino e i piedi pronti. libero: 0 se non e' il momento (davanti all'albero, alla drizza)
   tempo(o, dt, libero) {
-    const c = this.c, v = c.vy, a = Math.abs(v), y = o.y, fuori = y * v > 0 && Math.abs(y) > .8, pr = (o.passa || 0) * smooth(1.0, .9, Math.abs(y)) * smooth(.55, .75, Math.abs(y)), k = r => 1 - Math.exp(-dt * r);
-    if (a > (Math.abs(y) > .88 ? .08 : .30) && !fuori) this.s = v < 0 ? 1 : -1; else if (pr > .5 && this.m < .3) this.s = y > 0 ? 1 : -1; const s = this.s, dalle = !fuori && Math.abs(y) > .84 ? smooth(.88, 1.0, Math.abs(y)) : 0, vuole = libero * Math.max(fuori ? 0 : smooth(lerp(.30, .06, dalle), lerp(.75, .5, dalle), a), pr); this.cin = Math.max(dalle, (this.cin || 0) - dt * 2.5); this.m += (vuole - this.m) * k(vuole > this.m ? 17 - 7 * this.cin : 5.5); // chi era sporto sulle cinghie comincia col busto, appena il peso si muove
+    const Z = BD.posti, c = this.c, v = c.vy, a = Math.abs(v), y = this.y = o.y, fuori = y * v > 0 && Math.abs(y) > .8, pr = (o.passa || 0) * smooth(Z.pronto[0], Z.pronto[1], Math.abs(y)) * smooth(.55, .75, Math.abs(y)), k = r => 1 - Math.exp(-dt * r);
+    if (a > (Math.abs(y) > .88 ? .08 : .30) && !fuori) this.s = v < 0 ? 1 : -1; else if (pr > .5 && this.m < .3) this.s = y > 0 ? 1 : -1; const s = this.s, dalle = !fuori && Math.abs(y) > .84 ? smooth(Z.pronto[2], Z.pronto[3], Math.abs(y)) : 0, vuole = libero * Math.max(fuori ? 0 : smooth(lerp(.30, .06, dalle), lerp(.75, .5, dalle), a), pr); this.cin = Math.max(dalle, (this.cin || 0) - dt * 2.5); this.m += (vuole - this.m) * k(vuole > this.m ? 17 - 7 * this.cin : 5.5); // chi era sporto sulle cinghie comincia col busto, appena il peso si muove
     if (this.m < .002) this.m = 0; if (this.m < .3) this.salto = false;
-    if (a > .28 && !fuori) this.va = true; else if (this.m < .05) this.va = false; this.f = clamp((SEDE - y * s) / (2 * SEDE), 0, 1); this.v = Math.max(0, -v * s) / (2 * SEDE); this.fo = this.f < .5 ? this.f : clamp(Math.max(this.f, Math.min(this.fo + dt * .55, this.f + .22)), 0, 1); this.da = this.m > .5 && this.f > .1 && this.f < .9 ? 0 : this.da + dt;
-    const su = S2.some(n => c.f[n].edge && c.f[n].on); if (su && this.f < .12 && pr > .3) this.alza = Math.min(1, this.alza + dt * 6); else this.alza = Math.max(0, this.alza - dt * (this.f > .1 ? 4 : 2)); return this.m;
+    if (a > .28 && !fuori) this.va = true; else if (this.m < .05) this.va = false; this.g = (SEDE - y * s) / (2 * SEDE); this.f = clamp(this.g, 0, 1); this.v = Math.max(0, -v * s) / (2 * SEDE); this.fo = this.f < .5 ? this.f : clamp(Math.max(this.f, Math.min(this.fo + dt * .55, this.f + .22)), 0, 1); this.da = this.m > .5 && this.f > .1 && this.f < .9 ? 0 : this.da + dt;
+    const su = S2.some(n => c.f[n].edge && c.f[n].on); if (su && this.f < .12 && pr > .3) this.alza = Math.min(1, this.alza + dt * 6); else this.alza = Math.max(0, this.alza - dt * (this.f > .1 ? 4 : Z.ala && this.f <= 0 && this.salto ? 0 : 2)); return this.m;
   }
   // la posa, letta un attimo piu' avanti: chi la insegue e' in ritardo di lead secondi
   posa(o, lead = .10) {
-    const A = this.D, s = this.s, x = this.c.x, z = o.y, f = Math.max(this.f + this.v * lead, .05 * (o.passa || 0), .10 * this.alza), fo = clamp(f + this.fo - this.f, 0, 1), GY = deckY(x, .872), q = n => (s > 0 ? n : ALTRO[n]), T = { f };
-    T.hip = V(x + num(A.dx, f), FONDO + num(A.h, f) + (GY + .092 - .552) * smooth(.5, .85, Math.abs(z)), z + s * num(A.dz, f)); if (this.alza) T.hip.y = lerp(T.hip.y, .80, this.alza * smooth(.40, .05, this.f));
-    for (const k of ['pu', 'pf', 'cu', 'cf']) T[k] = vet(A[k], fo, s).normalize(); T.look = vet(A.g, fo, s).normalize(); T.k = {}; T.mano = {}; T.gomito = {};
+    const A = this.D, s = this.s, x = this.c.x, z = o.y, f = Math.max(this.f + this.v * lead, .05 * (o.passa || 0), .10 * this.alza), fo = clamp(f + this.fo - this.f, 0, 1), Z = BD.posti, GY = deckY(x, Z.siede(Math.abs(z))), q = n => (s > 0 ? n : ALTRO[n]), T = { f };
+    T.hip = V(x + num(A.dx, f), FONDO + num(A.h, f) + (GY + .092 - .552) * smooth(.5, .85, Math.abs(z)), z + s * num(A.dz, f)); if (this.alza) T.hip.y = lerp(T.hip.y, Z.ala ? GY + .40 : .80, this.alza * smooth(.40, .05, this.f));
+    for (const k of ['pu', 'pf', 'cu', 'cf']) T[k] = vet(A[k], fo, s).normalize(); T.look = vet(A.g, fo, s).normalize(); if (Z.ala) { const w = s * .70 * smooth(1.40, 1.15, z * s) * smooth(.25, .55, z * s); if (w) for (const k of ['pu', 'pf', 'cu', 'cf']) T[k].applyAxisAngle(SU, k[0] === 'p' ? w * .5 : w); } /* venendo dall'ala il busto guarda dentro la barca, non a prua: la sartia resta davanti alla testa */ T.k = {}; T.mano = {}; T.gomito = {};
     for (const n of S2) { T.k[n] = vet(A['k' + q(n)], f, s); const h = vet(A['h' + q(n)], f, 1), e = vet(A['e' + q(n)], f, 1); T.mano[n] = V(-s * h.x, h.y, h.z); T.gomito[n] = V(-s * e.x, e.y, e.z); } // rispetto al torace: destra, alto, avanti
     return this.T = T;
   }
   // dove deve poggiare adesso il piede n, e quanto ci mette ad arrivarci
   piede(n) {
-    const A = this.D, s = this.s, S = this.c.s, q = s > 0 ? n : ALTRO[n], F = this.c.f[n]; let [x, z, g] = A.da[q], P = null, i = 0; if (this.va) for (const p of A.passi) if (p.n === q && this.f >= (this.salto && ++i > 1 ? .80 : p.su)) { P = p; x = p.x; z = p.z; g = p.g; if (this.salto && i === 1 && q === 'R') z = -.10; }
+    const ala = BD.posti.ala, A = this.D, s = this.s, S = this.c.s, q = s > 0 ? n : ALTRO[n], F = this.c.f[n]; let [x, z, g] = A.da[q], P = null, i = 0; if (ala) { for (const p of this.salto ? daFuori(A) : A.passi) if (p.n === q && this.g >= p.su && (this.va || p.su < -1)) { P = p; x = p.x; z = p.z; g = p.g; } } else if (this.va) for (const p of A.passi) if (p.n === q && this.f >= (this.salto && ++i > 1 ? .80 : p.su)) { P = p; x = p.x; z = p.z; g = p.g; if (this.salto && i === 1 && q === 'R') z = -.10; }
     if (!P && this.alza > .5 && F.edge && F.on) return { p: F.p.clone(), toe: F.toe.clone(), up: F.up.clone(), edge: true }; // aspetta sul bordo: da li' parte il passo lungo
-    const toe = V(Math.cos(g * D), 0, -s * Math.sin(g * D)), p = V(this.c.x + (this.c.sco || 0) + x, 0, s * z); p.y = deckY(p.x + toe.x * .05, p.z + toe.z * .05) + S.ank; return { p, toe, up: V(0, 1, 0), edge: false, pr: P?.p || 'radente', d: P ? clamp((P.giu - this.f) / Math.max(this.v, .25), .22, .46) : .30 };
+    if (ala && (!P && this.g < .02 || this.g > 1)) z = BD.posti.piede(Math.max(Math.abs(this.y), Math.abs(this.c.hip.z) - .03)) * (this.g > 1 ? -1 : 1); // seduti sull'ala i piedi seguono il bacino
+    const toe = V(Math.cos(g * D), 0, -s * Math.sin(g * D)), p = V(this.c.x + (this.c.sco || 0) + x, 0, s * z); const d = P ? clamp((P.giu - (ala ? this.g : this.f)) / Math.max(this.v, .25), .22, .46) : .30, pr = P?.p || 'radente'; if (ala) return { ...pianta(p, toe, S.ank), edge: false, pr, d }; p.y = deckY(p.x + toe.x * .05, p.z + toe.z * .05) + S.ank; return { p, toe, up: V(0, 1, 0), edge: false, pr, d };
   }
 }
 

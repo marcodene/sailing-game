@@ -30,6 +30,14 @@ export function ricava(S) {
   const dove = x => clamp((x - F.x0) / F.d, 0, n - 1.001); K.bordoY = x => { const q = dove(x), i = Math.floor(q); return lerp(F.w[i], F.w[i + 1], q - i); }; K.falchetta = x => { const q = dove(x), i = Math.floor(q); return lerp(F.g[i], F.g[i + 1], q - i); };
 
   K.bordo = S.beam / 2; // mezza larghezza massima
+  // barca coricata: le strade di chi le nuota attorno e i posti da seduto sono scritti per il 29er (mezza larghezza ,885, prua a 2,30, specchio a -2,15); sulle altre si spostano di quanto sono piu' lunghe e piu' larghe
+  { const l = K.largo = K.bordo / .885, dl = K.bordo - .885, dp = S.bowX - 2.30, ds = S.sternX + 2.15; K.giro = (x, y) => [x > .5 ? x + dp : x < -1.9 ? x + ds : x, Math.abs(y) > .9 ? y + Math.sign(y) * dl : y * l]; }
+  K.corpo = [26, 27, 12].map(m => m * S.mMan / 65); // i chili di chi e' appeso al filo: anche, spalle con testa e braccia, gambe (js/cavo.js)
+  // le ali: da dove a dove lungo la barca, quanto larghe, e fra che quote ci si sbatte contro. Chi e' in acqua si tiene al loro bordo, chi non ne ha alla falchetta
+  { const A = S.ali; K.ala = A ? (x, z) => (x > A.da && x < A.a && z > A.sotto ? Math.min(A.y, A.y0 + (z - A.sotto) * A.apre) : 0) : () => 0; K.latoY = A ? x => (x > A.da && x < A.a ? A.y : K.bordoY(x)) : K.bordoY;
+    K.bordoAlto = A ? x => (x > A.da && x < A.a ? S.ingombro.bordo : K.falchetta(x)) : K.falchetta; } // a che quota sta il bordo su cui ci si siede e si punta i piedi: quello dell'ala, o la falchetta
+  K.dueFili = S.trapezi > 1; K.fuoriH = K.dueFili ? S.yTrapH : S.yCinghie; K.fuoriC = K.due ? S.yTrap : 0; // il timoniere va al trapezio anche lui? E fin dove arriva il peso di ognuno, tutto fuori
+  K.aggancia = S.aggancia ?? .72; K.agganciaH = S.agganciaH ?? K.aggancia; K.sporge = S.sporge ?? .82; K.centro = S.centro ?? .75;
   K.quota = typeof S.zMan === 'function' ? y => S.zMan(Math.abs(y)) : () => S.zMan; // a che altezza sta il peso di chi e' seduto a y metri dalla mezzeria
   K.board = S.board || pinna(S); K.q0 = [.025, .021]; // q0: quota e assetto (metri, radianti) con cui sta sull'acqua ferma
   if (C) formule(S, K, C, forma);
@@ -44,15 +52,15 @@ export function ricava(S) {
 function formule(S, K, C, forma) {
   const P = S.persone, m = S.mBoat + P * S.mMan, hx = [S.xTim(0), P > 1 ? S.xPro(0) : 0], xg = (S.mBoat * S.xg + S.mMan * (hx[0] + hx[1])) / m, g = K.fette.g[C.n >> 1], q = riposo(C, m, xg); K.q0 = [q.quota, q.assetto];
   // il frangente: come sul 29er, in proporzione al fianco e alla prua che gli si mettono davanti
-  K.H = Object.freeze({ C, T: forma.onda, L: forma.L, S: forma.S, m0: forma.kg, ponte: S.scafo.ponte ?? .85, fra: { x: 34 * S.beam * g / .83, y: 150 * S.L * g / 2.08, z: .55 * g / .468, aria: .35 } }); K.v23 = Math.pow(forma.kg / RW, 2 / 3);
+  K.H = Object.freeze({ C, T: forma.onda, L: forma.L, S: forma.S, m0: forma.kg, ponte: S.scafo.ponte ?? .85, tara: S.scafo.tara || null, fra: { x: 34 * S.beam * g / .83, y: 150 * S.L * g / 2.08, z: .55 * g / .468, aria: .35 } }); K.v23 = Math.pow(forma.kg / RW, 2 / 3);
   // rollio: quello che smorza oltre a pale e vele. Onda e vortici dello scafo, gambe e busto di chi e' a bordo, velocita': in proporzione al 29er (stima); e quanto frena la vela sott'acqua a barca coricata
-  { const s = m * (2 * Math.max(...C.l)) ** 2 / 251, z2 = S.main.reduce((a, q) => a + q.a * q.z * q.z, 0); K.smRol = [35 * s, 80 * P * S.mMan * S.yCinghie ** 2 / 143, 8 * s, 26 * z2]; K.smImb = 50 * (forma.L / 4.23) ** 3 * m / 220; }
+  { const s = m * (2 * Math.max(...C.l)) ** 2 / 251, z2 = S.main.reduce((a, q) => a + q.a * q.z * q.z, 0); K.smRol = [35 * s, 80 * P * S.mMan * S.yCinghie ** 2 / 143, 8 * s, 26 * z2]; K.smFuori = 80 * S.mMan / 143; /* con due trapezi conta dove sta ognuno: tanto di piu' quanto piu' e' fuori, al quadrato; mai meno che sul 29er */ K.smImb = 50 * (forma.L / 4.23) ** 3 * m / 220; }
   // la curva dei momenti: a ogni sbandamento la barca carica galleggia dove deve, e si guarda quanto raddrizza lo scafo. Ogni due gradi, N m, sopra zero raddrizza
   const T = [], N = 60, w = {}; for (let i = 0; i <= N; i++) { riposo(C, m, xg, i * 2 * D, w); T.push(-archimede(C, w.quota, w.assetto, i * 2 * D).K); } K.raddrizza = T; const da = h => { const j = clamp(Math.abs(h) / 2, 0, N - .001), i = Math.floor(j); return lerp(T[i], T[i + 1], j - i); }, pesa = h => S.mBoat * G9 * S.rollio.zg * Math.sin(h * D);
   K.regge = h => da(h) - pesa(h); // gradi -> quanto tiene la barca vuota di persone, N m
   K.tiene = pt => -Math.sign(pt) * K.regge(Math.abs(pt) / D); // la stessa cosa, col segno di chi la sente
-  // fine: da quanti gradi in poi la barca va giu' anche con tutti fuori alle cinghie: li' finisce il momento che raddrizza
-  { const y = S.yCinghie, z = K.quota(y), tutti = h => K.regge(h) + P * S.mMan * G9 * (y * Math.cos(h * D) - z * Math.sin(h * D)); let h = 20; while (h < 118 && tutti(h) > 0) h += .5; K.fine = h; }
+  // fine: da quanti gradi in poi la barca va giu' anche con tutti fuori, alle cinghie o dove ce ne sono due al trapezio: li' finisce il momento che raddrizza
+  { const y = K.dueFili ? (K.fuoriH + K.fuoriC) / 2 : S.yCinghie, z = K.quota(y), tutti = h => K.regge(h) + P * S.mMan * G9 * (y * Math.cos(h * D) - z * Math.sin(h * D)); let h = 20; while (h < 118 && tutti(h) > 0) h += .5; K.fine = h; }
 }
 // la deriva di una scheda che ha le pale a una a una, coi nomi che usa chi fa i conti sulle regolazioni (js/regola.js)
 function pinna(S) { const p = S.pale.find(q => q.che === 'deriva' && !q.ali), b = p.alto - p.basso; return Object.freeze({ A: b * p.c, x: p.x, d: -(p.alto + p.basso) / 2, AR: b / p.c * 2, su: -p.alto, corsa: b / 2, resta: p.resta }); }

@@ -51,7 +51,7 @@ export class Compagno {
   mia() {
     const S = this.S, b = this.b, c = b.cmd, m = S.manual, F = this.F, P = F.passo - 1, L = this.L, f = this.fin, G = P + GRAZIA, v = b.mode === 'sail' && !b.manca && !b.cavo, d = k => Math.abs(c[k] - L[k]) > 1e-5, lungi = (x, y) => Math.abs(x - y) > .012;
     const mie = { corpo: v && !!m.crewY, fiocco: v && !!m.jib, gennaker: v && !!m.gen, randa: v && !!m.main && b.holder === 'crew', lungo: v && !!m.aft, cun: v && !!m.cun, deriva: v && !!m.der };
-    if (mie.corpo && (d('crewY') || d('trapExt') || c.trap !== L.trap || b.trapPhase === 'hook' || b.trapPhase === 'unhook' || (b.trapPhase === 'in' ? lungi(b.crewY, clamp(c.crewY, b.aftC < -1 ? -.6 : -.88, b.aftC < -1 ? .6 : .88)) : lungi(b.trap, c.trap ? Math.max(.12, c.trapExt) : 0)))) f.corpo = G;
+    if (mie.corpo && (d('crewY') || d('trapExt') || c.trap !== L.trap || b.trapPhase === 'hook' || b.trapPhase === 'unhook' || (b.trapPhase === 'in' ? lungi(b.crewY, clamp(c.crewY, b.aftC < -1 ? -.6 : -b.scheda.dentro, b.aftC < -1 ? .6 : b.scheda.dentro)) : lungi(b.trap, c.trap ? Math.max(.12, c.trapExt) : 0)))) f.corpo = G;
     if (mie.fiocco && (d('jib') || lungi(b.sJib, c.jib))) f.fiocco = G; if (mie.gennaker && (d('gen') || (b.handsFree && lungi(b.sGen, c.gen)))) f.gennaker = G; if (mie.randa && (d('main') || (b.passT <= 0 && lungi(b.sMain, c.main)))) f.randa = G; if (mie.lungo && (d('aftC') || lungi(b.aftC, c.aftC))) f.lungo = G; if (mie.cun && (d('cun') || lungi(b.cun, c.cun))) f.cun = G; if (mie.deriva && (d('der') || lungi(b.der, c.der))) f.deriva = G;
     if (!v) for (const g of GRUPPI) f[g] = -1e9; else { if (!!c.farf !== !!L.farf) f.apre = G + 60; if (c.gen_up !== L.gen_up || (f.issa > P && b.genBusy)) f.issa = G; if (b.passT > 0 && f.passa > P) f.passa = Math.max(f.passa, G); }
     const h = this.H[P & (ANELLO - 1)] ||= { b: {}, c: {} }; h.q = P; for (const k of BARCA) h.b[k] = b[k]; for (const k of MANI) h.c[k] = c[k]; for (const k of MANI) L[k] = c[k];
@@ -79,7 +79,7 @@ export class Compagno {
 }
 
 // La mia barca quando la porta l'altra pagina. Come un fantasma, ma coi miei comandi rifatti sopra, piu' cose che scorrono invece di saltare, e scuffie solo quando lo dice chi la porta
-const LISCI = ['cun', 'der', 'helmY', 'crewY', 'trap', 'aftH', 'aftC', 'boom', 'jibA', 'genA', 'hoist', 'tela', 'sMain', 'sJib', 'sGen', 'heave', 'pitch', 'rud'], DAZERO = new Set(['cun', 'der', 'trap', 'hoist', 'tela', 'sMain', 'sJib', 'sGen']);
+const LISCI = ['cun', 'der', 'helmY', 'crewY', 'trap', 'trapH', 'aftH', 'aftC', 'boom', 'jibA', 'genA', 'hoist', 'tela', 'sMain', 'sJib', 'sGen', 'heave', 'pitch', 'rud'], DAZERO = new Set(['cun', 'der', 'trap', 'trapH', 'hoist', 'tela', 'sMain', 'sJib', 'sGen']);
 const ECO = new Set(['hook', 'trapout', 'trapin', 'hoisted', 'dropped', 'pump', 'pass', 'passed', 'plane', 'planeoff', 'atterra', 'ingavonata', 'boom', 'genswap', 'salto', 'onda']);
 export class Specchio extends Fantasma {
   constructor(b, campo, onde, passo, C) { super(b, campo, onde, passo); this.C = C; this.max = 360; this.libero = true; this.salda = true; this.lisci = Object.fromEntries(LISCI.map(k => [k, 0])); this.nati = {}; this.rifa = false; this.fermo = false; }

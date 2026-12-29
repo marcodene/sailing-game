@@ -21,7 +21,7 @@ export function anticipa(S, h) {
   return () => { for (const [b, t, x, y, psi, phi, pitch, heave, onda] of L) { Object.assign(b, { t, x, y, psi, phi, pitch, heave }); b.wave.h = onda; gente(b, -h); } };
 }
 // lo stesso per chi e' appeso al filo o in acqua
-const gente = (b, h) => { const c = b.cavo; if (c) for (let i = 0; i < 9; i++) c.p[i] += c.v[i] * h; for (const k of ['helm', 'crew']) { const u = b.uomo?.[k]; if (u) { u.x += u.vx * h; u.y += u.vy * h; } } };
+const gente = (b, h) => { for (const c of [b.cavo, b.cavoH]) if (c) for (let i = 0; i < 9; i++) c.p[i] += c.v[i] * h; for (const k of ['helm', 'crew']) { const u = b.uomo?.[k]; if (u) { u.x += u.vx * h; u.y += u.vy * h; } } };
 
 export class Occhi {
   constructor() { this.p = V(); this.q = new THREE.Quaternion(); this.dir = V(1, 0, 0); this.e = V(); this.mx = this.my = 0; this.fermo = 9; this.io = { chi: null, dir: V(1, 0, 0), capo: .62 }; this.reset(); }

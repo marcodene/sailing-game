@@ -17,12 +17,14 @@ class Impronta {
 }
 // quello che non e' stato della barca, o che non c'era quando si sono prese le impronte: la scheda e i numeri ricavati (b.K). inf: si guarda solo il risultato (inf.o)
 const SALTA = new Set(['mare', 'scie', 'scheda', 'geo', 'storia']);
+// nati dopo le impronte, per le barche con due trapezi: sul 29er devono restare a riposo, e a riposo non contano. Se uno si muove entra nell'impronta, e la prova lo dice
+const RIPOSO = { trapH: [0, false], trapPhaseH: ['in'], trapTH: [0], trapExtH: [1], cedeH: [0], cedeVH: [0], tiraH: [0], premeH: [0], nTH: [0], cavoH: [null] };
 const VISTE = ['sb', 'vsb', 'vw', 'uw', 'vl', 'heelLee', 'vmg', 'scarroccio', 'speedKn', 'poppa', 'farfPuo', 'crewPos', 'handsFree', 'aft', 'aboard', 'manca', 'piega', 'genBusy', 'windSide']; // cio' che gli altri leggono e la barca calcola al momento
 // visita ogni valore: f(percorso, valore). Le chiavi in ordine alfabetico, cosi' non conta l'ordine in cui sono nate
 function visita(o, f, p, gia) {
   if (o === null || typeof o !== 'object') { f(p, o); return; } if (gia.has(o)) return; gia.add(o);
   if (ArrayBuffer.isView(o) || Array.isArray(o)) { f(p + '#', o.length); for (let i = 0; i < o.length; i++) visita(o[i], f, p + '.' + i, gia); return; } if (o instanceof Map) { for (const [k, v] of o) visita(v, f, p + '.' + String(k), gia); return; }
-  for (const k of Object.keys(o).sort()) { if (SALTA.has(k) || k === 'K' && o.scheda || typeof o[k] === 'function') continue; if (k === 'inf' && o[k]?.o) { visita(o[k].o, f, p + '.inf', gia); continue; } visita(o[k], f, p + '.' + k, gia); }
+  for (const k of Object.keys(o).sort()) { if (SALTA.has(k) || k === 'K' && o.scheda || typeof o[k] === 'function' || RIPOSO[k]?.includes(o[k])) continue; if (k === 'inf' && o[k]?.o) { visita(o[k].o, f, p + '.inf', gia); continue; } visita(o[k], f, p + '.' + k, gia); }
 }
 const tutto = (L, f) => { L.forEach((o, i) => { visita(o, f, '' + i, new Set()); if (o && o.dn && o.cmd) for (const k of VISTE) f(i + '.' + k, o[k]); }); };
 const metti = (h, L) => tutto(L, (p, v) => { h.u(numNome(p.length > 40 ? p.slice(-40) : p)); if (typeof v === 'number') h.n(v); else if (typeof v === 'string') { h.u(numNome(v)); } else h.u(v === null ? 1 : v === undefined ? 2 : v ? 3 : 4); });

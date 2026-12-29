@@ -2,13 +2,14 @@
 // Trenta campioni al secondo per la mia barca e per quelle vicine, quindici per le lontane, in un nastro ad anello di numeri interi preparato all'inizio: mentre si gioca non nasce niente in memoria.
 // Fra due campioni posizione e angoli si ricostruiscono dalle loro velocita' (curva di Hermite), il resto in linea retta. Acqua e vento non si registrano: si rifanno dal tempo.
 // Lo stesso nastro serve al replay (replay.js), e domani al fantasma del migliore, all'analisi dopo la regata e alla regata del giorno.
-import { Boat, DT, FETTE } from './physics.js';
+import { Boat, DT } from './physics.js';
+import { scheda } from './barche/tutte.js';
 import { WindField, Waves, clamp, wrap } from './wind.js';
 import { fotoGente, mettiGente, traGente } from './corpi.js';
 import { lama } from './forma.js';
 
 export const VERSIONE = 1, OGNI = 4, RADE = 2, VICINO = 60; // un campione ogni quattro passi di fisica (30 al secondo); le barche lontane un campione su due; metri dalla mia barca entro cui una barca e' vicina
-const PI2 = 2 * Math.PI, GIRO = 65536 / PI2, NS = FETTE.n;
+const PI2 = 2 * Math.PI, GIRO = 65536 / PI2;
 
 // ---------- che cosa si registra: l'elenco sta solo qui ----------
 // Lo ha trovato un Proxy attorno alla barca, col disegno vero acceso (modello, vele, persone, mare, schizzi, occhi, suono) in tutte le situazioni.
@@ -33,6 +34,7 @@ export const CAMPI = [
   { id: 'gennaker', se: b => b.hoist > .004, vuoto: b => { b.genA = 1; b.genSwap = 1; b.ear = b.load.gen = b.shade = 0; b.curl.fill(1); }, campi: [['genA', 'n', 10000], ['genSwap', 'b', 1, 'genSide'], ['curl.0', 'b', 1], ['curl.1', 'b', 1], ['curl.2', 'b', 1], ['ear', 'b', 1], ['load.gen', 'n', 8], ['shade', 'b', 1], ...fila('tt.gen.#.lama', 3, p => [p, 's', 60])] },
   { id: 'gatto', se: b => !!b.gat, nuovo: b => { b.gat ||= { t: 0, d: 1, y0: 0, tr0: 0 }; }, vuoto: b => { b.gat = null; }, campi: [['gat.t', 'n', 1000], ['gat.d', 'n', 1000]] },
   persona('helm'), persona('crew'),
+  { id: 'filoH', se: b => b.trapH > 0 || b.trapPhaseH !== 'in', vuoto: b => { b.trapH = 0; b.trapPhaseH = 'in'; b.cmd.trapH = false; }, campi: [['trapH', 'b', 1], ['trapPhaseH', 'nome'], ['cmd.trapH', 'si']] }, // il timoniere al trapezio, dove ce ne sono due
   { id: 'gara', da: 'e', se: (b, e) => !!e, campi: [['leg', 'nome'], ['lap', 'b', 255], ['pen', 'b', 255], ['ocs', 'si'], ['done', 'si']] },
 ];
 // Quello che cambia di rado e non e' un numero solo: si fotografa quando cambia. firma: un numero che cambia con lui
@@ -88,7 +90,7 @@ export class Registro {
     const passo = S.step; S.step = (dt, i) => { this.dentro = true; this.prima(i); try { return passo.call(S, dt, i); } finally { this.dentro = false; this.passo(S); } }; this.via = () => { delete S.step; for (const f of this.sciogli) f(); };
   }
   stacca() { this.via?.(); this.via = null; }
-  descrivi(S) { const o = this.o0; return { wind: { ...S.field.cfg }, seed: o.seed, dir: S.field.dir, corsia: [S.field.dx, S.field.dy], fasi: S.waves.c.map(c => c.p), mode: o.mode, len: o.len, laps: o.laps, role: o.role, due: !!S.duo, orologio: this.scarto0 }; }
+  descrivi(S) { const o = this.o0; return { wind: { ...S.field.cfg }, seed: o.seed, dir: S.field.dir, corsia: [S.field.dx, S.field.dy], fasi: S.waves.c.map(c => c.p), mode: o.mode, len: o.len, laps: o.laps, role: o.role, due: !!S.duo, orologio: this.scarto0, barca: S.b.scheda.id }; }
   passo(S) {
     if (this.fermo) return; this.eventi(S); if (this.n++ % OGNI) return; const t = S.b.t; if (t <= this.tU) return; // il tempo torna indietro solo in rete, quando si riprende una regata: si aspetta che ripassi da qui
     this.tU = t; this.campiona(S, t);
@@ -196,15 +198,17 @@ export class Registro {
   }
   // quello che si ricava: vento apparente, acqua sotto la barca, danni
   resto(k, t, b) {
-    b.TWA = wrap(b.w.twd - b.psi); b.aw.x = -b.AWS * Math.cos(b.AWA); b.aw.y = -b.AWS * Math.sin(b.AWA); const W = this.onde; if (W) { const s = Math.sin(b.psi), c = Math.cos(b.psi), A = b.A, E = b.mo, w = b.wave, wl = b.wl = W.lungo || 0; W.fila(b.x + s * FETTE.x0, b.y + c * FETTE.x0, t, s, c, FETTE.d, NS, A, E); w.h = A[24]; w.sx = A[25] * s + A[26] * c; w.sy = A[25] * c - A[26] * s; let l = 0, p = 0; if (wl > 0) for (let i = 0; i < NS; i++) { l += E[i * 4] / NS; p += A[i * 8 + 1] / NS; } b.pende = wl * Math.atan(l); b.monte = wl * Math.atan(p); b.mare = W; if (wl > 0) W.lunga(b.x, b.y, t, b.w0); }
+    b.TWA = wrap(b.w.twd - b.psi); b.aw.x = -b.AWS * Math.cos(b.AWA); b.aw.y = -b.AWS * Math.sin(b.AWA); const W = this.onde; if (W) { const FETTE = b.K.fette, NS = b.K.nf, i8 = b.K.im * 8, s = Math.sin(b.psi), c = Math.cos(b.psi), A = b.A, E = b.mo, w = b.wave, wl = b.wl = W.lungo || 0; W.fila(b.x + s * FETTE.x0, b.y + c * FETTE.x0, t, s, c, FETTE.d, NS, A, E); w.h = A[i8]; w.sx = A[i8 + 1] * s + A[i8 + 2] * c; w.sy = A[i8 + 1] * c - A[i8 + 2] * s; let l = 0, p = 0; if (wl > 0) for (let i = 0; i < NS; i++) { l += E[i * 4] / NS; p += A[i * 8 + 1] / NS; } b.pende = wl * Math.atan(l); b.monte = wl * Math.atan(p); b.mare = W; if (wl > 0) W.lunga(b.x, b.y, t, b.w0); }
     let c = null, n = 0; const L = this.copie; for (let i = 0; i < L.length && L[i].t <= t + 1e-6; i++) if (L[i].k === k) { c = L[i].c; n = i + 1; } if (b._dn !== n) { b._dn = n; COPIE.dn.rimetti(b, c, n + k * 1000); }
   }
   // chi e' a bordo della traccia k al tempo t: { id, nome, livrea }
   nome(k, t = this.a) { const L = this.tagli[k]; if (!L) return null; let r = L[0]; for (const q of L) if (q.t <= t + 1e-6) r = q; return r; }
   // boe spostate al tempo t
   boa(t) { const L = this.ost; let a = 0, b = L.length; while (a < b) { const m = (a + b) >> 1; if (L[m][0] <= t) a = m + 1; else b = m; } return a && t - L[a - 1][0] < .2 ? L[a - 1][1] : null; }
-  // una barca senza fisica: la riempie metti()
-  static nuova() { const b = new Boat({}); b.nodi = 0; b._dn = -1; Object.defineProperty(b, 'speedKn', { get() { return this.nodi; } }); b.w0 = { alta: 0, fase: 0 }; return b; }
+  // di che classe sono le barche del nastro; quelli di prima non lo dicono: erano tutte 29er
+  get classe() { return scheda(this.testo?.barca).id; }
+  // una barca senza fisica: la riempie metti(). barca: il nome della classe
+  static nuova(barca) { const b = new Boat({ scheda: scheda(barca) }); b.nodi = 0; b._dn = -1; Object.defineProperty(b, 'speedKn', { get() { return this.nodi; } }); b.w0 = { alta: 0, fase: 0 }; return b; }
 
   // ---------- su disco ----------
   // Una colonna per campo, ogni numero come differenza da quello che ci si aspetta: quasi tutti zeri, che la compressione del browser riduce a niente. k: quali barche (di solito la mia: il fantasma); da, a: da quando a quando

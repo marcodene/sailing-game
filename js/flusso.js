@@ -2,22 +2,24 @@
 // Ogni vela e' un reticolo di vortici legati, con le code che se ne vanno sottovento. Prima si trova la soluzione in cui l'aria non attraversa nessuna tela: da qui escono da soli l'aria che gira prima di arrivare all'albero,
 // il fiocco che la riceve gia' girata dalla randa, il canale fra le due vele dove rallenta. Poi ogni fetta si riporta alla portanza che la fisica del gioco sta usando in quel momento: una vela che stalla o sbatte piega meno aria.
 // Assi: x prua, y a dritta, z lungo l'albero. Dentro i conti y e' rovesciata, perche' servono assi destrorsi. Nessun codice grafico.
-import { P } from './physics.js';
+import { S29 } from './barche/29er.js';
 import { clamp, lerp, smooth } from './wind.js';
 const PI4 = 4 * Math.PI, RA = 1.225;
 // bordi delle fette in quota, quanti vortici lungo la corda, freccia del profilo (parti di corda, in basso e in alto), dove sta il grasso
-const VELE = { main: { z: [.74, 1.87, 3.05, 4.38, 5.95], n: 5, s: P.main, x: P.alb, f: [.12, .085] }, jib: { z: [.60, 2.15, 4.30], n: 4, s: P.jib, x: P.str, f: [.11, .09] }, gen: { z: [.50, 2.19, 3.92, 5.55], n: 6, s: P.gen, x: P.gx, f: [.21, .19] } };
+// le vele di una classe di barca: le fette sono le strisce della sua scheda
+const fatte = new WeakMap(), veleDi = S => { let V = fatte.get(S); if (!V) fatte.set(S, V = { main: { z: S.randa.bordi, n: 5, s: S.main, x: S.alb, f: [.12, .085] }, jib: { z: S.fiocco.bordi, n: 4, s: S.jib, x: S.str, f: [.11, .09] }, gen: { z: S.gennaker.bordi, n: 6, s: S.gen, x: S.gx, f: [.21, .19] } }); return V; };
+const VELE = veleDi(S29); // quelle del 29er, per le prove
 const corda = (S, z) => { const L = S.s; let i = 0; while (i < L.length - 2 && L[i + 1].z < z) i++; const a = L[i], b = L[i + 1]; return Math.max(.12, a.c + (b.c - a.c) * (z - a.z) / (b.z - a.z)); };
 const grasso = u => 4 * u * (1 - u) * (1.25 - .5 * u); // profilo con la pancia un po' avanti, 1 nel punto piu' fondo
 
 export class Flusso {
-  constructor() { this.v = [0, 0, 0]; this.nz = 0; this.seg = new Float64Array(0); this.cod = new Float64Array(0); this.att = {}; this.o = [0, 0]; }
+  constructor() { this.P = S29; this.VELE = veleDi(S29); this.v = [0, 0, 0]; this.nz = 0; this.seg = new Float64Array(0); this.cod = new Float64Array(0); this.att = {}; this.o = [0, 0]; }
   // vento che arriva alla quota z, senza vele: [avanti, a dritta, in su lungo l'albero]
   libero(z, o) { const g = Math.pow(Math.max(z, .25) / 3, .11), W = this.W; o[0] = W.x * g - W.u; const h = W.y * g - W.v; o[1] = h * W.c; o[2] = h * W.s; return o; }
   // un punto della tela: k vela, z quota, u parte di corda dall'inferitura
-  punto(k, z, u, o) { const S = VELE[k], A = this.att[k], a = A.ang(z), c = corda(S, z), n = c * lerp(S.f[0], S.f[1], clamp((z - 1) / 4, 0, 1)) * grasso(u) * A.lato, ca = Math.cos(a), sa = Math.sin(a); o[0] = S.x(z) - ca * c * u + sa * n; o[1] = sa * c * u + ca * n; o[2] = z; return o; }
+  punto(k, z, u, o) { const S = this.VELE[k], A = this.att[k], a = A.ang(z), c = corda(S, z), n = c * lerp(S.f[0], S.f[1], clamp((z - 1) / 4, 0, 1)) * grasso(u) * A.lato, ca = Math.cos(a), sa = Math.sin(a); o[0] = S.x(z) - ca * c * u + sa * n; o[1] = sa * c * u + ca * n; o[2] = z; return o; }
   // Legge la barca e trova i vortici. solo: usa soltanto queste vele (per le prove); ideale: non riportare alla portanza del gioco
-  aggiorna(b, o = {}) { this.n = (this.n || 0) + 1;
+  aggiorna(b, o = {}) { this.n = (this.n || 0) + 1; const P = this.P = b.scheda || S29, VELE = this.VELE = veleDi(P);
     const w = b.w, W = this.W = { x: -w.tws * Math.cos(b.TWA), y: -w.tws * Math.sin(b.TWA), u: b.u, v: b.v, c: Math.cos(b.phi), s: Math.sin(b.phi) }, T = b.tt, att = this.att = {}; this.b = b;
     const lin = (L, k) => z => { let i = 0; while (i < L.length - 2 && P[k][i + 1].z < z) i++; const a = P[k][i].z, d = P[k][i + 1].z; return L[i] + (L[i + 1] - L[i]) * clamp((z - a) / (d - a), -.4, 1.4); };
     const usa = k => !o.solo || o.solo.includes(k), G = k => T[k].map(t => t.G || 0), lato = (k, r) => { const g = T[k].reduce((a, t) => a + Math.sin((t.vento || 0) - (t.ang || 0)) * (t.V || 0) ** 2, 0); return Math.abs(g) > .05 ? Math.sign(g) : r; }; // da che parte e' gonfia: dove preme l'aria, come nella vela disegnata (forma.js). In poppa la circolazione e' quasi zero e il suo segno balla
@@ -50,9 +52,9 @@ export class Flusso {
   }
   // Pressione sulle due facce di una vela, in griglia: o[(j * nu + i) * 2] sottovento, +1 sopravvento, come coefficiente (sotto zero = risucchio). v: parte di altezza della vela disegnata, da z0 a z1
   pressione(k, nu, nv, z0, z1, o) {
-    const A = this.att[k], p = this.pp ||= [0, 0, 0], q = this.qq ||= [0, 0, 0], u0 = this.uu ||= [0, 0, 0]; if (!A) { o.fill(0); return o; } for (let j = 0; j < nv; j++) { const z = lerp(z0, z1, (j + .5) / nv), a = A.ang(z), d = Math.min(.16, .11 * corda(VELE[k], z) + .02), sa = Math.sin(a) * A.lato * d, ca = Math.cos(a) * A.lato * d; this.libero(z, u0); const V2 = u0[0] ** 2 + u0[1] ** 2 + u0[2] ** 2 + .01; for (let i = 0; i < nu; i++) { this.punto(k, z, (i + .5) / nu, p); for (let s = 0; s < 2; s++) { const g = s ? -1 : 1; this.vel(p[0] + sa * g, p[1] + ca * g, z, q); o[(j * nu + i) * 2 + s] = clamp(1 - (q[0] ** 2 + q[1] ** 2 + q[2] ** 2) / V2, -2.5, 1); } } } return o; }
+    const A = this.att[k], p = this.pp ||= [0, 0, 0], q = this.qq ||= [0, 0, 0], u0 = this.uu ||= [0, 0, 0]; if (!A) { o.fill(0); return o; } for (let j = 0; j < nv; j++) { const z = lerp(z0, z1, (j + .5) / nv), a = A.ang(z), d = Math.min(.16, .11 * corda(this.VELE[k], z) + .02), sa = Math.sin(a) * A.lato * d, ca = Math.cos(a) * A.lato * d; this.libero(z, u0); const V2 = u0[0] ** 2 + u0[1] ** 2 + u0[2] ** 2 + .01; for (let i = 0; i < nu; i++) { this.punto(k, z, (i + .5) / nu, p); for (let s = 0; s < 2; s++) { const g = s ? -1 : 1; this.vel(p[0] + sa * g, p[1] + ca * g, z, q); o[(j * nu + i) * 2 + s] = clamp(1 - (q[0] ** 2 + q[1] ** 2 + q[2] ** 2) / V2, -2.5, 1); } } } return o; }
   // dove sta un punto rispetto a una vela, in pianta: o[0] parte di corda, o[1] metri dalla tela (positivi verso dritta della vela)
-  rispetto(k, x, y, z, o) { const S = VELE[k], A = this.att[k], a = A.ang(z), c = corda(S, z), dx = x - S.x(z), ca = Math.cos(a), sa = Math.sin(a), u = (-dx * ca + y * sa) / c, n = dx * sa + y * ca; o[0] = u; o[1] = n - (u > 0 && u < 1 ? c * lerp(S.f[0], S.f[1], clamp((z - 1) / 4, 0, 1)) * grasso(u) * A.lato : 0); return o; }
+  rispetto(k, x, y, z, o) { const S = this.VELE[k], A = this.att[k], a = A.ang(z), c = corda(S, z), dx = x - S.x(z), ca = Math.cos(a), sa = Math.sin(a), u = (-dx * ca + y * sa) / c, n = dx * sa + y * ca; o[0] = u; o[1] = n - (u > 0 && u < 1 ? c * lerp(S.f[0], S.f[1], clamp((z - 1) / 4, 0, 1)) * grasso(u) * A.lato : 0); return o; }
 }
 // Biot e Savart: un tratto di vortice da a a b, forza G, visto dal punto x y z
 function tratto(a, b, G, x, y, z, v, rc) { const ax = x - a[0], ay = y - a[1], az = z - a[2], bx = x - b[0], by = y - b[1], bz = z - b[2], cx = ay * bz - az * by, cy = az * bx - ax * bz, cz = ax * by - ay * bx, lx = b[0] - a[0], ly = b[1] - a[1], lz = b[2] - a[2], l2 = lx * lx + ly * ly + lz * lz, c2 = cx * cx + cy * cy + cz * cz + rc * rc * l2, ra = Math.hypot(ax, ay, az) + 1e-9, rb = Math.hypot(bx, by, bz) + 1e-9, k = G / PI4 / c2 * (lx * (ax / ra - bx / rb) + ly * (ay / ra - by / rb) + lz * (az / ra - bz / rb)); v[0] += cx * k; v[1] += cy * k; v[2] += cz * k; }

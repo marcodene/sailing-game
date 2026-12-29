@@ -37,14 +37,14 @@ export class Flotta {
   constructor(S) { this.S = S; this.altri = []; this.coppie = new Map(); this.ost = S.race.ost = {}; this.scie = S.b.scie = new Scie(); }
   // Gli avversari di una regata fuori dalla rete: n persone, scelte o chiamate per nome. Ognuna prende sotto la linea il posto che preferisce fra quelli che ci sono; il piu' prudente quello in seconda fila, se c'e'
   schiera(n, a) {
-    const o = this.S.o, L = o.avversari ? o.avversari.map(persona).filter(Boolean) : scelti(o.seed, n), P = posti(L.length + 1), J = L.map((_, k) => k + 1), dove = new Map(), dietro = J.find(j => P[j][0] < -12); if (dietro) { const p = [...L].sort((p, q) => p.c.via - q.c.via)[0]; dove.set(p, dietro); J.splice(J.indexOf(dietro), 1); }
+    const o = this.S.o, L = o.avversari ? o.avversari.map(persona).filter(Boolean) : scelti(o.seed, n), P = posti(L.length + 1, this.S.b.scheda), J = L.map((_, k) => k + 1), dove = new Map(), dietro = J.find(j => P[j][0] < -12); if (dietro) { const p = [...L].sort((p, q) => p.c.via - q.c.via)[0]; dove.set(p, dietro); J.splice(J.indexOf(dietro), 1); }
     J.sort((i, j) => P[i][1] - P[j][1]); L.filter(p => !dove.has(p)).sort((p, q) => p.c.posto - q.c.posto).forEach((p, i) => dove.set(p, J[i])); L.forEach((p, k) => this.computer(k, a, p, dove.get(p), L.length + 1));
   }
   // k: posto fra i modelli; p: chi e'; i: posto sotto la linea; n: quante barche in tutto
   computer(k, a, p = null, i = 1 + k % 5, n = 1) {
-    const S = this.S, o = S.o, kn = o.wind?.mean ?? 12, [su, di] = schiera(i, kn, n), [x, y] = S.race.pt(su + (p?.c.avanti || 0), di), r = new Boat({ x, y, psi: (180 - 58) * D, u: .8 }); r.TWA = 58 * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.scie = this.scie; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.cmd.cun = r.cun = a.cun; r.inAttesa(S.b.w.tws); r.dn.on = o.danni !== false; r.dn.forza = .94 + .12 * (((o.seed * 104729 + k * 31) % 89) / 89);
+    const S = this.S, o = S.o, kn = o.wind?.mean ?? 12, [su, di] = schiera(i, kn, n, S.b.scheda), [x, y] = S.race.pt(su + (p?.c.avanti || 0), di), r = new Boat({ scheda: S.b.scheda, x, y, psi: (180 - 58) * D, u: .8 }); r.TWA = 58 * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.scie = this.scie; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.cmd.cun = r.cun = a.cun; r.inAttesa(S.b.w.tws); r.dn.on = o.danni !== false; r.dn.forza = .94 + .12 * (((o.seed * 104729 + k * 31) % 89) / 89);
     const ai = new Computer(r, S.field, { skill: o.rival, seed: o.seed * 29 + 11 + k * 1009, solo: true }); ai.lateStart = { principiante: -3, buono: -1, esperto: .5 }[o.rival] + [0, .9, -.6, 1.6, 2.4][k % 5]; if (p) indossa(ai, p, o.rival, kn);
-    const q = new Altra({ id: k + 1, nome: p?.nome || NOMI[(o.seed + k * 5) % NOMI.length], b: r, e: S.race.entrant(r), ai, k, livrea: p ? 6 + PERSONE.indexOf(p) : k, chi: p }); q.e.rv = clamp(posti(n)[i][1], 6.5 - S.race.w, S.race.w - 6.5); this.altri.push(q); return q;
+    const q = new Altra({ id: k + 1, nome: p?.nome || NOMI[(o.seed + k * 5) % NOMI.length], b: r, e: S.race.entrant(r), ai, k, livrea: p ? 6 + PERSONE.indexOf(p) : k, chi: p }); q.e.rv = clamp(posti(n, S.b.scheda)[i][1], 6.5 - S.race.w, S.race.w - 6.5); this.altri.push(q); return q;
   }
   get tutti() { return [this.S.io, ...this.altri]; }
   // le altre barche che si muovono su questo computer: fuori rete tutte

@@ -1,8 +1,8 @@
 import { Boat, DT, D, ScriptWind, WindField, Waves, KN, run, lee } from './lib.mjs';
 import { Computer } from '../js/ai.js';
 import { PRESETS } from '../js/wind.js';
-export function rig({ wind, twa = 45, holder = 'crew', skill = 'buono', gen = false, waves, u = 3, seed = 7, solo = false }) {
-  const b = new Boat({ psi: (180 - twa) * D, u }); b.holder = holder; b.TWA = twa * D; if (gen) { b.hoist = 1; b.cmd.gen_up = true; b.holder = 'helm'; b.curl = [0, 0, 0]; } const wS = Math.sign(twa) || 1; b.helmY = b.cmd.helmY = .7 * wS; b.crewY = b.cmd.crewY = (gen ? .85 : .5) * wS; b.boom = -wS * (Math.abs(twa) > 100 ? 50 : 8) * D; // il boma parte gia' sottovento: pesa, e lasciato andare dal centro darebbe un colpo
+export function rig({ wind, twa = 45, holder = 'crew', skill = 'buono', gen = false, waves, u = 3, seed = 7, solo = false, scheda }) {
+  const b = new Boat({ psi: (180 - twa) * D, u, ...(scheda && { scheda }) }); b.holder = holder; b.TWA = twa * D; if (gen) { b.hoist = 1; b.cmd.gen_up = true; b.holder = 'helm'; b.curl = [0, 0, 0]; } const wS = Math.sign(twa) || 1; b.helmY = b.cmd.helmY = .7 * wS; b.crewY = b.cmd.crewY = (gen ? .85 : .5) * wS; b.boom = -wS * (Math.abs(twa) > 100 ? 50 : 8) * D; // il boma parte gia' sottovento: pesa, e lasciato andare dal centro darebbe un colpo
   const ai = new Computer(b, wind, { skill, seed, solo }); ai.goal = { mode: Math.abs(twa) > 100 ? 'lasco' : 'bolina', side: Math.sign(twa), twa: null, hold: false }; if (gen) ai.hoistWant = true;
   return { b, ai, wind, waves, go(T, f) { const n = Math.round(T / DT); for (let i = 0; i < n; i++) { ai.step(DT); if (f) f(b, i * DT, ai); b.step(DT, wind, waves); } return this; } };
 }
