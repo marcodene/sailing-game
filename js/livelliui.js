@@ -22,4 +22,4 @@ export class LivelliUI {
   get ora() { return dove(apriLivello(this.a.cfg).p); }
 }
 // i numeri di una regata, da come l'ha chiusa la partita (S.over): quante barche si sono lasciate dietro si sa quando si arriva
-export const diRegata = (S, o) => { const altri = S.altri.length, posto = o.posto || (o.win ? 1 : 2); return { arrivato: !!o.time && !o.late, dietro: Math.max(0, altri + 1 - posto), primo: posto === 1 }; };
+export const diRegata = (S, o) => { const altri = S.flotta.squadre ? S.flotta.squadre - 1 : S.altri.length, posto = o.posto || (o.win ? 1 : 2); return { arrivato: !!o.time && !o.late, dietro: Math.max(0, altri + 1 - posto), primo: posto === 1 }; };

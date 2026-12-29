@@ -43,7 +43,7 @@ export class Flotta {
   }
   // k: posto fra i modelli; p: chi e'; i: posto sotto la linea; n: quante barche in tutto
   computer(k, a, p = null, i = 1 + k % 5, n = 1) {
-    const S = this.S, o = S.o, kn = S.ventoVia, qui = S.race.posto(i, kn, n, S.b.scheda, p?.c.avanti || 0), [x, y] = aMonte(S.race, qui.p, -S.clock, S.b.t), r = new Boat({ scheda: S.b.scheda, x, y, psi: (180 - qui.gradi) * D, u: .8 }); r.TWA = qui.gradi * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.scie = this.scie; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.cmd.cun = r.cun = a.cun; r.inAttesa(S.b.w.tws); r.dn.on = o.danni !== false; r.dn.forza = .94 + .12 * (((o.seed * 104729 + k * 31) % 89) / 89);
+    const S = this.S, o = S.o, kn = S.ventoVia, qui = S.race.posto(i, kn, n, S.b.scheda, p?.c.avanti || 0), [x, y] = aMonte(S.race, qui, -S.clock, S.b.t), r = new Boat({ scheda: S.b.scheda, x, y, psi: (180 - qui.gradi) * D, u: .8 }); r.TWA = qui.gradi * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.scie = this.scie; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.cmd.cun = r.cun = a.cun; r.inAttesa(S.b.w.tws); r.dn.on = o.danni !== false; r.dn.forza = .94 + .12 * (((o.seed * 104729 + k * 31) % 89) / 89);
     const ai = new Computer(r, S.field, { skill: parola(o.rival), seed: o.seed * 29 + 11 + k * 1009, solo: true }); ai.lateStart = { principiante: -3, buono: -1, esperto: .5 }[o.rival] + [0, .9, -.6, 1.6, 2.4][k % 5]; if (p) indossa(ai, p, o.rival, kn);
     const q = new Altra({ id: k + 1, nome: p?.nome || NOMI[(o.seed + k * 5) % NOMI.length], b: r, e: S.race.entrant(r), ai, k, livrea: p ? 6 + PERSONE.indexOf(p) : k, chi: p }); q.e.rv = qui.rv ?? clamp(posti(n, S.b.scheda)[i][1], 6.5 - S.race.w, S.race.w - 6.5); this.altri.push(q); return q;
   }
@@ -109,15 +109,15 @@ export function copia(o, gia = new Map()) {
 export class Resto {
   constructor(S) {
     const gia = new Map([S.field, S.waves, S.o, S.help].filter(Boolean).map(q => [q, q])), C = this.C = Object.create(Object.getPrototypeOf(S)); gia.set(S, C); for (const k of ['t', 'clock', 'rn', 'o', 'help', 'field', 'waves', 'race', 'b', 'me', 'io', 'flotta']) C[k] = copia(S[k], gia); C.stats = {}; C.ev = []; C.msgs = []; C.say = C.dice = () => { };
-    this.io = riga(S.flotta, S.io); C.b.x = 1e6; C.me.pen = 0; const T = C.flotta.altri.filter(q => q.e.done).map(q => q.e.time); this.limite = Math.min(C.clock, ...T) + 600 * C.race.lunghezza; this.finita = false; this.prova(); // la mia barca e' fuori dal lago: chi e' arrivato non sta in mezzo
+    this.io = riga(S.flotta, S.io); C.b.x = 1e6; C.me.pen = 0; const T = C.flotta.squadre ? [] : C.flotta.altri.filter(q => q.e.done).map(q => q.e.time); this.limite = Math.min(C.clock, ...T) + 600 * C.race.lunghezza; this.finita = false; this.prova(); // la mia barca e' fuori dal lago: chi e' arrivato non sta in mezzo
   }
   get arrivati() { return this.C.flotta.arrivati.length; }
   prova() { if (this.C.clock > this.limite || this.C.flotta.altri.every(q => q.e.done || q.ritirata)) this.finita = true; }
   // gli stessi passi di Session.step e raceTick, per le sole altre barche
   passo() {
     const C = this.C, F = C.flotta, R = C.race; C.t += DT; F.aria(DT); for (const q of F.altri) C.girata(q.e, DT); C.clock += DT; C.rn = (C.rn || 0) + 1;
-    if (C.rn % 12 === 0) { const c = C.clock; for (const q of F.altri) if (q.e.ocs && c >= 0 && !q.e.pen && q.e.leg === 'via') C.penalita(q.e, 'partenza'); for (const q of F.altri) { if (q.ritirata) continue; R.update(q.e, c); if (q.ai) R.steer(q.e, q.ai, c, F.vicini(q)); } this.prova(); } F.muovi(DT); F.contatti(DT); F.eventi(); C.ev.length = C.msgs.length = 0;
+    if (C.rn % 12 === 0) { const c = C.clock; F.cambi?.(c); for (const q of F.altri) if (q.e.ocs && R.ora(q.e, c) >= 0 && !q.e.pen && q.e.leg === 'via') C.penalita(q.e, 'partenza'); for (const q of F.altri) { if (q.ritirata) continue; R.update(q.e, c); if (q.ai) R.steer(q.e, q.ai, c, F.vicini(q)); } this.prova(); } F.muovi(DT); F.contatti(DT); F.eventi(); C.ev.length = C.msgs.length = 0;
   }
   corri(ms) { const t = performance.now(); do for (let i = 0; i < 12 && !this.finita; i++) this.passo(); while (!this.finita && performance.now() - t < ms); }
-  ordine() { return inOrdine([this.io, ...this.C.flotta.altri.map(q => riga(this.C.flotta, q))]); }
+  ordine() { return this.C.flotta.squadre ? this.C.flotta.ordine() : inOrdine([this.io, ...this.C.flotta.altri.map(q => riga(this.C.flotta, q))]); }
 }
