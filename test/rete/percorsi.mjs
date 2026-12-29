@@ -4,7 +4,7 @@ let ok = 0, male = 0; const v = (nome, si, info = '') => { si ? ok++ : male++; c
 const vento = { mean: 13, gust: .15, gustFreq: .4, lull: .15, lullFreq: .3, shift: 4 }, lago = (conf, seme = 7) => new Lago({ ritardo: [50, 90, 130, 70, 60], tremolio: 10, persi: .005, seme, conf: { conto: 8, len: 180, vento, ...conf } });
 // la regata fino in fondo. Ogni secondo si guarda se le pagine vedono le stesse gambe di chi porta la barca
 function regata(L, P, minuti = 9, nel = null) {
-  const visto = { n: 0, diversi: 0, gambe: new Set(), prima: new Map() }; L.S.testo(P[0].filo.io, { t: 'via', forza: true }); L.avanti(minuti * 60000, () => {
+  const visto = { n: 0, diversi: 0, gambe: new Set(), prima: new Map() }; L.S.testo(0, { t: 'via', forza: true }); L.avanti(minuti * 60000, () => {
     nel?.(L); if (L.S.stato !== 'regata') return false; if (L.T % 1000) return true; for (const A of P) for (const q of A.G?.flotta.tutti || []) { if (A.G.flotta.mia(q)) continue; const B = P.find(B => B !== A && B.G && B.G.flotta.trova(q.id) && B.G.flotta.mia(B.G.flotta.trova(q.id))); if (!B || q.fantasma && !q.fantasma.fresco(A.G.flotta.passo)) continue; const w = B.G.flotta.trova(q.id).e; visto.n++; visto.gambe.add(w.k); if ((w.k ?? 0) !== (q.e.k ?? 0) && visto.prima.get(A.i + '-' + q.id) !== q.e.k) visto.diversi++; visto.prima.set(A.i + '-' + q.id, w.k); } return true; }); L.avanti(900); return visto;
 }
 const persone = (L, n) => Array.from({ length: n }, (_, i) => L.pagina(['Anna', 'Bruno', 'Carla', 'Dario', 'Elisa'][i]));
