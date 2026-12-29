@@ -55,9 +55,12 @@ export function pannelli(g, w, h, s, { corda, H, chi, nera }) {
   else if (s.d === 2) { const y = randa ? H * .10 : H * .20, l = nera ? .62 : .46; g.fillStyle = velato(c, al); giro(g, P, [su(-.1, y), su(B * .5, y), su(B * 1.1, y), su(B * 1.1, y + l), su(B * .5, y + l), su(-.1, y + l)]); g.fill(); }
   else if (s.d === 4) { const n = 5, y = randa ? H * .09 : H * .19, l = nera ? .075 : .055, p = nera ? .165 : .125; g.fillStyle = velato(c, al); for (let i = 0; i < n; i++) { const q = y + i * p; giro(g, P, [su(-.1, q), su(B * .5, q), su(B * 1.1, q), su(B * 1.1, q + l), su(B * .5, q + l), su(-.1, q + l)]); g.fill(); } }
 }
-// La bandiera e il segno dei campioni sulla randa: la bandiera col lato dell'asta verso l'albero, cosi' da una parte e dall'altra si legge come una bandiera vera; il segno vicino alla penna. dove: { band: [x, v, larga], segno: [x, v, raggio] }
-export function insegne(g, w, h, s, naz, { corda, H, dove }) {
-  if (!s) return; const P = piana(w, h, corda, H), [bx, bv, bl] = dove.band, [sx, sv, sr] = dove.segno;
+// La bandiera e il segno dei campioni sulla randa, in alto dove li si vede. DOVE: a che punto stanno, [metri dall'inferitura, altezza da 0 a 1, larghezza o raggio in metri]
+const DOVE = { '29er': { band: [.46, .820, .56], segno: [.30, .926, .135] }, '49er': { band: [1.02, .637, .47], segno: [1.18, .897, .15] } };
+// Sono due adesivi, uno per faccia, e tutti e due si leggono dritti: guardando la randa da dritta il foglio e' allo specchio, e li' lo shader li gira (js/sails.js, GIRA). Torna i due rettangoli: [da che altezza, a che altezza, dove sta il mezzo sotto e sopra (frazione della corda)], e quanto sono larghi rispetto a quel mezzo. Niente da girare: null
+export function adesivi(id, s, naz, corda, H) { if (!s || !(s.bandiera && conBandiera(naz)) && !s.segno) return null; const Z = DOVE[id], r = ([x, v, l], a) => { const v0 = v - a / 2 / H, v1 = v + a / 2 / H; return [v0, v1, x / corda(v0), x / corda(v1), l / 2 / x]; }, no = [0, 0, 0, 0, 0]; return [s.bandiera && conBandiera(naz) ? r(Z.band, Z.band[2] / strisce(naz).r) : no, s.segno ? r([Z.segno[0], Z.segno[1], Z.segno[2] * 2.4], Z.segno[2] * 2.4) : no]; }
+export function insegne(g, w, h, s, naz, { corda, H, id }) {
+  if (!s) return; const P = piana(w, h, corda, H), dove = DOVE[id], [bx, bv, bl] = dove.band, [sx, sv, sr] = dove.segno;
   if (s.bandiera && conBandiera(naz)) { const S = strisce(naz), a = bl / S.r, y = bv * H, c = document.createElement('canvas'); c.width = 384; c.height = Math.round(384 / S.r); bandiera(c.getContext('2d'), naz, 0, 0, 384); const n = 24; for (let i = 0; i < n; i++) { const q = y + a / 2 - a * (i + .5) / n, [x0, u] = P(bx - bl / 2, q), [x1] = P(bx + bl / 2, q), t = a / n / H * h; g.drawImage(c, 0, c.height * i / n, c.width, c.height / n, x0, u - t / 2 - .5, x1 - x0, t + 1); } }
   if (s.segno) { const [x, y] = P(sx, sv * H), [x1] = P(sx + 1, sv * H), [, y1] = P(sx, sv * H - 1); g.save(); g.translate(x, y); g.scale((x1 - x) * sr, (y1 - y) * sr); segno(g, s.segno); g.restore(); }
 }
