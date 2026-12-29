@@ -94,6 +94,7 @@ node test/identica.mjs        # the 29er is the same as before, to the last digi
 node test/disegno29.mjs       # the 29er is drawn as before, to the last digit, in 16 scenes: bones, sails, ropes, water touched
 node test/disegno49.test.mjs  # the 49er you see: sails and water as the physics says, far boats, replay, size of the download
 node test/velocita.mjs        # speeds and resistance of every boat: the tables of docs/BARCA.md
+node test/mille.mjs 49er 16   # many races sailed by the computer alone: mean time, capsizes and where, one class against another
 node test/onde.test.mjs       # surfing, nosedives, jumps, weight fore and aft, weight of the boom
 node test/randa.test.mjs      # mainsail with the gennaker up: tell-tales, advice, the computer's rudder
 node test/forma.test.mjs      # the sails you see have the shape the physics is computing; every trim advice has something to see
