@@ -1130,4 +1130,6 @@ export default {
 "Secondo al cambio": "Zweiter beim Wechsel",
 "Terzo al cambio": "Dritter beim Wechsel",
 "Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "Drei Teams mit je zwei Booten, jedes segelt einen Abschnitt. Du segelst den zweiten.",
+"Grida della folla: Gregor Quendel, «Free Crowd Cheering Sounds», opengameart.org, CC BY 4.0, accorciate e filtrate": "Jubel der Menge: Gregor Quendel, „Free Crowd Cheering Sounds“, opengameart.org, CC BY 4.0, gekürzt und gefiltert",
+"Altre voci, applausi, trombe e gabbiani: registrazioni CC0 di freesound.org e opengameart.org": "Weitere Stimmen, Applaus, Hörner und Möwen: CC0-Aufnahmen von freesound.org und opengameart.org",
 };

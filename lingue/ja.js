@@ -1130,4 +1130,6 @@ export default {
 "Secondo al cambio": "2位で交代",
 "Terzo al cambio": "3位で交代",
 "Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "3チーム、各2艇、1艇1区間。あなたは第2区間。",
+"Grida della folla: Gregor Quendel, «Free Crowd Cheering Sounds», opengameart.org, CC BY 4.0, accorciate e filtrate": "観客の歓声：Gregor Quendel「Free Crowd Cheering Sounds」、opengameart.org、CC BY 4.0、短縮・フィルター処理済み",
+"Altre voci, applausi, trombe e gabbiani: registrazioni CC0 di freesound.org e opengameart.org": "その他の声、拍手、ホーン、カモメ：freesound.org と opengameart.org の CC0 録音",
 };

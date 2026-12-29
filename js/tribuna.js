@@ -22,9 +22,11 @@ export function campo(R) {
 }
 // quanti metri fuori dal campo: sotto zero si e' in mezzo alle barche
 export const fuori = (G, x, y) => { let m = 1e9; for (const { a, b, k, w = 24 } of G) { const ux = b[0] - a[0], uy = b[1] - a[1], l = hypot(ux, uy) || 1, u = ((x - a[0]) * ux + (y - a[1]) * uy) / l, c = abs((x - a[0]) * uy - (y - a[1]) * ux) / l, t = clamp(u, 0, l), h = w + k * min(t, l - t), d = u < 0 ? -u : u > l ? u - l : 0; m = min(m, d ? hypot(d, max(0, c - w)) - 12 : c - h); } return m; };
-// metri d'acqua libera attorno: dalla riva, dal bordo del posto, o dal giro vero del lago per la lunga distanza
-const largo = (S, x, y, o) => { const Q = S.race?.riva; if (!Q) return bordo(S.luogo, x, y, o).d; let m = 1e9, dentro = false; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const [ax, ay] = Q[j], [bx, by] = Q[i], ux = bx - ax, uy = by - ay, k = clamp(((x - ax) * ux + (y - ay) * uy) / (ux * ux + uy * uy), 0, 1), ex = ax + ux * k - x, ey = ay + uy * k - y, d = hypot(ex, ey); if (d < m) { m = d; o.nx = ex / (d || 1); o.ny = ey / (d || 1); } if (ay > y !== by > y && x < ux * (y - ay) / uy + ax) dentro = !dentro; } if (!dentro) { o.nx *= -1; o.ny *= -1; m = -m; } return o.d = m; };
+// metri d'acqua libera attorno: dalla riva, dal bordo del posto, da dove le onde cominciano ad alzarsi davanti a una spiaggia (secca), o dal giro vero del lago per la lunga distanza
+const largo = (S, x, y, o) => { const Q = S.race?.riva; if (!Q) { const L = S.luogo, s = L.secca; bordo(L, x, y, o); if (s) { const d = s.d + s.nx * x + s.ny * y - s.da - 40; if (d < o.d) { o.d = d; o.nx = -s.nx; o.ny = -s.ny; } } return o.d; } let m = 1e9, dentro = false; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const [ax, ay] = Q[j], [bx, by] = Q[i], ux = bx - ax, uy = by - ay, k = clamp(((x - ax) * ux + (y - ay) * uy) / (ux * ux + uy * uy), 0, 1), ex = ax + ux * k - x, ey = ay + uy * k - y, d = hypot(ex, ey); if (d < m) { m = d; o.nx = ex / (d || 1); o.ny = ey / (d || 1); } if (ay > y !== by > y && x < ux * (y - ay) / uy + ax) dentro = !dentro; } if (!dentro) { o.nx *= -1; o.ny *= -1; m = -m; } return o.d = m; };
 
+// da che parte guarda la prua di chi sta fermo: contro il vento e la corrente insieme, ognuno per quanto spinge su una barca cosi' (newton per un gommone: 1,8 il vento e 75 l'acqua, alla seconda)
+const orza = (S, x, y, o) => { const w = (S.o.wind?.mean ?? 12) * .5144, C = S.corrente?.in(x, y, S.b.t, o), v = C ? hypot(C.cx, C.cy) : 0; return Math.atan2(C ? -75 * v * C.cx : 0, -1.8 * w * w - (C ? 75 * v * C.cy : 0)); };
 // i posti: attorno a quello che c'e' da vedere, fuori dal campo, non uno addosso all'altro
 function posti(S, C, tipi, r) {
   const L = [], o = {}, presi = C.P.map(() => 0); for (const tipo of tipi) {
@@ -36,8 +38,9 @@ function posti(S, C, tipi, r) {
 
 export class Tribuna {
   constructor(S) {
-    this.n = quanta(S.sfida ? { pubblico: S.o.pubblico ?? 0 } : S.o); const r = caso((S.o.seed || 1) * 7919 + 17), Q = QUANTI[this.n]; this.t = null; this.T = []; this.M = []; this.era = new Map(); this.fatto = {}; this.gruppi = []; if (!Q) return; const C = this.C = S.o.mode === 'regata' ? campo(S.race) : { G: [], P: [{ p: S.race.pt(0, 0), forza: 1 }], linee: [] };
-    this.barche = posti(S, C, Q.barche, r).map((q, i) => { const T = TIPI[q.tipo], psi = Math.PI + (r() - .5) * .6; return { ...q, id: i, k: q.tipo, casa: [q.x, q.y], vx: 0, vy: 0, psi, base: psi, gente: T.posti[0] + Math.floor(r() * (T.posti[1] - T.posti[0] + 1)), seme: r(), fase: r() * 6.28, lato: 0, calma: 9 }; });
+    this.n = quanta(S.sfida ? { pubblico: S.o.pubblico ?? 0 } : S.o); const r = caso((S.o.seed || 1) * 7919 + 17), Q = QUANTI[this.n], mare = S.waves?.H || 0, forte = S.o.wind?.mean ?? 12; this.t = null; this.T = []; this.M = []; this.era = new Map(); this.fatto = {}; this.gruppi = []; if (!Q) return; const C = this.C = S.o.mode === 'regata' ? campo(S.race) : { G: [], P: [{ p: S.race.pt(0, 0), forza: 1 }], linee: [] };
+    // col mare grosso o la burrasca fuori restano i gommoni, e con le onde giganti nessuno
+    this.barche = posti(S, C, mare > 8 ? [] : mare > 3.5 || forte > 27 ? Q.barche.filter((k, i) => k === 'gommone' && i < 6) : Q.barche, r).map((q, i) => { const T = TIPI[q.tipo], psi = orza(S, q.x, q.y, {}) + (r() - .5) * .6; return { ...q, id: i, k: q.tipo, casa: [q.x, q.y], vx: 0, vy: 0, psi, base: psi, gente: T.posti[0] + Math.floor(r() * (T.posti[1] - T.posti[0] + 1)), seme: r(), fase: r() * 6.28, lato: 0, calma: 9 }; });
     const R = S.luogo.id === 'garda' ? TORBOLE : S.luogo.gente || [], tot = R.length ? Q.riva : 0; this.rive = R.map(([x, y], i) => ({ id: this.barche.length + i, k: 'riva', x, y, gente: Math.round(tot / R.length * (.7 + .6 * r())), seme: r() })); this.gruppi = [...this.barche, ...this.rive]; this.vuoto = !this.gruppi.length;
   }
   get cE() { return this.gruppi.length > 0; }
@@ -59,7 +62,7 @@ export class Tribuna {
       for (const z of this.barche) if (z !== q) { const dx = q.x - z.x, dy = q.y - z.y, d = hypot(dx, dy) || 1, m = (T.L + TIPI[z.k].L) / 2 + 5; if (d < m) { const f = min(1.2, (m - d) * .5); q.x += dx / d * f; q.y += dy / d * f; } }
       if (largo(S, q.x, q.y, o) < 26) { const f = min(3, 26 - o.d); q.x -= o.nx * f; q.y -= o.ny * f; }
       for (const b of V) { const dx = q.x - b.x, dy = q.y - b.y, d = hypot(dx, dy) || 1e-3; if (d < T.muro) { q.x = b.x + dx / d * T.muro; q.y = b.y + dy / d * T.muro; const f = (q.vx * dx + q.vy * dy) / d; if (f < 0) { q.vx -= dx / d * f; q.vy -= dy / d * f; } } }
-      const v = hypot(q.vx, q.vy), verso = v > .7 ? Math.atan2(q.vx, q.vy) : q.base + .22 * sin(this.t * .11 + q.fase), e = wrap(verso - q.psi), g = (v > .7 ? T.gira * smooth(.7, 2.2, v) : .12) * H; q.psi = wrap(q.psi + clamp(e * .5, -g, g)); if (v > .7) q.base = Math.PI + (q.seme - .5) * .6;
+      const v = hypot(q.vx, q.vy), verso = v > .7 ? Math.atan2(q.vx, q.vy) : q.base + .22 * sin(this.t * .11 + q.fase), e = wrap(verso - q.psi), g = (v > .7 ? T.gira * smooth(.7, 2.2, v) : .12) * H; q.psi = wrap(q.psi + clamp(e * .5, -g, g)); if (v > .7 || S.corrente) q.base = orza(S, q.x, q.y, this.oC ||= {}) + (q.seme - .5) * .6;
     }
   }
   segna() { const r = new Float32Array(this.barche.length * 5); this.barche.forEach((q, i) => { r[i * 5] = q.x; r[i * 5 + 1] = q.y; r[i * 5 + 2] = q.psi; r[i * 5 + 3] = q.vx; r[i * 5 + 4] = q.vy; }); if (!this.T.length) this.t0 = this.t; const i = Math.round((this.t - this.t0) / H); this.T[i] = r; for (let j = i - 1; j > 0 && !this.T[j]; j--) this.T[j] = r; }

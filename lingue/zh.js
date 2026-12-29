@@ -1130,4 +1130,6 @@ export default {
 "Secondo al cambio": "交接时第二",
 "Terzo al cambio": "交接时第三",
 "Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "三支队伍，每队两条船，每船跑一棒。你跑第二棒。",
+"Grida della folla: Gregor Quendel, «Free Crowd Cheering Sounds», opengameart.org, CC BY 4.0, accorciate e filtrate": "人群欢呼声：Gregor Quendel，“Free Crowd Cheering Sounds”，opengameart.org，CC BY 4.0，经剪短和滤波",
+"Altre voci, applausi, trombe e gabbiani: registrazioni CC0 di freesound.org e opengameart.org": "其他人声、掌声、号角和海鸥声：来自 freesound.org 和 opengameart.org 的 CC0 录音",
 };

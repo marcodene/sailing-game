@@ -1130,4 +1130,6 @@ export default {
 "Secondo al cambio": "Deuxième au relais",
 "Terzo al cambio": "Troisième au relais",
 "Tre squadre da due barche, una frazione a testa. Tu fai la seconda.": "Trois équipes de deux bateaux, un relais chacun. Tu fais le deuxième.",
+"Grida della folla: Gregor Quendel, «Free Crowd Cheering Sounds», opengameart.org, CC BY 4.0, accorciate e filtrate": "Cris de la foule : Gregor Quendel, « Free Crowd Cheering Sounds », opengameart.org, CC BY 4.0, raccourcis et filtrés",
+"Altre voci, applausi, trombe e gabbiani: registrazioni CC0 di freesound.org e opengameart.org": "Autres voix, applaudissements, cornes et mouettes : enregistrements CC0 de freesound.org et opengameart.org",
 };
