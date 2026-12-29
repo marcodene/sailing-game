@@ -88,6 +88,6 @@ export class Squadre extends aSquadre(Flotta) {
   arriva(q) { if (q.turno === FRAZIONI - 1) super.arriva(q); }
   // per il foglio: una riga per squadra, coi nomi in ordine di frazione
   ordine() {
-    const S = this.S; return Array.from({ length: SQUADRE }, (_, s) => { const L = this.membri(s), u = L[L.length - 1], io = s === S.io.sq, nome = L.map(q => (q === S.io ? T('Tu') : q.nome)).join(', '); return { io, nome, squadra: nome, colore: tinte(COLORI[s]).segno, t: u.e.done ? u.e.time : null, via: L.some(q => q.ritirata), s: this.passata(s) }; }).sort((p, q) => (p.t ?? 1e7) + (p.via ? 1e8 : 0) - (q.t ?? 1e7) - (q.via ? 1e8 : 0) || q.s - p.s);
+    const S = this.S, U = S.o.umani, noi = T(U?.timoniere && U.prodiere ? 'Voi' : 'Tu'); return Array.from({ length: SQUADRE }, (_, s) => { const L = this.membri(s), u = L[L.length - 1], io = s === S.io.sq, nome = L.map(q => (q === S.io ? noi : q.nome)).join(', '); return { io, nome, squadra: nome, colore: tinte(COLORI[s]).segno, t: u.e.done ? u.e.time : null, via: L.some(q => q.ritirata), s: this.passata(s) }; }).sort((p, q) => (p.t ?? 1e7) + (p.via ? 1e8 : 0) - (q.t ?? 1e7) - (q.via ? 1e8 : 0) || q.s - p.s);
   }
 }
