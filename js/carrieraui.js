@@ -41,8 +41,8 @@ export class CarrieraUI {
   opzioni(base) { const { k, gara: g, avversari } = this.prova(); return { ...base, mode: 'regata', wind: { ...g.wind }, seed: g.seed, len: g.len, laps: g.laps, percorso: g.percorso, luogo: g.luogo, pubblico: g.pubblico, rival: CAMPIONATI[k].forza, avversari: [...avversari] }; }
   parte(S) { const P = parti(this.s, this.k, this.barca, this.a.tocco); this.a.store(); this.S = S; S.carriera = { ...P, s: this.s, barca: this.barca, nomi: T(S.duo ? 'Voi' : 'Tu') }; S.say(P.gara.medal ? T('Medal Race') : T('Prova {0} di {1}', P.j + 1, P.n), 2, 3); }
   // una prova di campionato non si ricomincia: chi la lascia si e' ritirato
-  pausa(aperta) { const c = !!this.a.S()?.carriera; $('pmenu').classList.toggle('ritiro', c); if (!c || !aperta) { $('plez').hidden = false; return; } $('pagain').hidden = $('plez').hidden = true; $('pmenu').textContent = T('Ritirati'); }
-  ritirati() { const S = this.a.S(); S.flotta.ritira(S.io); S.over = { ritiro: true, time: null, caps: S.stats.caps }; $('pause').hidden = true; }
+  pausa(aperta) { const c = aperta && !!this.a.S()?.carriera; if (c === !!this.pausata) return; this.pausata = c; $('pagain').hidden = $('plez').hidden = c; const m = $('pmenu'); if (c) { this.detto = m.textContent; m.textContent = T('Ritirati'); } else m.textContent = this.detto; }
+  ritirati() { const S = this.a.S(); S.flotta.ritira(S.io); S.over = { ritiro: true, time: null, caps: S.stats.caps }; $('pause').hidden = true; this.pausa(false); }
 
   // ---------- il foglio ----------
   fine(S, o) {

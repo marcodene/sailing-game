@@ -8,7 +8,7 @@
 /* a meta': un anello che si chiude prova dopo prova */
 .cammino i.meta::after{content:"";position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(var(--coral) calc(var(--fatto)*1turn),rgba(127,150,152,.45) 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px));mask:radial-gradient(closest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px))}
 .camp{font-size:16px;line-height:1.35;color:#d5e6e5}.camp b{font-weight:700;color:var(--sail);margin-right:4px}
-#panel.ca #best{order:-1;font-size:16px}#panel.ca #go::before{top:-22px;background:linear-gradient(rgba(4,28,34,0),rgba(4,28,34,.97) 32px)}
+#panel.ca #best{order:-1;font-size:16px}#panel.ca #go::before{top:-12px;background:linear-gradient(rgba(4,28,34,0),rgba(4,28,34,.97) 18px)}
 /* accanto al rivale: quante volte davanti uno e quante l'altro */
 .tab .chi em{display:inline-block;margin-top:1px;padding:0 7px 1px;border-radius:9px;background:#d8431f;color:#fff;font-style:normal;font-size:12px;font-weight:700;line-height:1.4;white-space:nowrap}.tab td.chi span:has(em){display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}.tab td.chi span:has(em) b{min-width:0}
 #end.carriera #etxt{color:#d5e6e5}#end.carriera .cbacheca{min-width:0}#end.carriera .tab h2{font-size:21px;letter-spacing:0}#end.carriera .tab header p{font-size:15px}
