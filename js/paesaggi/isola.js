@@ -1,0 +1,13 @@
+// Un'isola piccola e vicina, a maglia fitta, col colore gia' illuminato fuori linea (tools/luoghi.py, tappa alcatraz)
+import * as THREE from '../../vendor/three.module.min.js';
+import { b16 } from './citta.js';
+export async function isola(q, dir, shared, G) {
+  const r = await fetch(dir + q.img); if (!r.ok) throw new Error('manca ' + q.img); const im = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const Z = b16(q.z), { nx, ny, lx, ly } = q, c = Math.cos(q.giro), s = Math.sin(q.giro), P = new Float32Array((nx + 1) * (ny + 1) * 3), U = new Float32Array((nx + 1) * (ny + 1) * 2), I = []; for (let j = 0, k = 0; j <= ny; j++) for (let i = 0; i <= nx; i++, k++) { const u = (i / nx - .5) * lx, v = (.5 - j / ny) * ly; P[k * 3] = q.x + u * c - v * s; P[k * 3 + 1] = Z[k] / 100 - 10; P[k * 3 + 2] = -(q.y + u * s + v * c); U[k * 2] = i / nx; U[k * 2 + 1] = j / ny; if (i < nx && j < ny) { const a = k, b = k + nx + 1; if (Math.max(Z[a], Z[a + 1], Z[b], Z[b + 1]) > 1000) I.push(a, b, a + 1, a + 1, b, b + 1); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere(); const t = new THREE.Texture(im); t.flipY = false; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...shared, tI: { value: t }, uK: { value: q.luce } }, vertexShader: 'varying vec3 vP,vN; varying vec2 vT; void main(){ vP=position; vN=normal; vT=uv; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', fragmentShader: G.SKY + G.HAZEF + /* glsl */`varying vec3 vP,vN; varying vec2 vT; uniform sampler2D tI; uniform float uK;
+    void main(){ vec3 V=vP-cameraPosition; float d=length(V); V/=d; vec3 c=texture2D(tI,vT).rgb*uK, n=normalize(vN); float r=1.-abs(n.y); vec3 w=pow(abs(n),vec3(4.)); w/=w.x+w.y+w.z; float px=max(length(dFdx(vP)),length(dFdy(vP))), g=0.; for(int i=0;i<2;i++){ float f=i<1?.031:.11, k=smoothstep(.35/f*.02,.06/f*.02,px); g+=k*(w.x*texture2D(uNoise,vP.zy*vec2(1.,1.6)*f).r+w.y*texture2D(uNoise,vP.xz*f).r+w.z*texture2D(uNoise,vP.xy*vec2(1.,1.6)*f).r-.5)*(i<1?.9:.8); } c*=max(.3,1.+g*(.45+1.3*smoothstep(.15,.5,r))); gl_FragColor=vec4(haze(c,V,d),1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` })); m.matrixAutoUpdate = false; m.triangoli = I.length / 3; return m;
+}

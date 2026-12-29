@@ -92,9 +92,13 @@ def terreno():
     else: terra = np.load(F('terra_fine.npy'))
     n, lb, st, _ = cv2.connectedComponentsWithStats(terra.astype(np.uint8), connectivity=4); terra = (st[lb, 4] > 60) & terra; n, lb, st, _ = cv2.connectedComponentsWithStats((~terra).astype(np.uint8), connectivity=4); terra |= st[lb, 4] < 200
     h = (H - m0).astype(np.float32); d = cv2.distanceTransform(terra.astype(np.uint8), cv2.DIST_L2, 5) * r; do = cv2.distanceTransform((~terra).astype(np.uint8), cv2.DIST_L2, 5) * r
-    h = np.where(terra, np.maximum(h, .35 + .06 * np.minimum(d, 20)), np.maximum(-5., -1.2 - .10 * do)); np.save(F('q_fine.npy'), h.astype(np.float32)); np.save(F('terra2.npy'), terra)
+    h = np.where(terra, np.maximum(h, .35 + .06 * np.minimum(d, 20)), np.maximum(-5., -1.2 - .10 * do)); np.save(F('q_isole.npy'), h.astype(np.float32))
+    if L['pre'] == 'sf': X, Y = xy('fine'); m = (np.abs(X + 470) < 330) & (np.abs(Y - 2410) < 290); h = np.where(m, -5., h); terra &= ~m  # Alcatraz e' una maglia per conto suo
+    np.save(F('q_fine.npy'), h.astype(np.float32)); np.save(F('terra2.npy'), terra)
     for g in ('medio', 'largo'):
-        q = np.load(F('q_' + g + '_grezze.npy')); q = np.where(q < -90, 0, q); t = q > (1.05 if L['pre'] == 'sf' else .6); np.save(F('q_' + g + '.npy'), np.where(t, q - m0, -5.).astype(np.float32))
+        q = np.load(F('q_' + g + '_grezze.npy')); q = np.where(q < -90, 0, q)
+        if L['pre'] == 'sf': X, Y = xy(g); q = np.where((np.abs(X + 470) < 330) & (np.abs(Y - 2410) < 290), 0, q)
+        t = q > (1.05 if L['pre'] == 'sf' else .6); np.save(F('q_' + g + '.npy'), np.where(t, q - m0, -5.).astype(np.float32))
     print('terra fine', terra.mean().round(3), 'max', h.max())
 
 # ---------- edifici (DataSF): piante, quote, altezze ----------
@@ -153,7 +157,7 @@ def quota(Q, G, x, y):  # Q: tre griglie, G: passo, x0, y1 di ognuna. Metri sul 
 def dem(sup=False): return (np.load(F('superficie.npy' if sup else 'q_fine.npy')), np.load(F('q_medio.npy')), np.load(F('q_largo.npy')))
 GG = np.array([GR[g][:3] for g in ('fine', 'medio', 'largo')])
 def superficie():  # terreno piu' edifici (e boschi, se ci sono): quello che copre la vista
-    H = np.load(F('q_fine.npy')); r, x0, y1, w, h = GR['fine']; S = H.copy()
+    H = np.load(F('q_fine.npy')); r, x0, y1, w, h = GR['fine']; S = np.maximum(H, np.load(F('q_isole.npy'))) if os.path.exists(F('q_isole.npy')) else H.copy()
     if os.path.exists(F('scatole.npy')):
         for b in np.load(F('scatole.npy')):
             P = cv2.boxPoints(((float((b[0] - x0) / r - .5), float((y1 - b[1]) / r - .5)), (float(2 * b[2] / r), float(2 * b[3] / r)), float(-np.degrees(b[4])))); lo = np.floor(P.min(0)).astype(int); hi = np.ceil(P.max(0)).astype(int) + 1
@@ -529,6 +533,7 @@ def scrivi(scala='1', qual='62', qualc='78'):
         A = np.load(F(n))
         if k == 'barche': J[k] = [[round(float(v), 1) for v in r[:3]] + [round(float(r[3]) % 6.283, 2)] for r in A]; continue
         kc = KT * ((A[:, 0] - SX) ** 2 + (A[:, 1] - np.clip(A[:, 1], SYS, SYN)) ** 2); col = np.round(np.sqrt(np.clip(A[:, 5:8], 0, .25) / .25) * 255); J[k] = b16(np.c_[(A[:, 0] + XA) * KP, (A[:, 1] + YA) * KP, (A[:, 2] - kc + 100) * 10, A[:, 3] * 100, np.floor(A[:, 4] * 255.9) * 256 + col[:, 0], col[:, 1] * 256 + col[:, 2], A[:, 8] * 256 + np.round(A[:, 9] * 255)])
+    if os.path.exists(F('isole.json')): J['isole'] = json.load(open(F('isole.json')))
     json.dump(J, open(os.path.join(OUT, 'terra.json'), 'w'), separators=(',', ':')); tot = os.path.getsize(os.path.join(OUT, 'terra.json')); print('terra.json', tot)
     for k in range(NS):
         im = Image.open(F('atl%d%s.png' % (k, '' if f == 1 else '_p'))); im = im if f == 1 else im.resize((CW, CH), Image.BICUBIC); a = np.asarray(im).astype(np.float32); Y = a @ np.array([.299, .587, .114], np.float32); o = os.path.join(OUT, 'terra%d.webp' % k); Image.fromarray(np.clip(Y + .5, 0, 255).astype(np.uint8)).convert('RGB').save(o, quality=int(qual), method=6); oc = os.path.join(OUT, 'terra%dc.webp' % k); im.resize((im.width // 2, im.height // 2), Image.BOX).save(oc, quality=int(qualc), method=6); tot += os.path.getsize(o) + os.path.getsize(oc); print(os.path.basename(o), os.path.getsize(o), os.path.getsize(oc))
@@ -561,5 +566,44 @@ def tipi():  # per scatola: tipo, seme, parete r g b (radice), tetto grigio
         col = np.clip(col * (.92 + .16 * R.random()), .02, .9); tr = 1 if rosso > 1.28 and lum < .34 else 0; n += tr
         o[i] = tipo * 8 + tr, R.integers(0, 256), *np.round(np.sqrt(col) * 255), np.round(np.sqrt(np.clip(lum, .02, .8)) * 255)
     np.save(F('scatole_tipo.npy'), o); print('tipi', np.unique(o[:, 0] // 8, return_counts=True), 'tetti rossi', n)
+
+# ---------- Alcatraz: una maglia sua, dal rilievo a mezzo metro ----------
+def alcatraz():
+    from PIL import Image
+    T0, CX, CY, LX, LY, NX, NY, PX, PY = np.radians(33.), -484., 2397., 552., 224., 110, 56, 1024, 416  # giro della griglia, centro, misure, maglie, pixel
+    c, s = np.cos(T0), np.sin(T0); u, v = np.meshgrid((np.arange(PX) + .5) / PX * LX - LX / 2, LY / 2 - (np.arange(PY) + .5) / PY * LY); X, Y = CX + u * c - v * s, CY + u * s + v * c; E, N = carta(X, Y)
+    a = img(os.path.join(RAW, 'sf_c05_550400_4186540.png')); C, m = prendi(a, .5, 550400, 4186540, E, N); C = np.where(m[..., None], C, 60); C = np.clip((LIN[C] - np.array([.030, .044, .046])) / .93, .012, .8) * np.array([1.05, 1., .94]); b = img(os.path.join(RAW, 'sf_q05_550400_4186540.png')).astype(np.float32); h = b[..., 0] / 5 + np.where(b[..., 0] > 254, b[..., 1] / 5, 0); H, m = prendi(cv2.GaussianBlur(h, (0, 0), 1.), .5, 550400, 4186540, E, N, cv2.INTER_LINEAR); H = np.where(m, H, 0) - L['mare']; terra = H > .15; n, lb, st, _ = cv2.connectedComponentsWithStats(terra.astype(np.uint8), connectivity=4); terra = lb == 1 + st[1:, 4].argmax()
+    H = np.where(terra, H, -2.5); r = LX / PX; case = [(-451, 2413, 31, 24, 30, 15.5), (-510, 2382, 25, 10.5, 27, 11), (-588, 2283, 47.5, 10.5, 15, 10.5), (-675, 2236, 10.5, 9.5, 40, 13), (-653, 2240, 14, 9.5, 35, 13), (-642, 2344, 19, 6.3, 37, 9), (-661, 2318, 7, 13, 10, 10), (-447, 2512, 40, 10.5, 38, 17)]; B = H.copy()
+    for x, y, hx, hy, g, z in case: t = np.radians(g); p = (X - x) * np.cos(t) + (Y - y) * np.sin(t); q = -(X - x) * np.sin(t) + (Y - y) * np.cos(t); k = (np.abs(p) < hx) & (np.abs(q) < hy); B[k] = np.median(H[k]) + z
+    gv, gu = np.gradient(cv2.GaussianBlur(H, (0, 0), 1.2), r); gx, gy = gu * c + gv * s, gu * s - gv * c; w = 1 / np.sqrt(1 + gx * gx + gy * gy); nx, ny, nz = -gx * w, -gy * w, w  # riga 0 = nord della griglia: gv punta in basso
+    su, sv = SOLE[0] * c + SOLE[1] * s, -SOLE[0] * s + SOLE[1] * c; luce_ = np.ones(H.shape, np.float32); uu, vv = np.meshgrid(np.arange(PX, dtype=np.float32), np.arange(PY, dtype=np.float32))
+    for t in np.geomspace(1.5, 70, 26): q = cv2.remap(B.astype(np.float32), (uu + su * t / r).astype(np.float32), (vv - sv * t / r).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=-3); luce_ = np.minimum(luce_, np.clip((H + SOLE[2] * t - q) / (.05 * t + .4) + .5, 0, 1))
+    ao = np.ones(H.shape)
+    for d in (4, 12, 40): ao *= np.clip(1 - .5 * np.clip((cv2.GaussianBlur(np.maximum(B, 0), (0, 0), d) - H) / (d * r * 2.2), 0, 1), .3, 1)
+    Lu = np.clip(nx * SOLE[0] + ny * SOLE[1] + nz * SOLE[2], 0, 1) * luce_; sky = RL + (RU - RL) * nz[..., None]; bagna = 1 - .5 * np.clip((1.6 - H) / 1.2, 0, 1); ripido = np.clip((1 - nz - .22) / .25, 0, 1)[..., None]; roccia = np.array([.36, .325, .262]); C = C * (1 - .55 * ripido) + roccia * .55 * ripido * (.75 + .5 * cv2.GaussianBlur(np.random.default_rng(3).random(H.shape), (0, 0), 1.3)[..., None])
+    o = C * bagna[..., None] * (RS * Lu[..., None] + sky * ao[..., None]); Image.fromarray(codifica(o)).save(os.path.join(OUT, 'isola.webp'), quality=82, method=6)
+    gu_, gv_ = np.meshgrid(np.arange(NX + 1) / NX, np.arange(NY + 1) / NY); Z = cv2.remap(H.astype(np.float32), (gu_ * PX - .5).astype(np.float32), (gv_ * PY - .5).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); Z = np.where(Z < .2, -2.5, Z); J = [dict(img='isola.webp', giro=round(float(T0), 5), x=CX, y=CY, lx=LX, ly=LY, nx=NX, ny=NY, z=b16((Z + 10) * 100), luce=SCALA_LUCE)]; json.dump(J, open(F('isole.json'), 'w')); print('Alcatraz', Z.max(), os.path.getsize(os.path.join(OUT, 'isola.webp')))
+
+# ---------- alberi veri, uno per uno, dove si va vicino ----------
+def alberi():
+    Ch = np.load(F('chiome.npy')); Q, S = dem(), dem(True); i, j = np.nonzero(Ch[..., 0]); hs = np.array([[hsh(int(a), int(b), k) for k in (1, 2, 9, 10)] for a, b in zip(i, j)]); x = BX + BC * (j + .15 + .7 * hs[:, 0]); y = BY - BC * (i + .15 + .7 * hs[:, 1]); H = Ch[i, j, 0] / 10.
+    V = vedute((2.2,), 620); T = np.c_[x, y, np.full(len(x), 1.5), np.full(len(x), 1.5), np.zeros(len(x)), np.array([quota(Q, GG, a, b) for a, b in zip(x, y)]), H, H]; near = np.array([np.hypot(V[:, 0] - a, V[:, 1] - b).min() for a, b in zip(x, y)]); m = (near < (1500 if L['pre'] == 'sf' else 1700)) & (H > 2.6); i, j, x, y, H, T, hs, near = i[m], j[m], x[m], y[m], H[m], T[m], hs[m], near[m]; v = _visti(dem(), GG, T, V); m = v[:, 0] > 0; print('candidati', len(x), 'visti', m.sum())
+    p = H / np.maximum(v[:, 1], 80); p[~m] = 0; tieni = np.argsort(-p)[:9500]; tieni = tieni[p[tieni] > 2.2e-3]; B = Ch.copy(); B[i[tieni], j[tieni]] = 0; np.save(F('chiome_b.npy'), B); O = np.load(F('ombra_o4.npy')); q = []
+    for a in tieni: z = T[a, 5]; zs = mappa3(O, O, O, np.array([OM['o4'][:3]] * 3), x[a], y[a]); lit = np.clip((z + .6 * H[a] - zs) / 6 + .5, 0, 1) if zs > -1e8 else 1.; c = (Ch[i[a], j[a], 1:4] / 255.) ** 2 * .25; q.append((x[a], y[a], z, H[a] * (.9 + .25 * hs[a, 3]), hs[a, 2], *c, specie(x[a], y[a], H[a], hs[a, 3]), lit))
+    A = np.array(q); np.save(F('alberi.npy'), A); print('alberi', len(A), 'altezze', np.percentile(A[:, 3], [5, 50, 95]).round(1))
+def specie(x, y, h, r):  # 0..7: quale sagoma (terra_alberi.webp di quel luogo)
+    if L['pre'] == 'sf': return 5 if h < 4 else (0 if r < .34 else 1 if r < .56 else 2 if r < .86 else 3) if h > 11 else (4 if r < .30 else 0 if r < .62 else 6)
+    return 5 if h < 3.6 else (0 if r < .55 else 1 if r < .85 else 4)
+def barche():  # barche ormeggiate: macchie chiare e piccole sull'acqua dei porti
+    T = np.load(F('terra2.npy')); r, x0, y1, w, h = GR['fine']; C = np.load(F('c1_grezzo.npy'), mmap_mode='r'); r1, X1, Y1, W1, H1 = CO['c1']; o = []
+    for (xa, xb, ya, yb) in ((980, 1560, -420, 1300), (1500, 2700, 1700, 3300)) if L['pre'] == 'sf' else ((-3400, -1900, 1100, 3200),):
+        S = (slice(int(Y1 - yb), int(Y1 - ya)), slice(int(xa - X1), int(xb - X1))); a = np.array(C[S]); Y = LIN[a] @ np.array([.25, .65, .1], np.float32); sat = a.max(2).astype(int) - a.min(2); mx, my = np.meshgrid((np.arange(xa, xb) + .5 - x0) / r - .5, (y1 - (yb - np.arange(yb - ya) - .5)) / r - .5); t = cv2.remap(T.astype(np.uint8), mx.astype(np.float32), my.astype(np.float32), cv2.INTER_NEAREST) > 0; m = (~t) & (Y > .20) & (sat < 70); m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((2, 2), np.uint8)); n, lb, st, _ = cv2.connectedComponentsWithStats(m, connectivity=4)
+        for k in range(1, n):
+            x, y, ww, hh, A = st[k]
+            if A < 8 or A > 150 or max(ww, hh) > 26: continue
+            yy, xx = np.nonzero(lb[y:y + hh, x:x + ww] == k); (cx, cy), (bw, bh), an = cv2.minAreaRect(np.stack([xx + x, yy + y], 1).astype(np.float32)); M, mi = max(bw, bh) + 1, min(bw, bh) + 1
+            if M < 5 or M > 21 or mi > 7: continue
+            an = np.radians(an if bw >= bh else an + 90); o.append((xa + cx + .5, yb - cy - .5, min(M, 15), -an))
+    o = np.array(o); np.save(F('barche.npy'), o); print('barche', len(o))
 if __name__ == '__main__':
     t0 = time.time(); globals()[sys.argv[2]](*sys.argv[3:]); print('%.1f s' % (time.time() - t0))
