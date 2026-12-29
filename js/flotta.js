@@ -5,6 +5,7 @@ import { Computer, schiera, posti } from './ai.js';
 import { PERSONE, persona, scelti, indossa } from './personaggi.js';
 import { coppia, urto, ostacoli, precedenza, incrocio } from './urti.js';
 import { Scie } from './aria.js';
+import { aMonte } from './stratega.js';
 import { clamp } from './wind.js';
 import { T } from './lingua.js';
 import { NOMI } from './nomi.js';
@@ -42,7 +43,7 @@ export class Flotta {
   }
   // k: posto fra i modelli; p: chi e'; i: posto sotto la linea; n: quante barche in tutto
   computer(k, a, p = null, i = 1 + k % 5, n = 1) {
-    const S = this.S, o = S.o, kn = o.wind?.mean ?? 12, [su, di] = schiera(i, kn, n, S.b.scheda), [x, y] = S.race.pt(su + (p?.c.avanti || 0), di), r = new Boat({ scheda: S.b.scheda, x, y, psi: (180 - 58) * D, u: .8 }); r.TWA = 58 * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.scie = this.scie; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.cmd.cun = r.cun = a.cun; r.inAttesa(S.b.w.tws); r.dn.on = o.danni !== false; r.dn.forza = .94 + .12 * (((o.seed * 104729 + k * 31) % 89) / 89);
+    const S = this.S, o = S.o, kn = S.ventoVia, [su, di] = schiera(i, kn, n, S.b.scheda), [x, y] = aMonte(S.race, S.race.pt(su + (p?.c.avanti || 0), di), -S.clock, S.b.t), r = new Boat({ scheda: S.b.scheda, x, y, psi: (180 - 58) * D, u: .8 }); r.TWA = 58 * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.scie = this.scie; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.cmd.cun = r.cun = a.cun; r.inAttesa(S.b.w.tws); r.dn.on = o.danni !== false; r.dn.forza = .94 + .12 * (((o.seed * 104729 + k * 31) % 89) / 89);
     const ai = new Computer(r, S.field, { skill: o.rival, seed: o.seed * 29 + 11 + k * 1009, solo: true }); ai.lateStart = { principiante: -3, buono: -1, esperto: .5 }[o.rival] + [0, .9, -.6, 1.6, 2.4][k % 5]; if (p) indossa(ai, p, o.rival, kn);
     const q = new Altra({ id: k + 1, nome: p?.nome || NOMI[(o.seed + k * 5) % NOMI.length], b: r, e: S.race.entrant(r), ai, k, livrea: p ? 6 + PERSONE.indexOf(p) : k, chi: p }); q.e.rv = clamp(posti(n, S.b.scheda)[i][1], 6.5 - S.race.w, S.race.w - 6.5); this.altri.push(q); return q;
   }
