@@ -16,7 +16,7 @@ export const sole = L => { const a = rottaGioco(L, L.sole.azimut) * D, e = L.sol
 // nome: quello del menu, si traduce. origine: gradi. giro: a quanti gradi veri guarda il nord del gioco. vento: da dove soffia di solito, gradi veri (giro + 180)
 // campo: dove sta il centro della linea di partenza, in metri di gioco: la regata, la partenza in navigazione libera e quello che si guarda di piu' stanno li' attorno
 // limiti: il rettangolo dove si puo' navigare. costa: la riva vera dentro il rettangolo, tenendo l'acqua a sinistra di chi la percorre; margine: a quanti metri dalla riva ci si ferma. isole: poligoni chiusi, stessa regola; o una torre in acqua: dove sta, mezzi lati di un ovale, verso del lato lungo in assi di gioco, e a quanti metri ci si passa
-// usuale: vento e mare di quel posto, i valori che il menu propone; mosso: da dove viene l'onda lunga dell'oceano, gradi veri; fetch: metri d'acqua libera per il mare del vento; secca: la spiaggia davanti a cui le onde si alzano e si rompono, una linea (nx, ny, d: metri di distanza da lei), da quanti metri cominciano a crescere e dove finiscono, quanto crescono, quanto scende il fondo per metro, e fra che y di gioco smette (dietro la punta del faro, dove comincia il canyon, l'acqua e' profonda)
+// usuale: vento e mare di quel posto, i valori che il menu propone; mosso: da dove viene l'onda lunga dell'oceano, gradi veri; fetch: metri d'acqua libera per il mare del vento; secca: la spiaggia davanti a cui le onde si alzano e si rompono, una curva (nx x + ny y + d + k y^2: metri di distanza da lei), da quanti metri cominciano a crescere e dove finiscono, quanto crescono, quanto scende il fondo per metro, e fra che y di gioco smette (dietro la punta del faro, dove comincia il canyon, l'acqua e' profonda)
 // corrente: c'e' marea (js/corrente.js). sole: gradi veri e altezza. rive: dove puo' stare la gente che guarda (js/pubblico.js), [lat, lon]
 const SCHEDE = {
   garda: {
@@ -36,10 +36,10 @@ const SCHEDE = {
   },
   nazare: {
     nome: 'Nazaré', paese: 'PT', origine: [39.6020, -9.1000], giro: 160, campo: [-350, 100], limiti: { w: -1650, e: 1500, n: 1500, s: -2200 }, margine: 160,
-    // da sud a nord: il porto, la spiaggia del paese, la punta col forte e il faro, Praia do Norte
-    costa: [[39.5880, -9.0790], [39.5930, -9.0742], [39.5990, -9.0738], [39.6035, -9.0762], [39.6040, -9.0800], [39.6043, -9.0850], [39.6050, -9.0862], [39.6056, -9.0830], [39.6075, -9.0808], [39.6150, -9.0800], [39.6240, -9.0785], [39.6330, -9.0760]], isole: [],
-    usuale: { mean: 14, gust: .14, gustFreq: .35, lull: .14, lullFreq: .25, shift: 4, waves: .5, onda: 2.5, ogni: 12 }, corrente: false, mosso: 300, fetch: 60000, secca: { nx: .897, ny: -.441, d: 1572, da: 520, a: 140, alza: .75, pende: .022, fine: [300, -150] }, sole: { azimut: 238, alto: 38 }, // una giornata di settembre, le quattro e mezza
-    punti: { faro: [39.6047, -9.0853, 50], forte: [39.6049, -9.0858, 32], sitio: [39.6052, -9.0770, 110], praiaDoNorte: [39.6120, -9.0803, 0], paese: [39.6010, -9.0725, 5], porto: [39.5870, -9.0750, 5] },
+    // da sud a nord, letta sull'ortofoto DGT del 2018 (tools/luoghi.py, RIVA_NZ): il porto coi moli, la spiaggia del paese, la rupe, la punta col forte e il faro, Praia do Norte
+    costa: [[39.5840, -9.0804], [39.5870, -9.0774], [39.5890, -9.0781], [39.5900, -9.0778], [39.5900, -9.0774], [39.5915, -9.0755], [39.5940, -9.0745], [39.5962, -9.0739], [39.5982, -9.0739], [39.6000, -9.0745], [39.6024, -9.0760], [39.6034, -9.0769], [39.6036, -9.0789], [39.6046, -9.0833], [39.6042, -9.0854], [39.6044, -9.0856], [39.6048, -9.0854], [39.6068, -9.0855], [39.6084, -9.0853], [39.6155, -9.0863], [39.6169, -9.0860], [39.6198, -9.0852], [39.6234, -9.0837], [39.6258, -9.0822], [39.6291, -9.0809], [39.6304, -9.0806], [39.6320, -9.0807], [39.6334, -9.0797]], isole: [],
+    usuale: { mean: 14, gust: .14, gustFreq: .35, lull: .14, lullFreq: .25, shift: 4, waves: .5, onda: 2.5, ogni: 12 }, corrente: false, mosso: 300, fetch: 60000, secca: { nx: .93, ny: -.18898, d: 1242, k: 1.3057e-4, da: 520, a: 140, alza: .75, pende: .022, fine: [300, -150] }, sole: { azimut: 238, alto: 38 }, // una giornata di settembre, le quattro e mezza
+    punti: { faro: [39.60439, -9.08518, 50], forte: [39.60440, -9.08533, 38], sitio: [39.6040, -9.0762, 110], praiaDoNorte: [39.6165, -9.0862, 0], paese: [39.6010, -9.0725, 5], porto: [39.5870, -9.0750, 5] },
     rive: [[39.60443, -9.08516], [39.60452, -9.08431], [39.60461, -9.08159], [39.60064, -9.07421]], // terrazza del forte, spiazzo dietro il forte, ciglio della strada del faro, spiaggia del paese
   },
 };
