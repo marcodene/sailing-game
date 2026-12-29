@@ -396,6 +396,7 @@ def _ombra(Q, G, x0, y1, r, W, H, S, smax, passo):  # quota sotto la quale si e'
     for i in nb.prange(H):
         for j in range(W):
             x = x0 + r * (j + .5); y = y1 - r * (i + .5); m = -1e3; s = passo
+            if quota(Q, G, x, y) < -3: o[i, j] = m; continue  # acqua aperta
             while s < smax: m = max(m, quota(Q, G, x + a * s, y + b * s) - k * s); s += max(passo * .5, s * .025)
             o[i, j] = m
     return o
@@ -405,6 +406,7 @@ def _cielo(Q, G, x0, y1, r, W, H, smax):  # quanta parte di cielo si vede, 0..1 
     for i in nb.prange(H):
         for j in range(W):
             x = x0 + r * (j + .5); y = y1 - r * (i + .5); z = quota(Q, G, x, y) + 1.5; v = 0.
+            if z < -1.5: o[i, j] = 1.; continue
             for k in range(12):
                 a = 2 * np.pi * k / 12; sa = np.sin(a); ca = np.cos(a); m = 0.; s = r * .8
                 while s < smax: m = max(m, (quota(Q, G, x + sa * s, y + ca * s) - z) / s); s *= 1.2
