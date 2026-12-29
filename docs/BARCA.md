@@ -150,15 +150,17 @@ Alone, with the computer in the other place, two people at one keyboard, against
 
 6. **One in the water.** `js/recupero.js` reads from the sheet how a boat stops (`marinaio.uomo`). A 49er left with one sailor and two big sails kept going where a 29er stops, went past the swimmer at 5 knots and started again: at 13 knots half the rescues took more than 100 seconds. Now she luffs at once, sheets free, held at 24° from the wind by a little main, bearing off if she runs backwards, and waits for him: in the middle 10-15 seconds from 6 to 17 knots, 63 at worst in 184 falls upwind, the same with a person holding the tiller. Fallen at full speed under the gennaker he is 40-60 metres behind, and it takes 40-60 seconds, as for a 29er.
 
-Races sailed by the computer alone, five boats, one lap, sea and gusts of the game; seconds of the first, the middle and the last boat to finish, and capsizes per boat. Four races per wind, the same four for both classes, so with twenty boats a middle time is good to about ten seconds. Everybody finishes.
+Races sailed by the computer, one lap of 260 metres. First, one boat at a time on the same course in the same wind, 24 races per wind and kind of waves (0.45 and 0.65 on the slider): mean seconds and capsizes a race.
 
-| Wind, kn | 49er | Capsizes | 29er | Capsizes |
-|---|---|---|---|---|
-| 6 | 367, 427, 702 | 0 | 487, 537, 667 | 0 |
-| 9 | 250, 287, 380 | 0.1 | 377, 413, 445 | 0 |
-| 12 | 236, 288, 388 | 0.15 | 273, 314, 341 | 0 |
-| 16 | 221, 256, 363 | 0.2 | 214, 248, 286 | 0.3 |
-| 20 | 232, 297, 601 | 0.75 | 205, 236, 314 | 0.65 |
+| Wind, kn | 49er, small waves | Capsizes | 49er, bigger waves | Capsizes | 29er, small waves | Capsizes | 29er, bigger waves | Capsizes |
+|---|---|---|---|---|---|---|---|---|
+@@SOLI@@
+
+Then five boats together in the presets of the game, six races per wind, the same six for both classes: seconds of the first, the middle and the last to finish, capsizes and penalties per boat.
+
+| Wind, kn | 49er | Capsizes | Penalties | 29er | Capsizes | Penalties |
+|---|---|---|---|---|---|---|
+@@FLOTTE@@
 
 What taught it not to capsize, each found by reading the last seconds before a capsize:
 - both bodies share the need off the wind and move together; when the bow digs in they crouch at once, and whoever holds the gennaker sheet lets it run until the bow is up again (`tuffo`). In six runs of 150 seconds at 18 knots going straight: from 9.3 to 11.2 knots towards the mark;
@@ -178,8 +180,10 @@ What made it quick in more wind (29 December), measured one at a time:
 - **the start.** How far the boat goes in the half minute before the gun (`sale`) was still the 29er's table, a third short: it came to the line early, waited, slid down on the pin. With its own numbers the penalties at 16 knots go from 0.8 to 0.2 a boat and the middle time from 239 to 213 seconds;
 - **a rudder that does not stall.** When the stern swings the water meets the blade already at an angle, and the usual tiller on top of that stalls it: it was how the boat broached after a gybe. Now the tiller keeps the blade within 17° of its own water (`morde`). At 20 knots with the gennaker, 6 capsizes in 34 gybes before, 2 in 35 after. With it the angles that pay come up too: 143-146° at 20-24 knots, they were 150-159;
 - **weight.** After the stern has passed, whoever has already crossed does not sit there while the boat falls on him; both go out as soon as she heels the new way, even before the boom comes over. At 20 knots none in 72 gybes with the gennaker, 14 metres each (it was 52). Upwind nobody goes aft for the bow any more: it cost 8% at 20 knots and 15% at 24. Bearing away in a blow they go aft before, not after;
+- **the windward mark.** At 20 knots it went past the mark on the wrong side in one race out of four, a quarter of a minute each time: just after the last tack a 49er is slow for three seconds and slides. It tacks 4 metres later at 18 knots, 8 at 24: once in 96 races. Then it bore away in a second with both still out, and fell in to windward. Now it turns at 26° a second, less while she leans to windward: at 23 knots 0.31 capsizes a race instead of 0.77;
 - **turning.** From a reach she comes up to the wind slowly, and stops while she heels; tacks only once she is close-hauled; in the first seven seconds after a capsize, in over 17 knots, she gets going on a reach before bearing away;
-- **others.** With the gennaker up in a blow nobody is avoided by luffing: it was a broach every time. Near a mark no surfing: 13° off course for a wave ended on the mark.
+- **stillness.** Under the gennaker the helm went in and out 65 times a minute at 13 knots. As long as the boat behaves, up to 18 knots, the helm now follows the average and stays put, the crew balances: 3 times a minute, same speed;
+- **others.** Who has to go back behind the starting line keeps clear of the committee boat: one race in 48 never ended, hitting it again at every try. With the gennaker up in a blow nobody is avoided by luffing: it was a broach every time. Near a mark no surfing: 13° off course for a wave ended on the mark.
 
 Gybes that end in the water, computer sailor alone, waves of the game:
 
@@ -216,18 +220,15 @@ The judge sails the same race twice, same wind, once with one mistake added. Tru
 
 Weight forward costs nothing at 8 knots; from 12 up it costs capsizes, and those rows do say "bow under, weight too far forward". From 12 knots the computer can only heel her by easing the main, and there the analysis says the main. Well sailed: in twelve races at 8 and 12 knots not one row about angles, sails or weight; seven say something about a rounding or a layline. The sum of the seconds is never wrong by more than 0.25 s.
 
-What it found out about the computer sailor, checked by racing it again with only that changed, four races per wind:
-- **Upwind from 14 knots one of the two stays in.** At 14 knots 433 seconds out of 650, 7-10% slower than with both out. Kept on the wire, it gains 17, 12 and 18 seconds upwind at 14, 16 and 20 knots and finishes 13, 27 and 29 seconds earlier, without more capsizes. Sheeting the main harder instead gains nothing at 14 and loses at 16: the weight comes first.
-- **With the gennaker, from 12 knots, it often gybes 40-60 m past the layline** (7 races of 18), 4-6 seconds each time.
-- **At the windward mark it tacks 10-14 m above it in 6 races of 42**, 4-7 seconds, and passes below it in 4 more, 8-12 seconds.
+What it found out about the computer sailor in the night of 28 December, all mended since: upwind from 14 knots one of the two stayed in; with the gennaker it gybed 40-60 m past the layline; it tacked 10-14 m above the windward mark, or passed below it.
 
 An ILCA needs its `possibile` measured and its own `marinaio`: `Computer` already holds it upwind at 4.9 knots in 10 of wind, but luffs too much in 14 (2.3 knots). Its capsize states are in `b.solo`, not in `b.mob`: whoever draws or sends the people must read them there.
 
 ## What is weak
 - Laser tank curve: the paper prints it as a graph. Here it is rebuilt with the paper's own formula and stated error, so ±3% of doubt under the calibration.
 - GPS data give a range of wind, not its mean, and no waves. 6.3, 10 and 15 knots are the middle of each range, a guess.
-- Between 8 and 11 knots, before full planing, the formulas ask a skiff for 20-40% more force than the hand curves of the 29er. So 29er and 49er plane upwind two or three knots of wind later. No tank data on a skiff in numbers to say who is right.
-- 49er against 29er: ahead at every wind up to 23 knots, level or behind at 25, where both capsize several times a race (three each the 49er, eight the 29er). The 29er class does not race above 25 knots of average wind, 22 in a rough sea. Nothing was done to make the 29er of the game slower: it is within 10% of its class.
+- Between 8 and 11 knots, before full planing, the formulas ask a skiff for 20-40% more force than the hand curves of the 29er. A 29er made of formulas planes upwind two or three knots of wind later than the tuned one; the 49er has its own number for that, `gobba`. No tank data on a skiff in numbers to say who is right.
+- 49er against 29er: well ahead at every wind up to 23 knots, about level at 25, where both capsize several times a race. The 29er class does not race above 25 knots of average wind, 22 in a rough sea. Nothing was done to make the 29er of the game slower: it is within 10% of its class.
 - 49er over 24 knots: what throws it in the water, with every sheet let out, is the bow. Broad on, slow and just out of a manoeuvre, main and jib still push 2000 newton four metres up, boom on the shroud: easing does nothing there. Vang off and cunningham on take away a quarter; tried on the computer sailor, no fewer capsizes.
 - The 360 of the 29er sailed by the computer is still the old one, in one go: from 16 knots up half of them end in the water.
 - The 49er downwind is quicker than the class charts by a third, the 29er by a tenth. The GPS of Hyères is closer to the game, but gives no wind above 13 knots.
