@@ -28,7 +28,8 @@ const largo = (S, x, y, o) => { const Q = S.race?.riva; if (!Q) return bordo(S.l
 // i posti: attorno a quello che c'e' da vedere, fuori dal campo, non uno addosso all'altro
 function posti(S, C, tipi, r) {
   const L = [], o = {}, presi = C.P.map(() => 0); for (const tipo of tipi) {
-    const T = TIPI[tipo]; let m = -1e9, q = null; C.P.forEach((P, i) => { for (let k = 0; k < 30; k++) for (const d of [62, 78, 96, 118, 145, 175, 210]) { const a = (k + r() * .8) * 12 * D, x = P.p[0] + d * sin(a), y = P.p[1] + d * cos(a), f = fuori(C.G, x, y); if (f < T.R + 6 || largo(S, x, y, o) < 48) continue; let v = P.forza * (1.25 - d / 170) - presi[i] * .42 + r() * .22 - max(0, f - 70) / 160; for (const z of L) { const e = hypot(z.x - x, z.y - y); v -= e < 42 ? 9 : e < 95 ? (95 - e) / 90 : 0; } if (v > m) { m = v; q = { tipo, x, y, i }; } } });
+    const T = TIPI[tipo]; let m = -1e9, q = null; // a Nazare' davanti alla punta ci sono gli scogli: tutti a est di li'
+    C.P.forEach((P, i) => { for (let k = 0; k < 30; k++) for (const d of [62, 78, 96, 118, 145, 175, 210]) { const a = (k + r() * .8) * 12 * D, x = P.p[0] + d * sin(a), y = P.p[1] + d * cos(a), f = fuori(C.G, x, y); if (f < T.R + 6 || largo(S, x, y, o) < 48 || S.luogo?.id === 'nazare' && x < -1040) continue; let v = P.forza * (1.25 - d / 170) - presi[i] * .42 + r() * .22 - max(0, f - 70) / 160; for (const z of L) { const e = hypot(z.x - x, z.y - y); v -= e < 42 ? 9 : e < 95 ? (95 - e) / 90 : 0; } if (v > m) { m = v; q = { tipo, x, y, i }; } } });
     if (q && m > -3) { presi[q.i]++; L.push(q); }
   } return L;
 }

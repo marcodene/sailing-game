@@ -11,7 +11,7 @@ C = {
     'batti': [('esc/5-221568-A-22.wav', .05, 3.65, 300, 0), ('esc/3-138114-A-22.wav', .55, 4.75, 300, 0), ('kar/applause.mp3', .25, 3.75, 350, 0)],
     'urla': [('roc/hoo.mp3', .03, 1.03, 160, 0), ('roc/hoo.mp3', 1.05, 2.26, 160, 0)],
     'coro': [('roc/yay.mp3', .06, 1.22, 160, 0), ('kar/cheer.mp3', .04, 2.95, 160, 0), ('gab/boxing_crowd.mp3', .15, 3.55, 160, 0), ('gab/boxing_crowd.mp3', 3.55, 6.75, 160, 0), ('quendel/crowd-finish.m4a', 5.1, 9.1, 160, 0)],
-    'ooh': [('kar/ooh.mp3', .15, 3.35, 140, 0), ('kok/ooh.mp3', .1, 2.9, 140, 0), ('roc/gasp.mp3', 0, 1.0, 140, 0)],
+    'ooh': [('kar/ooh.mp3', .15, 3.35, 140, 0), ('kok/ooh.mp3', .1, 2.9, 140, 0)],
     'risa': [('roc/laugh.mp3', .06, 1.47, 160, 0), ('kar/laugh.mp3', .15, 2.2, 160, 0)],
     'fischi': [('../reg/ss14/whistle_1.ogg', 0, .87, 900, .5), ('../reg/ss14/whistle_2.ogg', 0, .70, 900, .5), ('oga_attention_whistle.wav', .08, .64, 900, .5), ('oga_wolf_whistle.wav', .33, 1.27, 600, .5)],
     'trombe': [('gab/football_horn.mp3', 0, .77, 180, 0), ('gab/football_horn.mp3', 1.22, 2.68, 180, 0), ('kar/airhorn.mp3', .06, 2.1, 180, 0)],
@@ -32,6 +32,12 @@ def pulisci(x, fondo, k, noto=None):
     if not k: return x
     f, t, Z = stft(x, SR, nperseg=1024, noverlap=768); A = np.abs(Z); N = np.percentile(np.abs(stft(noto, SR, nperseg=1024, noverlap=768)[2]) if noto is not None and len(noto) > 3000 else A, 12 if noto is None else 50, axis=1, keepdims=True) * 1.8
     g = np.clip((A - N * k) / (A + 1e-9), 1 - k * .97, 1); from scipy.ndimage import uniform_filter; g = uniform_filter(g, (3, 3)); return istft(Z * g, SR, nperseg=1024, noverlap=768)[1][:len(x)]
+
+
+def aria(x, k):
+    """all'aperto e da lontano: via il rimbombo delle sale, che sta sotto ai 400 Hz e lo copre il vento, e un po' piu' chiare le voci"""
+    X = np.fft.rfft(x, len(x) * 2); f = np.fft.rfftfreq(len(x) * 2, 1 / SR); g = np.interp(np.log2(np.maximum(f, 20)), np.log2([60, 120, 250, 450, 900, 1800, 3000, 6000, 14000]), [-16, -13, -9, -5, 0, 2.5, 4, 3, 0]) * k; return np.fft.irfft(X * 10 ** (g / 20))[:len(x)]
+ARIA = {'coro': 1, 'ooh': .9, 'batti': .8, 'urla': .5, 'risa': .6}
 
 
 def bordi(x, a=.004, b=.03):
@@ -58,6 +64,7 @@ def ritagli():
         if gen == 'motore': # gira in cerchio: la fine sfuma nell'inizio
             y = G[0]; n = sec(.4); w = np.sin(np.linspace(0, np.pi / 2, n)); c = y[:-n].copy(); c[:n] = c[:n] * w + y[-n:] * w[::-1]; G = [c]
         for y in G:
+            if gen in ARIA: y = aria(y, ARIA[gen])
             y = y if gen == 'motore' else bordi(y, .001 if gen == 'mani' else .006, .02 if gen == 'mani' else .06); q = 10 ** ((-16 - forte(y)) / 20) if gen != 'mani' else .8 / np.abs(y).max(); p = np.abs(y).max() * q; y = np.tanh(y * q * 1.05) / 1.05 if p > .85 else y * q; y *= min(1, .9 / np.abs(y).max()); out.append((gen, y))
     return out
 
