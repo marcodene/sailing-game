@@ -9,7 +9,10 @@ import { bandiera, conBandiera } from './bandiere.js';
 import { gennaker, pannelli, segno } from './tele.js';
 import { genTex } from './sails.js';
 const E = (tag, cl, testo, ...figli) => { const e = document.createElement(tag); if (cl) e.className = cl; if (testo != null) e.textContent = testo; e.append(...figli); return e; }, V = (x, y, z) => new THREE.Vector3(x, y, z);
-// Il pannello si ridisegna a ogni scelta, e il bottone che si era premuto non c'e' piu'. Chi va coi tasti deve ritrovarsi dov'era; chi usa il mouse non deve vedersi spuntare attorno il bordo del fuoco
+// Un elenco che si ridisegna a ogni scelta: il bottone che si era premuto non c'e' piu', e il fuoco torna sul suo gemello, cosi' Tab riparte da li'. Chi ha usato il mouse pero' non deve vedersi spuntare attorno il bordo del fuoco: quello torna col primo tasto (.topo, barca.css)
+export function ridisegna(M, chiave, f) { const e = document.activeElement, io = e && M.contains(e) ? e.dataset[chiave] : null, visto = io != null && !!tastiera(M); f(); const q = io != null && M.querySelector(`[data-${chiave}="${io}"]`); if (!q) return; M.classList.toggle('topo', !visto); q.focus({ preventScroll: true }); }
+addEventListener('keydown', () => { for (const e of document.querySelectorAll('.topo')) e.classList.remove('topo'); }, true);
+// chi ha il fuoco qui dentro, se ci e' arrivato coi tasti
 export const tastiera = M => { const e = document.activeElement; return e && M.contains(e) && e.matches(':focus-visible') ? e : null; };
 const PARTI = [['gen', 'Gennaker'], ['vele', 'Randa e fiocco'], ['scafo', 'Scafo'], ['t', 'Timoniere'], ['p', 'Prodiere'], ['num', 'Numero']];
 // Da dove si guarda ogni parte: [occhio, che cosa], metri sulla barca (avanti, su, sopravvento), e quanti metri in alto e in largo devono starci. I due si guardano dal viso
@@ -36,13 +39,13 @@ export class BarcaUI {
   // una scelta: si scrive nella riga, si salva, e la barca dietro si cambia subito
   metti(k, v) { const o = leggi(this.riga); o[k] = v; if (k === 'gen') o.g1 = o.g2 = o.g3 = 0; if (k === 'vele') o.v2 = 0; if (k === 'scafo') o.s1 = o.s2 = 0; const s = scrivi(o); if (s) this.a.cfg.aspetto = s; else delete this.a.cfg.aspetto; this.a.store(); this.a.vesti(); this.disegna(); }
   disegna() {
-    const o = leggi(this.riga), S = stile(o), p = this.parte, l = this.a.livello(), M = this.el_, fuoco = tastiera(M)?.dataset.k, top = M.querySelector('.mscelte')?.scrollTop || 0;
+    const o = leggi(this.riga), S = stile(o), p = this.parte, l = this.a.livello(), M = this.el_, top = M.querySelector('.mscelte')?.scrollTop || 0;
     const via = E('button', 'pri', T('Fatto')); via.type = 'button'; via.dataset.k = 'via'; via.onclick = () => this.chiudi(); const parti = E('div', `seg mparti`); parti.setAttribute('role', 'radiogroup'); parti.setAttribute('aria-label', T('La mia barca')); for (const [k, n] of PARTI) { const b = E('button', null, T(n)); b.type = 'button'; b.dataset.k = 'parte' + k; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(k === p)); b.onclick = () => { this.parte = k; this.az = this.el = 0; this.zoom = 1; this.disegna(); }; parti.append(b); }
     const C = E('div', 'mscelte'), colori = (k, da, che) => this.colori(o, k, da, l, che), L = [];
     if (p === 'gen' || p === 'vele' || p === 'scafo') { const D = DISEGNI[p], q = { gen: 'g', vele: 'v', scafo: 's' }[p], g = E('div', `mdis ${p}`); g.setAttribute('role', 'radiogroup'); g.setAttribute('aria-label', T('Disegno')); D.forEach((d, i) => g.append(this.scelta(p + i, T(d.nome), i === o[p], d.da > l ? d.da : 0, this.figura(p, i, o, S), () => this.metti(p, i)))); L.push(g); D[o[p]].c.forEach((d, i) => L.push(colori(q + (i + 1), d, D[o[p]].c.length > 1 ? T('Colore {0}', i + 1) : T('Colore')))); if (p === 'vele') L.push(this.insegne(o, l)); }
     else if (p === 'num') { L.push(this.numero(o)); if (BANDIERA.da <= l && conBandiera(o.naz)) L.push(this.spunta(o)); }
     else for (const c of CAPI) L.push(colori(p + c.id, this.serie(p, c.id), T(c.nome), c.da > l ? c.da : 0));
-    C.append(...L); M.replaceChildren(E('header', null, null, E('h1', null, T('La mia barca')), via), parti, C); C.scrollTop = top; if (fuoco) M.querySelector(`[data-k="${fuoco}"]`)?.focus({ preventScroll: true });
+    C.append(...L); ridisegna(M, 'k', () => { M.replaceChildren(E('header', null, null, E('h1', null, T('La mia barca')), via), parti, C); C.scrollTop = top; });
   }
   // un bottone con dentro una figura. chiuso: il livello che lo apre, zero se e' aperto
   scelta(k, nome, si, chiuso, figura, f, sotto) { const b = E('button', chiuso ? 'no' : ''); b.type = 'button'; b.dataset.k = k; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(si)); b.setAttribute('aria-label', chiuso ? nome + ', ' + T('livello {0}', chiuso) : nome); b.title = nome; b.append(figura); if (chiuso) b.append(E('em', null, sotto || String(chiuso))); b.disabled = !!chiuso; b.onclick = f; return b; }
