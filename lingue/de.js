@@ -1010,7 +1010,6 @@ export default {
 "Classifica": "Stand",
 "Ricomincia il campionato": "Meisterschaft neu beginnen",
 "Ricominciare davvero?": "Wirklich neu beginnen?",
-"Medal Race": "Medal Race",
 "Ritirati": "Aufgeben",
 "Ritirato": "Aufgegeben",
 "{0}º posto": "{0}. Platz",
@@ -1022,4 +1021,10 @@ export default {
 "Bastone": "Up-and-down",
 "Trapezio": "Trapez",
 "Garda": "Gardasee",
+"Finale {0} di {1}": "Finale {0} von {1}",
+"San Francisco": "San Francisco",
+"marea calante": "Ebbe",
+"marea crescente": "Flut",
+"marea stanca": "Stauwasser",
+"Punti di prima divisi per {0}": "Bisherige Punkte geteilt durch {0}",
 };

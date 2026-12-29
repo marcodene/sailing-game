@@ -1010,7 +1010,6 @@ export default {
 "Classifica": "Classement",
 "Ricomincia il campionato": "Recommencer le championnat",
 "Ricominciare davvero?": "Vraiment recommencer ?",
-"Medal Race": "Medal Race",
 "Ritirati": "Abandonner",
 "Ritirato": "Abandon",
 "{0}º posto": "{0}e place",
@@ -1022,4 +1021,10 @@ export default {
 "Bastone": "Banane",
 "Trapezio": "Trapèze",
 "Garda": "Lac de Garde",
+"Finale {0} di {1}": "Finale {0} sur {1}",
+"San Francisco": "San Francisco",
+"marea calante": "marée descendante",
+"marea crescente": "marée montante",
+"marea stanca": "étale",
+"Punti di prima divisi per {0}": "Points précédents divisés par {0}",
 };

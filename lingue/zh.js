@@ -1010,7 +1010,6 @@ export default {
 "Classifica": "排名",
 "Ricomincia il campionato": "重新开始锦标赛",
 "Ricominciare davvero?": "确定要重新开始吗？",
-"Medal Race": "奖牌轮",
 "Ritirati": "退赛",
 "Ritirato": "已退出",
 "{0}º posto": "总排名第 {0}",
@@ -1022,4 +1021,10 @@ export default {
 "Bastone": "迎尾风航线",
 "Trapezio": "梯形航线",
 "Garda": "加尔达湖",
+"Finale {0} di {1}": "决赛第 {0} 轮，共 {1} 轮",
+"San Francisco": "旧金山",
+"marea calante": "落潮",
+"marea crescente": "涨潮",
+"marea stanca": "平潮",
+"Punti di prima divisi per {0}": "之前的积分除以 {0}",
 };

@@ -1010,7 +1010,6 @@ export default {
 "Classifica": "Standings",
 "Ricomincia il campionato": "Restart the championship",
 "Ricominciare davvero?": "Really restart?",
-"Medal Race": "Medal Race",
 "Ritirati": "Retire",
 "Ritirato": "Retired",
 "{0}º posto": "Place {0} overall",
@@ -1022,4 +1021,10 @@ export default {
 "Bastone": "Windward-leeward",
 "Trapezio": "Trapezoid",
 "Garda": "Lake Garda",
+"Finale {0} di {1}": "Final {0} of {1}",
+"San Francisco": "San Francisco",
+"marea calante": "ebb tide",
+"marea crescente": "flood tide",
+"marea stanca": "slack water",
+"Punti di prima divisi per {0}": "Earlier points divided by {0}",
 };

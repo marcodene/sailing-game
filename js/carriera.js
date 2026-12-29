@@ -4,15 +4,17 @@ import { classifica, SCARTI } from './punti.js';
 import { PERSONE } from './personaggi.js';
 
 // prove: quante; giorni: quante prove al giorno, che lo stesso giorno il vento e' quello, piu' o meno; vento: nodi medi, il giorno piu' calmo e il piu' forte; altri: chi si iscrive, i primi di piu' (sul telefono ne bastano meno); forza: il livello degli avversari, 0 principiante, 1 buono, 2 esperto (js/personaggi.js)
-// titolo: come si chiama chi lo vince. sale: fino a che posto si apre il campionato dopo. pubblico: quanta gente guarda (js/pubblico.js). medal: l'ultima prova vale doppio e non si scarta, dove la classe la fa davvero. I numeri veri e da dove vengono: docs/FONTI.md; quanto e' difficile ognuno: test/carriera_tara.mjs
+// titolo: come si chiama chi lo vince. sale: fino a che posto si apre il campionato dopo. pubblico: quanta gente guarda (js/pubblico.js). finale: per quali barche le ultime prove, quelle dell'ultimo giorno, sono la finale: piu' corte, non si scartano, e i punti di prima contano meno (js/punti.js). I numeri veri e da dove vengono: docs/FONTI.md; quanto e' difficile ognuno: test/carriera_tara.mjs
 export const CAMPIONATI = [
   { id: 'circolo', breve: 'Circolo', nome: 'Circolo di Torbole', titolo: 'Campione del circolo', giorni: [3], vento: [7, 12], percorsi: ['bastone'], luogo: 'garda', altri: ['greta', 'elia', 'tommaso', 'bianca', 'matteo'], forza: .3, sale: 3, pubblico: 1 },
   { id: 'zonale', breve: 'Zonale', nome: 'Campionato Zonale', titolo: 'Campione zonale', giorni: [2, 2], vento: [8, 15], percorsi: ['bastone'], luogo: 'garda', altri: ['greta', 'tommaso', 'bianca', 'sofie', 'matteo', 'luca'], forza: .7, sale: 3, pubblico: 1 },
   { id: 'italiano', breve: 'Italiano', nome: 'Campionato Italiano', titolo: 'Campione italiano', giorni: [2, 2, 1], vento: [10, 18], percorsi: ['bastone', 'trapezio'], luogo: 'garda', altri: ['greta', 'tommaso', 'bianca', 'jonas', 'luca', 'matteo', 'nina', 'elia'], forza: 1, sale: 3, pubblico: 2 },
-  { id: 'europeo', breve: 'Europeo', nome: 'Campionato Europeo', titolo: 'Campione europeo', giorni: [2, 2, 2], vento: [8, 19], percorsi: ['bastone', 'trapezio'], luogo: 'corrente', altri: ['jonas', 'freya', 'greta', 'nina', 'luca', 'sofie', 'tommaso', 'matteo', 'bianca'], forza: 1.4, sale: 5, pubblico: 2, medal: ['49er'] },
-  { id: 'mondiale', breve: 'Mondiale', nome: 'Campionato del Mondo', titolo: 'Campione del mondo', giorni: [2, 2, 2, 2], vento: [9, 21], percorsi: ['bastone', 'trapezio'], luogo: 'oceano', altri: ['jonas', 'freya', 'greta', 'nina', 'luca', 'sofie', 'tommaso', 'matteo', 'bianca', 'elia'], forza: 1.8, sale: 0, pubblico: 3, medal: ['49er'] },
+  { id: 'europeo', breve: 'Europeo', nome: 'Campionato Europeo', titolo: 'Campione europeo', giorni: [2, 2, 2], vento: [8, 19], percorsi: ['bastone', 'trapezio'], luogo: 'sanfrancisco', altri: ['jonas', 'freya', 'greta', 'nina', 'luca', 'sofie', 'tommaso', 'matteo', 'bianca'], forza: 1.4, sale: 5, pubblico: 2 },
+  { id: 'mondiale', breve: 'Mondiale', nome: 'Campionato del Mondo', titolo: 'Campione del mondo', giorni: [2, 2, 2, 2], vento: [9, 21], percorsi: ['bastone', 'trapezio'], luogo: 'nazare', altri: ['jonas', 'freya', 'greta', 'nina', 'luca', 'sofie', 'tommaso', 'matteo', 'bianca', 'elia'], forza: 1.8, sale: 0, pubblico: 3, finale: ['49er'] },
 ];
-export const quante = k => CAMPIONATI[k].giorni.reduce((a, b) => a + b, 0), CHIAVI = ['29er:solo', '29er:due', '49er:solo', '49er:due'];
+export const quante = k => CAMPIONATI[k].giorni.reduce((a, b) => a + b, 0), CHIAVI = ['29er:solo', '29er:due', '49er:solo', '49er:due'], DIVISO = 2.25;
+// dopo quante prove comincia la finale, 0 se non c'e'
+export const finale = (k, barca) => (CAMPIONATI[k].finale?.includes(barca) ? quante(k) - CAMPIONATI[k].giorni.at(-1) : 0);
 const TELEFONO = [4, 4, 5, 6, 7]; // quanti avversari su uno schermo a tocco: il processore e' piu' piccolo
 // Fino a che vento si corre: la classe 29er non parte sopra i 25 nodi di media o i 30 di raffica, 22 col mare grosso (docs/FONTI.md). Qui si resta sotto
 export const MASSIMO = 25, RAFFICA = 30;
@@ -21,6 +23,8 @@ export const MASSIMO = 25, RAFFICA = 30;
 export const dado = seme => { let a = seme >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const mischia = (...L) => L.reduce((h, x) => Math.imul(h ^ (x + 0x9E3779B9 + (h << 6) + (h >>> 2)), 0x5BD1E995) >>> 0, 0x1F2E3D4C);
 const tondo = (v, p) => Math.round(Math.round(v / p) * p * 100) / 100, fra = (T, v) => { let i = 0; while (i < T.length - 2 && T[i + 1][0] < v) i++; const [a, p] = T[i], [b, q] = T[i + 1]; return p + (q - p) * Math.min(1, Math.max(0, (v - a) / (b - a))); };
+// La marea dove c'e' corrente: due prove di fila la trovano quasi uguale, un altro giorno e' un'altra. Un giro intero dura dodici ore e mezza: otto passi da un'ora e mezza, cala, sta ferma, cresce, sta ferma
+const MAREA = ['calante', 'calante', 'calante', 'stanca', 'crescente', 'crescente', 'crescente', 'stanca'], CORRENTE = ['sanfrancisco'], CORTA = .62; // CORTA: le prove di finale, una dozzina di minuti dal vero invece di venticinque
 // Metri fino alla boa di bolina: piu' vento, piu' lontana, che e' quello che fa il comitato. Con questi un bravo ci mette quattro minuti, o cinque con poca aria (misurati: test/carriera_tara.mjs)
 const LUNGO = { '29er': [[7, 140], [9, 160], [11, 200], [14, 250], [17, 280], [21, 300]], '49er': [[7, 160], [9, 200], [11, 250], [14, 300], [17, 330], [21, 360]] };
 
@@ -29,17 +33,17 @@ const LUNGO = { '29er': [[7, 140], [9, 160], [11, 200], [14, 250], [17, 280], [2
 // Il giorno ha il suo vento: la prima prova si corre mentre entra, le altre con un nodo o due in piu', come fa l'Ora. Un campionato non e' mai tutto di poco vento: il primo giorno e l'ultimo stanno in parti diverse della fascia
 export function calendario(k, seme, barca = '29er') {
   const Z = CAMPIONATI[k], c = dado(mischia(seme, k)), G = Z.giorni, [a, b] = Z.vento, parte = G.map((_, i) => (i + .15 + .7 * c()) / G.length); for (let i = parte.length - 1; i > 0; i--) { const j = Math.floor(c() * (i + 1)); [parte[i], parte[j]] = [parte[j], parte[i]]; }
-  const L = []; G.forEach((n, g) => { const base = a + (b - a) * parte[g], cresce = .6 + 1.4 * c(), raffiche = c(), salti = c(); for (let i = 0; i < n; i++) {
-    const kn = Math.round(Math.min(b, Math.max(a, base + cresce * (i - (n - 1) / 2) + (c() - .5) * 1.2))), gust = Math.min(tondo(.15 + .17 * raffiche + .05 * c(), .05), Math.floor((RAFFICA / kn - 1) * 20) / 20), P = Z.percorsi, percorso = P[P.length > 1 && (L.length + (seme & 1)) % 3 === 2 ? 1 : 0];
-    L.push({ giorno: g, percorso, luogo: Z.luogo, pubblico: Z.pubblico, len: tondo(fra(LUNGO[barca] || LUNGO['29er'], kn), 10), laps: 1, seed: 1 + Math.floor(c() * 99998), wind: { mean: kn, gust, gustFreq: tondo(.35 + .2 * raffiche, .05), lull: tondo(.15 + .15 * c(), .05), lullFreq: tondo(.25 + .15 * c(), .05), shift: Math.round(3 + 5 * salti), waves: tondo(Math.min(.7, .12 + kn * .03), .05) } }); } });
-  if (Z.medal?.includes(barca)) Object.assign(L[L.length - 1], { medal: true, percorso: 'bastone' }); return L;
+  const L = [], F = finale(k, barca); G.forEach((n, g) => { const onda = Math.floor(c() * 8), base = a + (b - a) * parte[g], cresce = .6 + 1.4 * c(), raffiche = c(), salti = c(); for (let i = 0; i < n; i++) {
+    const kn = Math.round(Math.min(b, Math.max(a, base + cresce * (i - (n - 1) / 2) + (c() - .5) * 1.2))), gust = Math.min(tondo(.15 + .17 * raffiche + .05 * c(), .05), Math.floor((RAFFICA / kn - 1) * 20) / 20), P = Z.percorsi, corta = F && L.length >= F, percorso = P[P.length > 1 && !corta && (L.length + (seme & 1)) % 3 === 2 ? 1 : 0];
+    L.push({ giorno: g, percorso, luogo: Z.luogo, ...(CORRENTE.includes(Z.luogo) ? { marea: MAREA[(onda + i) % 8] } : null), pubblico: Z.pubblico, ...(corta ? { finale: L.length - F + 1 } : null), len: tondo(fra(LUNGO[barca] || LUNGO['29er'], kn) * (corta ? CORTA : 1), 10), laps: 1, seed: 1 + Math.floor(c() * 99998), wind: { mean: kn, gust, gustFreq: tondo(.35 + .2 * raffiche, .05), lull: tondo(.15 + .15 * c(), .05), lullFreq: tondo(.25 + .15 * c(), .05), shift: Math.round(3 + 5 * salti), waves: tondo(Math.min(.7, .12 + kn * .03), .05) } }); } });
+  return L;
 }
 
 // ---------- una prova scritta in poche lettere ----------
 // '30142' l'ordine d'arrivo: 0 sono io, 1, 2... gli avversari nell'ordine in cui si sono iscritti; dopo il trattino chi un posto non ce l'ha: '3142-0R' io ritirato. R ritirato, D non arrivato, S mai partito, O partito prima e mai rientrato
 const SIGLE = { R: 'RET', D: 'DNF', S: 'DNS', O: 'OCS' }, C36 = '0123456789abcdefghijklmnopqrstuvwxyz', LETTERA = Object.fromEntries(Object.entries(SIGLE).map(([k, v]) => [v, k]));
 export const scriviProva = ({ arrivi, sigle = {} }) => arrivi.map(i => C36[i]).join('') + (Object.keys(sigle).length ? '-' + Object.entries(sigle).map(([i, s]) => C36[i] + (LETTERA[s] || 'R')).join('') : '');
-export function leggiProva(t, medal) { const [a, b = ''] = t.split('-'), sigle = {}; for (let i = 0; i < b.length; i += 2) sigle[C36.indexOf(b[i])] = SIGLE[b[i + 1]]; return { arrivi: [...a].map(x => C36.indexOf(x)), sigle, ...(medal ? { vale: 2, resta: true } : null) }; }
+export function leggiProva(t) { const [a, b = ''] = t.split('-'), sigle = {}; for (let i = 0; i < b.length; i += 2) sigle[C36.indexOf(b[i])] = SIGLE[b[i + 1]]; return { arrivi: [...a].map(x => C36.indexOf(x)), sigle }; }
 // una prova buona ha dentro tutte le barche, una volta sola ognuna
 const provaBuona = (t, n) => { if (typeof t !== 'string' || !/^[0-9a-z]*(-([0-9a-z][RDSO])+)?$/.test(t)) return false; const { arrivi, sigle } = leggiProva(t), L = [...arrivi, ...Object.keys(sigle).map(Number)]; return L.length === n && new Set(L).size === n && L.every(i => i >= 0 && i < n); };
 
@@ -59,8 +63,8 @@ export function pulita(x, barca = '29er', seme = 1) {
 // ---------- le regole ----------
 export const finito = (s, k) => s.c[k].a.length > 0 && s.c[k].p.length >= quante(k);
 // la classifica del campionato k com'e' adesso, come la vuole js/tabellone.js: n 0 sono io
-export function tabella(s, k, barca, noi) { const c = s.c[k], G = calendario(k, mischia(s.seme, c.e), barca); return { finito: finito(s, k), eq: [{ n: 0, nomi: [noi], l: -1 }, ...c.a.map((id, i) => ({ n: i + 1, nomi: [PERSONE.find(p => p.id === id).nome], l: 6 + PERSONE.findIndex(p => p.id === id), id }))], prove: c.p.map((t, j) => leggiProva(t, G[j].medal)) }; }
-const righe = (s, k, barca) => { const t = tabella(s, k, barca, ''); return classifica(t.eq.map(e => e.n), t.prove, { scarti: SCARTI }); };
+export function tabella(s, k, barca, noi) { const c = s.c[k], F = finale(k, barca); return { finito: finito(s, k), ...(F ? { finale: { dopo: F, per: DIVISO } } : null), eq: [{ n: 0, nomi: [noi], l: -1 }, ...c.a.map((id, i) => ({ n: i + 1, nomi: [PERSONE.find(p => p.id === id).nome], l: 6 + PERSONE.findIndex(p => p.id === id), id }))], prove: c.p.map(leggiProva) }; }
+const righe = (s, k, barca) => { const t = tabella(s, k, barca, ''); return classifica(t.eq.map(e => e.n), t.prove, { scarti: SCARTI, finale: t.finale }); };
 export const posto = (s, k, barca) => righe(s, k, barca).find(r => r.id === 0).posto;
 // col posto di questa edizione, se e' finita, si apre il prossimo?
 const passa = (s, k, barca) => finito(s, k) && posto(s, k, barca) <= soglia(k, s.c[k].a.length + 1);

@@ -1010,7 +1010,6 @@ export default {
 "Classifica": "순위",
 "Ricomincia il campionato": "선수권 다시 시작",
 "Ricominciare davvero?": "정말 다시 시작할까요?",
-"Medal Race": "메달 레이스",
 "Ritirati": "기권하기",
 "Ritirato": "기권",
 "{0}º posto": "종합 {0}위",
@@ -1022,4 +1021,10 @@ export default {
 "Bastone": "윈드워드-리워드",
 "Trapezio": "사다리꼴 코스",
 "Garda": "가르다 호수",
+"Finale {0} di {1}": "결승 {1}레이스 중 {0}번째",
+"San Francisco": "샌프란시스코",
+"marea calante": "썰물",
+"marea crescente": "밀물",
+"marea stanca": "정조",
+"Punti di prima divisi per {0}": "이전 점수를 {0}(으)로 나눈 값",
 };

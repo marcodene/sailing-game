@@ -1010,7 +1010,6 @@ export default {
 "Classifica": "順位",
 "Ricomincia il campionato": "選手権を最初からやり直す",
 "Ricominciare davvero?": "本当にやり直しますか？",
-"Medal Race": "メダルレース",
 "Ritirati": "リタイアする",
 "Ritirato": "リタイア",
 "{0}º posto": "総合{0}位",
@@ -1022,4 +1021,10 @@ export default {
 "Bastone": "上下コース",
 "Trapezio": "台形コース",
 "Garda": "ガルダ湖",
+"Finale {0} di {1}": "決勝 第{0}レース（全{1}レース）",
+"San Francisco": "サンフランシスコ",
+"marea calante": "下げ潮",
+"marea crescente": "上げ潮",
+"marea stanca": "潮止まり",
+"Punti di prima divisi per {0}": "それまでの得点を{0}で割った値",
 };

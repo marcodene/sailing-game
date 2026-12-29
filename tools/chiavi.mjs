@@ -20,7 +20,7 @@ export async function chiavi() {
     if (/\/(ai|aiuto|lezione|physics|filetti|main|ui|session|wind|flotta|danni|urti|duo\w*|schermi|rete|automatici|sfide\w*|carrieraui)\.js$/.test(f)) for (const l of s.matchAll(lit)) { const t = puli(l[1] ?? l[2]); if (testo(t)) add(t, f); }
   }
   for (const m of fs.readFileSync(path.join(R, 'js/personaggi.js'), 'utf8').matchAll(/\briga: '((?:[^'\\\n]|\\.)*)'/g)) add(puli(m[1]), 'js/personaggi.js'); // degli avversari si traduce la riga che li racconta: nomi e nazioni no
-  for (const m of fs.readFileSync(path.join(R, 'js/carriera.js'), 'utf8').matchAll(/\b(?:breve|nome|titolo): '((?:[^'\\\n]|\\.)*)'/g)) add(puli(m[1]), 'js/carriera.js'); add('{0} a {1}', 'js/carrieraui.js'); // i campionati: il nome intero, quello corto e chi li vince; il bilancio col rivale, che ha una lettera sola
+  for (const m of fs.readFileSync(path.join(R, 'js/carriera.js'), 'utf8').matchAll(/\b(?:breve|nome|titolo): '((?:[^'\\\n]|\\.)*)'/g)) add(puli(m[1]), 'js/carriera.js'); for (const t of ['{0} a {1}', 'marea calante', 'marea crescente', 'marea stanca']) add(t, 'js/carrieraui.js'); // i campionati: il nome intero, quello corto e chi li vince; il bilancio col rivale, che ha una lettera sola
   const h = fs.readFileSync(R + '/index.html', 'utf8'); for (const m of h.matchAll(/data-t[^>]*>([^<]+)</g)) add(m[1], 'index.html'); for (const m of h.matchAll(/(?:aria-label|title)="([^"]+)"/g)) add(m[1], 'index.html');
   for (const [t, d] of [...K]) { const v = touchy(t); if (v !== t && !K.has(v)) K.set(v, new Set([...d, 'tocco'])); } return K;
 }
