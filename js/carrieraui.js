@@ -1,11 +1,11 @@
 // La carriera a schermo. Nel menu: i cinque campionati in fila e che prova viene adesso. Dopo ogni prova: l'ordine d'arrivo, la classifica del campionato, e alla fine che cosa si e' aperto. Il DOM nasce qui; in main.js ci sono solo i ganci. Le regole stanno in js/carriera.js, i punti in js/punti.js, il foglio della classifica in js/tabellone.js
 import { $ } from './ui.js';
-import { T, num } from './lingua.js';
+import { T } from './lingua.js';
 import { tinte } from './flotta.js';
 import { PERSONE } from './personaggi.js';
 import { tabellone } from './tabellone.js';
 import { SCARTI } from './punti.js';
-import { CAMPIONATI, apri, aperti, prossima, parti, segna, finito, posto, migliore, superato, soglia, quante, tabella, bilancio, ricomincia } from './carriera.js';
+import { CAMPIONATI, apri, aperti, prossima, parti, segna, finito, migliore, superato, soglia, quante, tabella, bilancio, ricomincia } from './carriera.js';
 const E = (tag, cl, testo, ...figli) => { const e = document.createElement(tag); if (cl) e.className = cl; if (testo != null) e.textContent = testo; e.append(...figli); return e; }, B = (t, f, cl) => { const b = E('button', cl, T(t)); b.type = 'button'; b.onclick = f; return b; };
 const PERCORSI = { bastone: 'Bastone', trapezio: 'Trapezio', slalom: 'Slalom' }, LUOGHI = { garda: 'Garda' }; // i nomi che si leggono; quelli dei posti nuovi li sa js/luoghi.js
 const CHIUSO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="currentColor"/></svg>';
@@ -34,12 +34,12 @@ export class CarrieraUI {
   // accanto al rivale, nella classifica: chi e' stato davanti all'altro piu' volte, contando tutta la carriera
   nota(r) { const s = this.s; if (!r.id || r.id === 0) return null; const id = PERSONE[r.l - 6]?.id; if (!id || id !== s.riv) return null; const [a, b] = bilancio(s, id); return T('{0} a {1}', a, b); }
   // sopra a «Salpa»: che prova e', dove, e che vento fa
-  riga() { const { j, n, gara: g } = this.prova(), w = g.wind; return [g.medal ? 'Medal Race' : T('Prova {0} di {1}', j + 1, n), T(this.a.luogo?.(g.luogo) || LUOGHI[g.luogo] || LUOGHI.garda), T(PERCORSI[g.percorso] || PERCORSI.bastone), T('{0} nodi', w.mean), T('raffiche +{0}%', Math.round(w.gust * 100))].join(' · '); }
+  riga() { const { j, n, gara: g } = this.prova(), w = g.wind; return [g.medal ? T('Medal Race') : T('Prova {0} di {1}', j + 1, n), T(this.a.luogo?.(g.luogo) || LUOGHI[g.luogo] || LUOGHI.garda), T(PERCORSI[g.percorso] || PERCORSI.bastone), T('{0} nodi', w.mean), T('raffiche +{0}%', Math.round(w.gust * 100))].join(' · '); }
 
   // ---------- in acqua ----------
   // vento, percorso, posto e avversari li dice il calendario; aiuti, ruolo e compagno restano quelli scelti da chi gioca
   opzioni(base) { const { k, gara: g, avversari } = this.prova(); return { ...base, mode: 'regata', wind: { ...g.wind }, seed: g.seed, len: g.len, laps: g.laps, percorso: g.percorso, luogo: g.luogo, pubblico: g.pubblico, rival: CAMPIONATI[k].forza, avversari: [...avversari] }; }
-  parte(S) { const P = parti(this.s, this.k, this.barca, this.a.tocco); this.a.store(); this.S = S; S.carriera = { ...P, s: this.s, barca: this.barca, nomi: T(S.duo ? 'Voi' : 'Tu') }; S.say(P.gara.medal ? 'Medal Race' : T('Prova {0} di {1}', P.j + 1, P.n), 2, 3); }
+  parte(S) { const P = parti(this.s, this.k, this.barca, this.a.tocco); this.a.store(); this.S = S; S.carriera = { ...P, s: this.s, barca: this.barca, nomi: T(S.duo ? 'Voi' : 'Tu') }; S.say(P.gara.medal ? T('Medal Race') : T('Prova {0} di {1}', P.j + 1, P.n), 2, 3); }
   // una prova di campionato non si ricomincia: chi la lascia si e' ritirato
   pausa(aperta) { const c = !!this.a.S()?.carriera; $('pmenu').classList.toggle('ritiro', c); if (!c || !aperta) { $('plez').hidden = false; return; } $('pagain').hidden = $('plez').hidden = true; $('pmenu').textContent = T('Ritirati'); }
   ritirati() { const S = this.a.S(); S.flotta.ritira(S.io); S.over = { ritiro: true, time: null, caps: S.stats.caps }; $('pause').hidden = true; }
@@ -51,12 +51,12 @@ export class CarrieraUI {
   // L'ordine d'arrivo, ogni volta che cambia. Chi e' ancora in acqua tiene per adesso il posto che ha; quando sono arrivati tutti e' quello vero. Si mette da parte subito: se la pagina si chiude la prova e' corsa
   arrivi(L, aperta) {
     const { P, o } = this, n = q => 1 + P.avversari.indexOf(PERSONE.find(p => p.nome === q.nome)?.id), arrivi = [], sigle = {}; for (const q of L) { if (q.io) { if (o.time) arrivi.push(0); else sigle[0] = o.late ? 'DNF' : 'RET'; } else if (q.t !== null || aperta && !q.via) arrivi.push(n(q)); else sigle[n(q)] = q.via ? 'RET' : 'DNF'; }
-    this.E = segna(P.s, P.k, P.j, { arrivi, sigle }, P.barca); this.a.store(); this.scrivi();
+    this.mio = o.time ? 1 + arrivi.indexOf(0) : 0; this.E = segna(P.s, P.k, P.j, { arrivi, sigle }, P.barca); this.a.store(); this.scrivi();
   }
   scrivi() {
-    const { P, o, E: R } = this, Z = CAMPIONATI[P.k], i = o.time ? 1 + $('eclas').querySelectorAll('li').length - [...$('eclas').querySelectorAll('li')].reverse().findIndex(l => l.classList.contains('io')) - 1 : 0, campione = R.fine && R.posto === 1 && P.k === CAMPIONATI.length - 1;
-    $('etit').textContent = R.fine ? campione ? T('Campione del mondo') : T('{0}º posto', R.posto) : o.ritiro ? T('Ritirato') : o.late ? T('Tempo scaduto') : o.albero ? T('Albero rotto') : i > 2 ? T('Arrivato {0}º', i) : T(i === 1 ? 'Primo al traguardo' : 'Arrivato secondo');
-    const L = [R.fine ? T(Z.nome) : T(Z.nome) + ', ' + (P.gara.medal ? 'Medal Race' : T('Prova {0} di {1}', P.j + 1, P.n).toLowerCase())]; if (R.sale) L.push(T('Si apre: {0}', T(CAMPIONATI[P.k + 1].nome))); if (R.rivale) L.push(T('Rivale della stagione: {0}', PERSONE.find(p => p.id === R.rivale).nome)); $('etxt').textContent = L.join('. ');
+    const { P, o, E: R } = this, Z = CAMPIONATI[P.k], i = this.mio;
+    $('etit').textContent = R.fine ? R.posto === 1 ? T(Z.titolo) : T('{0}º posto', R.posto) : o.ritiro ? T('Ritirato') : o.late ? T('Tempo scaduto') : o.albero ? T('Albero rotto') : i > 2 ? T('Arrivato {0}º', i) : T(i === 1 ? 'Primo al traguardo' : 'Arrivato secondo');
+    const L = [R.fine ? T(Z.nome) : T(Z.nome) + ' · ' + (P.gara.medal ? T('Medal Race') : T('Prova {0} di {1}', P.j + 1, P.n))]; if (R.sale) L.push(T('Si apre: {0}', T(CAMPIONATI[P.k + 1].nome))); if (R.rivale) L.push(T('Rivale della stagione: {0}', PERSONE.find(p => p.id === R.rivale).nome)); $('etxt').textContent = L.join('. ');
     this.bach.replaceChildren(this.foglio(P.k)); const b = $('ebtn').firstElementChild; if (b) b.textContent = this.nome();
   }
   nome() { const R = this.E; return T(R?.fine ? 'Avanti' : 'Prossima prova'); }
