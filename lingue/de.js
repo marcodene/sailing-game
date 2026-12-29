@@ -1036,8 +1036,8 @@ export default {
 "Garda": "Gardasee",
 "Finale {0} di {1}": "Finale {0} von {1}",
 "San Francisco": "San Francisco",
-"marea calante": "Ebbe",
-"marea crescente": "Flut",
+"marea calante": "ablaufendes Wasser",
+"marea crescente": "auflaufendes Wasser",
 "marea stanca": "Stauwasser",
 "Punti di prima divisi per {0}": "Bisherige Punkte geteilt durch {0}",
 "La mia barca": "Mein Boot",
@@ -1114,4 +1114,7 @@ export default {
 "Onde giganti": "Riesenwellen",
 "Cambio": "Wechsel",
 "Vai!": "Los!",
+"corrente migliore a destra, dov’era {0}": "rechts bessere Strömung, wo {0} war",
+"corrente migliore a sinistra, dov’era {0}": "links bessere Strömung, wo {0} war",
+"corrente migliore dov’era {0}": "bessere Strömung, wo {0} war",
 };

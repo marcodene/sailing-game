@@ -1114,4 +1114,7 @@ export default {
 "Onde giganti": "巨大波",
 "Cambio": "交代",
 "Vai!": "ゴー！",
+"corrente migliore a destra, dov’era {0}": "右は潮がよかった、{0} がいた側",
+"corrente migliore a sinistra, dov’era {0}": "左は潮がよかった、{0} がいた側",
+"corrente migliore dov’era {0}": "{0} のいた所は潮がよかった",
 };

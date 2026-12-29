@@ -1,7 +1,7 @@
 // Una regata in rete vista da questa pagina: la mia barca e, se tocca a me (guida), quelle dei computer si muovono qui; le altre sono fantasmi (fantasma.js).
 // Tutto cammina sul passo comune (1/120 s contati dal via). Nessun codice grafico: si prova anche senza browser.
 import { Boat, DT, DEG as D } from '../physics.js';
-import { Computer, schiera } from '../ai.js';
+import { Computer } from '../ai.js'; import { aMonte } from '../stratega.js';
 import { Session } from '../session.js';
 import { Flotta, Altra } from '../flotta.js';
 import { urto, ostacoli } from '../urti.js';
@@ -50,7 +50,7 @@ export class FlottaRete extends Flotta {
   // stessa barca di partenza su tutte le pagine. In una sfida e' quella di quando la si fa da soli, danni compresi e uguale per tutti: se no medaglie e record non direbbero la stessa cosa
   prepara(b, n, passo) { const g = this.gioco; b.t = b.t0 = passo * DT; b.dn.on = !!g || this.conf.danni; b.dn.nome = n; b.dn.forza = .94 + .12 * ((g ? g.o.seed * 7919 % 97 : (this.seme * 7919 + n * 131) % 97) / 97); }
   aggiungi(d) {
-    const S = this.S, a = this.a, [x, y] = d.dove || S.race.pt(...(this.libera ? LARGO[d.posto] : schiera(d.posto, S.o.wind?.mean ?? 12, 1, S.b.scheda))), r = new Boat({ scheda: S.b.scheda, x, y, psi: (180 - 58) * D, u: .8 }); r.TWA = 58 * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.scie = this.scie; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.cmd.cun = r.cun = a.cun; r.inAttesa(S.b.w.tws); this.prepara(r, d.n, this.passo);
+    const S = this.S, a = this.a, qui = this.libera ? { p: S.race.pt(...LARGO[d.posto]), gradi: 58 } : S.race.posto(d.posto, S.ventoVia, 1, S.b.scheda), [x, y] = d.dove || (this.libera ? qui.p : aMonte(S.race, qui.p, S.o.count ?? 30)), r = new Boat({ scheda: S.b.scheda, x, y, psi: (180 - qui.gradi) * D, u: .8 }); r.TWA = qui.gradi * D; r.cmd.main = r.sMain = 0; r.cmd.jib = r.sJib = .1; r.holder = 'crew'; r.scie = this.scie; r.cmd.out = r.out = a.out; r.cmd.vang = r.vang = a.vang; r.cmd.cun = r.cun = a.cun; r.inAttesa(S.b.w.tws); this.prepara(r, d.n, this.passo);
     const q = new Altra({ id: d.n, nome: d.nome, b: r, e: S.race.entrant(r), k: d.posto, livrea: d.livrea, aspetto: d.aspetto }); q.computer = d.n >= COMPUTER; this.altri.push(q); if (q.computer && this.guido) this.prendi(q); else q.fantasma = new Fantasma(r, this.gioco ? this.vento(d.posto) : S.field, S.waves, this.passo); return q;
   }
   // questa pagina prende il timone di una barca al computer: all'inizio, o quando chi comandava se n'e' andato
@@ -133,7 +133,7 @@ export class FlottaRete extends Flotta {
   // un computer senza timone, senza albero o pieno d'acqua, o la mia barca senza albero: lo dice il servitore a tutti, e allora la barca esce dal lago
   ritira(q) { if (q.ritirata || q.e.done) return; q.ritirata = true; this.dico({ t: 'ritiro', n: q.id }); }
   // la linea si guarda dieci volte al secondo, e due barche vicine arriverebbero insieme: da quanto si e' gia' andati oltre si risale al momento, al centesimo. Appena presa da un altro puo' averla passata da qualche secondo
-  arriva(q) { const b = q.b, largo = this.passo - (q.e.ripresa ?? -1e9) < 30 ? 4 : .1, R = this.S.race, [a] = R.ar(b.x, b.y), s = Math.sin(b.psi), c = Math.cos(b.psi), v = b.v * Math.cos(b.phi), su = (b.u * s + v * c) * R.up[0] + (b.u * c - v * s) * R.up[1]; q.e.time = Math.round((q.e.time - (su > .1 ? Math.min(largo, Math.max(0, a / su)) : 0)) * 100) / 100; this.dico({ t: 'arrivo', n: q.id, tempo: q.e.time }); }
+  arriva(q) { const b = q.b, largo = this.passo - (q.e.ripresa ?? -1e9) < 30 ? 4 : .1, R = this.S.race, [a] = R.ar(b.x, b.y), s = Math.sin(b.psi), c = Math.cos(b.psi), v = b.v * Math.cos(b.phi), su = (b.u * s + v * c + (b.w.cx || 0)) * R.up[0] + (b.u * c - v * s + (b.w.cy || 0)) * R.up[1]; q.e.time = Math.round((q.e.time - (su > .1 ? Math.min(largo, Math.max(0, a / su)) : 0)) * 100) / 100; this.dico({ t: 'arrivo', n: q.id, tempo: q.e.time }); }
   // chi sta dietro a chi: gli arrivati nell'ordine del servitore, gli altri per strada fatta
   classifica() { if (this.gioco) return this.inTesta(); const o = q => { const i = this.arrivi.findIndex(a => a.n === q.id); return i < 0 ? -1 : 1e6 - i; }; return this.tutti.map(q => [Math.max(o(q), -1), this.strada(q.e), q]).sort((p, q) => q[0] - p[0] || q[1] - p[1]).map(p => p[2]); }
 
@@ -171,5 +171,5 @@ export class FlottaRete extends Flotta {
 }
 // la partita: come una regata normale, con vento, percorso e seme decisi dalla stanza. o: ruolo, aiuti e preferenze di chi gioca
 export function garaRete(filo, m, o) {
-  const io = miaBarca(m.barche, filo.io); o = { ...o, aspetto: io.aspetto || '' }; if (inDue(io)) o = { ...o, umani: null, role: io.eq[0] === filo.io ? 'timoniere' : 'prodiere', compagno: true }; const gioco = giocoDi(m.conf); if (gioco) { const q = opzioni(gioco.id, { ...o, corsia: io.posto }), S = new Session({ ...q, rival: null, field: ventoIn(gioco, io.posto, q.wind, q.seed), flotta: (S, a) => new FlottaRete(S, { filo, S: m }, a) }); S.flotta.allinea(); return S; } const libera = m.conf.tipo === 'libera'; return new Session({ ...o, mode: libera ? 'libera' : 'regata', rival: null, barca: m.conf.barca, seed: m.seme, wind: m.conf.vento, len: m.conf.len, laps: m.conf.laps, danni: m.conf.danni, count: -(filo.passo(m.via) ?? 0) * DT, griglia: libera ? LARGO[io.posto] : schiera(io.posto, m.conf.vento?.mean ?? 12, 1, scheda(m.conf.barca)), dove: io.dove, flotta: (S, a) => new FlottaRete(S, { filo, S: m }, a) });
+  const io = miaBarca(m.barche, filo.io); o = { ...o, aspetto: io.aspetto || '' }; if (inDue(io)) o = { ...o, umani: null, role: io.eq[0] === filo.io ? 'timoniere' : 'prodiere', compagno: true }; const gioco = giocoDi(m.conf); if (gioco) { const q = opzioni(gioco.id, { ...o, corsia: io.posto }), S = new Session({ ...q, rival: null, field: ventoIn(gioco, io.posto, q.wind, q.seed), flotta: (S, a) => new FlottaRete(S, { filo, S: m }, a) }); S.flotta.allinea(); return S; } const libera = m.conf.tipo === 'libera'; return new Session({ ...o, mode: libera ? 'libera' : 'regata', rival: null, barca: m.conf.barca, seed: m.seme, wind: m.conf.vento, luogo: m.conf.luogo, marea: m.conf.marea, len: m.conf.len, laps: m.conf.laps, danni: m.conf.danni, count: -(filo.passo(m.via) ?? 0) * DT, griglia: libera ? LARGO[io.posto] : null, posto: io.posto, dove: io.dove, flotta: (S, a) => new FlottaRete(S, { filo, S: m }, a) });
 }

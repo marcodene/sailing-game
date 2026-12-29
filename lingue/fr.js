@@ -1114,4 +1114,7 @@ export default {
 "Onde giganti": "Vagues géantes",
 "Cambio": "Relais",
 "Vai!": "Vas-y !",
+"corrente migliore a destra, dov’era {0}": "meilleur courant à droite, où était {0}",
+"corrente migliore a sinistra, dov’era {0}": "meilleur courant à gauche, où était {0}",
+"corrente migliore dov’era {0}": "meilleur courant où était {0}",
 };

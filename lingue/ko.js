@@ -1038,7 +1038,7 @@ export default {
 "San Francisco": "샌프란시스코",
 "marea calante": "썰물",
 "marea crescente": "밀물",
-"marea stanca": "정조",
+"marea stanca": "게류",
 "Punti di prima divisi per {0}": "이전 점수를 {0}(으)로 나눈 값",
 "La mia barca": "내 배",
 "Fatto": "완료",
@@ -1114,4 +1114,7 @@ export default {
 "Onde giganti": "거대한 파도",
 "Cambio": "교대",
 "Vai!": "출발!",
+"corrente migliore a destra, dov’era {0}": "오른쪽 조류가 더 좋았음, {0} 쪽",
+"corrente migliore a sinistra, dov’era {0}": "왼쪽 조류가 더 좋았음, {0} 쪽",
+"corrente migliore dov’era {0}": "{0} 쪽 조류가 더 좋았음",
 };

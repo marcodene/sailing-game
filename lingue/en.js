@@ -1114,4 +1114,7 @@ export default {
 "Onde giganti": "Giant waves",
 "Cambio": "Changeover",
 "Vai!": "Go!",
+"corrente migliore a destra, dov’era {0}": "better current on the right, where {0} was",
+"corrente migliore a sinistra, dov’era {0}": "better current on the left, where {0} was",
+"corrente migliore dov’era {0}": "better current where {0} was",
 };

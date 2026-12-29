@@ -1036,8 +1036,8 @@ export default {
 "Garda": "Lago de Garda",
 "Finale {0} di {1}": "Final {0} de {1}",
 "San Francisco": "San Francisco",
-"marea calante": "marea bajante",
-"marea crescente": "marea creciente",
+"marea calante": "marea vaciante",
+"marea crescente": "marea entrante",
 "marea stanca": "marea parada",
 "Punti di prima divisi per {0}": "Puntos anteriores divididos por {0}",
 "La mia barca": "Mi barco",
@@ -1114,4 +1114,7 @@ export default {
 "Onde giganti": "Olas gigantes",
 "Cambio": "Relevo",
 "Vai!": "¡Ya!",
+"corrente migliore a destra, dov’era {0}": "mejor corriente a la derecha, donde estaba {0}",
+"corrente migliore a sinistra, dov’era {0}": "mejor corriente a la izquierda, donde estaba {0}",
+"corrente migliore dov’era {0}": "mejor corriente donde estaba {0}",
 };

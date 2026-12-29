@@ -17,11 +17,11 @@ const morbido = (v, l) => { const k = l * .78; return v <= k ? v : k + (l - k) *
 // La fisica va a passi di un centoventesimo di secondo. Il tempo che avanza fra l'ultimo passo e il fotogramma (h) si disegna lo stesso, con la velocita' che le barche hanno: senza, a cento fotogrammi al secondo l'acqua scorre a scatti, 8 8 8 8 16 centimetri.
 // Vale solo per il disegno: torna la funzione che rimette tutto com'era
 export function anticipa(S, h) {
-  if (!(h > 1e-5) || h > .02) return null; const onda = b => S.waves.at(b.x, b.y, b.t, W0).h; const L = [S.b, ...S.altri.map(q => q.b)].map(b => { const c = [b, b.t, b.x, b.y, b.psi, b.phi, b.pitch, b.heave, b.wave.h], s = Math.sin(b.psi), k = Math.cos(b.psi), h0 = onda(b); gente(b, h); b.t += h; b.x += (b.u * s + b.v * k) * h; b.y += (b.u * k - b.v * s) * h; b.psi += b.r * h; if (b.mode === 'sail') { b.phi += b.p * h; b.pitch += b.pitchV * h; b.heave += b.heaveV * h; } b.wave.h += onda(b) - h0; return c; });
+  if (!(h > 1e-5) || h > .02) return null; const onda = b => S.waves.at(b.x, b.y, b.t, W0).h; const L = [S.b, ...S.altri.map(q => q.b)].map(b => { const c = [b, b.t, b.x, b.y, b.psi, b.phi, b.pitch, b.heave, b.wave.h], s = Math.sin(b.psi), k = Math.cos(b.psi), h0 = onda(b); gente(b, h); b.t += h; b.x += (b.u * s + b.v * k + (b.w.cx || 0)) * h; b.y += (b.u * k - b.v * s + (b.w.cy || 0)) * h; b.psi += b.r * h; if (b.mode === 'sail') { b.phi += b.p * h; b.pitch += b.pitchV * h; b.heave += b.heaveV * h; } b.wave.h += onda(b) - h0; return c; });
   return () => { for (const [b, t, x, y, psi, phi, pitch, heave, onda] of L) { Object.assign(b, { t, x, y, psi, phi, pitch, heave }); b.wave.h = onda; gente(b, -h); } };
 }
 // lo stesso per chi e' appeso al filo o in acqua
-const gente = (b, h) => { for (const c of [b.cavo, b.cavoH]) if (c) for (let i = 0; i < 9; i++) c.p[i] += c.v[i] * h; for (const k of ['helm', 'crew']) { const u = b.uomo?.[k]; if (u) { u.x += u.vx * h; u.y += u.vy * h; } } };
+const gente = (b, h) => { const U = [b.w.cx || 0, b.w.cy || 0, 0]; for (const c of [b.cavo, b.cavoH]) if (c) for (let i = 0; i < 9; i++) c.p[i] += (c.v[i] + U[i % 3]) * h; for (const k of ['helm', 'crew']) { const u = b.uomo?.[k]; if (u) { u.x += (u.vx + U[0]) * h; u.y += (u.vy + U[1]) * h; } } }; // le loro velocita' sono nell'acqua, come quelle della barca
 
 export class Occhi {
   constructor() { this.p = V(); this.q = new THREE.Quaternion(); this.dir = V(1, 0, 0); this.e = V(); this.mx = this.my = 0; this.fermo = 9; this.io = { chi: null, dir: V(1, 0, 0), capo: .62 }; this.reset(); }

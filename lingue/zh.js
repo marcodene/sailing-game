@@ -1114,4 +1114,7 @@ export default {
 "Onde giganti": "巨浪",
 "Cambio": "交接",
 "Vai!": "出发！",
+"corrente migliore a destra, dov’era {0}": "右边水流更有利，{0} 就在那里",
+"corrente migliore a sinistra, dov’era {0}": "左边水流更有利，{0} 就在那里",
+"corrente migliore dov’era {0}": "{0} 那里水流更有利",
 };
