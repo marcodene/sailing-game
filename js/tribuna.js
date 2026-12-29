@@ -35,7 +35,7 @@ function posti(S, C, tipi, r) {
 
 export class Tribuna {
   constructor(S) {
-    this.n = quanta(S.o); const r = caso((S.o.seed || 1) * 7919 + 17), Q = QUANTI[this.n]; this.t = null; this.T = []; this.M = []; this.era = new Map(); this.fatto = {}; this.gruppi = []; if (!Q) return; const C = this.C = S.o.mode === 'regata' ? campo(S.race) : { G: [], P: [{ p: S.race.pt(0, 0), forza: 1 }], linee: [] };
+    this.n = quanta(S.sfida ? { pubblico: S.o.pubblico ?? 0 } : S.o); const r = caso((S.o.seed || 1) * 7919 + 17), Q = QUANTI[this.n]; this.t = null; this.T = []; this.M = []; this.era = new Map(); this.fatto = {}; this.gruppi = []; if (!Q) return; const C = this.C = S.o.mode === 'regata' ? campo(S.race) : { G: [], P: [{ p: S.race.pt(0, 0), forza: 1 }], linee: [] };
     this.barche = posti(S, C, Q.barche, r).map((q, i) => { const T = TIPI[q.tipo], psi = Math.PI + (r() - .5) * .6; return { ...q, id: i, k: q.tipo, casa: [q.x, q.y], vx: 0, vy: 0, psi, base: psi, gente: T.posti[0] + Math.floor(r() * (T.posti[1] - T.posti[0] + 1)), seme: r(), fase: r() * 6.28, lato: 0, calma: 9 }; });
     const R = S.luogo.id === 'garda' ? TORBOLE : S.luogo.gente || [], tot = R.length ? Q.riva : 0; this.rive = R.map(([x, y], i) => ({ id: this.barche.length + i, k: 'riva', x, y, gente: Math.round(tot / R.length * (.7 + .6 * r())), seme: r() })); this.gruppi = [...this.barche, ...this.rive]; this.vuoto = !this.gruppi.length;
   }
