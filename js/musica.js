@@ -15,7 +15,7 @@ const ORDINE = ['ora', 'via', 'molo', 'piazzata', 'vinta', 'ultima', 'peler', 'c
 export const ritardo = (dura, tutto) => { const n = Math.ceil((tutto + RIT) / FR - 1e-6), C = [[tutto, 0], [n * FR, RIT], [(n + 1) * FR, RIT], [n * FR - RIT, 0], [(n + 1) * FR - RIT, 0], [(n + 2) * FR, RIT + FR]]; return C.reduce((m, q) => (Math.abs(q[0] - dura) < Math.abs(m[0] - dura) ? q : m))[1]; };
 // com'e' andata, in una parola: vinta, piazzata o ultima. o: S.over. migliore: il tempo di oggi prima di questa regata
 export function esito(S, o, migliore = null) {
-  if (!o) return null; if (o.campione) return 'campione'; const e = o.sfida; if (e) return e.valore === null || !e.medaglia ? 'ultima' : e.medaglia > 2 ? 'vinta' : 'piazzata';
+  if (!o || o.ritiro) return null; if (o.campione) return 'campione'; const e = o.sfida; if (e) return e.valore === null || !e.medaglia ? 'ultima' : e.medaglia > 2 ? 'vinta' : 'piazzata';
   if (o.late || o.albero) return 'ultima'; if (S.giorno) return migliore && S.giorno.t < migliore ? 'vinta' : 'piazzata'; const n = 1 + (S.altri?.length || 0); return o.posto === 1 && n > 1 ? 'vinta' : n > 2 && o.posto >= n ? 'ultima' : 'piazzata';
 }
 

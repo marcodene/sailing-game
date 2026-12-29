@@ -4,9 +4,10 @@
 // Lo stesso nastro serve al replay (replay.js), e domani al fantasma del migliore, all'analisi dopo la regata e alla regata del giorno.
 import { Boat, DT } from './physics.js';
 import { scheda } from './barche/tutte.js';
-import { WindField, Waves, clamp, wrap } from './wind.js';
+import { Waves, clamp, wrap } from './wind.js';
 import { fotoGente, mettiGente, traGente } from './corpi.js';
 import { lama } from './forma.js';
+import { ventoDi } from './percorsi.js';
 
 export const VERSIONE = 1, OGNI = 4, RADE = 2, VICINO = 60; // un campione ogni quattro passi di fisica (30 al secondo); le barche lontane un campione su due; metri dalla mia barca entro cui una barca e' vicina
 const PI2 = 2 * Math.PI, GIRO = 65536 / PI2;
@@ -36,6 +37,7 @@ export const CAMPI = [
   persona('helm'), persona('crew'),
   { id: 'filoH', se: b => b.trapH > 0 || b.trapPhaseH !== 'in', vuoto: b => { b.trapH = 0; b.trapPhaseH = 'in'; b.cmd.trapH = false; }, campi: [['trapH', 'b', 1], ['trapPhaseH', 'nome'], ['cmd.trapH', 'si']] }, // il timoniere al trapezio, dove ce ne sono due
   { id: 'gara', da: 'e', se: (b, e) => !!e, campi: [['leg', 'nome'], ['lap', 'b', 255], ['pen', 'b', 255], ['ocs', 'si'], ['done', 'si']] },
+  { id: 'tappa', da: 'e', se: (b, e) => e?.k !== undefined, campi: [['k', 'b', 255]] }, // a che gamba e', nei percorsi che non sono il bastone (js/percorsi.js)
 ];
 // Quello che cambia di rado e non e' un numero solo: si fotografa quando cambia. firma: un numero che cambia con lui
 const ELENCHI = ['main', 'jib', 'gen'];
@@ -90,7 +92,7 @@ export class Registro {
     const passo = S.step; S.step = (dt, i) => { this.dentro = true; this.prima(i); try { return passo.call(S, dt, i); } finally { this.dentro = false; this.passo(S); } }; this.via = () => { delete S.step; for (const f of this.sciogli) f(); };
   }
   stacca() { this.via?.(); this.via = null; }
-  descrivi(S) { const o = this.o0; return { wind: { ...S.field.cfg }, seed: o.seed, dir: S.field.dir, corsia: [S.field.dx, S.field.dy], fasi: S.waves.c.map(c => c.p), mode: o.mode, len: o.len, laps: o.laps, role: o.role, due: !!S.duo, orologio: this.scarto0, barca: S.b.scheda.id }; }
+  descrivi(S) { const o = this.o0; return { wind: { ...S.field.cfg }, seed: o.seed, dir: S.field.dir, corsia: [S.field.dx, S.field.dy], fasi: S.waves.c.map(c => c.p), mode: o.mode, len: o.len, laps: o.laps, role: o.role, due: !!S.duo, orologio: this.scarto0, barca: S.b.scheda.id, ...(o.percorso && o.percorso !== 'bastone' ? { percorso: o.percorso } : {}) }; }
   passo(S) {
     if (this.fermo) return; this.eventi(S); if (this.n++ % OGNI) return; const t = S.b.t; if (t <= this.tU) return; // il tempo torna indietro solo in rete, quando si riprende una regata: si aspetta che ripassi da qui
     this.tU = t; this.campiona(S, t);
@@ -129,7 +131,7 @@ export class Registro {
       } }
   }
   parola(v) { const n = this.nomi.length; if (n > 254) return 0; this.nomi.push(v); this.di.set(v, n); return n; }
-  chi(k, q, t) { const tr = this.tracce[k] = { q, f: SANO, nd: 0 }; (this.tagli[k] ||= []).push({ t, id: q.id, nome: q.nome || '', livrea: q.livrea ?? null }); const f = COPIE.dn.firma(q.b); this.foto(tr, k, q.b, f, t); }
+  chi(k, q, t) { const tr = this.tracce[k] = { q, f: SANO, nd: 0 }, a = q.aspetto || (k ? '' : this.o0?.aspetto); (this.tagli[k] ||= []).push({ t, id: q.id, nome: q.nome || '', livrea: q.livrea ?? null, ...(a ? { aspetto: a } : null) }); const f = COPIE.dn.firma(q.b); this.foto(tr, k, q.b, f, t); }
   foto(tr, k, b, f, t) { tr.f = f; if (f === SANO && !this.copie.some(c => c.k === k)) return; this.copie.push({ t, k, c: COPIE.dn.copia(b) }); }
   // una boa toccata si sposta e si corica: si segna solo mentre si muove
   boe(S, t) { const O = S.race?.ost; if (!O) return; let v = 0; for (const k in O) { const o = O[k]; if ('x' in o) v += Math.abs(o.x) + Math.abs(o.y) + .2 * (Math.abs(o.vx) + Math.abs(o.vy)); } const q = v > .012; if (q || this.mosse) this.ost.push([t, q ? Object.fromEntries(Object.entries(O).filter(e => 'x' in e[1]).map(([k, o]) => [k, [o.x, o.y, o.vx, o.vy].map(x => Math.round(x * 1e3) / 1e3)])) : null]); this.mosse = q; if (this.ost.length > 3000) this.ost.splice(0, 600); }
@@ -183,6 +185,8 @@ export class Registro {
     for (let i = 0; i < n; i++) { const t = Math.min(this.a, this.da + i * passo), m = this.coppia(k, t); if (!m) continue; vede[i] = 1; this.posa(k, t, q); for (const p in P) P[p][i] = q[p]; const z = m.pa + 1, y = (z + G.ns) * 2, w = y + G.nb; C.forEach((f, j) => { o[nomi[j]][i] = f.tipo === 'n' ? D[z + f.i] / f.scala : f.tipo === 'b' ? U[y + f.i] * f.scala / 255 : f.tipo === 'a' ? D[z + f.i] / GIRO : f.tipo === 's' ? (U[y + f.i] - 128) * f.scala / 127 : f.tipo === 'nome' ? U[y + f.i] : U[w + (f.i >> 3)] >> (f.i & 7) & 1; }); }
     return { ...P, ...o, vede, n, passo, da: this.da };
   }
+  // il numero della gamba, dove il percorso ce l'ha (js/percorsi.js); se no null
+  tappa(k, t) { const m = this.coppia(k, t), { D, U, F } = this, j = F.g.findIndex(g => g.id === 'tappa'); if (!m || j < 0) return null; const q = (D[m.pa] & 0x7fff) >> 4; if (!(q >> j & 1)) return null; let z = m.pa + 1; for (let i = 0; i < j; i++) if (q >> i & 1) z += F.g[i].lung; return U[(z + F.g[j].ns) * 2]; }
   // a che punto del percorso era: 'via', 'bolina', 'poppa', 'arrivo', 'fine'; null fuori dalla regata
   gamba(k, t) { const m = this.coppia(k, t), { D, U, F } = this, j = F.g.findIndex(g => g.id === 'gara'); if (!m || j < 0) return null; const q = (D[m.pa] & 0x7fff) >> 4; if (!(q >> j & 1)) return null; let z = m.pa + 1; for (let i = 0; i < j; i++) if (q >> i & 1) z += F.g[i].lung; const G = F.g[j]; return this.nomi[U[(z + G.ns) * 2 + G.F.find(f => f.p === 'leg').i]]; }
   // la barca intera al tempo t dentro una marionetta (nuova()): dopo, chi disegna non vede differenze
@@ -201,7 +205,7 @@ export class Registro {
     b.TWA = wrap(b.w.twd - b.psi); b.aw.x = -b.AWS * Math.cos(b.AWA); b.aw.y = -b.AWS * Math.sin(b.AWA); const W = this.onde; if (W) { const FETTE = b.K.fette, NS = b.K.nf, i8 = b.K.im * 8, s = Math.sin(b.psi), c = Math.cos(b.psi), A = b.A, E = b.mo, w = b.wave, wl = b.wl = W.lungo || 0; W.fila(b.x + s * FETTE.x0, b.y + c * FETTE.x0, t, s, c, FETTE.d, NS, A, E); w.h = A[i8]; w.sx = A[i8 + 1] * s + A[i8 + 2] * c; w.sy = A[i8 + 1] * c - A[i8 + 2] * s; let l = 0, p = 0; if (wl > 0) for (let i = 0; i < NS; i++) { l += E[i * 4] / NS; p += A[i * 8 + 1] / NS; } b.pende = wl * Math.atan(l); b.monte = wl * Math.atan(p); b.mare = W; if (wl > 0) W.lunga(b.x, b.y, t, b.w0); }
     let c = null, n = 0; const L = this.copie; for (let i = 0; i < L.length && L[i].t <= t + 1e-6; i++) if (L[i].k === k) { c = L[i].c; n = i + 1; } if (b._dn !== n) { b._dn = n; COPIE.dn.rimetti(b, c, n + k * 1000); }
   }
-  // chi e' a bordo della traccia k al tempo t: { id, nome, livrea }
+  // chi e' a bordo della traccia k al tempo t: { id, nome, livrea, aspetto se ne ha scelto uno }
   nome(k, t = this.a) { const L = this.tagli[k]; if (!L) return null; let r = L[0]; for (const q of L) if (q.t <= t + 1e-6) r = q; return r; }
   // boe spostate al tempo t
   boa(t) { const L = this.ost; let a = 0, b = L.length; while (a < b) { const m = (a + b) >> 1; if (L[m][0] <= t) a = m + 1; else b = m; } return a && t - L[a - 1][0] < .2 ? L[a - 1][1] : null; }
@@ -227,7 +231,7 @@ export class Registro {
     const tr = H.K.map(k => { const c = new Uint8Array(nb); let n = 0; for (let i = 0; i < nb; i++) n += c[i] = V.byte(); const m = new Int32Array(n); for (let i = 0; i < n; i++) m[i] = V.intero(); const g = []; { let v = []; for (let i = 0; i < n; i++) { if (!(m[i] & 0x800)) continue; const l = V.intero(); if (v.length !== l) v = new Array(l).fill(0); for (let e = 0; e < l; e++) v[e] = v[e] + V.intero() | 0; g.push(v.map(x => x / 1e4)); } } const G = F.g.map((g, j) => { const L = m.reduce((a, q) => a + (q >> j & 1), 0), nb2 = (g.lung - g.ns) * 2, co = new Set(g.F.filter(f => f.tipo === 'm').map(f => f.i)), S = new Int16Array(L * g.ns), X = new Uint8Array(L * nb2); for (let s = 0; s < g.ns; s++) { let v1 = 0, v2 = 0; const lungo = co.has(s); for (let i = 0; i < L; i++) { let v = V.intero() + 2 * v1 - v2; v = lungo ? v | 0 : v << 16 >> 16; S[i * g.ns + s] = v; if (lungo) S[i * g.ns + s + 1] = v >> 16; v2 = v1; v1 = v; } if (lungo) s++; } for (let s = 0; s < nb2; s++) { let v = 0; for (let i = 0; i < L; i++) { v = v + V.byte() & 255; X[i * nb2 + s] = v; } } return { g, S, X, nb2, i: 0 }; }); return { k, c, m, G, g, i: 0, ig: 0 }; });
     let N = 2; for (let i = 0; i < nb; i++) { N++; for (const q of tr) if (q.c[i]) { const m = q.m[q.i++]; N += F.lung[m & 0x7ff] + (m & 0x800 ? 1 + 2 * q.g[q.ig++].length : 0); } } for (const q of tr) q.i = q.ig = 0; R.D = new Int16Array(N); R.U = new Uint8Array(R.D.buffer); let o = 0; for (let i = 0; i < nb; i++) { const z = o++; let n = 0; R.P[i] = z; for (const q of tr) { if (!q.c[i]) continue; n++; const m = q.m[q.i++]; R.D[o++] = q.k | (m & 0x7ff) << 4 | (m & 0x800 ? 0x8000 : 0); for (let j = 0; j < F.g.length; j++) { if (!(m >> j & 1)) continue; const G = q.G[j], ns = G.g.ns; R.D.set(G.S.subarray(G.i * ns, (G.i + 1) * ns), o); R.U.set(G.X.subarray(G.i * G.nb2, (G.i + 1) * G.nb2), (o + ns) * 2); G.i++; o += G.g.lung; } if (m & 0x800) { const p = q.g[q.ig++]; R.D[o++] = p.length; for (const x of p) { F1[0] = x; R.D[o++] = S1[0]; R.D[o++] = S1[1]; } } } R.D[z] = n; }
     R.cap = Math.max(1, nb); R.nb = nb; R.primo = 0; R.testa = o; R.nomi = H.nomi; R.forme = H.forme || []; R.aperte = []; R.di = new Map(H.nomi.map((n, i) => [n, i])); R.tagli = []; H.K.forEach((k, i) => { R.tagli[k] = H.tagli[i]; }); R.ev = H.ev; R.copie = H.copie; R.ost = H.ost; R.testo = H.testo; R.fermo = true; if (H.com) R.com = { n: H.com.n, k: H.com.L.length, L: Float64Array.from(H.com.L), gesti: H.com.g, o: H.com.o };
-    const W = H.testo; R.campo = new WindField(W.wind, W.seed, W.dir); [R.campo.dx, R.campo.dy] = W.corsia || [0, 0]; R.onde = new Waves(W.wind, W.seed, W.dir); W.fasi.forEach((f, i) => { R.onde.c[i].p = f; }); return R;
+    const W = H.testo; R.campo = ventoDi(W.percorso, W.wind, W.seed, W.dir); [R.campo.dx, R.campo.dy] = W.corsia || [0, 0]; R.onde = new Waves(W.wind, W.seed, W.dir); W.fasi.forEach((f, i) => { R.onde.c[i].p = f; }); return R;
   }
   // rifa' la partita dai comandi: crea(o) costruisce la partita vuota com'era, dopo(S, passo) si chiama a ogni passo. Per chi deve controllare un tempo
   rigioca(crea, dopo) {

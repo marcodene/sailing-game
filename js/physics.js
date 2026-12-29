@@ -14,8 +14,9 @@ import { profilo as foil } from './pale.js';
 import { avanza, rovescia } from './moto.js';
 import { S29 } from './barche/29er.js';
 import { ricava } from './scheda.js';
+import { passaggio } from './corrente.js';
 export const DT = 1 / 120;
-const D = Math.PI / 180, G = 9.81, RA = 1.225, RW = 1000, STECCATA = TIPI.steccata, GENNAKER = TIPI.gennaker;
+const D = Math.PI / 180, G = 9.81, RA = 1.225, RW = 1000, STECCATA = TIPI.steccata, GENNAKER = TIPI.gennaker, PQ = [0, 0];
 
 // I numeri del 29er coi nomi di sempre, per chi disegna solo lui. Chi calcola legge la scheda della barca che ha in mano
 export { S, DIN, sail, giuBoma };
@@ -125,7 +126,7 @@ export class Boat {
   posa(waves) { if (!waves) return; const A = this.A, FETTE = this.K.fette, NF = this.K.nf, s = Math.sin(this.psi), c = Math.cos(this.psi); let h = 0, m = 0; const E = this.mo; let l = 0; waves.fila(this.x + s * FETTE.x0, this.y + c * FETTE.x0, this.t, s, c, FETTE.d, NF, A, E); for (let i = 0; i < NF; i++) { h += A[i * 8] / NF; m += A[i * 8 + 1] / NF; l += E[i * 4] / NF; } const p0 = this.pende; this.wl = waves.lungo || 0; this.pende = this.wl * Math.atan(l); this.phi += p0 - this.pende; this.vpende = 0; this.heave = this.K.q0[0] + h; this.pitch = this.K.q0[1] + Math.atan(m) * .9; this.heaveV = this.pitchV = 0; }
 
   // di quanto pende l'acqua sotto la barca in questo momento, e quanto in fretta: serve quando lo stato arriva da un altro computer
-  pendi(waves) { const s = Math.sin(this.psi), c = Math.cos(this.psi), q = this._q || (this._q = {}), wl = this.wl = waves.lungo || 0, pe = d => { waves.lunga(this.x - (this.u * s + this.v * c) * d, this.y - (this.u * c - this.v * s) * d, this.t - d, q); return wl * Math.atan(q.pend * (waves.dx * c - waves.dy * s)); }; this.pende = pe(0); this.vpende = clamp((this.pende - pe(.05)) / .05, -3, 3); }
+  pendi(waves) { const s = Math.sin(this.psi), c = Math.cos(this.psi), q = this._q || (this._q = {}), wl = this.wl = waves.lungo || 0, cx = this.w.cx || 0, cy = this.w.cy || 0, pe = d => { waves.lunga(this.x - (this.u * s + this.v * c + cx) * d, this.y - (this.u * c - this.v * s + cy) * d, this.t - d, q); return wl * Math.atan(q.pend * (waves.dx * c - waves.dy * s)); }; this.pende = pe(0); this.vpende = clamp((this.pende - pe(.05)) / .05, -3, 3); }
 
   // tutti e due gia' sopravvento, da seduti (q: quanto in fuori, da 0 a 1) o, dove ci sono due fili, appesi
   sporgono(q, appesi) { const P = this.scheda, w = this.windSide, c = this.cmd; c.helmY = this.helmY = w * lerp(.55, P.dentroH, q); c.crewY = this.crewY = w * lerp(.3, P.dentro, q); if (!appesi) return; this.trap = this.trapH = c.trapExt = c.trapExtH = 1; this.trapPhase = this.trapPhaseH = 'out'; c.trap = c.trapH = true; }
@@ -135,7 +136,7 @@ export class Boat {
 
   step(dt, field, waves) {
     const P = this.scheda, K = this.K, NF = K.nf, SC = P.scafo, FETTE = K.fette, GAL = SC.gal, i8 = K.im * 8, i4 = K.im * 4, c = this.cmd, w = field.sample(this.x, this.y, this.t, this.w), spo = this.scie ? this.scie.su(this, w) : null; // spo: che cosa fanno al vento le altre barche (js/aria.js)
-    const sp = Math.sin(this.psi), cp = Math.cos(this.psi), A = this.A; this.mare = waves || null;
+    const sp = Math.sin(this.psi), cp = Math.cos(this.psi), A = this.A; this.mare = waves || null; if (field.corrente) this.corrente = field.corrente;
     const E = this.mo; if (waves) waves.fila(this.x + sp * FETTE.x0, this.y + cp * FETTE.x0, this.t, sp, cp, FETTE.d, NF, A, E); else { A.fill(0); E.fill(0); } { const w = this.wave; w.h = A[i8]; w.sx = A[i8 + 1] * sp + A[i8 + 2] * cp; w.sy = A[i8 + 1] * cp - A[i8 + 2] * sp; }
     this.TWA = wrap(w.twd - this.psi);
     // onde grandi: di quanto pende l'acqua sotto la barca, di lato (pende) e in avanti (monte), e quanta acqua di frangente ha addosso (fr)
@@ -298,11 +299,16 @@ export class Boat {
     const du = (X + my * this.v * this.r * .85) / mx, dv = (Yh - mx * this.u * this.r) / my;
     this.u += du * dt; this.v += dv * dt; this.r += N / Iz * dt; this.p += Kr / I * dt; this.acc = du; if (wl > 0) this.ayf += (dv + this.u * this.r - this.ayf) * Math.min(1, dt / .10);
     this.phi = wrap(this.phi + this.p * dt); this.psi = wrap(this.psi + this.r * dt * Math.max(.15, cph));
-    this.x += (this.u * sp + this.v * cp * cph) * dt; this.y += (this.u * cp - this.v * sp * cph) * dt;
+    this.x += (this.u * sp + this.v * cp * cph) * dt; this.y += (this.u * cp - this.v * sp * cph) * dt; if (this.corrente) this.portata(dt, sp, cp, cph);
     this.dist += Math.abs(this.u) * dt; this.t += dt;
     if (waves) { if (Math.round(this.t * 120) % 4 === 0) this.cavalca(dt * 4, waves, sp, cp); } else this.surf = Math.max(0, this.surf - dt);
     this.capsize(dt); this.record(dt);
   }
+
+  // L'acqua corre sul fondo e si porta dietro la barca: u e v restano quelle nell'acqua, la posizione avanza anche della corrente (js/corrente.js)
+  portata(dt, sp, cp, cf) { const w = this.w, q = passaggio(w, this.u * sp + this.v * cp * cf, this.u * cp - this.v * sp * cf, PQ); this.u += (q[0] * sp + q[1] * cp) * dt; this.v += (q[0] * cp - q[1] * sp) * dt; this.x += w.cx * dt; this.y += w.cy * dt; }
+  // quanto va sul fondo, m/s verso est e verso nord: serve dove contano boe, linea e riva. Nell'acqua ferma e' la velocita' di sempre
+  sulFondo(o = [0, 0]) { const s = Math.sin(this.psi), c = Math.cos(this.psi), l = this.v * (this.K.H ? 1 : Math.cos(this.phi)); o[0] = this.u * s + l * c + (this.w.cx || 0); o[1] = this.u * c - l * s + (this.w.cy || 0); return o; }
 
   // Lo scafo sull'acqua, fetta per fetta. Il galleggiamento spinge perpendicolare alla superficie: e' da qui, senza trucchi, che viene la spinta giu' dalla faccia dell'onda.
   // La parte dovuta alla corsa spinge perpendicolare al fondo dello scafo, e quella toglie sempre energia

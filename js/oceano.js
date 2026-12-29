@@ -9,10 +9,10 @@ export class Oceano {
   constructor() { this.t = 0; this.d = 0; this.o = { alta: 0, fase: 0, quota: 0, rompe: 0, pend: 0 }; this.rischio = 0; this.meglio = 0; this.arriva = 9; }
   // che cosa succede a tenere quella rotta: quanta acqua bianca ci arriva addosso e come la si prende. psi0: prua di adesso, P: prua voluta
   strada(b, W, P, kn, gen, twd) {
-    const o = this.o; let x = b.x, y = b.y, psi = b.psi, V = Math.max(1, b.u), J = 0, t = b.t, quando = 99; const di = Math.atan2(W.dx, W.dy);
+    const o = this.o; let x = b.x, y = b.y, psi = b.psi, V = Math.max(1, b.u), J = 0, t = b.t, quando = 99; const cx = b.w.cx || 0, cy = b.w.cy || 0; const di = Math.atan2(W.dx, W.dy);
     for (let i = 1; i <= N; i++) {
       psi += clamp(wrap(P - psi), -.6 * H, .6 * H); const s = Math.sin(psi), c = Math.cos(psi); t += H; const dl = Math.cos(psi - di); // dl: 1 con la poppa all'onda, -1 con la prua
-      W.lunga(x, y, t, o); const uo = G / W.c0 * o.quota * dl, Vp = passoBarca(kn, Math.abs(wrap(twd - psi)), gen); V += clamp(-G * o.pend * dl - (V - uo - Vp) * .33, -4, 4) * H; V = clamp(V, .5, 20); x += s * V * H; y += c * V * H;
+      W.lunga(x, y, t, o); const uo = G / W.c0 * o.quota * dl, Vp = passoBarca(kn, Math.abs(wrap(twd - psi)), gen); V += clamp(-G * o.pend * dl - (V - uo - Vp) * .33, -4, 4) * H; V = clamp(V, .5, 20); x += s * V * H + cx * H; y += c * V * H + cy * H;
       const f = o.fase, dentro = o.rompe * smooth(-.75, -.25, f) * smooth(2.2, 1.5, f); // un po' di margine davanti e dietro la cresta
       if (dentro > .02) { const tr = 1 - dl * dl, urto = clamp(1 - V * dl / W.c0, 0, 2); J += dentro * (.30 + 1.6 * tr + (dl < 0 ? 1.2 : 0)) * (.35 + urto) * (i < 8 ? 1.25 : 1) * H; if (dentro > .25 && quando > 90) quando = i * H; }
       else { const ripida = Math.max(0, Math.abs(o.pend) - .34); if (ripida > 0) J += ripida * (1 - dl * dl) * 1.2 * H; } // anche senza frangente, di traverso su una faccia di trenta gradi si sta male
