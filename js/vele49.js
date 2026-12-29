@@ -35,7 +35,7 @@ export const randa49 = (big, s, naz) => tex(big ? 1024 : 512, big ? 2048 : 1024,
   const Z = BD.randa, H = SAILTOP - BOOM - .02, F = foglio(g, w, h, Z.corda, H), R = rng(49), B = Z.corda(0); nastri(F, R, [B - .03, .03], big ? 1500 : 700); if (s?.d === 3) chiara(g, w, h); pannelli(g, w, h, s, { corda: Z.corda, H, chi: 'randa', nera: true });
   rinforzo(F, B, 0, .95, Math.PI * .5, Math.PI); rinforzo(F, 0, 0, .55, 0, Math.PI * .5); rinforzo(F, 0, H, .75, -Math.PI * .5, 0); rinforzo(F, Z.corda(1), H, .70, Math.PI, Math.PI * 1.5);
   for (const v of Z.stecche) stecca(F, v, .030); finestra(F, .34, .30, 1.72, .78); for (const v of TELL.main) { const c = Z.corda(v), u = TELL.u * c; if (Z.stecche.every(q => Math.abs(q - v) > .03)) finestra(F, u - .13, v * H - .085, u + .34, v * H + .085, .05); }
-  bordi(F); occhiello(F, B - .045, .045, .020); occhiello(F, .05, .05, .016); occhiello(F, .05, .17, .014); occhiello(F, .06, H - .05, .018); insegne(g, w, h, s, naz, { corda: Z.corda, H, dove: { band: [1.02, .637, .47], segno: [1.18, .897, .15] } });
+  bordi(F); occhiello(F, B - .045, .045, .020); occhiello(F, .05, .05, .016); occhiello(F, .05, .17, .014); occhiello(F, .06, H - .05, .018); insegne(g, w, h, s, naz, { corda: Z.corda, H, id: '49er' });
   g.fillStyle = 'rgba(236,240,241,.8)'; for (const v of TELL.main) { const c = Z.corda(v), [x, y] = F.P(TELL.u * c, v * H); g.beginPath(); g.ellipse(x, y, .018 * F.px(v), .018 * F.py, 0, 0, 7); g.fill(); }
 });
 // La tela scura non fa trasparire niente: ogni faccia ha le sue lettere. Rosso: quelle di dritta, piu' in alto come vuole la regola; verde: quelle di sinistra

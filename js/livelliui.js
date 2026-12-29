@@ -3,8 +3,8 @@ import { $ } from './ui.js';
 import { T } from './lingua.js';
 import { VALE, aggiungi, apriLivello, dove } from './livelli.js';
 const E = (tag, cl, testo, ...figli) => { const e = document.createElement(tag); if (cl) e.className = cl; if (testo != null) e.textContent = testo; e.append(...figli); return e; };
-const DOVE = { gen: 'Gennaker', vele: 'Randa e fiocco', scafo: 'Scafo' };
-// come si chiama una cosa che si e' aperta: «Gennaker: Onda», «Viola», «Muta»
+const DOVE = { colore: 'Colore', gen: 'Gennaker', vele: 'Randa e fiocco', scafo: 'Scafo' };
+// come si chiama una cosa che si e' aperta: «Gennaker: Onda», «Colore: Viola», «Muta»
 const nome = q => (DOVE[q.che] ? T(DOVE[q.che]) + ': ' : '') + T(q.q.nome);
 
 export class LivelliUI {

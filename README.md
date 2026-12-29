@@ -2,6 +2,8 @@
 
 A sailing game that runs in the browser. You sail a 29er or a 49er skiff on the northern end of Lake Garda, as helm or as crew. The computer does the other job, or a friend does it on the same keyboard. Races are against up to ten named opponents, each with their own way of sailing. Nine challenges of one to three minutes give bronze, silver and gold: six for anybody, three for two people, scored on how well they move together. Online, up to six boats race, sail together or try the same challenge, and two friends can sail the same boat from two computers. A room can also sail a club series: several races, low-point scoring with a discard, standings by crew to paste in a message.
 
+A career goes from the club of Torbole to the World Championship: five championships of three to eight races, with a discard, always against the same people, and one of them becomes your rival. Everything you do on the water raises one level, which opens new sails, colours and wetsuits for «La mia barca»: how the boat looks, never how fast it goes.
+
 Every day there is a race of the day: same wind, same waves and same course for everybody, one boat against the clock, with the ghost of the fastest. The times in the ranking are not the ones the page sends: the service sails the race again from the commands and keeps its own.
 
 The physics is a real model: sail forces with their true centres, heel, leeway, planing, capsize and righting, wind shadow, gusts, waves. Hulls dent and break, sails rip. On the trapeze you can drop into the water, lose your feet and end up swimming: the boat has to come back for you. Capsize with the gennaker up and it stays in the water until one of you pulls it in: only then does the boat come up.
@@ -69,7 +71,10 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | `js/sfide.js`, `sfideui.js` | The nine challenges: conditions, how each is measured, medals, synchrony. No graphics in the first |
 | `js/rete/`, `server/` | Online races: messages, rooms, series, referee, screens; the service for Cloudflare and for Node |
 | `js/giorni.js`, `giorno.js`, `giornoui.js` | The race of the day: conditions from the date, exact time, the package of commands, the check, the ranking, the ghost |
-| `js/punti.js`, `js/tabellone.js` | Scoring of a series of races (Racing Rules of Sailing, Appendix A) and its results sheet. No network |
+| `js/punti.js`, `js/tabellone.js` | Scoring of a series of races (Racing Rules of Sailing, Appendix A), the final of the 49er Worlds, and its results sheet. No network |
+| `js/carriera.js`, `carrieraui.js` | The career: five championships from the club to the Worlds, the calendar from a seed, points, who goes up, the rival, what is saved. No graphics in the first |
+| `js/livelli.js`, `livelliui.js` | The level of the player: what everything is worth, and the thin line on the end sheet. It only opens ways to dress the boat |
+| `js/aspetto.js`, `barcaui.js`, `tele.js`, `bandiere.js` | «La mia barca»: how your boat looks, as one short string (`ITA2947-2a4`), the panel where you choose it, the designs on the sails, the flags. The first has no page and no three.js: the server cleans the string with it |
 | `js/forma.js` | The shape of the sails at this instant, read from the physics. No graphics: `sails.js` only draws it |
 | `js/disegni.js` | What the drawing needs to know of each boat, 29er and 49er: attachments, heights, seats, steps, cameras |
 | `js/world.js`, `water.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `vele49.js`, `sailor3d.js`, `motion.js`, `mosse.js`, `trapezio.js`, `ingombri.js`, `mare.js`, `lontane.js`, `leggera.js`, `telo.js`, `fx.js`, `post.js` | Everything you see |
@@ -103,6 +108,10 @@ node test/gioco.test.mjs      # whole games played by a simulated person
 node test/duo.test.mjs        # two people on one keyboard
 node test/sfide.test.mjs      # the challenges: same conditions every time, every ending, medals are earned and gold is possible
 node test/sfide_tara.mjs      # table: who gets which medal, computer and simulated people, alone and in two
+node test/carriera.test.mjs   # the career: calendar, points, discard, final, ties, going up, retired, rival, broken and old saves, four careers side by side
+node test/carriera_tara.mjs   # how hard each championship is: whole championships with somebody else in the player's place
+node test/livelli.test.mjs    # the levels: what counts, how long it takes, what opens
+node test/aspetto.test.mjs    # how your boat looks: the string, what is still closed, tape and race of the day, and the physics does not know
 node test/lingue.test.mjs     # every text in every language
 node test/occhi.test.mjs      # first person: the eye stays in the head, nothing cuts through the face, water on the lens
 node test/trapezio.test.mjs   # on the trapeze: feet, hands, wire and weight, measured on the real body; 29er crew, 49er crew and helm
@@ -120,7 +129,7 @@ node test/torneo.test.mjs     # club series: published results recomputed, crews
 npm run prove-rete            # rooms, referee, whole online races
 ```
 
-`test/scenes.py` with `test/play.py` takes pictures of the real page. `test/occhi.py` does the same through the eyes of the sailors, `test/acqua_foto.py` takes pictures and films of the water in repeatable scenes, `test/scuffia.py` capsizes in nine ways and watches every frame, live and in the replay, `test/sfide_mani.py` plays the challenges with real keys and clicks. They need Python, Playwright and Chrome. `test/misura.html` measures the cost of a frame on your own machine; both can put another copy of the game beside this one.
+`test/scenes.py` with `test/play.py` takes pictures of the real page. `test/occhi.py` does the same through the eyes of the sailors, `test/acqua_foto.py` takes pictures and films of the water in repeatable scenes, `test/scuffia.py` capsizes in nine ways and watches every frame, live and in the replay, `test/sfide_mani.py`, `test/carriera_mani.py` and `test/barca_mani.py` play the challenges, a whole championship and «La mia barca» with real keys and clicks. They need Python, Playwright and Chrome. `test/misura.html` measures the cost of a frame on your own machine; both can put another copy of the game beside this one.
 
 ## Credits
 
