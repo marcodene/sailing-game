@@ -67,6 +67,8 @@ Then open http://127.0.0.1:8080. To put it on the internet, import this reposito
 | In the water: ← →, W, S | turn, swim hard, stop | same |
 | In the replay: Space, ← →, Shift ← →, V, Esc | pause, 5 seconds, moments, camera, exit | same |
 
+On a phone or a tablet there are no keys. The left thumb holds the tiller, the right one the sheet, and between them there is the boat seen from above: drag yourself forward, aft, or out on the trapeze. One finger on the water looks around, two bring the camera closer. Everything the keyboard does is there, except two people on one screen: [docs/TELEFONO.md](docs/TELEFONO.md).
+
 Planing starts by itself when speed, heel, weight and sails are right. Weight too far forward in a breeze buries the bow; too far aft drags the transom. In light wind it pays forward and slightly to leeward.
 
 Wind goes from 2 to 50 knots, waves from flat to ocean rollers of 30 metres. Above 25 knots expect capsizes and torn sails.
@@ -100,6 +102,7 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | `js/world.js`, `water.js`, `terra.js`, `boat3d.js`, `hull3d.js`, `sails.js`, `vele49.js`, `sailor3d.js`, `motion.js`, `mosse.js`, `trapezio.js`, `ingombri.js`, `mare.js`, `lontane.js`, `leggera.js`, `telo.js`, `fx.js`, `post.js` | Everything you see |
 | `js/contatto.js`, `scia.js`, `lame.js` | What touches the water, and how the water answers: waves, foam, sheets of spray |
 | `js/ui.js`, `input.js`, `audio.js`, `lingua.js`, `lingue/` | Interface, controls, sound, languages |
+| `js/tocco.js`, `ponte.js`, `telefono.js`, `tocco.css` | Playing with the fingers: tiller, sheet, buttons, the deck where you drag yourself; and what a real phone does to a page (screen going off, another app, back gesture, on-screen keyboard). `ponte.js` has no page |
 | `js/musica.js`, `data/suoni/`, `tools/musica/` | The music: which piece, when, how loud (menu, last 30 seconds, finish, pause; never in a race, in the replay or in the videos). Original pieces, rendered to files by the Python scripts in `tools/musica` |
 | `js/tribuna.js`, `pubblico.js`, `tifo.js`, `data/gente.json` | The people watching (option `pubblico`, 0 to 3): where their boats stay, how they get out of the way and when they cheer; what you see; what you hear, from real recordings (`CREDITS.md`). The race never knows they are there |
 | `data/` | Boats, crew and terrain, made by the scripts in `tools/`. The 49er (`49er.json` and two pictures, 1.4 MB) is downloaded only when somebody chooses it |
@@ -134,6 +137,8 @@ node test/musica.test.mjs     # the music: what plays when, never two pieces, co
 node test/pubblico.test.mjs   # the people watching: outside the course, never hit, the race does not notice, when and from where they are heard
 node test/gioco.test.mjs      # whole games played by a simulated person
 node test/duo.test.mjs        # two people on one keyboard
+node test/ponte.test.mjs      # the deck under the finger: where you drag yourself is where you go, with the same commands as the keys
+python3 test/telefono.py      # the real page with real fingers, on ten screens and in eight languages
 node test/sfide.test.mjs      # the challenges: same conditions every time, every ending, medals are earned and gold is possible
 node test/sfide_tara.mjs      # table: who gets which medal, computer and simulated people, alone and in two
 node test/carriera.test.mjs   # the career: calendar, points, discard, final, ties, going up, retired, rival, broken and old saves, four careers side by side
