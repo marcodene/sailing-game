@@ -1137,4 +1137,7 @@ export default {
 "Cancello": "Tor",
 "Lunga distanza": "Langstrecke",
 "Staffetta": "Staffel",
+"Fatto da Marco De Negri": "Gemacht von Marco De Negri",
+"Il codice, se vuoi aiutarmi": "Der Code, falls du helfen willst",
+"Offrimi un caffè": "Gib mir einen Kaffee aus",
 };

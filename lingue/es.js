@@ -1137,4 +1137,7 @@ export default {
 "Cancello": "Puerta",
 "Lunga distanza": "Larga distancia",
 "Staffetta": "Relevos",
+"Fatto da Marco De Negri": "Hecho por Marco De Negri",
+"Il codice, se vuoi aiutarmi": "El código, si quieres ayudar",
+"Offrimi un caffè": "Invítame a un café",
 };

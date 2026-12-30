@@ -1137,4 +1137,7 @@ export default {
 "Cancello": "게이트",
 "Lunga distanza": "장거리",
 "Staffetta": "릴레이",
+"Fatto da Marco De Negri": "만든 사람: Marco De Negri",
+"Il codice, se vuoi aiutarmi": "소스 코드, 도움 환영",
+"Offrimi un caffè": "커피 한 잔 사 주기",
 };

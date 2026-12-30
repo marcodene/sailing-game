@@ -201,6 +201,7 @@ Tested: `node test/torneo.test.mjs` recomputes five published results sheets (80
 - Real pages: `PORTA=8151 npm run locale`, then `python3 test/rete/pagine.py`. Two people in one boat, with pictures: `PORTA=8131 npm run locale`, then `python3 test/rete/pagine_insieme.py`. Through a slow line that loses packets: `test/rete/lontano.sh 100 2`.
 - Cloudflare's own runtime on this machine: `npm run prova-cloudflare`.
 - Publish: Cloudflare, Workers & Pages, import the repository `sailing-game`, build command `npm run build`, deploy command `npx wrangler deploy`. The Worker must be called `sailing-game`, as in `wrangler.jsonc`. Every other branch gets a preview at an address of its own, open to anyone who has it (deploy command for the other branches: `npx wrangler preview`). Its rooms are its own too: the `previews` block in `wrangler.jsonc` repeats the two Durable Objects, and nothing done there reaches the real rooms.
+- Address: https://flatisfast.marcodenegri.com, a custom domain of the Worker, attached in Cloudflare (the Worker's settings, Domains & Routes) and not written in `wrangler.jsonc`. The first address, on `workers.dev`, stays on: whoever opens it is taken to the new one with the settings, records and career the browser had saved there (`js/trasloco.js`); if the new one does not answer, the game starts at the old one as before. Rooms and rankings are the same from both. For a copy of your own, `CASA=https://your.address/ npm run build` writes your address in the page (shared links, canonical).
 
 ## Measured
 

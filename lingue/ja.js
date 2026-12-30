@@ -1137,4 +1137,7 @@ export default {
 "Cancello": "ゲート",
 "Lunga distanza": "長距離",
 "Staffetta": "リレー",
+"Fatto da Marco De Negri": "制作：Marco De Negri",
+"Il codice, se vuoi aiutarmi": "ソースコード（協力歓迎）",
+"Offrimi un caffè": "コーヒーをおごる",
 };

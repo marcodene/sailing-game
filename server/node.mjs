@@ -34,7 +34,7 @@ const srv = http.createServer((q, r) => {
   if (U.pathname === '/api/crea' && q.method === 'POST') { let t = ''; q.on('data', d => { t += d; if (t.length > 4000) q.destroy(); }); q.on('end', () => { let m = {}; try { m = JSON.parse(t) || {}; } catch { } const c = porto.crea(ip); if (c.no) return J(c, 429); apri(c.codice, !!m.pubblica, m.conf); J(c); }); return; }
   const dg = U.pathname.match(/^\/api\/giorno\/(oggi|\d{4}-\d\d-\d\d)\/(timoniere|prodiere|due)(?:\/([\w-]{1,40}))?$/); if (dg) { delGiorno(dg, q, r, ip, J).catch(e => { console.error(e); if (!r.headersSent) J({ no: 'guasto' }, 500); }); return; }
   let u; try { u = decodeURIComponent(U.pathname); } catch { return r.writeHead(400).end(); } if (u.endsWith('/')) u += 'index.html'; if (!ELENCO.test(u.slice(1))) return r.writeHead(404).end('non c’è'); // solo quello che andrebbe in linea
-  fs.readFile(path.join(RADICE, path.normalize(u)), (e, d) => { if (e) return r.writeHead(404).end('non c’è'); r.writeHead(200, { 'content-type': MIME[u.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-cache' }).end(u === '/index.html' ? segna(d.toString()) : d); });
+  fs.readFile(path.join(RADICE, path.normalize(u)), (e, d) => { if (e) return r.writeHead(404).end('non c’è'); r.writeHead(200, { 'content-type': MIME[u.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin' }).end(u === '/index.html' ? segna(d.toString()) : d); });
 });
 const wss = new WebSocketServer({ server: srv, maxPayload: 8000, perMessageDeflate: false }); srv.listen(PORTA, CHI, () => console.log(`http://${CHI}:${PORTA}/`));
 wss.on('connection', (w, q) => {

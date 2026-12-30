@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8">
-<title>Sailing Game</title>
-<meta name="claude:search" content="Gioco di vela in 3D nel browser: si porta uno skiff 29er sul Lago di Garda con l’Ora del pomeriggio, da timoniere o da prodiere. Si passa la randa, si esce al trapezio, si issa il gennaker, si parte in planata e si evitano le scuffie fra raffiche e buchi di vento. Vela libera o regata, da soli col computer o in due sulla stessa tastiera. In italiano, inglese, spagnolo, francese, tedesco, cinese, giapponese e coreano. 3D sailing simulator game, 29er skiff dinghy racing, in 8 languages.">
+<title>Flat is Fast</title>
+<meta name="claude:search" content="Flat is Fast, gioco di vela in 3D nel browser: si porta uno skiff 29er o 49er sul Lago di Garda, a San Francisco o a Nazaré, da timoniere o da prodiere. Si passa la randa, si esce al trapezio, si issa il gennaker, si parte in planata e si evitano le scuffie fra raffiche e buchi di vento. Vela libera o regata, da soli col computer o in due sulla stessa tastiera. In italiano, inglese, spagnolo, francese, tedesco, cinese, giapponese e coreano. 3D sailing simulator game, 29er skiff dinghy racing, in 8 languages.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="replay.css"></head>
+<link rel="icon" href="icone/icona.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="replay.css"></head>
 <body class="menu">
 <canvas id="c" aria-label="Scena di gioco"></canvas>
 <div id="velo" aria-hidden="true"></div>
-<div id="load"><b>Sailing Game</b><span id="loadt"></span><i id="loadb"><i></i></i><button id="loadr" type="button" hidden data-t>Riparti</button></div>
+<div id="load"><img src="icone/icona-grande.svg" alt="" width="1024" height="1024"><b>Flat is Fast</b><span id="loadt"></span><i id="loadb"><i></i></i><button id="loadr" type="button" hidden data-t>Riparti</button></div>
 
 <div id="hud" hidden>
   <section id="nav"><div id="spd"><b id="kn">0,0</b><span data-t>nodi</span></div><p id="anda" class="d">Bolina</p>
@@ -43,7 +43,7 @@
   <canvas id="velato" width="190" height="2" aria-hidden="true"></canvas>
   <div id="panel">
     <div class="seg" id="oLang" role="radiogroup" aria-label="Lingua"></div>
-    <header><h1>Sailing Game</h1><p id="chi"></p></header>
+    <header><h1>Flat is Fast</h1><p id="chi"></p></header>
     <div class="seg big" id="oBarca" role="radiogroup" aria-label="Barca"></div>
     <div class="seg big" id="oEq" role="radiogroup" aria-label="Equipaggio"></div>
     <div class="seg big" id="oMode" role="radiogroup" aria-label="Modalità"></div>
@@ -58,6 +58,7 @@
     <details id="more"><summary data-t>Aiuti, compagno, grafica e suono</summary><div id="opts"></div></details>
     <div id="go"><button id="bgo" type="button"></button><button id="mfull" type="button" data-t>Schermo intero</button><button id="bagain" type="button" hidden data-t>Stesso vento di prima</button><p id="fsmsg"></p><p id="best"></p></div>
     <details id="fonti"><summary data-t>Crediti</summary><div id="cred"></div></details>
+    <p id="firma"><a href="https://www.linkedin.com/in/denegrimarco" target="_blank" rel="noopener" data-t>Fatto da Marco De Negri</a><a href="https://github.com/marcodene/sailing-game" target="_blank" rel="noopener" data-t>Il codice, se vuoi aiutarmi</a><a href="https://buymeacoffee.com/marcodenegri" target="_blank" rel="noopener" data-t>Offrimi un caffè</a></p>
   </div>
 </main>
 <div id="end" class="sheet" hidden><div><h2 id="etit"></h2><p id="etxt"></p><ol id="eclas" class="clas"></ol><dl id="estat"></dl><div class="btns" id="ebtn"></div></div></div>

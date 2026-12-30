@@ -1137,4 +1137,7 @@ export default {
 "Cancello": "门标",
 "Lunga distanza": "长距离",
 "Staffetta": "接力赛",
+"Fatto da Marco De Negri": "作者：Marco De Negri",
+"Il codice, se vuoi aiutarmi": "源代码，欢迎一起完善",
+"Offrimi un caffè": "请我喝杯咖啡",
 };
