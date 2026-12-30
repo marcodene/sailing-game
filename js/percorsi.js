@@ -4,7 +4,7 @@
 import { Race, upTWA, dnTWA, senza, troppo, posti, schiera, sale, PASSO } from './ai.js';
 import { incrocio } from './urti.js';
 import { nellAcqua, staLargo } from './stratega.js';
-import { sgombro, inFlotta, annuncia } from './scansa.js';
+import { sgombro, inFlotta, annuncia, ripensa } from './scansa.js';
 import { TRACCIATI, misura, per, meno, piu, uno, sinistra, destra } from './tracciati.js';
 export { PERCORSI, percorsoBuono, ventoDi } from './tracciati.js';
 import { clamp, lerp, smooth, wrap, KN } from './wind.js';
@@ -105,7 +105,7 @@ export class Giro extends Race {
   }
   // imposta la meta del computer: gli stessi passi di Race.steer, con ogni gamba guardata per quello che e'
   steer(e, ai, tempo, altri) {
-    const clock = this.ora(e, tempo), v = this.sguardo(e), g = ai.goal, L = !altri ? [] : Array.isArray(altri) ? altri : [altri]; g.frena = false; if (this.corrente) nellAcqua(this, e, ai, clock, L, () => this.meta(e, ai, clock, L)); else this.meta(e, ai, clock, L); if (inFlotta(this, e.b)) e.b.in360 = e.pen > 0 && v.fase === 2; if (e.pen > 0 && v.fase === 2) return; if (ai.man) { ai.dA = 0; return; } if (e.leg === 'fine') { ai.dA = 0; this.evita(v, ai, L, 1); return; }
+    const clock = this.ora(e, tempo), v = this.sguardo(e), g = ai.goal, L = !altri ? [] : Array.isArray(altri) ? altri : [altri]; g.frena = false; if (this.corrente) nellAcqua(this, e, ai, clock, L, () => this.meta(e, ai, clock, L)); else this.meta(e, ai, clock, L); if (inFlotta(this, e.b)) e.b.in360 = e.pen > 0 && v.fase === 2; if (e.pen > 0 && v.fase === 2) return; ripensa(this, e, ai, L); if (ai.man) { ai.dA = 0; return; } if (e.leg === 'fine') { ai.dA = 0; this.evita(v, ai, L, 1); return; }
     const G = this.g(e), su = G.tipo === 'su' && G.leg === 'bolina', V = su ? G.V : G.tipo === 'giu' && !G.arrivo ? G.V[v.quale || (G.porta || [G.boa])[0]] : null, s = -(G.lato || -1), [a] = V ? V.ar(e.b.x, e.b.y) : [0]; if (L.length && V) V.aria(v, ai, clock, L); else ai.dA = 0;
     const corta = G.tipo === 'largo' || G.arrivo && G.tipo === 'giu'; // dove si deve strambare adesso o mai piu'
     const sopra = su && e.b.windSide === -s && a > V.len + 1; // sopra la boa di bolina, venendo dalla parte sbagliata: li' si vira appena c'e' un buco
