@@ -1146,4 +1146,5 @@ export default {
 "un dito: ti guardi attorno": "one finger: look around",
 "due dita: avvicini e allontani": "two fingers: closer and farther",
 "due colpetti: la vista torna dritta": "double tap: the view goes straight again",
+"Per lo schermo intero: Condividi, poi «Aggiungi alla schermata Home»": "For full screen: Share, then “Add to Home Screen”",
 };

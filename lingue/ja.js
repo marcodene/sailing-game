@@ -1146,4 +1146,5 @@ export default {
 "un dito: ti guardi attorno": "指1本：見回す",
 "due dita: avvicini e allontani": "指2本：近づける、遠ざける",
 "due colpetti: la vista torna dritta": "2回タップ：視点を正面に戻す",
+"Per lo schermo intero: Condividi, poi «Aggiungi alla schermata Home»": "全画面にするには：共有 →「ホーム画面に追加」",
 };
