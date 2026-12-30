@@ -138,7 +138,8 @@ node test/pubblico.test.mjs   # the people watching: outside the course, never h
 node test/gioco.test.mjs      # whole games played by a simulated person
 node test/duo.test.mjs        # two people on one keyboard
 node test/ponte.test.mjs      # the deck under the finger: where you drag yourself is where you go, with the same commands as the keys
-python3 test/telefono.py      # the real page with real fingers, on ten screens and in eight languages
+python3 test/telefono.py      # the real page with real fingers, on every screen size and in eight languages
+python3 test/riprova.py       # a piece of the game does not arrive: the page tries again by itself, and says so if it never comes
 node test/sfide.test.mjs      # the challenges: same conditions every time, every ending, medals are earned and gold is possible
 node test/sfide_tara.mjs      # table: who gets which medal, computer and simulated people, alone and in two
 node test/carriera.test.mjs   # the career: calendar, points, discard, final, ties, going up, retired, rival, broken and old saves, four careers side by side
