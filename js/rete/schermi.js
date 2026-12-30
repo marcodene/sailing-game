@@ -127,7 +127,7 @@ class Schermi {
   stati(u) { const S = this.gara; if (!S) return; if (u[0] === TIPO_MANO) { S.flotta.mano(u); return; } if (this.primi) { const m = this.primi; this.primi = null; S.flotta.miaDa(u); S.flotta.riprendi(m); } S.flotta.stati(u); }
   nascosta() {
     const S = this.gara, via = document.hidden && !!S; if (S) S.flotta.assenza(document.hidden || this.G.state === 'pause'); if (via && !this.orologio) { const u = URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'], { type: 'text/javascript' })); try { this.orologio = new Worker(u); this.orologio.onmessage = () => document.hidden && this.G.batti(); } catch { this.orologio = null; } URL.revokeObjectURL(u); }
-    else if (!via && this.orologio) { this.orologio.terminate(); this.orologio = null; } if (!document.hidden) this.elenco(true); }
+    else if (!via && this.orologio) { this.orologio.terminate(); this.orologio = null; } if (!document.hidden) { this.elenco(true); if (this.G.touch && this.dentro) this.filo.sveglia(); } }
   // il menu di pausa: in rete la regata continua e la barca la tiene il computer
   pausa(rete, aperto) { scrivi($('pause').querySelector('h2'), T(rete ? (this.gara.comp ? 'Il computer è al tuo posto' : 'Il computer tiene la barca') : 'Pausa')); mostra($('pagain'), !rete); scrivi($('pmenu'), T(rete ? 'Torna alla stanza' : 'Menu')); if (rete) this.gara.flotta.assenza(aperto || document.hidden); }
   // mentre si caricava un luogo o una barca la regata puo' essere finita, o puo' esserne cominciata un'altra

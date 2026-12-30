@@ -11,10 +11,10 @@ export function riaccendi(W) { for (const id in W.posti) { W.posti[id].env = nul
 export class Telefono {
   // a: { tocco, snd, cfg, store, stato(), pausa(), rete(), stanza(), dentro(): c'e' un pannello aperto sul menu?, indietro(), schermo: c'e' lo schermo intero? }
   constructor(a) {
-    this.a = a; this.luce = null; this.chiesta = -1e9; this.tornata = -1e9; if (daCasa()) document.body.classList.add('app');
+    this.a = a; this.luce = null; this.alta = 0; this.chiesta = -1e9; this.tornata = -1e9; if (daCasa()) document.body.classList.add('app');
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.via(); else this.torna(); }); setInterval(() => this.passo(), 1000);
     for (const n of ['touchend', 'pointerup', 'keydown']) addEventListener(n, () => { this.suono(); if (n !== 'keydown') this.tappa(); }, true); addEventListener('popstate', () => this.indietro());
-    const V = window.visualViewport; if (V) for (const n of ['resize', 'scroll']) V.addEventListener(n, () => this.tastiera()); document.addEventListener('focusin', () => { this.tastiera(); setTimeout(() => this.tastiera(), 350); }); document.addEventListener('focusout', () => setTimeout(() => { this.tastiera(); if (this.on && !this.scrive) scrollTo(0, 0); }, 60)); // chiusa la tastiera, Safari lascia la pagina spostata
+    const V = window.visualViewport; if (V) for (const n of ['resize', 'scroll']) V.addEventListener(n, () => this.tastiera()); document.addEventListener('focusin', e => { this.tastiera(); if (this.alta) e.target.scrollIntoView({ block: 'center' }); setTimeout(() => this.tastiera(), 350); }); document.addEventListener('focusout', () => setTimeout(() => { this.tastiera(); if (this.on && !this.scrive) scrollTo(0, 0); }, 60)); // chiusa la tastiera, Safari lascia la pagina spostata
     const quanto = () => innerWidth + 'x' + innerHeight; let misura = quanto(); addEventListener('resize', () => { misura = quanto(); }); addEventListener('orientationchange', () => { for (const t of [260, 800]) setTimeout(() => { if (this.on && misura !== quanto()) dispatchEvent(new Event('resize')); }, t); }); this.casa(); // girato il telefono, qualcuno dice la misura nuova solo dopo
   }
   get on() { return this.a.tocco.on; }
@@ -46,7 +46,7 @@ export class Telefono {
   get scrive() { const e = document.activeElement; return !!e && (e.tagName === 'TEXTAREA' || e.tagName === 'INPUT' && !/^(range|checkbox|radio)$/.test(e.type)); }
   // il menu finisce dove comincia lei, e il campo in cui si scrive sta in mezzo a quello che resta
   tastiera() {
-    const V = window.visualViewport, h = this.on && this.scrive && V && V.scale < 1.02 ? Math.max(0, Math.round(html.clientHeight - V.height - V.offsetTop)) : 0, su = h > 110; if (this.alta === (su ? h : 0)) return; this.alta = su ? h : 0; html.style.setProperty('--tas', this.alta + 'px'); document.body.classList.toggle('scrive', su); if (su) document.activeElement.scrollIntoView({ block: 'center' });
+    const V = window.visualViewport, h = this.on && this.scrive && V && V.scale < 1.02 ? Math.max(0, Math.round(html.clientHeight - V.height - V.offsetTop)) : 0, su = h > 110, era = this.alta; if (era === (su ? h : 0)) return; this.alta = su ? h : 0; html.style.setProperty('--tas', this.alta + 'px'); document.body.classList.toggle('scrive', su); if (su && !era) document.activeElement.scrollIntoView({ block: 'center' });
   }
 
   // ---------- iPhone ----------
