@@ -4,6 +4,7 @@
 import { Race, upTWA, dnTWA, senza, troppo, posti, schiera, sale, PASSO } from './ai.js';
 import { incrocio } from './urti.js';
 import { nellAcqua, staLargo } from './stratega.js';
+import { sgombro, inFlotta } from './scansa.js';
 import { TRACCIATI, misura, per, meno, piu, uno, sinistra, destra } from './tracciati.js';
 export { PERCORSI, percorsoBuono, ventoDi } from './tracciati.js';
 import { clamp, lerp, smooth, wrap, KN } from './wind.js';
@@ -104,7 +105,7 @@ export class Giro extends Race {
   }
   // imposta la meta del computer: gli stessi passi di Race.steer, con ogni gamba guardata per quello che e'
   steer(e, ai, tempo, altri) {
-    const clock = this.ora(e, tempo), v = this.sguardo(e), g = ai.goal, L = !altri ? [] : Array.isArray(altri) ? altri : [altri]; g.frena = false; if (this.corrente) nellAcqua(this, e, ai, clock, L, () => this.meta(e, ai, clock, L)); else this.meta(e, ai, clock, L); if (e.pen > 0 && v.fase === 2) return; if (ai.man) { ai.dA = 0; return; } if (e.leg === 'fine') { ai.dA = 0; this.evita(v, ai, L, 1); return; }
+    const clock = this.ora(e, tempo), v = this.sguardo(e), g = ai.goal, L = !altri ? [] : Array.isArray(altri) ? altri : [altri]; g.frena = false; if (this.corrente) nellAcqua(this, e, ai, clock, L, () => this.meta(e, ai, clock, L)); else this.meta(e, ai, clock, L); if (inFlotta(this, e.b)) e.b.in360 = e.pen > 0 && v.fase === 2; if (e.pen > 0 && v.fase === 2) return; if (ai.man) { ai.dA = 0; return; } if (e.leg === 'fine') { ai.dA = 0; this.evita(v, ai, L, 1); return; }
     const G = this.g(e), su = G.tipo === 'su' && G.leg === 'bolina', V = su ? G.V : G.tipo === 'giu' && !G.arrivo ? G.V[v.quale || (G.porta || [G.boa])[0]] : null, s = -(G.lato || -1), [a] = V ? V.ar(e.b.x, e.b.y) : [0]; if (L.length && V) V.aria(v, ai, clock, L); else ai.dA = 0;
     const corta = G.tipo === 'largo' || G.arrivo && G.tipo === 'giu'; // dove si deve strambare adesso o mai piu'
     const sopra = su && e.b.windSide === -s && a > V.len + 1; // sopra la boa di bolina, venendo dalla parte sbagliata: li' si vira appena c'e' un buco
@@ -114,7 +115,7 @@ export class Giro extends Race {
   meta(e, ai, clock, altri) {
     const v = this.sguardo(e), b = e.b, g = ai.goal, G = this.g(e); ai.issaDa = undefined; v.finta = null; v.sana = false; g.largo = G.tipo === 'largo'; // largo: al lasco senza gennaker in raffica si poggia, non si orza (ORZA, js/ai.js)
     // il 360 si fa lontano dalle boe: prima si finisce di girarla
-    if (e.pen > 0 && (e.via0 !== undefined && e.leg === 'via' && !e.ocs ? clock < -22 : clock > 0) && e.leg !== 'fine' && b.mode === 'sail' && !ai.man) { const vicino = !v.fase && [...this.boe_.map(q => q.p), this.via.pin, this.via.com, this.arrivo.pin, this.arrivo.com].some(q => Math.hypot(b.x - q[0], b.y - q[1]) < 27) && (v.vicina = (v.vicina || 0) + .1) < 25; if (!vicino) { g.hold = false; g.piano = g.preciso = false; g.twa = null; this.paga(v, ai, altri); return; } } else if (!(e.pen > 0)) { v.vicina = v.fase = 0; v.passi = null; ai.gG = null; }
+    if (e.pen > 0 && (e.via0 !== undefined && e.leg === 'via' && !e.ocs ? clock < -22 : clock > 0) && e.leg !== 'fine' && b.mode === 'sail' && !ai.man) { const vicino = !v.fase && [...this.boe_.map(q => q.p), this.via.pin, this.via.com, this.arrivo.pin, this.arrivo.com].some(q => Math.hypot(b.x - q[0], b.y - q[1]) < (inFlotta(this, b) ? 45 : 27)) && (v.vicina = (v.vicina || 0) + .1) < 25; if (!vicino) { g.hold = false; g.piano = g.preciso = false; g.twa = null; this.paga(v, ai, altri); return; } } else if (!(e.pen > 0)) { v.vicina = v.fase = 0; v.passi = null; ai.gG = null; }
     if (e.leg === 'fine') { if (this.che === 'staffetta' && this.ar(b.x, b.y)[1] < 130) { if (b.hoist > .15) { g.hold = g.piano = g.preciso = false; g.mode = 'libero'; g.side = b.windSide; g.twa = clamp(Math.abs(b.TWA), 118 * D, 140 * D); } else this.vai(v, ai, this.gambe[0], [8, 210], 0); ai.noGen = true; return; } v.leg = 'fine'; this.gambe[0].V.meta(v, ai, clock, altri); return; } // staffetta: dalla parte opposta a chi aspetta di partire, e prima si ammaina
     if (e.leg === 'via') { if (e.via0 !== undefined && this.attesa(v, ai, clock)) return; if (this.gambe[1].tipo === 'su') { v.leg = 'via'; G.V.meta(v, ai, clock, altri); } else this.viaLarga(v, ai, clock); return; }
     v.sana = true; if (G.giri && b.mode === 'sail' && !ai.man && this.riprova(v, ai, G)) { v.sana = false; return; }
@@ -141,7 +142,7 @@ export class Giro extends Race {
     ai.noGen = true; ai.hoistWant = false; g.hold = g.frena = g.piano = g.preciso = false; g.side = side;
     if (!v.passi) {
       const su = x < 100 * D; if (v.fase !== 1) { v.fase = 1; v.at = 0; } v.at += .1; g.mode = su ? 'bolina' : 'libero'; g.twa = su ? upTWA((ai.twsF || b.w.tws) / KN, b.scheda) + 6 * D : 132 * D;
-      if (b.hoist > .02 && v.at < 14) return; if (v.at < 16 && altri?.some(o => { const I = incrocio(b, o); return Math.hypot(o.x - b.x, o.y - b.y) < 13 || I.t < 7 && I.d < 9; })) { this.evita(v, ai, altri, 1); return; }
+      if (b.hoist > .02 && v.at < 14) return; if (inFlotta(this, b) ? v.at < 45 && !sgombro(b, altri) : v.at < 16 && altri?.some(o => { const I = incrocio(b, o); return Math.hypot(o.x - b.x, o.y - b.y) < 13 || I.t < 7 && I.d < 9; })) { this.evita(v, ai, altri, 1); return; }
       if (!(ai.manT > 3 && ai.upT > 5 && b.u > 2.8 && piatta) && v.at < 40) return; v.passi = su ? ['virata', 'strambata', 'orza'] : ['strambata', 'virata', 'poggia']; v.da = side; v.fase = 2; v.giu = x; v.at = 0; v.vai = false;
     }
     const P = v.passi[0], via = side !== v.da && !ai.man; if ((v.at += .1) > 40) { v.passi = null; v.fase = 0; return; } const scendi = () => { v.giu = Math.min(138 * D, Math.max(v.giu, x - 3 * D) + 1.6 * D * (1 - smooth(3, 9, -b.heelLee / D))); g.mode = 'libero'; g.twa = v.giu; }; // si poggia al passo con cui rientrano i pesi
