@@ -24,14 +24,15 @@ Files: `js/ponte.js` (the deck: sums and drawing, no page), `js/tocco.js` (finge
 | Downwind technique, everything automatic | L, Z | hidden, missing | Regola, pause |
 | Sound, visible wind, forces | M, N, F | menu only, menu only, missing | pause, one tap each, without leaving the race |
 | Advice, first person, full screen | K, V, I | worked | same (iPhone: see below) |
-| Look around, recentre | drag, double click | drag only | one finger, two taps |
+| Look around, recentre | drag, double click | worked, nobody said it | one finger, two taps; drawn in the pause page |
 | Zoom | Shift + wheel | missing | two fingers |
 | Retry a challenge at once | Enter | missing | ↻ at the top |
 | Give a command to the computer | click in pause | worked, 32 px high | 48 px, with the control drawn beside it |
 | List of commands | H, pause page | names of keys | drawings of the pads and gestures |
 | First lesson | keys | could not be finished | finished with fingers; the control to touch lights up and shows the gesture |
 | Swimming, broken rudder | same keys | worked, nobody said how | the pads change name |
-| VMG and wind in numbers, jib telltales, load on the sheet, heeling and righting moments, who is ahead online | on screen | hidden | on screen |
+| VMG and wind in numbers, jib telltales, load on the sheet, who is ahead online | on screen | hidden | on screen |
+| Heel, heeling and righting moments | gauge | small gauge over the sail | on the deck, under the thumb |
 | Sound in the replay | M (did nothing, on the computer too: fixed) | missing | button |
 | Shorten a clip, drag the timeline | mouse | handles 26 px | handles 48 px; lying down the timeline has its own row |
 | «La mia barca»: turn and zoom | drag, wheel | turn only | one finger, two fingers |
@@ -57,6 +58,7 @@ Buttons, menus, sheets, rooms and replay were measured at 360x640, 375x667, 390x
 - Two people on the same screen: only on a computer.
 - Fore and aft: on the phone the computer moves you until you touch yourself; on the computer, from the Normal level up, it is yours from the start.
 - Trims: − and + in a panel that opens over the buttons; on the computer eight keys, always ready.
+- The gauge's side view of the boat: the deck shows where you both are, and the bow turns red when it is about to go under.
 - Online order: on phones three lines (the one ahead, you, the one behind); whole on tablets.
 - Detailed interface on small phones: the telltales keep the drawing and the word, not the sentence that explains it.
 - Clips are made at the quality the phone is using, not at the highest.
