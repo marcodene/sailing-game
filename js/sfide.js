@@ -126,8 +126,8 @@ export const SFIDE = [
     ora(Z) { return this.sec - Z.t; }, stato: Z => T('{0} m', Math.round(Z.fatti)) },
 
   { id: 'nazare', nome: 'Surf a Nazaré', riga: 'Più metri che puoi su un’onda sola', misura: 'metri', sec: 120,
-    o: { mode: 'libera', wind: { mean: 15, gust: .12, gustFreq: .30, lull: .12, lullFreq: .20, shift: 3, waves: 1, onda: 12, ogni: 10 }, seed: 3, start: 'lasco', gen: true, holder: 'helm', dove: [0, -1300] },
-    soglie: { timoniere: [55, 130, 230], prodiere: [66, 95, 130], due: [66, 110, 200] }, corsia: [90, 0], punto: Z => Z.best,
+    o: { mode: 'libera', wind: { mean: 15, gust: .12, gustFreq: .30, lull: .12, lullFreq: .20, shift: 3, waves: 1, onda: 12, ogni: 10 }, seed: 3, start: 'lasco', gen: true, holder: 'helm', luogo: 'nazare', da: 140, nata: [0, -1300], dove: [-578, -891] },
+    soglie: { timoniere: [55, 130, 230], prodiere: [66, 95, 130], due: [66, 110, 200] }, corsia: [69, 58], punto: Z => Z.best,
     prepara(Z, S, b) { S.waves.parti(b.x - Z.ox, b.y - Z.oy, -.7); Z.siedi(1); b.posa(S.waves); Z.metri = Z.best = 0; Z.q = {}; Z.z = {}; Z.px = b.x; Z.py = b.y; Z.lato = 1; }, // una cresta e' appena passata: c'e' il tempo di guardarsi attorno prima della prossima
     passo(Z, dt, S, b) {
       const d = Math.hypot(b.x - Z.px, b.y - Z.py); Z.px = b.x; Z.py = b.y; if (b.mode !== 'sail') { Z.chiudi(Z.best > 0 ? Z.best : null, 'Scuffia'); return; }
@@ -180,6 +180,8 @@ export const possibili = inDue => SFIDE.filter(q => inDue || !q.due);
 // le opzioni di una partita con dentro la sfida: le condizioni sono sue, chi gioca porta il ruolo e i suoi aiuti
 export const opzioni = (id, base = {}) => { const q = sfida(id), [x, y] = corsia(q, base.corsia); return { ...base, danni: true, mate: 'buono', remind: false, holder: base.role === 'timoniere' && !base.umani && !base.compagno ? 'helm' : 'crew', ...q.o, dove: q.o.dove && [q.o.dove[0] + x, q.o.dove[1] + y], wind: { ...q.o.wind }, sfida: id }; }; // la randa, dove la sfida non dice niente, parte in mano a chi gioca; in due, da una tastiera o da due computer, al prodiere
 // di quanto e' spostata la corsia k: la prima e' dove si gioca da soli, le altre un po' di qua e un po' di la'
+// una sfida nata sul Garda e portata altrove: il vento e le onde sono gli stessi, girati e spostati con lei, e cosi' i record restano buoni. o.luogo: dove; o.da: da dove viene il vento, gradi di gioco; o.nata: dove cominciava prima. Quanti metri est e nord si sposta tutto, dopo averlo girato
+export const trasloco = q => { const { da, nata: n, dove: p } = q?.o || {}; if (!n) return [0, 0]; const t = (da - 180) * D, s = Math.sin(t), c = Math.cos(t); return [p[0] - n[0] * c - n[1] * s, p[1] + n[0] * s - n[1] * c]; };
 export const corsia = (q, k = 0) => { const n = [0, 1, -1, 2, -2, 3][k] || 0, [x, y] = q.corsia || [0, 0]; return [x * n, y * n]; };
 // quelle che si possono fare in rete, tutti insieme: la partenza perfetta no, li' c'e' gia' la regata
 export const insieme = inDue => possibili(inDue).filter(q => q.corsia);
