@@ -43,7 +43,7 @@ export function sullAcqua(w) { const x = -w.tws * Math.sin(w.twd) - w.cx, y = -w
 // I giri sul fondo restano gli stessi e l'azione si conserva (Longuet-Higgins e Stewart 1961; Phillips 1977): c/c0 = (1 + radice(1 + 4u/c0)) / 2, k/k0 = (c0/c)2, a/a0 = c0 / radice(c (c + 2u)). La teoria esagera contro corrente: li' le onde si rompono, e piu' ripide di RIPIDA non stanno; e se u passa un quarto di c0 non risalgono piu'.
 // PARTE: quanta della corrente conta, perche' una parte del mare e' nata dentro il fiume e con lui, non fuori (stima)
 const RIPIDA = .066, PARTE = .7;
-export function onda(u, F) { const n = Math.max(-.2, u * PARTE / F.c0), r = (1 + Math.sqrt(1 + 4 * n)) / 2, a = 1 / Math.sqrt(r * (r + 2 * n)), k = 1 / (r * r), p0 = F.H / F.L, p = p0 * a * k, m = Math.max(RIPIDA, p0), q = p > .75 * m ? m * (.75 + .25 * Math.tanh((p / m - .75) / .25)) : p; return { r, a: a * q / p, p: q }; }
+export function onda(u, F) { const n = Math.max(-.2, u * PARTE / F.c0), r = (1 + Math.sqrt(1 + 4 * n)) / 2, a = 1 / Math.sqrt(r * (r + 2 * n)), k = 1 / (r * r), p0 = F.H / F.L, p = p0 * a * k, m = Math.max(RIPIDA, p0), q = p > .75 * m ? m * (.75 + .25 * Math.tanh((p / m - .75) / .25)) : p; return { r, a: p > 0 ? a * q / p : a, p: q }; }
 
 // Chi va, di suo, a (ex, ny) m/s dentro un'acqua che da un metro all'altro cambia velocita' si trova ogni istante nell'acqua nuova col passo di quella vecchia. Il conto, con la massa d'acqua che si porta dietro e la spinta dell'acqua che accelera lei stessa, lascia un termine solo:
 // d(velocita' nell'acqua)/dt = -(velocita' nell'acqua . grad) corrente. Chi e' alla deriva (ex = ny = 0) resta alla deriva; con una corrente uguale dappertutto e' zero

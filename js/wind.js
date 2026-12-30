@@ -193,7 +193,7 @@ export class Waves {
   // Quante volte le onde sono piu' alte qui che in mezzo al campo: 1 dove l'acqua e' ferma e profonda dappertutto. Nella corrente contano quanto sono ripide: dove l'acqua corre contro si drizzano, dove va con loro si distendono, e da lontano si vede dov'e' il fiume. Davanti a una spiaggia dell'oceano l'onda lunga si alza sul fondale che sale
   // Scrive in M: lunghe, corte, e l'altezza a cui li' un'onda si rompe
   monta(x, y, t, M) {
-    M.l = M.c = 1; M.r = this.Hr; if (this.fiume) { this.corrente.in(x, y, t, CO); M.l = M.c = clamp(onda(CO.cx * this.dx + CO.cy * this.dy, this.fiume).p / this.fiume.qui, MONTA[0], MONTA[1]); }
+    M.l = M.c = 1; M.r = this.Hr; if (this.fiume) { this.corrente.in(x, y, t, CO); M.l = M.c = this.fiume.qui > 0 ? clamp(onda(CO.cx * this.dx + CO.cy * this.dy, this.fiume).p / this.fiume.qui, MONTA[0], MONTA[1]) : 1; }
     else if (this.secca) { const Z = this.secca, q = Math.max(0, Z.nx * x + Z.ny * y + Z.d + Z.k * y * y), v = smooth(Z.fine[0], Z.fine[1], y); M.l = 1 + Z.alza * smooth(Z.da, Z.a, q) * v; M.r = Math.min(this.Hr, .78 * Math.max(1, Z.pende * q + 12e-5 * Math.max(0, q - Z.da) ** 2) + 60 * (1 - v)); } return M;
   }
   // per la scheda grafica: monta() e' quasi una retta nei trecento metri attorno a chi guarda. o: quanto cambia per metro verso est e verso nord, e quanto varrebbe nell'origine
