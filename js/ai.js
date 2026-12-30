@@ -11,7 +11,7 @@ import { Recupero } from './recupero.js';
 import { franco } from './corpi.js';
 import { S29 } from './barche/29er.js';
 import { nellAcqua, scoglio, corsia, staLargo, versoLa } from './stratega.js';
-import { scansa, posto as ceposto, sgombro, affollata, inFlotta } from './scansa.js';
+import { scansa, posto as ceposto, sgombro, affollata, inFlotta, annuncia } from './scansa.js';
 const G = 9.81, di = P => P?.marinaio || S29.marinaio, spinta = P => [...P.main, ...(P.jib || [])].reduce((a, s) => a + s.a * s.z, 0), TIRA = spinta(S29); // di: come si porta quella barca (scheda.marinaio); spinta: metri quadri di vela per quanto stanno in alto, per confrontare la forza con cui due barche sbandano
 // tardi: chi e' al trapezio rientra quando la barca cade sopravvento di tanti gradi, dopo un tempo a caso fra due (secondi); poi quanti secondi ci mette il timoniere a tirarsi dentro, e quanti secondi prima si vede arrivare l'acqua sotto la schiena. onde: quanto sa leggere l'acqua; peso: secondi prima di muoversi avanti o indietro. aria: nell'aria sporca di un altro, quanti metri deve convenire una manovra, dopo quanti secondi se ne accorge, quanto gli importa di coprire chi sta davanti in poppa
 export const SKILL = {
@@ -628,7 +628,7 @@ export class Race {
   // il 360: gennaker giu', lontano dagli altri, poi strambata e virata dalla stessa parte
   paga(e, ai, altri) {
     const b = e.b, g = ai.goal; ai.noGen = true; ai.hoistWant = false; e.at = (e.at || 0) + .1; if (!e.fase) { e.fase = 1; e.at = 0; }
-    if (e.fase === 1) { g.mode = 'libero'; g.side = b.windSide; g.twa = b.K.dueFili ? 132 * D : clamp(Math.abs(b.TWA), 60 * D, 130 * D); if (b.K.dueFili && b.hoist < .3 && Math.abs(b.TWA) < 95 * D) { g.mode = 'bolina'; g.twa = null; } if (b.hoist > .02 && e.at < 14) return; if (inFlotta(this, b) ? e.at < 45 && !sgombro(b, altri) : e.at < 16 && elenco(altri).some(o => { const I = incrocio(b, o); return Math.hypot(o.x - b.x, o.y - b.y) < 11 || (I.t < 6 && I.d < 8); })) { this.evita(e, ai, altri, 1); return; } if (b.K.dueFili ? ai.manT > 4 && ai.upT > 12 && b.u > (ai.twsS > 14 * KN ? 3.6 : 2.4) && Math.abs(b.sb) < .2 || e.at > 50 && ai.upT > 12 : ai.manT > 1 && b.u > 1.4) { ai.request('giro'); e.fase = 2; e.at = 0; } } else if (!ai.gG && e.at > 3 && ai.manT > .5) e.fase = 0; // se il giro non basta si ricomincia
+    if (e.fase === 1) { g.mode = 'libero'; g.side = b.windSide; g.twa = b.K.dueFili ? 132 * D : clamp(Math.abs(b.TWA), 60 * D, 130 * D); if (b.K.dueFili) { if (e.at < .15) e.penSu = Math.abs(b.TWA) < 95 * D; if (e.penSu && b.hoist < .3) { g.mode = 'bolina'; g.twa = null; } } if (b.hoist > .02 && e.at < 14) return; if (inFlotta(this, b) ? e.at < 45 && !sgombro(b, altri) : e.at < 16 && elenco(altri).some(o => { const I = incrocio(b, o); return Math.hypot(o.x - b.x, o.y - b.y) < 11 || (I.t < 6 && I.d < 8); })) { this.evita(e, ai, altri, 1); return; } if (b.K.dueFili ? ai.manT > 4 && ai.upT > 12 && b.u > (ai.twsS > 14 * KN ? 3.6 : 2.4) && Math.abs(b.sb) < .2 || e.at > 50 && ai.upT > 12 : ai.manT > 1 && b.u > 1.4) { ai.request('giro'); e.fase = 2; e.at = 0; } } else if (!ai.gG && e.at > 3 && ai.manT > .5) e.fase = 0; // se il giro non basta si ricomincia
   }
   // Due rotte che si incrociano: chi non ha la precedenza cambia rotta quel tanto che basta, chi ce l'ha la tiene e si scansa solo all'ultimo.
   // Ogni rotta possibile si prova per dieci secondi: la barca ci mette a girare e a cambiare velocita', gli altri tirano dritto. Si prende quella che costa meno; una volta scelta, cambiare idea costa
@@ -656,7 +656,7 @@ export class Race {
     const g = ai.goal, L = elenco(altri); g.frena = false; if (this.corrente) nellAcqua(this, e, ai, clock, L, () => this.meta(e, ai, clock, altri)); else this.meta(e, ai, clock, altri); if (inFlotta(this, e.b)) e.b.in360 = e.pen > 0 && e.fase === 2; if (e.pen > 0 && e.fase === 2) return; if (ai.man) { ai.dA = 0; return; } if (e.leg === 'fine') { ai.dA = 0; this.evita(e, ai, L, 1); return; } if (L.length) this.aria(e, ai, clock, L); else ai.dA = 0;
     const sopra = e.leg === 'bolina' && e.b.windSide < 0 && this.ar(e.b.x, e.b.y)[0] > this.len + 1; // sopra la boa di bolina, venendo da sinistra: li' si vira appena c'e' un buco, e intanto si rallenta
     if (g.side !== e.b.windSide && !L.every(o => this.libera(e, ai, o, g.side, sopra ? (e.aspetta > 3 ? 4.6 : 6) : e.aspetta > 9 ? 5.5 : 8.5)) && (e.aspetta = (e.aspetta || 0) + .1) < (sopra ? 9 : 30)) { g.frena = sopra; g.side = e.b.windSide; if (g.mode === 'bolina' || g.twa === null) { } } else if (g.side === e.b.windSide) e.aspetta = Math.max(0, (e.aspetta || 0) - .05);
-    this.evita(e, ai, L); this.stacca(e, ai, L); if (this.luogo) staLargo(this, e, ai);
+    this.evita(e, ai, L); this.stacca(e, ai, L); if (this.luogo) staLargo(this, e, ai); annuncia(this, e.b, ai);
   }
   // Due scafi appoggiati che spingono uno contro l'altro restano attaccati anche un minuto: dopo un secondo e mezzo il computer gira la prua dalla parte libera; se di la' c'e' il vento, lascia andare le vele e si lascia sfilare
   stacca(e, ai, L) {

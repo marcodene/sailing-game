@@ -4,7 +4,7 @@
 import { Race, upTWA, dnTWA, senza, troppo, posti, schiera, sale, PASSO } from './ai.js';
 import { incrocio } from './urti.js';
 import { nellAcqua, staLargo } from './stratega.js';
-import { sgombro, inFlotta } from './scansa.js';
+import { sgombro, inFlotta, annuncia } from './scansa.js';
 import { TRACCIATI, misura, per, meno, piu, uno, sinistra, destra } from './tracciati.js';
 export { PERCORSI, percorsoBuono, ventoDi } from './tracciati.js';
 import { clamp, lerp, smooth, wrap, KN } from './wind.js';
@@ -110,7 +110,7 @@ export class Giro extends Race {
     const corta = G.tipo === 'largo' || G.arrivo && G.tipo === 'giu'; // dove si deve strambare adesso o mai piu'
     const sopra = su && e.b.windSide === -s && a > V.len + 1; // sopra la boa di bolina, venendo dalla parte sbagliata: li' si vira appena c'e' un buco
     if (g.side !== e.b.windSide && !L.every(o => this.libera(v, ai, o, g.side, sopra ? (v.aspetta > 3 ? 4.6 : 6) : v.aspetta > 9 || corta ? 5.5 : 8.5)) && (v.aspetta = (v.aspetta || 0) + .1) < (sopra ? 9 : corta ? 3 : 30)) { g.frena = sopra; g.side = e.b.windSide; } else if (g.side === e.b.windSide) v.aspetta = Math.max(0, (v.aspetta || 0) - .05);
-    this.piano(v, ai); this.evita(v, ai, L); this.stacca(v, ai, L); if (this.luogo) staLargo(this, e, ai);
+    this.piano(v, ai); this.evita(v, ai, L); this.stacca(v, ai, L); if (this.luogo) staLargo(this, e, ai); annuncia(this, e.b, ai);
   }
   meta(e, ai, clock, altri) {
     const v = this.sguardo(e), b = e.b, g = ai.goal, G = this.g(e); ai.issaDa = undefined; v.finta = null; v.sana = false; g.largo = G.tipo === 'largo'; // largo: al lasco senza gennaker in raffica si poggia, non si orza (ORZA, js/ai.js)
