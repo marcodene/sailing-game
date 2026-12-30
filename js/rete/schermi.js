@@ -130,6 +130,8 @@ class Schermi {
     else if (!via && this.orologio) { this.orologio.terminate(); this.orologio = null; } if (!document.hidden) this.elenco(true); }
   // il menu di pausa: in rete la regata continua e la barca la tiene il computer
   pausa(rete, aperto) { scrivi($('pause').querySelector('h2'), T(rete ? (this.gara.comp ? 'Il computer è al tuo posto' : 'Il computer tiene la barca') : 'Pausa')); mostra($('pagain'), !rete); scrivi($('pmenu'), T(rete ? 'Torna alla stanza' : 'Menu')); if (rete) this.gara.flotta.assenza(aperto || document.hidden); }
+  // mentre si caricava un luogo o una barca la regata puo' essere finita, o puo' esserne cominciata un'altra
+  vale(S) { const m = this.S0; return this.dentro && m?.stato === 'regata' && m.via === S.flotta.via && !!m.gente.find(p => p.n === this.filo.io)?.corre; }
   lascia() { if (this.dentro) this.filo.manda({ t: 'lascio', via: this.gara?.flotta.via }); if (this.S0 && this.S0.stato === 'regata') { const io = this.S0.gente.find(p => p.n === this.filo.io); if (io) io.corre = false; } this.sgombra(); this.G.toMenu(); }
   // --- arrivi e risultati --------------------------------------------------------------
   arrivato(o) { const S = this.gara; this.mio = o; if (!S.flotta.gioco) this.G.sfide.pulisci(); S.flotta.assenza(document.hidden); this.G.fine(); mostra($('pause'), false); mostra($('end'), true); this.foglio(); }
