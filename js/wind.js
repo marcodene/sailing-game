@@ -203,6 +203,7 @@ export class Waves {
   // giri di un'onda visti da chi sta fermo sul fondo, rad/s
   giri(c) { return this.corrente ? c.w + c.kx * this.mx + c.ky * this.my : c.w; }
   // sposta le onde lunghe finche' in (x, y), all'inizio, si e' in quel punto dell'onda
+  sposta(dx, dy) { for (const c of this.c) c.p -= c.kx * dx + c.ky * dy; } // tutto il mare, di tanti metri est e nord
   parti(x, y, fase, t = 0) { const o = this.lunga(x, y, t, {}), d = fase - o.fase; for (let i = 0; i < LUNGHE; i++) this.c[i].p += d; }
   forma(R, a, alte = 1) { this.R = Math.min(R, .9 / Math.max(1e-6, alte * this.c.slice(0, LUNGHE).reduce((p, x) => p + x.a, 0))); this.ca = Math.cos(a); this.sa = Math.sin(a); }
   // quanto e' alta l'onda che quel vento alza sul lago
