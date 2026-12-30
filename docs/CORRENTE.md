@@ -9,6 +9,7 @@ Three places: Garda, San Francisco (the City Front, in front of the St. Francis 
 | `js/correnti/sanfrancisco.js` | The computed grids (written by a program, do not edit) |
 | `tools/corrente/` | The program that computes them |
 | `js/stratega.js` | How the computer sailors race in moving water |
+| `js/scansa.js` | How they keep clear of each other in a fleet: 49er everywhere, 29er outside Garda |
 | `js/acquaviva.js` | What you see of it: marks that lean, their wake, foam lines, water detail that drifts |
 | `js/maree.js` | The faint arrows on the small map and on the map of the analysis, as on a tide chart: as long as the way the water makes in 26 seconds, redrawn twice a second |
 
@@ -76,6 +77,34 @@ The head that races in still water is right for moving water too, if it sees the
 - **Start.** They wait up-current by as much as the water will carry them before the gun. A current across the course also turns the wind felt on the water, by three degrees or so: their path to the line turns with it, about the point where they will cross.
 - **Shore.** They tack when less than four seconds of water are left.
 - **Strong wind (29er, above 13 knots).** After the windward mark they bear away at the pace at which the weights come in: 26 degrees a second, 18 from 20 knots up. If the boat comes down on top of them they stop, then luff a few degrees. Who has just tacked does not finish hooking out: he comes back in. A penalty turn is done in two pieces, tack and gybe, with the boat flat in between. At the leeward mark they do not gybe twice in thirty metres. The 49er already did all this. On Garda the 29er does not, because old races must come out identical: one word turns it on there too (`garbo` in `js/ai.js`).
+- **Short of the layline.** Who comes to the windward mark on starboard two to six metres short pinches just enough to lay it: at 13 knots six degrees higher cost two seconds and give seven metres every forty. If that is not enough, two short tacks while still far. Going under the mark and coming back costs ten seconds.
+
+## In a fleet
+Two 49ers on opposite tacks close at 25 knots. `js/scansa.js` looks ten seconds ahead, ten times a second:
+
+- **What the others will do, not what they are doing.** Who is turning finishes the turn along a measured path (29er and 49er, tack and gybe, 13 and 18 knots, 48 times each: one second straight on, then four at half speed). Who rounds the windward mark bears away, who rounds the leeward mark heads up, who drops the gennaker stops. When it is not sure, two futures, and one must stay clear of both.
+- **Water between hulls**, not between centres: more if they close fast, more if it is far in time (0.7 m a second, up to four; less while rounding the leeward mark), because a forecast at eight seconds is wrong by three metres. So they move early and little.
+- **One course judged over half a second**, not on the instant, and a side once chosen is kept for three and a half seconds.
+- **Who has right of way** holds the course, acts only when the other no longer can, and expects him to duck.
+- **Before a tack or a gybe** the whole path is checked; who has decided says so, and two neighbours do not turn together. A gybe that closes up while being prepared is dropped.
+- **Penalty turns** wait for a free space and look around again between the tack and the gybe.
+- **The committee boat** is a hull of eight metres, not a point.
+- Close-hauled in a crowd at the windward mark, a port-tack boat passes well below the mark and tacks behind the row of those coming from the right.
+
+Eighteen races of eleven boats, three seeds each, the release before and this one, per race:
+
+| | Hits above 8 kn | Retired | Capsizes per boat | Penalties per boat | First / median / last, s |
+|---|---|---|---|---|---|
+| 49er Garda, 13 kn | 3.0 → 0.3 | 1.7 → 0.3 | 0.15 → 0 | 0.60 → 0.30 | 225/268/414 → 218/275/344 |
+| 49er Garda, 17 kn | 3.3 → 0.3 | 2.3 → 0.3 | 0.36 → 0.12 | 0.61 → 0.36 | 238/268/443 → 233/298/382 |
+| 49er San Francisco, 13 kn | 6.7 → 0.3 | 3.3 → 0.7 | 0.36 → 0.12 | 0.85 → 0.09 | 226/296/452 → 224/259/307 |
+| 49er San Francisco, trapezoid, 13 kn | 5.3 → 0.7 | 3.0 → 0 | 0.36 → 0.15 | 1.00 → 0.42 | 283/330/470 → 291/346/474 |
+| 29er San Francisco, 18 kn | 2.7 → 0.3 | 0 → 0 | 0.06 → 0.21 | 0.33 → 0.21 | 248/284/365 → 247/302/375 |
+| 29er San Francisco, 19 kn | 4.0 → 0 | 0.7 → 0 | 0.09 → 0.33 | 0.51 → 0.24 | 253/288/459 → 245/291/401 |
+
+Cost with eleven boats: 94 → 97 ms of processor for a second of game.
+
+On Garda the 29er keeps its old head (`Race.evita`), digit by digit.
 
 ## Nazaré
 Long swell from 300° true, 2.5 m every 12 s if you do not choose; the two sliders move it. The wind sea comes from the wind, about 40° across, with 60 km of fetch. In front of Praia do Norte the sea floor rises: the swell grows up to 1.75 times and breaks where it is higher than 0.78 of the depth, 100 to 200 m from the beach with a normal day, much further out with a big one. South of the lighthouse there is the canyon: deep water, no breaking.
