@@ -39,7 +39,7 @@ Files: `js/ponte.js` (the deck: sums and drawing, no page), `js/tocco.js` (finge
 | Analysis: a mistake lit on the chart | hover | while pressed | stays lit, the chart stays in view |
 | Rooms, tournaments, shared boat | mouse | worked, small targets | everything at least 44 px |
 
-Every control is on screen, at least 44 px, not covered, not touching another one, clear of notch and home bar. Measured on the water, in the menus, in the pause and in «La mia barca» at 360x640, 375x667, 390x844, 430x932, the same turned, 820x1180 and 1180x820; results, analysis, replay and clip at 390x844 and 844x390; rooms at four phone sizes. No word leaves its button in eight languages at four phone sizes. The scoreboard of a tournament was not measured.
+Every control is on screen, at least 44 px, not covered, not touching another one, clear of notch and home bar. Measured on the water, in the menus, in the pause and in «La mia barca» at 360x640, 375x667, 390x844, 430x932, the same turned, 820x1180 and 1180x820, and at what is left inside a browser with its bars: 390x664 upright, eight sizes lying down from 658x320 to 874x352, the lowest 802x293; results, analysis, replay and clip at 390x844 and 844x390; rooms at four phone sizes. No word leaves its button in eight languages at six phone sizes. The scoreboard of a tournament was not measured.
 
 ## Real phones
 
@@ -51,6 +51,7 @@ Every control is on screen, at least 44 px, not covered, not touching another on
 - **Screen** stays on while you sail, watch a replay or wait in a room.
 - **On-screen keyboard**: the menu ends where the keyboard starts, the field stays in the middle.
 - **Sharpness**: at the same quality level a small screen is drawn up to 1.5 times finer, about the pixels of a laptop; if frames drop it goes down by itself, as low as before.
+- **Lying down inside the browser**, with its bars, only 290 to 350 points of height are left. There the chart goes to the top corner, the buttons take two rows and the rudder pad is lower; deck and sheet keep their size. In the menu «Salpa» stands on the right.
 - **iPhone** has no full screen for web pages: the menu says once how to open the game from the Home Screen, where it fills the screen.
 - **Tablet with a keyboard, laptop with a touch screen**: both work. The controls on screen follow the hand you use.
 
