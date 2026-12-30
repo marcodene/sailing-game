@@ -2,6 +2,7 @@
 // Il dito dice un posto, la partita riceve gli stessi comandi dei tasti (body come A e D, fore come le frecce su e giu'): quanto premere lo si ricava ogni volta da quanto manca. Percio' nastro, regata del giorno e rete non sanno se uno gioca col dito o coi tasti.
 // Qui i conti e il disegno, senza pagina: si prova anche in node (test/ponte.test.mjs). Dita e pulsanti stanno in js/tocco.js.
 import { clamp, lerp, smooth, KN } from './wind.js';
+import { T } from './lingua.js';
 const D = Math.PI / 180;
 // di quanto un tasto premuto mette il comando davanti al corpo (js/session.js, controls): di lato in metri, al filo, avanti e indietro
 const PASSO = .34, FILO = .30, LUNGO = .30, VERDE = '#35cdb8', GIALLO = '#ffc43a', BENE = '#8ff0bd';
@@ -68,6 +69,14 @@ export class Meta {
 const LARGO = { '29er': [-2.42, 2.42, 2.24], '49er': [-2.72, 2.60, 2.78] };
 // quanti pixel fa un metro, e dove cade la mezzeria: la barca intera, e chi e' tutto fuori al trapezio
 export function scala(P, W, H) { const [x0, x1, y] = LARGO[P.id] || LARGO['29er'], k = Math.min(H / (x1 - x0), W / (2 * y)); return { k, cx: W / 2, cy: H / 2 + k * (x0 + x1) / 2, X: y => W / 2 + y * k, Y: x => H / 2 + k * ((x0 + x1) / 2 - x), x: py => (x0 + x1) / 2 - (py - H / 2) / k, y: px => (px - W / 2) / k }; }
+// lo spazio della barca nel riquadro: con l'interfaccia dettagliata in fondo restano due righe per i momenti
+const conti = S => !!S.det && !!S.help?.gauges && !S.demo, riga = W => 15 * Math.min(1.35, W / 170);
+export const area = (S, W, H) => scala(S.b.scheda, W, H - (conti(S) ? 2 * riga(W) + 6 : 0));
+// chi vince fra il vento che la sbanda e i pesi che la raddrizzano: la tacca e' quanto possono dare i pesi tutti fuori (js/ui.js, gauge)
+function momenti(g, W, H, S, o) {
+  const b = S.b, Z = b.scheda, mx = 2600 * (Z.id === '29er' ? 1 : Z.mMan * (Z.yTrap + (Z.yTrapH || Z.yCinghie)) / 185), h = riga(W), k = h / 15; o.sb = (o.sb || 0) + (b.q.sb - (o.sb || 0)) * .3; o.ra = (o.ra || 0) + (b.q.ra - (o.ra || 0)) * .3; const vince = b.mode === 'sail' && o.sb > o.ra + 330, y0 = H - 2 * h - 3 * k; g.font = `600 ${11.5 * k}px "Titillium Web",sans-serif`; g.textBaseline = 'middle'; const N = [T('Sbandante'), T('Raddrizzante')], x0 = 10 * k + Math.min(W * .46, Math.max(...N.map(t => g.measureText(t).width))) + 7 * k, L = W - x0 - 10 * k;
+  [[o.sb, vince && o.t % .4 < .24 ? '#fff' : '#ff6a4d'], [o.ra, '#bfe3dd']].forEach(([v, c], i) => { const y = y0 + (i + .5) * h; g.fillStyle = '#e4f0ef'; g.textAlign = 'right'; g.fillText(N[i], x0 - 7 * k, y, x0 - 14 * k); for (const [l, q] of [[L, 'rgba(242,247,246,.16)'], [Math.max(4, clamp(v / mx, 0, 1) * L), c]]) { g.fillStyle = q; g.beginPath(); g.roundRect(x0, y - 4.5 * k, l, 9 * k, 4.5 * k); g.fill(); } }); g.fillStyle = '#fff'; g.fillRect(x0 + clamp(b.rm + 250, 0, mx) / mx * L - k, y0, 2 * k, 2 * h); g.textBaseline = 'alphabetic';
+}
 const giro = Math.PI * 2, tondo = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, giro); };
 // lo scafo dal suo bordo vero (urti.contorno, prua per prima); su una barca con le ali prima le ali e poi lo scafo in mezzo
 function scafo(g, Z, b) {
@@ -84,10 +93,10 @@ function persona(g, Z, b, chi, io, k) {
 const punta = (g, X, Y, dx, dy, q) => { g.beginPath(); g.moveTo(X + dx * q, Y + dy * q); g.lineTo(X - dy * q * .95 - dx * q * .25, Y + dx * q * .95 - dy * q * .25); g.lineTo(X + dy * q * .95 - dx * q * .25, Y - dx * q * .95 - dy * q * .25); g.fill(); };
 // o: { ponte, meta (dove si starebbe meglio, o null), dice (il gesto che chiede adesso l'assistente), guida: { x, y } dove trascinare chi impara, t }
 export function disegna(g, W, H, S, o) {
-  const b = S.b, P = b.scheda, Z = scala(P, W, H), k = Math.min(1.35, W / 170), chi = mio(S), altro = chi === 'helm' ? 'crew' : 'helm', vela = b.mode === 'sail', Q = o.ponte, t = o.t; g.clearRect(0, 0, W, H); g.save(); g.globalAlpha = vela ? 1 : .35;
+  const b = S.b, P = b.scheda, Z = area(S, W, H), k = Math.min(1.35, W / 170), dati = S.help?.gauges !== false, chi = mio(S), altro = chi === 'helm' ? 'crew' : 'helm', vela = b.mode === 'sail', Q = o.ponte, t = o.t; g.clearRect(0, 0, W, H); g.save(); g.globalAlpha = vela ? 1 : .35;
   // la parte del vento, dove ci si appende: una luce appena, fino a dove arriva chi e' tutto fuori
   if (vela && (chi === 'crew' || b.K.dueFili)) { const w = b.windSide, B = P.ali ? P.ali.y : P.dentro, F = chi === 'helm' ? P.yTrapH : P.yTrap; g.fillStyle = 'rgba(242,247,246,.10)'; g.beginPath(); g.roundRect(Math.min(Z.X(w * (B - .1)), Z.X(w * (F + .28))), Z.Y(.25), (F + .38 - B) * Z.k, 2.6 * Z.k, 10 * k); g.fill(); }
-  scafo(g, Z, b); if (vela) { const giu = smooth(-.16, -.02, b.prua); if (giu > .02) { g.save(); g.beginPath(); g.rect(0, 0, W, Z.Y(1.05)); g.clip(); g.globalAlpha = giu; g.fillStyle = '#ff5a3c'; g.beginPath(); P.urti.contorno.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](Z.X(y), Z.Y(x))); [...P.urti.contorno].reverse().forEach(([x, y]) => g.lineTo(Z.X(-y), Z.Y(x))); g.fill(); g.restore(); } } // la prua che sta per entrare
+  scafo(g, Z, b); if (vela && dati) { const giu = smooth(-.16, -.02, b.prua); if (giu > .02) { g.save(); g.beginPath(); g.rect(0, 0, W, Z.Y(1.05)); g.clip(); g.globalAlpha = giu; g.fillStyle = '#ff5a3c'; g.beginPath(); P.urti.contorno.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](Z.X(y), Z.Y(x))); [...P.urti.contorno].reverse().forEach(([x, y]) => g.lineTo(Z.X(-y), Z.Y(x))); g.fill(); g.restore(); } } // la prua che sta per entrare
   const A = P.alb(1); if (vela && !b.dn.albero) { const linea = (x, a, l, c, q) => { g.strokeStyle = c; g.lineWidth = q * k; g.lineCap = 'round'; g.beginPath(); g.moveTo(Z.X(0), Z.Y(x)); g.lineTo(Z.X(Math.sin(a) * l), Z.Y(x - Math.cos(a) * l)); g.stroke(); }; linea(A, b.boom, P.boma.L, 'rgba(255,90,54,.70)', 2.8); linea(P.str(.7), b.jibA, 1.45, 'rgba(255,90,54,.70)', 2.4); }
   g.fillStyle = '#06262d'; tondo(g, Z.X(0), Z.Y(A), 2.8 * k); g.fill();
   if (vela) {
@@ -99,7 +108,7 @@ export function disegna(g, W, H, S, o) {
     if (p && !Q?.giu && !o.guida) { const [X, Y, r] = p, q = r + 11.5 * k, e = 6.6 * k; for (const [dx, dy, suo] of [[0, -1, S.manual.aft], [0, 1, S.manual.aft], [-1, 0, S.pesoLato], [1, 0, S.pesoLato]]) { g.lineJoin = 'round'; g.fillStyle = g.strokeStyle = 'rgba(6,38,45,.85)'; g.lineWidth = 3 * k; punta(g, X + dx * q, Y + dy * q, dx, dy, e); g.stroke(); g.fillStyle = suo ? '#fff' : '#9fb8bb'; punta(g, X + dx * q, Y + dy * q, dx, dy, e); } }
     if (p && o.guida) { const [X, Y] = p, f = (t * .75) % 1, u = smooth(.12, .72, f), al = smooth(0, .12, f) * smooth(1, .82, f), gx = lerp(X, Z.X(o.guida.y ?? Z.y(X)), u), gy = lerp(Y, Z.Y(o.guida.x ?? Z.x(Y)), u); g.globalAlpha = al; g.lineCap = 'round'; for (const [c, q] of [['#06262d', 7], ['#8ff0bd', 4]]) { g.strokeStyle = c; g.lineWidth = q * k; g.beginPath(); g.moveTo(X, Y); g.lineTo(gx, gy); g.stroke(); } g.fillStyle = 'rgba(143,240,189,.45)'; tondo(g, gx, gy, 17 * k); g.fill(); g.strokeStyle = '#06262d'; g.lineWidth = 6 * k; g.stroke(); g.strokeStyle = '#8ff0bd'; g.lineWidth = 3 * k; g.stroke(); g.globalAlpha = 1; } // il dito che fa vedere come si fa
   }
-  g.restore(); // quanto e' sbandata: la barca vista da dietro, piccola, col numero
+  g.restore(); if (conti(S)) momenti(g, W, H, S, o); if (!dati) return; // quanto e' sbandata: la barca vista da dietro, piccola, col numero
   const sb = vela ? b.sb : Math.sign(b.sb || 1) * 1.5, X = 19 * k, Y = 17 * k, gr = Math.abs(b.sb) / D, rosso = gr > 30; g.save(); g.translate(X, Y); g.strokeStyle = 'rgba(242,247,246,.45)'; g.lineWidth = 1.5 * k; g.beginPath(); g.moveTo(-14 * k, 5 * k); g.lineTo(14 * k, 5 * k); g.stroke(); g.rotate(sb); g.strokeStyle = g.fillStyle = rosso ? '#ff6a4d' : '#fff'; g.lineWidth = 2 * k; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -13 * k); g.stroke(); g.beginPath(); g.moveTo(-10 * k, 0); g.lineTo(10 * k, 0); g.quadraticCurveTo(7 * k, 8 * k, 0, 8 * k); g.quadraticCurveTo(-7 * k, 8 * k, -10 * k, 0); g.fill(); g.restore();
   g.fillStyle = rosso ? '#ff6a4d' : '#fff'; g.font = `700 ${16 * k}px "Titillium Web",sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(Math.round(gr) + '°', 38 * k, 16 * k); g.textBaseline = 'alphabetic';
 }

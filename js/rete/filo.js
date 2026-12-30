@@ -32,6 +32,11 @@ export class Filo {
   manda(d) { if (this.ws?.readyState !== 1) return false; const x = d instanceof Uint8Array || typeof d === 'string' ? d : JSON.stringify(d); this.conta.outM++; this.conta.outB += x.byteLength ?? x.length; this.ws.send(x); return true; }
   // fuori dalla regata basta sapere che il filo c'e': il servitore risponde nel sonno. Se per dieci secondi non torna niente si riapre
   batti() { clearTimeout(this.tB); this.tB = setTimeout(() => { if (!this.su) return; const t = performance.now(); if (t - this.tS < 20000) return this.batti(); this.manda('ping'); this.tB = setTimeout(() => { if (this.tS < t && this.su) { const w = this.ws; this.ws = null; try { w.close(); } catch { } this.caduto(w, {}); } else this.batti(); }, 10000); }, 25000); }
+  // Un telefono torna da un'altra applicazione: il filo puo' essere morto senza che nessuno l'abbia detto. Si chiede, e se in due secondi e mezzo non torna niente si riapre; se si stava gia' aspettando di riprovare, si riprova adesso
+  sveglia() {
+    if (this.chiuso) return; if (!this.su) { if (this.ws?.readyState !== 0) { clearTimeout(this.tR); this.apri(); } return; }
+    const t = performance.now(), w = this.ws; this.manda('ping'); setTimeout(() => { if (!this.su || this.ws !== w || this.tS >= t) return; this.ws = null; try { w.close(); } catch { } this.caduto(w, {}); }, 2500);
+  }
   // --- orologio comune: fra gli ultimi campioni vale quello col giro piu' breve, il meno disturbato dalla rete ---
   regola() { clearTimeout(this.tP); this.camp.length = 0; let k = 0; const f = () => { this.manda({ t: 'ora', c: performance.now() }); if (++k < RAPIDI) this.tP = setTimeout(f, 130); else if (this.S?.stato === 'regata') this.tP = setTimeout(f, RIPOSO); }; f(); }
   ora(m) { const t = performance.now(), rtt = t - m.c; this.camp.push({ rtt, off: m.s + rtt / 2 - t, t }); if (this.camp.length > 16) this.camp.shift(); const v = c => c.rtt + (t - c.t) * 1e-4, b = this.camp.reduce((a, c) => (v(c) < v(a) ? c : a)); this.rtt = this.camp.slice(-5).map(c => c.rtt).sort((a, c) => a - c)[Math.min(2, this.camp.length - 1)]; this.mira = b.off; if (this.off === null || Math.abs(this.off - b.off) > 250 || (this.camp.length < RAPIDI && !this.corsa)) this.off = b.off; this.tO ??= t; }
