@@ -29,7 +29,10 @@ export class Telefono {
   // ---------- il tasto «indietro» di Android, o il dito che striscia dal bordo ----------
   // Si porterebbe via la pagina, e con lei la regata: qui e' un passo indietro nel gioco, come Esc. Dal menu si esce davvero. La tappa si mette da parte a ogni dito che si alza, perche' il browser conta solo quelle nate da un gesto
   tappa() { if (this.guardia || !this.on || this.a.stato() === 'menu' && !this.a.stanza() && !this.a.dentro()) return; try { history.pushState({ gioco: 1 }, ''); this.guardia = true; } catch { } }
-  indietro() { if (!this.guardia) return; this.guardia = false; if (this.on) this.a.indietro(); }
+  indietro() {
+    if (!this.guardia) return; this.guardia = false; if (!this.on) return; if (this.a.stato() === 'menu' && !this.a.stanza() && location.hash.length > 1) try { history.replaceState(null, '', location.pathname + location.search); } catch { } // la tappa di prima puo' avere ancora il codice della stanza da cui si e' usciti
+    this.a.indietro();
+  }
 
   // ---------- lo schermo resta acceso ----------
   // finche' si naviga, si rivede o si aspetta gli altri in una stanza; in pausa e nel menu fa come vuole il telefono
