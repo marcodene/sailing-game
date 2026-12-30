@@ -9,7 +9,7 @@ import { T } from '../lingua.js';
 import { COMPUTER, spedizione, scrivi, leggi, quante } from './messaggi.js';
 import { Fantasma, foto, differenza, metti } from './fantasma.js';
 import { Compagno, Specchio } from './insieme.js';
-import { scheda } from '../barche/tutte.js'; import { sfida, corsia, opzioni, viaggia, scrivi as inParole } from '../sfide.js'; import { WindField } from '../wind.js';
+import { scheda } from '../barche/tutte.js'; import { sfida, corsia, opzioni, viaggia, scrivi as inParole, trasloco } from '../sfide.js'; import { WindField } from '../wind.js';
 // vela libera: da dove si comincia, tutti vicini e gia' in rotta. In regata i posti sotto la linea sono quelli di sempre (schiera, js/ai.js); chi li prende lo tira a sorte il servitore
 export const LARGO = [[60, -20], [46, -4], [48, -38], [74, -40], [32, -22], [76, -4]];
 const OGNI = 12, PRESTO = 3, RECUPERO = 1200, FERMO = 180; // passi fra due stati; il minimo fra due stati quando un comando cambia di colpo; quanto si recupera al massimo dopo un blocco; oltre quanto ritardo la barca la porta il computer
@@ -18,7 +18,7 @@ const AI = { principiante: -3, buono: -1, esperto: .5 }, P0 = new Float64Array(7
 // la barca su cui sta la persona n, e se a bordo sono due persone su due computer
 // la sfida della stanza, se se ne fa una; e il vento che c'e' nella corsia k
 export const giocoDi = c => (c.tipo === 'sfida' ? (g => (g?.corsia ? g : sfida('slalom')))(sfida(c.sfida)) : null);
-const ventoIn = (g, k, wind, seed) => { const W = new WindField(wind, seed); [W.dx, W.dy] = corsia(g, k); return W; };
+const ventoIn = (g, k, wind, seed) => { const W = new WindField(wind, seed, g.o.da); const [x, y] = corsia(g, k), [a, b] = trasloco(g); W.dx = x + a; W.dy = y + b; return W; };
 // Il posto sotto la linea. Nella staffetta quelli della griglia sono di chi parte per primo, chi fa la seconda frazione aspetta piu' indietro (js/staffetta.js)
 const sotto = (d, barche) => (d.turno === undefined ? d.posto : d.posto % (barche.length >> 1));
 // la barca vestita come vuole chi la porta; nella staffetta il gennaker dice la squadra
