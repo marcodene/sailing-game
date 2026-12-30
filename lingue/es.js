@@ -1147,4 +1147,5 @@ export default {
 "due dita: avvicini e allontani": "dos dedos: acercas y alejas",
 "due colpetti: la vista torna dritta": "dos toques: la vista vuelve a su sitio",
 "Per lo schermo intero: Condividi, poi «Aggiungi alla schermata Home»": "Para pantalla completa: Compartir y luego «Añadir a pantalla de inicio»",
+"Tocca «Raddrizza»": "Toca «Adriza»",
 };

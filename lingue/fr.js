@@ -1147,4 +1147,5 @@ export default {
 "due dita: avvicini e allontani": "deux doigts : tu rapproches et tu éloignes",
 "due colpetti: la vista torna dritta": "deux tapes : la vue se remet droite",
 "Per lo schermo intero: Condividi, poi «Aggiungi alla schermata Home»": "Pour le plein écran : Partager, puis « Sur l’écran d’accueil »",
+"Tocca «Raddrizza»": "Touche « Redresse »",
 };

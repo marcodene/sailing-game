@@ -1147,4 +1147,5 @@ export default {
 "due dita: avvicini e allontani": "两根手指：拉近和拉远",
 "due colpetti: la vista torna dritta": "点两下：视角回正",
 "Per lo schermo intero: Condividi, poi «Aggiungi alla schermata Home»": "要全屏：点“共享”，再选“添加到主屏幕”",
+"Tocca «Raddrizza»": "点“扶正”",
 };

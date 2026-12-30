@@ -9,11 +9,11 @@ export const daCasa = () => navigator.standalone === true || matchMedia('(displa
 export function riaccendi(W) { for (const id in W.posti) { W.posti[id].env = null; W.posti[id].campo ||= [0, 0]; } const p = W.posto; W.envMap(p); W.wu.uEnv.value = p.env.texture; W.scene.environment = p.amb; W.mirDirty = true; W.field.first = true; }
 
 export class Telefono {
-  // a: { tocco, snd, cfg, store, stato(), pausa(), rete(), stanza(), schermo: c'e' lo schermo intero? }
+  // a: { tocco, snd, cfg, store, stato(), pausa(), rete(), stanza(), dentro(): c'e' un pannello aperto sul menu?, indietro(), schermo: c'e' lo schermo intero? }
   constructor(a) {
     this.a = a; this.luce = null; this.chiesta = -1e9; this.tornata = -1e9; if (daCasa()) document.body.classList.add('app');
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.via(); else this.torna(); }); setInterval(() => this.passo(), 1000);
-    for (const n of ['touchend', 'pointerup', 'keydown']) addEventListener(n, () => this.suono(), true);
+    for (const n of ['touchend', 'pointerup', 'keydown']) addEventListener(n, () => { this.suono(); if (n !== 'keydown') this.tappa(); }, true); addEventListener('popstate', () => this.indietro());
     const V = window.visualViewport; if (V) for (const n of ['resize', 'scroll']) V.addEventListener(n, () => this.tastiera()); document.addEventListener('focusin', () => { this.tastiera(); setTimeout(() => this.tastiera(), 350); }); document.addEventListener('focusout', () => setTimeout(() => { this.tastiera(); if (this.on && !this.scrive) scrollTo(0, 0); }, 60)); // chiusa la tastiera, Safari lascia la pagina spostata
     const quanto = () => innerWidth + 'x' + innerHeight; let misura = quanto(); addEventListener('resize', () => { misura = quanto(); }); addEventListener('orientationchange', () => { for (const t of [260, 800]) setTimeout(() => { if (this.on && misura !== quanto()) dispatchEvent(new Event('resize')); }, t); }); this.casa(); // girato il telefono, qualcuno dice la misura nuova solo dopo
   }
@@ -25,6 +25,11 @@ export class Telefono {
   torna() { if (!this.on) return; this.tornata = performance.now(); this.suono(); this.passo(); }
   // il sistema tiene fermo il suono finche' non si tocca: si ritenta a ogni dito che si alza
   suono() { const s = this.a.snd, c = s.c; if (!this.on || !c || s.quando !== null || document.hidden || c.state === 'running' || c.state === 'closed') return; c.resume?.().catch?.(() => { }); }
+
+  // ---------- il tasto «indietro» di Android, o il dito che striscia dal bordo ----------
+  // Si porterebbe via la pagina, e con lei la regata: qui e' un passo indietro nel gioco, come Esc. Dal menu si esce davvero. La tappa si mette da parte a ogni dito che si alza, perche' il browser conta solo quelle nate da un gesto
+  tappa() { if (this.guardia || !this.on || this.a.stato() === 'menu' && !this.a.stanza() && !this.a.dentro()) return; try { history.pushState({ gioco: 1 }, ''); this.guardia = true; } catch { } }
+  indietro() { if (!this.guardia) return; this.guardia = false; if (this.on) this.a.indietro(); }
 
   // ---------- lo schermo resta acceso ----------
   // finche' si naviga, si rivede o si aspetta gli altri in una stanza; in pausa e nel menu fa come vuole il telefono
