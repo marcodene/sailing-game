@@ -1149,4 +1149,6 @@ export default {
 "un dito: ti guardi attorno": "한 손가락: 둘러보기",
 "due dita: avvicini e allontani": "두 손가락: 가까이, 멀리",
 "due colpetti: la vista torna dritta": "두 번 톡톡: 시점을 정면으로",
+"Per lo schermo intero: Condividi, poi «Aggiungi alla schermata Home»": "전체 화면: 공유 → ‘홈 화면에 추가’",
+"Tocca «Raddrizza»": "‘배 세우기’를 누르세요",
 };

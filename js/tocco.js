@@ -3,7 +3,7 @@
 // Dove ci sono sia i tasti sia lo schermo che si tocca (portatile, tavoletta con la tastiera) funzionano tutti e due, e a schermo si vede l'interfaccia della mano che si sta usando. Stile in tocco.css.
 import { clamp } from './wind.js';
 import { T } from './lingua.js';
-import { Ponte, Meta, scala, disegna, mio } from './ponte.js';
+import { Ponte, Meta, area, disegna, mio } from './ponte.js';
 const $ = i => document.getElementById(i), scrivi = (e, t) => { if (e._v !== t) { e._v = t; e.textContent = t; } };
 
 // ---------- i segni: al posto dei tasti, i comandi disegnati ----------
@@ -26,7 +26,7 @@ export class Tocco {
     addEventListener('contextmenu', e => { if (this.on && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault(); }); for (const n of ['gesturestart', 'gesturechange', 'dragstart']) document.addEventListener(n, e => { if (this.on) e.preventDefault(); }, { passive: false });
     for (const n of ['blur', 'pagehide', 'orientationchange']) addEventListener(n, () => this.molla()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.molla(); });
     // la mano che si usa comanda l'interfaccia: un dito sullo schermo porta i cursori, un tasto premuto in acqua riporta quella dei tasti
-    addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !this.on) this.passa(true); }, true); addEventListener('keydown', e => { if (this.on && this.I.enabled && !e.ctrlKey && !e.metaKey && !e.altKey && /^(Key[WASDQETGXBLNYF]|Arrow|Digit[1-8]|Space)/.test(e.code)) this.passa(false); }, true); this.nomi();
+    addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; document.body.classList.add('dita'); if (!this.on && !(this.a.S()?.duo && this.a.stato() !== 'menu')) this.passa(true); }, true); /* in due sulla tastiera non ci sono cursori */ addEventListener('keydown', e => { document.body.classList.remove('dita'); if (this.on && this.I.enabled && !e.ctrlKey && !e.metaKey && !e.altKey && /^(Key[WASDQETGXBLNYF]|Arrow|Digit[1-8]|Space)/.test(e.code)) this.passa(false); }, true); this.nomi();
   }
   passa(on) { this.on = on; this.molla(); this.a.cambia(on); this.nomi(); }
   // i nomi dei pulsanti che a schermo sono solo un segno
@@ -43,7 +43,7 @@ export class Tocco {
   // tutto lasciato: si apre la pausa, si cambia partita, si va in un'altra applicazione
   molla() { for (const f of this.fili) f(); this.ponte.via(); for (const k in this.I.pad) this.I.pad[k] = null; }
   // Con un dito gia' appoggiato (il pollice sul timone) il browser non fa nascere il clic degli altri: i pulsanti in acqua si premono quando il dito si alza, uno per uno
-  pulsanti(H) { H.addEventListener('touchend', e => { for (const t of e.changedTouches) { const b = t.target.closest?.('button'); if (!b) continue; e.preventDefault(); const r = b.getBoundingClientRect(); if (!b.disabled && t.clientX > r.left - 14 && t.clientX < r.right + 14 && t.clientY > r.top - 14 && t.clientY < r.bottom + 14) b.click(); } }, { passive: false }); }
+  pulsanti(H) { H.addEventListener('touchend', e => { if (!e.cancelable) return; for (const t of e.changedTouches) { const b = t.target.closest?.('button'); if (!b) continue; e.preventDefault(); const r = b.getBoundingClientRect(); if (!b.disabled && t.clientX > r.left - 14 && t.clientX < r.right + 14 && t.clientY > r.top - 14 && t.clientY < r.bottom + 14) b.click(); } }, { passive: false }); }
   // sul lago: un dito gira attorno (js/input.js), due stringono e allargano, due colpetti rimettono la vista dritta
   guarda(el) {
     const D = new Map(); let l0 = 0, giu = null, colpo = null; const lungo = () => { const [p, q] = [...D.values()]; return Math.hypot(p.x - q.x, p.y - q.y) || 1; };
@@ -55,7 +55,13 @@ export class Tocco {
     const W = innerWidth, H = innerHeight, k = this.on && si ? W + 'x' + H : ''; if (k === this.k_) return; this.k_ = k; if (!k) { cam.clearViewOffset(); return; } const L = $('tL').getBoundingClientRect(), P = this.P.getBoundingClientRect(), stretto = P.bottom < L.top; if (!L.width) { this.k_ = undefined; return; }
     cam.setViewOffset(W, H, stretto ? 0 : Math.round((W - L.right - P.left) / 2), stretto ? Math.round(H * .062) : 0, W, H);
   }
-  dove(e, S) { const r = this.c.getBoundingClientRect(), Z = scala(S.b.scheda, r.width, r.height); return [Z.x(e.clientY - r.top), Z.y(e.clientX - r.left)]; }
+  // i segni sul lago (la boa, chi e' in acqua) non finiscono sotto i comandi. Telefono coricato: si fermano dove finisce l'acqua libera, con la freccia che dice da che parte; in piedi scendono sotto la carta e la rosa. x, y: la punta; l: la freccia
+  posa(x, y, l) {
+    const t = performance.now(), R = i => { const e = i[0] === '.' ? document.querySelector(i) : $(i); return e && !e.hidden && e.offsetWidth ? e.getBoundingClientRect() : null; }; if (!this.Z || t - this.tZ > 400) { this.tZ = t; this.Z = ['nav', 'race', 'right', 'rosa', 'act', 'trim', 'top', 'tL', 'tP', 'tR', '.rordine'].map(R).filter(Boolean); } const sotto = (x, y) => this.Z.find(q => x + 30 > q.left && x - 30 < q.right && y > q.top - 2 && y - 46 < q.bottom), q = sotto(x, y); if (!q) return [x, y, l];
+    if (innerWidth < 600) { const giu = Math.max(...['rosa', 'map', '.rordine'].map(i => R(i)?.bottom || 0)) + 50, act = R('act'); return [x, act ? Math.min(giu, act.top - 4) : giu, l]; }
+    const sin = q.left + q.right < innerWidth, a = R('act'), p = R('tP'); if (!a || !p) return [x, y, l]; x = sin ? a.right + 38 : p.left - 38; const o = sotto(x, y); return [x, o ? o.bottom + 52 : y, sin ? 'sin' : 'des'];
+  }
+  dove(e, S) { const r = this.c.getBoundingClientRect(), Z = area(S, r.width, r.height); return [Z.x(e.clientY - r.top), Z.y(e.clientX - r.left)]; }
 
   // ---------- comandi ----------
   // che vela tira la scotta che si ha in mano. Il prodiere a mani libere regola il fiocco, come in due sulla tastiera; chi timona senza randa non ha niente da tirare
@@ -76,7 +82,7 @@ export class Tocco {
     if (!this.on) return; const b = S.b, helm = S.role === 'timoniere', m = this.mano(S), R = $('tR'), io = mio(S), acqua = !!b.uomo[io], L = $('tL'); this.o.t += dt; this.n++;
     scrivi(L.firstElementChild, T(acqua ? 'Nuota' : b.noRud && !S.insieme ? 'Fiocco' : helm || b.uomo.helm ? 'Timone' : 'Orza / Poggia')); scrivi(R.firstElementChild, m === 'nuota' ? T('Nuota') : m ? T({ main: 'Randa', jib: 'Fiocco', gen: 'Gennaker' }[m]) : T(b.passT > 0 ? 'Passo…' : 'Randa al prodiere')); { const [su, giu] = R.querySelectorAll('em'), q = m === 'nuota'; scrivi(su, q ? T('Forte') : T('cazza')); scrivi(giu, q ? T('Fermo') : T('lasca')); } this.cl(R, 'vuota', !m);
     if (m && m !== 'nuota') { const v = m === 'main' ? b.sMain : m === 'gen' ? b.sGen : b.sJib; this.lv.style.bottom = (v * 100).toFixed(1) + '%'; } this.lv.parentElement.hidden = m === 'nuota';
-    const tu = S.pesoTu, A = $('tauto'); this.cl(A, 'su', !tu); if (A._s !== tu) { A._s = tu; A.setAttribute('aria-pressed', String(!tu)); } const fermo = b.mode !== 'sail' || acqua; this.cl(this.P, 'ferma', fermo); this.cl($('btune'), 'su', document.body.classList.contains('tune')); { const q = $('bcapo'), si = !!S.sfida && !S.duo && !S.flotta.rete; if (q.hidden === si) q.hidden = !si; }
+    const tu = S.pesoTu, A = $('tauto'); this.cl(A, 'su', !tu); if (A._s !== tu) { A._s = tu; A.setAttribute('aria-pressed', String(!tu)); } const fermo = b.mode !== 'sail' || acqua; this.cl(this.P, 'ferma', fermo); this.cl($('btune'), 'su', document.body.classList.contains('tune')); this.cl(document.body, 'rotta', !$('danni').hidden); { const q = $('bcapo'), si = !!S.sfida && !S.duo && !S.flotta.rete; if (q.hidden === si) { q.hidden = !si; document.body.classList.toggle('riprova', si); } }
     this.indica(S); if (this.n % 2) return; const c = this.c, k = Math.min(3, devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight; if (!W) return; if (c.width !== Math.round(W * k) || c.height !== Math.round(H * k)) { c.width = Math.round(W * k); c.height = Math.round(H * k); } this.g.setTransform(k, 0, 0, k, 0, 0); this.o.meta = S.consigli && !S.lez ? this.meta.passo(S, dt * 2) : null; disegna(this.g, W, H, S, this.o);
   }
   cl(e, c, v) { const k = '_' + c; if (e[k] !== v) { e[k] = v; e.classList.toggle(c, v); } }

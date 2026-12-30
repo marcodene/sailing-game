@@ -1149,4 +1149,6 @@ export default {
 "un dito: ti guardi attorno": "ein Finger: umsehen",
 "due dita: avvicini e allontani": "zwei Finger: näher und weiter weg",
 "due colpetti: la vista torna dritta": "zweimal tippen: Blick wieder geradeaus",
+"Per lo schermo intero: Condividi, poi «Aggiungi alla schermata Home»": "Für Vollbild: Teilen, dann „Zum Home-Bildschirm“",
+"Tocca «Raddrizza»": "Tippe auf „Aufrichten“",
 };
