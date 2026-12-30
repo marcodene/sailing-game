@@ -6,7 +6,7 @@ const timone = { txt: 'Gira la barca, da una parte e dall’altra', gesti: ['sin
 const randa = { txt: 'Tira e molla la randa', gesti: ['cazza', 'lasca'], fatto: c => due(c, c.i.sheet > 0 || c.i.sheetD > 0, c.i.sheet < 0 || c.i.sheetD < 0), dopo: c => c.rendi('main') };
 const poggia = { txt: 'Poggia: il vento deve venire da dietro', gesti: ['poggia'], fatto: c => c.a > 112 };
 const issa = { txt: 'Issa il gennaker', gesti: ['issa'], fatto: c => c.b.hoist > .95 };
-const pesi = { txt: 'Pesi a poppa: si parte in planata', gesti: ['poppa'], tocco: false, fatto: c => c.b.onPlane && c.b.aft > .4 || tenuto(c, 'p', c.b.aft > .75) > 2.5 };
+const pesi = { txt: 'Pesi a poppa: si parte in planata', gesti: ['poppa'], fatto: c => c.b.onPlane && c.b.aft > .4 || tenuto(c, 'p', c.b.aft > .75) > 2.5 };
 const fuori = { txt: 'Tieni premuto: fuori, fino al trapezio', gesti: ['fuori'], fatto: c => c.b.trap > .6 }, dentro = { txt: 'E adesso dentro', gesti: ['dentro'], fatto: c => c.b.trapPhase === 'in' && c.b.trap < .05 && Math.abs(c.b.crewY) < .8, dopo: c => c.rendi('crewY') };
 const scottaG = { txt: 'Adesso tiri e molli il gennaker', gesti: ['cazza', 'lasca'], fatto: c => due(c, c.i.sheet > 0 || c.i.sheetD > 0, c.i.sheet < 0 || c.i.sheetD < 0), dopo: c => c.rendi('gen') };
 export const LEZIONI = {
@@ -16,7 +16,7 @@ export const LEZIONI = {
   prodiere2: [{ ...randa, dopo: undefined }, fuori, dentro, { txt: 'Dai la randa al timoniere', gesti: ['randa'], fatto: c => c.b.holder === 'helm' && c.b.passT <= 0 }, { ...issa, aspetta: c => c.a < 85 && c.b.hoist < .02 && 'Aspetta che il timoniere poggi' }, { ...scottaG, dopo: undefined }],
 };
 export class Lezione {
-  constructor(s, ruolo, inDue = false, tocco = false) { this.s = s; this.ruolo = ruolo; this.L = LEZIONI[ruolo + (inDue ? '2' : '')].filter(p => !(tocco && p.tocco === false)); this.k = 0; this.st = {}; this.ok = 0; this.fine = false; this.c = { s, rendi: k => { if (inDue) { if (k === 'crewY') s.duo.peso[ruolo].sua = false; } else if (s.help.auto) { delete s.manual[k]; s.sync(); } } }; this.att = false; } // provato il peso, torna a farlo il computer: altrimenti chi resta seduto a leggere si trova in acqua
+  constructor(s, ruolo, inDue = false) { this.s = s; this.ruolo = ruolo; this.L = LEZIONI[ruolo + (inDue ? '2' : '')]; this.k = 0; this.st = {}; this.ok = 0; this.fine = false; this.c = { s, rendi: k => { if (inDue) { if (k === 'crewY') s.duo.peso[ruolo].sua = false; } else if (s.help.auto) { delete s.manual[k]; s.sync(); } } }; this.att = false; } // provato il peso, torna a farlo il computer: altrimenti chi resta seduto a leggere si trova in acqua
   // che cosa mostrare: frase, gesti, a che punto si e'; ok: appena fatto
   get cur() { const p = this.L[this.k]; return this.fine || !p ? null : { txt: this.att || p.txt, gesti: this.att ? [] : p.gesti, k: this.k, n: this.L.length, ok: this.ok > 0 }; }
   step(dt, i) {
