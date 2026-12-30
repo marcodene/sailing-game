@@ -39,17 +39,19 @@ Files: `js/ponte.js` (the deck: sums and drawing, no page), `js/tocco.js` (finge
 | Analysis: a mistake lit on the chart | hover | while pressed | stays lit, the chart stays in view |
 | Rooms, tournaments, shared boat | mouse | worked, small targets | everything at least 44 px |
 
-Every control is on screen, at least 44 px, not covered, not touching another one, clear of notch and home bar. Measured on the water, in the menus, in the pause and in «La mia barca» at 360x640, 375x667, 390x844, 430x932, the same turned, 820x1180 and 1180x820; results, analysis, replay and clip at 390x844 and 844x390; rooms at four phone sizes. No word leaves its button in eight languages at four phone sizes. The scoreboard of a tournament was not measured.
+Every control is on screen, at least 44 px, not covered, not touching another one, clear of notch and home bar. Measured on the water, in the menus, in the pause and in «La mia barca» at 360x640, 375x667, 390x844, 430x932, the same turned, 820x1180 and 1180x820, and at what is left inside a browser with its bars: 390x664 upright, eight sizes lying down from 658x320 to 874x352, the lowest 802x293; results, analysis, replay and clip at 390x844 and 844x390; rooms at four phone sizes. No word leaves its button in eight languages at six phone sizes. The scoreboard of a tournament was not measured.
 
 ## Real phones
 
 - **Fingers.** Three at once; a finger that slides out keeps its control; a call or a notification that takes the touch away lets everything go. No zoom on double tap, no selection, no long-press menu, no bounce.
+- **A tap after a swipe.** Chrome takes a quick drag as a fling, and spends the next tap to stop it: on an empty page 12 taps out of 12 were lost. Wherever you drag (pads, view, timeline, clip, your boat) the game takes the finger as soon as it lands, so the next tap counts. For the same reason a tap that brings back the hidden strip of the replay no longer presses the button under it: before, it could leave the replay.
 - **Another app, a call, the screen locked.** Alone the race pauses and the sound stops; back on the page you find the pause. Online the race goes on and the computer keeps the boat.
 - **Back** (Android button, swipe from the edge) is a step back in the game, like Esc. From the menu it leaves the page.
 - **Graphics card lost** (phones take it away in the background): the game stays in memory, what was on the card is made again, and you restart from the pause. Twice in half a minute, it says so and restarts lighter.
 - **Screen** stays on while you sail, watch a replay or wait in a room.
 - **On-screen keyboard**: the menu ends where the keyboard starts, the field stays in the middle.
 - **Sharpness**: at the same quality level a small screen is drawn up to 1.5 times finer, about the pixels of a laptop; if frames drop it goes down by itself, as low as before.
+- **Lying down inside the browser**, with its bars, only 290 to 350 points of height are left. There the chart goes to the top corner, the buttons take two rows and the rudder pad is lower; deck and sheet keep their size. In the menu «Salpa» stands on the right.
 - **iPhone** has no full screen for web pages: the menu says once how to open the game from the Home Screen, where it fills the screen.
 - **Tablet with a keyboard, laptop with a touch screen**: both work. The controls on screen follow the hand you use.
 

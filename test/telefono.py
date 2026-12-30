@@ -5,7 +5,8 @@ import asyncio, json, os, random, sys, time
 from playwright.async_api import async_playwright
 ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--disable-background-networking', '--disable-component-update', '--disable-sync']
 BASE = os.environ.get('URL') or 'http://localhost:' + os.environ.get('PORTA', '8125'); RETE = os.environ.get('RETE'); FOTO = os.environ.get('FOTO'); LINGUA = os.environ.get('LINGUA', 'it-IT')
-PARTI = ['comandi', 'casi', 'lezione', 'menu', 'fogli', 'misure', 'parole', 'vita', 'scimmia']; SCHERMI = (os.environ.get('MISURE') or '360x640,375x667,390x844,430x932,640x360,667x375,844x390,932x430,820x1180,1180x820').split(',')
+PARTI = ['comandi', 'casi', 'lezione', 'menu', 'fogli', 'misure', 'parole', 'vita', 'scimmia']; SCHERMI = (os.environ.get('MISURE') or '390x664,375x629,375x548,360x640,414x715,430x740,412x839,390x844+59+0+34+0,430x932+59+0+34+0,375x667,844x342+0+47+21+47,812x325+0+44+21+44,932x380+0+59+21+59,667x331,802x293,640x360,844x390+0+59+21+59,932x430+0+59+21+59,667x375,820x1180,1180x820').split(',') # quello che si vede davvero: nel browser con le sue barre, a tutto schermo, e fra parentesi di piu' i margini della tacca (sopra, destra, sotto, sinistra)
+def schermo(d): w, h = map(int, d.split('+')[0].split('x')); return w, h, [int(x) for x in d.split('+')[1:]] or None
 bene = male = 0
 def va(c, n, i=''):
     global bene, male
@@ -254,7 +255,7 @@ ACQUA = { # come ci si arriva. Ognuna e' una partita vera, ferma in quel momento
 async def misure(p):
     t = await Tel().apri(p, 390, 844)
     for dim in SCHERMI:
-        w, h = map(int, dim.split('x')); await t.misura(w, h); tacca = None if min(w, h) < 380 or min(w, h) > 600 else ((59, 0, 34, 0) if h > w else (0, 59, 21, 59)); await t.taccato(tacca)
+        w, h, tacca = schermo(dim); await t.misura(w, h); await t.taccato(tacca)
         for n, o in ACQUA.items():
             await t.js('o=>__t.gioca(o)', o); await t.passa(.2); await t.vedi(n, '#hud', INFO)
             if n in ('gennaker', 'prodiere'): await t.tocca('#btune'); await t.passa(.2); await t.vedi(n + ' regola', '#hud'); await t.tocca('#tchiudi')
@@ -272,7 +273,7 @@ async def parole(p):
     t = await Tel().apri(p, 390, 844)
     for l in ('it', 'en', 'es', 'fr', 'de', 'zh', 'ja', 'ko'):
         await t.js("l=>{if(__v.state!=='menu')__v.toMenu();document.querySelector(`#oLang [data-v=${l}]`).click()}", l); await t.g.wait_for_function("l=>document.documentElement.lang===l", arg=l, timeout=20000); await t.g.wait_for_timeout(100)
-        for w, h in ((360, 640), (390, 844), (640, 360), (844, 390)):
+        for w, h in ((360, 640), (390, 844), (640, 360), (844, 390), (802, 293), (667, 331)):
             await t.misura(w, h); brutte = []
             for o in (dict(role='timoniere', holder='helm', mode='regata', rivali=3, twa=60), dict(role='prodiere', holder='helm', twa=130, gen=True), dict(role='timoniere', holder='crew', ui='det', twa=48)):
                 await t.js('o=>__t.gioca(o)', o); await t.passa(.2); brutte += await t.js("()=>__t.scritte('#hud')"); await t.tocca('#btune'); await t.passa(.2); brutte += await t.js("()=>__t.scritte('#trim')"); await t.tocca('#tchiudi')
@@ -329,7 +330,7 @@ async def scimmia(p):
     n, seme, sec = (int(x) for x in (os.environ.get('SCIMMIA') or '6,1,40').split(',')); R = random.Random(seme); t = await Tel().apri(p, 390, 844, init=NASCOSTA); rotto = r"()=>{const r=/undefined|NaN|\[object|\{\d\}|Infinity|null/,w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),B=[];let t;while((t=w.nextNode())){const p=t.parentElement;if(!p||/^(SCRIPT|STYLE)$/.test(p.tagName))continue;if(r.test(t.nodeValue))B.push((p.id||p.closest('[id]')?.id)+': '+t.nodeValue.trim().slice(0,80));}const b=__v.S.b;for(const k of ['x','y','u','v','phi','psi'])if(!Number.isFinite(b[k]))B.push('b.'+k+'='+b[k]);return B}"
     tocchi = 0; brutti = set(); await t.js("()=>__v.prepara('49er',true)")
     for g in range(n):
-        o = dict(barca=R.choice(['29er', '49er']), role=R.choice(['timoniere', 'prodiere']), holder=R.choice(['helm', 'crew']), mode=R.choice(['libera', 'regata', 'sfide']), ui=R.choice(['ess', 'det']), help=R.choice(['principiante', 'normale', 'esperto']), vento=R.choice([5, 10, 16, 24]), rivali=R.choice([1, 3, 5]), twa=R.choice([0, 60, 110, 135]), percorso=R.choice(['bastone', 'trapezio', 'slalom'])); o['sec'] = 1; w, h = map(int, R.choice(SCHERMI).split('x')); await t.misura(w, h); await t.js("o=>{if(o.mode==='sfide')__v.cfg.sfide.sel=o.s;return __t.gioca(o)}", {**o, 's': R.choice(['partenza', 'slalom', 'velocita'])}); fatto = 0; t.d.g = {}
+        o = dict(barca=R.choice(['29er', '49er']), role=R.choice(['timoniere', 'prodiere']), holder=R.choice(['helm', 'crew']), mode=R.choice(['libera', 'regata', 'sfide']), ui=R.choice(['ess', 'det']), help=R.choice(['principiante', 'normale', 'esperto']), vento=R.choice([5, 10, 16, 24]), rivali=R.choice([1, 3, 5]), twa=R.choice([0, 60, 110, 135]), percorso=R.choice(['bastone', 'trapezio', 'slalom'])); o['sec'] = 1; w, h, tacca = schermo(R.choice(SCHERMI)); await t.misura(w, h); await t.taccato(tacca); await t.js("o=>{if(o.mode==='sfide')__v.cfg.sfide.sel=o.s;return __t.gioca(o)}", {**o, 's': R.choice(['partenza', 'slalom', 'velocita'])}); fatto = 0; t.d.g = {}
         while fatto < sec:
             q = R.random(); libere = [i for i in range(4) if i not in t.d.g]
             try:
