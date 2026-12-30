@@ -4,7 +4,7 @@
 import { Race, upTWA, dnTWA, senza, troppo, posti, schiera, sale, PASSO } from './ai.js';
 import { incrocio } from './urti.js';
 import { nellAcqua, staLargo } from './stratega.js';
-import { sgombro, inFlotta, annuncia, ripensa, tieni, chiuso } from './scansa.js';
+import { sgombro, inFlotta, annuncia, ripensa, tieni, chiuso, primaStringe } from './scansa.js';
 import { TRACCIATI, misura, per, meno, piu, uno, sinistra, destra } from './tracciati.js';
 export { PERCORSI, percorsoBuono, ventoDi } from './tracciati.js';
 import { clamp, lerp, smooth, wrap, KN } from './wind.js';
@@ -109,7 +109,7 @@ export class Giro extends Race {
     const clock = this.ora(e, tempo), v = this.sguardo(e), g = ai.goal, L = !altri ? [] : Array.isArray(altri) ? altri : [altri]; g.frena = false; if (this.corrente) nellAcqua(this, e, ai, clock, L, () => this.meta(e, ai, clock, L)); else this.meta(e, ai, clock, L); if (inFlotta(this, e.b)) e.b.in360 = e.pen > 0 && v.fase === 2; if (e.pen > 0 && e.b.hoist < .3 && e.leg !== 'fine') ai.noGen = true; if (e.pen > 0 && v.fase === 2) { tieni(this, v, ai, L); return; } ripensa(this, e, ai, L); if (ai.man) { ai.dA = 0; return; } if (e.leg === 'fine') { ai.dA = 0; this.evita(v, ai, L, 1); return; } // con una penalita' da fare il gennaker non si issa: prima il giro
     const G = this.g(e), su = G.tipo === 'su' && G.leg === 'bolina', V = su ? G.V : G.tipo === 'giu' && !G.arrivo ? G.V[v.quale || (G.porta || [G.boa])[0]] : null, s = -(G.lato || -1), [a] = V ? V.ar(e.b.x, e.b.y) : [0]; if (L.length && V) V.aria(v, ai, clock, L); else ai.dA = 0;
     const corta = G.tipo === 'largo' || G.arrivo && G.tipo === 'giu'; // dove si deve strambare adesso o mai piu'
-    const sopra = su && e.b.windSide === -s && a > V.len + 1; // sopra la boa di bolina, venendo dalla parte sbagliata: li' si vira appena c'e' un buco
+    primaStringe(this, e.b, ai); const sopra = su && e.b.windSide === -s && a > V.len + 1; // sopra la boa di bolina, venendo dalla parte sbagliata: li' si vira appena c'e' un buco
     if (g.side !== e.b.windSide && !L.every(o => this.libera(v, ai, o, g.side, sopra ? (v.aspetta > 3 ? 4.6 : 6) : v.aspetta > 9 || corta ? 5.5 : 8.5)) && (v.aspetta = (v.aspetta || 0) + .1) < (sopra ? 9 : corta ? 3 : 30)) { g.frena = sopra; g.side = e.b.windSide; } else if (g.side === e.b.windSide) v.aspetta = Math.max(0, (v.aspetta || 0) - .05);
     this.piano(v, ai); this.evita(v, ai, L); this.stacca(v, ai, L); if (v.frena && e.leg === 'via') g.frena = true; if (this.luogo) staLargo(this, e, ai); annuncia(this, e.b, ai); // chi sta aspettando il compagno frena anche se per scansare gli altri non serve
   }

@@ -83,13 +83,26 @@ The head that races in still water is right for moving water too, if it sees the
 Two 49ers on opposite tacks close at 25 knots. `js/scansa.js` looks ten seconds ahead, ten times a second:
 
 - **What the others will do, not what they are doing.** Who is turning finishes the turn along a measured path (29er and 49er, tack and gybe, 13 and 18 knots, 48 times each: one second straight on, then four at half speed). Who rounds the windward mark bears away, who rounds the leeward mark heads up, who drops the gennaker stops. When it is not sure, two futures, and one must stay clear of both.
-- **Water between hulls**, not between centres: more if they close fast, more if it is far in time (0.7 m a second, up to four), because a forecast at eight seconds is wrong by three metres. So they move early and little.
+- **Water between hulls**, not between centres: more if they close fast, more if it is far in time (0.7 m a second, up to four; less while rounding the leeward mark), because a forecast at eight seconds is wrong by three metres. So they move early and little.
 - **One course judged over half a second**, not on the instant, and a side once chosen is kept for three and a half seconds.
 - **Who has right of way** holds the course, acts only when the other no longer can, and expects him to duck.
 - **Before a tack or a gybe** the whole path is checked; who has decided says so, and two neighbours do not turn together. A gybe that closes up while being prepared is dropped.
 - **Penalty turns** wait for a free space and look around again between the tack and the gybe.
 - **The committee boat** is a hull of eight metres, not a point.
 - Close-hauled in a crowd at the windward mark, a port-tack boat passes well below the mark and tacks behind the row of those coming from the right.
+
+Eighteen races of eleven boats, three seeds each, the release before and this one, per race:
+
+| | Hits above 8 kn | Retired | Capsizes per boat | Penalties per boat | First / median / last, s |
+|---|---|---|---|---|---|
+| 49er Garda, 13 kn | 3.0 → 0.3 | 1.7 → 0.3 | 0.15 → 0 | 0.60 → 0.30 | 225/268/414 → 218/275/344 |
+| 49er Garda, 17 kn | 3.3 → 0.3 | 2.3 → 0.3 | 0.36 → 0.12 | 0.61 → 0.36 | 238/268/443 → 233/298/382 |
+| 49er San Francisco, 13 kn | 6.7 → 0.3 | 3.3 → 0.7 | 0.36 → 0.12 | 0.85 → 0.09 | 226/296/452 → 224/259/307 |
+| 49er San Francisco, trapezoid, 13 kn | 5.3 → 0.7 | 3.0 → 0 | 0.36 → 0.15 | 1.00 → 0.42 | 283/330/470 → 291/346/474 |
+| 29er San Francisco, 18 kn | 2.7 → 0.3 | 0 → 0 | 0.06 → 0.21 | 0.33 → 0.21 | 248/284/365 → 247/302/375 |
+| 29er San Francisco, 19 kn | 4.0 → 0 | 0.7 → 0 | 0.09 → 0.33 | 0.51 → 0.24 | 253/288/459 → 245/291/401 |
+
+Cost with eleven boats: 94 → 97 ms of processor for a second of game.
 
 On Garda the 29er keeps its old head (`Race.evita`), digit by digit.
 
