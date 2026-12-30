@@ -1,4 +1,8 @@
-# Sailing Game
+[![Flat is Fast: a 49er sailing flat on Lake Garda, both crew out on the trapeze](icone/anteprima.jpg)](https://flatisfast.marcodenegri.com)
+
+# Flat is Fast
+
+**Play it: [flatisfast.marcodenegri.com](https://flatisfast.marcodenegri.com)**. Free, on a computer or a phone, nothing to install.
 
 A sailing game that runs in the browser. You sail a 29er or a 49er skiff on the northern end of Lake Garda, in the tide of San Francisco or on the ocean swell of Nazaré, as helm or as crew. The computer does the other job, or a friend does it on the same keyboard. Races are against up to ten named opponents, each with their own way of sailing. Nine challenges of one to three minutes give bronze, silver and gold: six for anybody, three for two people, scored on how well they move together. Online, up to six boats race, sail together or try the same challenge, and two friends can sail the same boat from two computers. A room can also sail a club series: several races, low-point scoring with a discard, standings by crew to paste in a message.
 
@@ -9,6 +13,18 @@ Every day there is a race of the day: same wind, same waves and same course for 
 The physics is a real model: sail forces with their true centres, heel, leeway, planing, capsize and righting, wind shadow, gusts, waves. Hulls dent and break, sails rip. On the trapeze you can drop into the water, lose your feet and end up swimming: the boat has to come back for you. Capsize with the gennaker up and it stays in the water until one of you pulls it in: only then does the boat come up.
 
 Any game can be watched again with cameras that pick themselves, and saved as a video.
+
+## If you want to help
+
+You do not need to write code. The most useful thing is a sailor saying «the real boat would not do that».
+
+- **Something feels wrong, or breaks.** [Open an issue](https://github.com/marcodene/sailing-game/issues): boat, place, wind, what you did, what happened, what the real boat would have done. In any language.
+- **Your language.** One file each in [`lingue/`](lingue): if sailors where you live say it another way, correct it.
+- **Numbers from the water.** Speeds and angles from a GPS, on a 29er, a 49er or any other boat: [docs/BARCA.md](docs/BARCA.md) says what the game does now and which measurements it was checked against.
+- **Another boat.** The same page explains how to write one. The 3D models of an ILCA 7 and an Optimist are already here, waiting for somebody.
+- **Code.** Pull requests are welcome. Run the tests below for the part you touch; `node test/identica.mjs` says whether the 29er still sails exactly as before.
+
+Or [buy me a coffee](https://buymeacoffee.com/marcodenegri). Made by [Marco De Negri](https://www.linkedin.com/in/denegrimarco).
 
 ## Run it
 
@@ -73,6 +89,7 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 | `js/duo.js`, `duoui.js` | Two people on one keyboard |
 | `js/sfide.js`, `sfideui.js` | The nine challenges: conditions, how each is measured, medals, synchrony. No graphics in the first |
 | `js/rete/`, `server/` | Online races: messages, rooms, series, referee, screens; the service for Cloudflare and for Node |
+| `icone/`, `manifest.webmanifest`, `server/testa.html`, `js/trasloco.js` | The face of the online version: icon, what a shared link shows, the game on the home screen of a phone; and the move from the old address, with settings, records and career |
 | `js/giorni.js`, `giorno.js`, `giornoui.js` | The race of the day: conditions from the date, exact time, the package of commands, the check, the ranking, the ghost |
 | `js/punti.js`, `js/tabellone.js` | Scoring of a series of races (Racing Rules of Sailing, Appendix A), the final of the 49er Worlds, and its results sheet. No network |
 | `js/carriera.js`, `carrieraui.js` | The career: five championships from the club to the Worlds, the calendar from a seed, points, who goes up, the rival, what is saved. No graphics in the first |
@@ -139,12 +156,13 @@ node test/bustine.test.mjs    # bodies in the water: forces, wire, swimming, rec
 node test/registro.test.mjs   # the recorder gives back the same game
 node test/analisi.test.mjs    # the analysis tells the truth: the same race with one mistake at a time, good sailors, a person at the keyboard
 node test/analisi_giudice.mjs # table: every mistake, every wind, true seconds against the seconds it says (first `corri`, then `tabella`)
+node test/trasloco.test.mjs   # moving from the old address: nothing earned is lost, doing it twice changes nothing
 node test/torneo.test.mjs     # club series: published results recomputed, crews, drops, restarts, a whole series
 npm run prove-rete            # rooms, referee, whole online races
 ```
 
 `test/orecchio.py` listens to the real page: what plays at each moment, live and online, then levels, peaks, gaps and loop joints on a tape. `test/scenes.py` with `test/play.py` takes pictures of the real page. `test/occhi.py` does the same through the eyes of the sailors, `test/acqua_foto.py` takes pictures and films of the water in repeatable scenes, `test/scuffia.py` capsizes in nine ways and watches every frame, live and in the replay, `test/sfide_mani.py`, `test/carriera_mani.py` and `test/barca_mani.py` play the challenges, a whole championship and «La mia barca» with real keys and clicks. They need Python, Playwright and Chrome. `test/misura.html` measures the cost of a frame on your own machine; both can put another copy of the game beside this one.
 
-## Credits
+## Licence
 
-See [CREDITS.md](CREDITS.md).
+The code is under the [MIT licence](LICENSE). Pictures of the land, captured movements, sounds, fonts and three.js come from other people and keep their own licences: they are all listed, one by one, in [CREDITS.md](CREDITS.md).
