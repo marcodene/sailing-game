@@ -102,7 +102,7 @@
 .touch #menu{border-top:env(safe-area-inset-top) solid transparent;overscroll-behavior:contain;bottom:var(--tas,0px)}.touch.scrive :is(#go,.rvia){position:static}#casa{flex:1 1 190px;font-size:15px;line-height:1.3;color:#d5e6e5}
 .touch :is(#panel,.rsala,#mia){padding-left:max(28px,3vw,env(safe-area-inset-left) + 8px)}.touch :is(#go,.rvia){padding-bottom:max(18px,env(safe-area-inset-bottom) + 6px)}.touch .mscelte{padding-bottom:max(26px,env(safe-area-inset-bottom) + 12px)}
 .touch #analisi>div{max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)))}
-@media (max-width:640px){.touch :is(#panel,.rsala){padding-left:16px}}@media (max-width:760px){.touch #mia{padding-left:14px}}
+@media (max-width:640px){.touch :is(#panel,.rsala){padding-left:16px}.touch :is(#go,.rvia)::before{background:linear-gradient(rgba(4,28,34,0),rgba(4,28,34,.97) 16px calc(100% - 12px),rgba(4,28,34,0))}} /* dietro a «Salpa» non si legge quello che scorre */@media (max-width:760px){.touch #mia{padding-left:14px}}
 /* nella stanza i numeri in fila (prove, barche, giri) restano larghi quanto un dito: due righe da quattro, e niente mezze colonne sul telefono coricato */
 .touch .rsala .seg:not([id]):has(>:nth-child(8)){display:grid;grid-template-columns:repeat(4,1fr)}@media (max-width:1000px){.touch .rsala .row{grid-template-columns:1fr}}
 /* rivedere, col telefono coricato: la linea del tempo ha una riga tutta sua, se no un dito vale mezzo minuto */
