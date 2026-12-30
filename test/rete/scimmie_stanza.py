@@ -14,7 +14,7 @@ with sync_playwright() as p:
         g = c.new_page(); g.on('pageerror', lambda e: er.append(nome + ' ' + str(e)[:400])); g.on('console', lambda m: er.append(nome + ' ' + m.text[:300]) if m.type == 'error' and 'ERR_' not in m.text and 'WebSocket' not in m.text else None); g.goto(url); g.wait_for_function("window.__v && __v.online && document.getElementById('load').hidden", timeout=120000); return g
     def persona(nome, url):
         c = br.new_context(viewport={'width': 900, 'height': 700}, locale='it-IT'); c.add_init_script("window.__hold=true; if (location.protocol !== 'about:' && !localStorage.getItem('ventinove-1')) localStorage.setItem('ventinove-1',JSON.stringify({quality:'bassa',lang:'it',mode:'online',sound:false,nome:%s}))" % json.dumps(nome)); return [c, pagina(c, nome, url), nome]
-    G = [persona('Marco', o.url + '/')]; G[0][1].click('.rcasa .rdue button >> nth=0'); G[0][1].wait_for_selector('.rcodice'); cod = G[0][1].inner_text('.rcodice b'); link = o.url + '/#' + cod; G += [persona(n, link) for n in ('Luca', 'Giulia')]; time.sleep(.5); G[0][1].evaluate("__v.online.filo.manda({t:'conf',conf:{conto:3,prove:4,computer:1,tipo:'%s',sfida:'velocita'}})" % o.tipo); guai = collections.Counter(); prove = 0; finiti = 0; diversi = 0; prima = None; t0 = time.time()
+    G = [persona('Marco', o.url + '/')]; G[0][1].click('.rcasa .rdue button >> nth=0'); G[0][1].wait_for_selector('.rcodice'); cod = G[0][1].inner_text('.rcodice b'); link = o.url + '/#' + cod; G += [persona(n, link) for n in ('Luca', 'Giulia')]; time.sleep(.5); G[0][1].evaluate("__v.online.filo.manda({t:'conf',conf:{conto:3,prove:4,computer:1,tipo:'%s',sfida:'velocita'}})" % o.tipo); guai = collections.Counter(); prove = 0; finiti = 0; diversi = 0; prima = None; attese = 0; t0 = time.time()
     def dentro(x):
         for k in range(3):
             if x[1].evaluate("__v.online.stanza"): return True
@@ -33,7 +33,8 @@ with sync_playwright() as p:
         except Exception as e: er.append('comando: ' + str(e)[:300])
         time.sleep(.05)
         if i % 8 == 7:
-            time.sleep(.35); S = [y[1].evaluate(STATO) for y in G]
+            time.sleep(.35); S = [y[1].evaluate(STATO) for y in G]; t1 = time.time()
+            while any(s['guai'] for s in S) and time.time() - t1 < 25: time.sleep(1); S = [y[1].evaluate(STATO) for y in G]; attese += 1 # chi carica un luogo o prepara la staffetta ci mette qualche secondo: e' un guaio solo se resta
             for s in S:
                 for w in s['guai']: guai[w] += 1
             D = [s for s in S if s['dentro'] and s['su']]
@@ -53,7 +54,7 @@ with sync_playwright() as p:
         elif s['finito'] and s['prove']: ok = True; break
         else: c[1].evaluate("__v.online.filo.manda({t:'conf',conf:{tipo:'regata',conto:3,prove:Math.max(2,__v.online.S0.conf.prove)}})"); c[1].evaluate("__v.online.filo.manda({t:'via',forza:1})")
         time.sleep(.6)
-    time.sleep(1); S = [y[1].evaluate(STATO) for y in G if y[1].evaluate("__v.online.stanza")]; print(f'  {o.mosse} mosse in {time.time() - t0:.0f} s: {dict(fatto)}; prove corse {prove}\n  pulsanti: {dict(testi.most_common(40))}'); v('alla fine il torneo si finisce, con la stessa classifica per tutti', ok and len({s['Q'] for s in S}) == 1, S); v('mai due classifiche diverse', diversi == 0, diversi); v('niente testi rotti, e a schermo la classifica dei conti', not guai, guai.most_common(5)); v('nessun errore nelle pagine', not er, er[:5])
+    time.sleep(1); S = [y[1].evaluate(STATO) for y in G if y[1].evaluate("__v.online.stanza")]; print(f'  {o.mosse} mosse in {time.time() - t0:.0f} s: {dict(fatto)}; prove corse {prove}; attese {attese}\n  pulsanti: {dict(testi.most_common(40))}'); v('alla fine il torneo si finisce, con la stessa classifica per tutti', ok and len({s['Q'] for s in S}) == 1, S); v('mai due classifiche diverse', diversi == 0, diversi); v('niente testi rotti, e a schermo la classifica dei conti', not guai, guai.most_common(5)); v('nessun errore nelle pagine', not er, er[:5])
     if o.dir: G[0][1].screenshot(path=o.dir + '/scimmie_stanza.jpg', type='jpeg', quality=88, timeout=120000)
     br.close()
 print('tutto bene' if not NO else f'{len(NO)} cose da guardare'); sys.exit(1 if NO else 0)
