@@ -21,10 +21,11 @@ const passata = (R, M, x, y) => { const dx = x - M[0], dy = y - M[1], a = dx * R
 // i nodi che quella barca puo' fare a quell'andatura, in m/s: chi ha appena virato va piano adesso, ma fra quattro secondi no
 const passo = (P, kn, twa, gen) => Math.max(1, P.possibile(kn, twa / D, gen) * KN * .93);
 // Dove sara' un'altra barca a ogni passo, vista da b, e dove guardera' la sua prua: finisce la curva che sta facendo e tira dritto. q: metri d'acqua che le si lasciano
-function futuro(R, o, b, M) {
+// piano: la stessa barca che gira meno di quello che sembra. Chi le passa vicino deve stare fuori da tutte e due le strade
+function futuro(R, o, b, M, piano = false) {
   const lO = o.v * Math.cos(o.sb), r = clamp(o.r || 0, -.7, .7), X = [o.x - b.x], Y = [o.y - b.y], S = [Math.sin(o.psi)], C = [Math.cos(o.psi)], gira = M && o.mode === 'sail' && o.windSide > 0 && Math.abs(o.TWA) < 100 * D && Math.hypot(o.x - M[0], o.y - M[1]) < 45; let h = o.psi, giu = false, u = o.u; const va = o.mode === 'sail' ? passo(o.scheda, o.w.tws / KN, clamp(Math.abs(o.TWA), 46 * D, 165 * D), o.hoist > .5) : 0, attesa = Math.abs(o.TWA) < 40 * D ? 3 : 0;
-  for (let k = 1; k < N; k++) { if (va > u && k > attesa) u += (va - u) * H / 2.4; const x = X[k - 1], y = Y[k - 1]; if (gira && !giu && passata(R, M, b.x + x + (b.w.cx || 0) * k * H, b.y + y + (b.w.cy || 0) * k * H)) giu = true; if (giu) h -= clamp(wrap(h - (o.w.twd - 138 * D)), -POGGIA, POGGIA) * H; else h = o.psi + r * Math.min(k * H, 1.6) * .8; const s = Math.sin(h), c = Math.cos(h); X.push(x + (u * s + lO * c) * H); Y.push(y + (u * c - lO * s) * H); S.push(s); C.push(c); }
-  return { x: X, y: Y, s: S, c: C, q: 2, f: scafo(o) };
+  for (let k = 1; k < N; k++) { if (va > u && k > attesa) u += (va - u) * H / 2.4; const x = X[k - 1], y = Y[k - 1]; if (gira && !giu && passata(R, M, b.x + x + (b.w.cx || 0) * k * H, b.y + y + (b.w.cy || 0) * k * H)) giu = true; const p = piano ? .15 : POGGIA; if (giu) h -= clamp(wrap(h - (o.w.twd - 138 * D)), -p, p) * H; else h = o.psi + (piano ? 0 : r * Math.min(k * H, 1.6) * .8); const s = Math.sin(h), c = Math.cos(h); X.push(x + (u * s + lO * c) * H); Y.push(y + (u * c - lO * s) * H); S.push(s); C.push(c); }
+  return { x: X, y: Y, s: S, c: C, q: 2, f: scafo(o), curva: gira || Math.abs(r) > .12 };
 }
 const fermo = (dx, dy, q) => ({ x: Array(N).fill(dx), y: Array(N).fill(dy), s: null, q }), corsa = b => { const l = b.v * Math.cos(b.sb), s = Math.sin(b.psi), c = Math.cos(b.psi); return [b.u * s + l * c, b.u * c - l * s]; };
 // metri d'acqua fra me, che al passo k sono in (x, y) con la prua verso (s, c), e quella barca. dietro: chi le passa davanti alla prua ne vuole di piu', che basta un filo di velocita' in meno
@@ -39,7 +40,7 @@ export function scansa(R, e, ai, altri, forza) {
     const vo = Math.hypot(o.u, o.v), piantato = V0 > 2.4 && vo < 2.6 && vo < V0 * .55 || o.mode === 'sail' && (Math.abs(o.TWA) < 40 * D || Math.abs(o.TWA) > 164 * D), mio = chi > 0 || !!forza || piantato, // chi va piano, vira o stramba non si puo' scansare: gli si gira al largo anche se avrebbe torto
       va = corsa(o), vr = Math.hypot(va[0] - vb[0], va[1] - vb[1]), P = futuro(R, o, b, M); let presto = 99, stretto = 99; for (let k = 0; k < N; k++) { const q = acqua(F, P, k, vb[0] * k * H, vb[1] * k * H, sb, cb); if (q < stretto) { stretto = q; if (q < 4) presto = Math.min(presto, k * H); } }
     if (mio ? !e.dev && stretto > 9 && !M : presto > 3 + .25 * Math.max(0, V0 - 3) || stretto > 1.3) continue; // chi ha ragione tiene la rotta, e si scansa solo quando ormai l'altro non ce la fa piu'
-    P.q = mio ? (chi > 0 || forza ? 2.6 * spazio : 1.8) * (zona ? .75 : 1) + clamp(.28 * (vr - 4), 0, 2.6) + (giro ? 3 : 0) : 1.2; Q.push(P); io ||= mio;
+    P.q = mio ? (chi > 0 || forza ? 2.6 * spazio : 1.8) * (zona ? .75 : 1) + clamp(.28 * (vr - 4), 0, 2.6) + (giro ? 3 : 0) : 1.2; Q.push(P); if (P.curva && mio) { const P2 = futuro(R, o, b, M, true); P2.q = P.q; Q.push(P2); } io ||= mio;
   }
   for (const [x, y, q] of R.scogli(e)) { if (R.corrente) { const p = scoglio(R, b, x, y, q, V0, sb, cb, N, H); if (p) { Q.push(p); io = true; } continue; } const dx = x - b.x, dy = y - b.y, k = clamp((dx * sb + dy * cb) / V0, 0, 9); if (k < 7 && Math.hypot(dx - sb * V0 * k, dy - cb * V0 * k) < q) { Q.push(fermo(dx, dy, q)); io = true; } }
   // scafo contro scafo da piu' di un secondo, tutti e due in corsa: girare non serve, l'altro gira insieme. Si lascano le vele e lo si lascia scorrere avanti
@@ -52,7 +53,7 @@ export function scansa(R, e, ai, altri, forza) {
   // quanto manca all'acqua che serve, andando a t gradi dal vento con una parte f della velocita' piena. gia: chi e' gia' addosso conta fra due secondi, cosi' vince la rotta che apre prima
   const manca = (t, f) => {
     let a = b.psi, v = V0, x = 0, y = 0, c = 0, gira = false; const t1 = vera(t), h0 = b.w.twd - w * t1, vf = f * passo(b.scheda, kv, clamp(t1, 44 * D, 165 * D), gen) * (t1 < 36 * D ? .4 : t1 < up - 5 * D ? .75 : 1); for (const o of Q) { o.m = 1e9; o.t = 0; o.gia = acqua(F, o, 0, 0, 0, sb, cb) < o.q * .35 ? 4 : 0; }
-    for (let k = 1; k < N; k++) { if (M && w > 0 && !gira && passata(R, M, b.x + x, b.y + y)) gira = true; const d = wrap((gira ? b.w.twd - 138 * D : h0) - a), r = -d * w > 0 ? piano : svelto; if (k > 1) a += clamp(d, -r, r) * H; v += (vf - v) * (f < .5 ? k < 3 ? .1 : H / 2 : H / (vf > v ? 2.4 : 3)); const s = Math.sin(a), q = Math.cos(a); x += s * v * H; y += q * v * H; for (const o of Q) if (k > o.gia) { const m = acqua(F, o, k, x, y, s, q); if (m < o.m) { o.m = m; o.t = k * H; } } }
+    for (let k = 1; k < N; k++) { if (M && w > 0 && !gira && passata(R, M, b.x + x, b.y + y)) gira = true; const d = wrap((gira ? b.w.twd - 138 * D : h0) - a), r = -d * w > 0 ? piano : svelto; if (k > 1) a += clamp(d, -r, r) * (gira ? .8 : 1) * H; v += (vf - v) * (f < .5 ? k < 3 ? .1 : H / 2 : H / (vf > v ? 2.4 : 3)); const s = Math.sin(a), q = Math.cos(a); x += s * v * H; y += q * v * H; for (const o of Q) if (k > o.gia) { const m = acqua(F, o, k, x, y, s, q); if (m < o.m) { o.m = m; o.t = k * H; } } }
     for (const o of Q) if (o.m < o.q) c += (o.q - o.m) * lerp(60, 18, clamp((o.t - 4) / 5, 0, 1)); return c;
   };
   // chi ha scelto da che parte passare, dietro o davanti, ci resta per tre secondi e mezzo: a cambiare idea a ogni istante si finisce in mezzo
