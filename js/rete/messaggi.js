@@ -2,7 +2,7 @@
 // Il tempo e' in passi di fisica (1/120 s) contati dal via: negativi prima della partenza, uguali per tutti.
 // Una spedizione binaria: [tipo][quante barche][barca][barca]... Tipo 1: stati. Tipo 2: la mano del prodiere, quando le due persone di una barca stanno su due computer.
 // PROTOCOLLO si alza quando cambia quello che viaggia, e anche quando cambia una sfida o se ne aggiunge una (js/sfide.js): chi ha ancora la pagina vecchia ne farebbe un'altra, e i risultati finirebbero nella stessa classifica
-export const PROTOCOLLO = 17, BYTE = 118, TIPO_STATO = 1, TIPO_MANO = 2, TESTA = 2;
+export const PROTOCOLLO = 18, BYTE = 118, TIPO_STATO = 1, TIPO_MANO = 2, TESTA = 2;
 export const COMPUTER = 200; // da qui in su i numeri delle barche portate dal computer di chi comanda la stanza
 const PI = Math.PI, FASI = ['in', 'hook', 'out', 'unhook'], GAMBE = ['via', 'bolina', 'poppa', 'arrivo', 'fine', 'lasco'], GENTE = ['cade', 'nuota', 'tiene', 'sale', 'deriva', 'scavalca', 'bordo', 'dentro', 'appeso', 'gatto', 'posto'], VELE = [['main', 4], ['jib', 2], ['gen', 3]], LAGO = ['', 'tuffo', 'galla', 'nuota', 'tiene', 'sale'], CAVO = ['vola', 'traino', 'risale'];
 const lim = (v, a, b) => (v < a ? a : v > b ? b : v), i16 = v => lim(Math.round(v), -32767, 32767), i8 = v => lim(Math.round(v), -127, 127), u8 = v => lim(Math.round(v), 0, 255);
