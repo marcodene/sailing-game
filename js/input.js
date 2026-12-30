@@ -11,6 +11,8 @@ export class Input {
     addEventListener('keyup', e => { K.delete(key(e)); }); addEventListener('blur', () => K.clear());
     el.addEventListener('wheel', e => { if (!this.enabled) return; e.preventDefault(); if (e.shiftKey) this.zoom += clamp(e.deltaY || e.deltaX, -90, 90) * .004; else this.wheel += -clamp(e.deltaY, -120, 120) * .00036; }, { passive: false });
     let dr = null; el.addEventListener('pointerdown', e => { dr = { id: e.pointerId, x: e.clientX, y: e.clientY }; el.setPointerCapture?.(e.pointerId); }); el.addEventListener('pointermove', e => { if (!dr || e.pointerId !== dr.id) return; this.look.x += e.clientX - dr.x; this.look.y += e.clientY - dr.y; dr.x = e.clientX; dr.y = e.clientY; }); const up = e => { if (dr && e.pointerId === dr.id) dr = null; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('dblclick', () => act('recenter'));
+    // con un dito gia' appoggiato (il pollice sul timone) il browser non fa nascere il clic degli altri: i pulsanti in acqua si premono quando il dito si alza, uno per uno
+    document.getElementById('hud')?.addEventListener('touchend', e => { for (const t of e.changedTouches) { const b = t.target.closest?.('button'); if (!b) continue; e.preventDefault(); const r = b.getBoundingClientRect(); if (t.clientX > r.left - 14 && t.clientX < r.right + 14 && t.clientY > r.top - 14 && t.clientY < r.bottom + 14) b.click(); } }, { passive: false });
   }
   // cursori a schermo: x per timone e peso, y per la scotta (spostamento relativo)
   release() { this.pad.body = null; if (this.bodyKnob) this.bodyKnob.style.transform = ''; } // il cursore del peso non deve trascinare nessuno dopo un cambio
