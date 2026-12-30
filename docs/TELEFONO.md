@@ -44,6 +44,7 @@ Every control is on screen, at least 44 px, not covered, not touching another on
 ## Real phones
 
 - **Fingers.** Three at once; a finger that slides out keeps its control; a call or a notification that takes the touch away lets everything go. No zoom on double tap, no selection, no long-press menu, no bounce.
+- **A tap after a swipe.** Chrome takes a quick drag as a fling, and spends the next tap to stop it: on an empty page 12 taps out of 12 were lost. Wherever you drag (pads, view, timeline, clip, your boat) the game takes the finger as soon as it lands, so the next tap counts. For the same reason a tap that brings back the hidden strip of the replay no longer presses the button under it: before, it could leave the replay.
 - **Another app, a call, the screen locked.** Alone the race pauses and the sound stops; back on the page you find the pause. Online the race goes on and the computer keeps the boat.
 - **Back** (Android button, swipe from the edge) is a step back in the game, like Esc. From the menu it leaves the page.
 - **Graphics card lost** (phones take it away in the background): the game stays in memory, what was on the card is made again, and you restart from the pause. Twice in half a minute, it says so and restarts lighter.
