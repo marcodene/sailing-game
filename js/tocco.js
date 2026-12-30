@@ -15,6 +15,9 @@ export const segno = (k, a) => (TASTI[k] ? DIS[TASTI[k]]() : `<b class="bott">${
 // dalla parola dell'assistente alla freccia: la stessa per ogni verso
 const FRECCIA = { sin: 'M20 4 7 14l13 10v-6h8v-8h-8z', des: 'M8 4v6H0v8h8v6l13-10z', su: 'M4 14 14 1l10 13h-6v9h-8v-9z', giu: 'M4 12 14 25l10-13h-6V3h-8v9z' };
 
+// Dove si trascina il dito e' tutto del gioco: fermato appena si appoggia, il browser non ne ricava altro. Senza, uno strappo svelto per Chrome e' anche un lancio, e il primo tocco dopo serve solo a fermarlo (il clic non nasce: contati, 0 su 12); e un tocco che fa comparire un bottone sotto di se' lo preme pure. Col mouse non cambia niente
+export const afferra = (el, si) => el.addEventListener('touchstart', e => { if (e.cancelable && (!si || si(e))) e.preventDefault(); }, { passive: false });
+
 export class Tocco {
   // a: { input, act, S(), stato(), cambia(on): si passa dal dito ai tasti o viceversa, guarda(): che cosa fa la vista }
   constructor(a) {
@@ -35,7 +38,7 @@ export class Tocco {
   // ---------- dita ----------
   // un comando e il suo dito: il primo che lo tocca lo tiene finche' si alza, anche se scivola fuori. Se il sistema glielo toglie (una notifica, una chiamata) il comando torna al suo posto
   dito(el, f) {
-    let id = null; const fine = via => e => { if (id === null || e && e.pointerId !== id) return; id = null; el.classList.remove('giu'); f.su(e, via); };
+    afferra(el); let id = null; const fine = via => e => { if (id === null || e && e.pointerId !== id) return; id = null; el.classList.remove('giu'); f.su(e, via); };
     el.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); if (id !== null) return; id = e.pointerId; try { el.setPointerCapture(id); } catch { } el.classList.add('giu'); f.giu(e); }); el.addEventListener('pointermove', e => { if (e.pointerId === id) f.muove(e); }); el.addEventListener('pointerup', fine(false)); el.addEventListener('pointercancel', fine(true)); el.addEventListener('lostpointercapture', fine(true)); this.fili.push(() => fine(true)(null));
   }
   // timone e scotta: lasciati tornano in mezzo
@@ -46,7 +49,7 @@ export class Tocco {
   pulsanti(H) { H.addEventListener('touchend', e => { if (!e.cancelable) return; for (const t of e.changedTouches) { const b = t.target.closest?.('button'); if (!b) continue; e.preventDefault(); const r = b.getBoundingClientRect(); if (!b.disabled && t.clientX > r.left - 14 && t.clientX < r.right + 14 && t.clientY > r.top - 14 && t.clientY < r.bottom + 14) b.click(); } }, { passive: false }); }
   // sul lago: un dito gira attorno (js/input.js), due stringono e allargano, due colpetti rimettono la vista dritta
   guarda(el) {
-    const D = new Map(); let l0 = 0, giu = null, colpo = null; const lungo = () => { const [p, q] = [...D.values()]; return Math.hypot(p.x - q.x, p.y - q.y) || 1; };
+    afferra(el); const D = new Map(); let l0 = 0, giu = null, colpo = null; const lungo = () => { const [p, q] = [...D.values()]; return Math.hypot(p.x - q.x, p.y - q.y) || 1; };
     el.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; D.set(e.pointerId, { x: e.clientX, y: e.clientY }); l0 = D.size === 2 ? lungo() : 0; giu = D.size === 1 ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null; }); el.addEventListener('pointermove', e => { const p = D.get(e.pointerId); if (!p) return; p.x = e.clientX; p.y = e.clientY; if (giu && Math.hypot(p.x - giu.x, p.y - giu.y) > 12) giu = null; if (D.size !== 2 || !l0 || !this.I.enabled) return; const l = lungo(); this.I.zoom += l0 / l - 1; l0 = l; this.I.look.x = this.I.look.y = 0; });
     const su = e => { D.delete(e.pointerId); l0 = 0; if (e.type === 'pointerup' && giu && e.timeStamp - giu.t < 280 && this.I.enabled) { if (colpo && e.timeStamp - colpo.t < 420 && Math.hypot(e.clientX - colpo.x, e.clientY - colpo.y) < 40) { colpo = null; this.a.act('recenter'); } else colpo = { x: e.clientX, y: e.clientY, t: e.timeStamp }; } giu = null; }; el.addEventListener('pointerup', su); el.addEventListener('pointercancel', su);
   }
