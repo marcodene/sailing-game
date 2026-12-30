@@ -12,7 +12,7 @@ const QUANTI = 5, MS = 7; // nomi a schermo tutti insieme, al massimo; milliseco
 
 export class FlottaUI {
   constructor(a) { // a: { cam(), stato() }
-    this.a = a; this.et = new Map(); this.v = new THREE.Vector3(); this.n = 0; this.nomi = E('div', 'fnomi'); $('hud').append(this.nomi); this.resto = null;
+    this.a = a; this.et = new Map(); this.v = new THREE.Vector3(); this.n = 0; this.nomi = E('div', 'fnomi'); $('hud').prepend(this.nomi); this.resto = null;
     $('avvb').onclick = () => { const l = $('avvl'), apre = l.hidden; if (apre) this.elenco(); l.hidden = !apre; $('avvb').setAttribute('aria-expanded', String(apre)); };
   }
   // chi sono: una riga a testa, solo per chi la va a cercare
