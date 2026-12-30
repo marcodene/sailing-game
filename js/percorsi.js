@@ -99,6 +99,7 @@ export class Giro extends Race {
 
   // ---------- il computer ----------
   sguardo(e) { return e.vista ||= new Sguardo(e); }
+  evita(v, ai, altri, forza) { return super.evita(v.e ? v : this.sguardo(v), ai, altri, forza); } // js/session.js passa la barca, non quello che vede
   scogli(v) {
     const g = this.g(v), via = g.leg === 'via', arr = g.arrivo, due = v.e.b.K.dueFili, L = []; for (const [l, q, m] of [[this.via, via, 1], [this.arrivo, arr, .7]]) L.push([...l.com, q ? 5 * m : 7], [...l.pin, q ? (due ? 3.4 : 2.6) * m : 4.5]); const mia = v.rifa ? [] : g.porta ? [v.quale] : [g.boa]; for (const b of this.boe_) if (!mia.includes(b.id)) L.push([...b.p, 4 + b.k]); return L;
   }
