@@ -2,7 +2,7 @@
 
 Everything the computer does with keys, wheel, mouse and gamepad, and how the phone does it. The only thing left out on purpose is two people on one screen.
 
-The proof is `test/telefono.py`: real fingers (Chrome DevTools touch events, up to three at once), upright and lying down, helm and crew, 29er and 49er. Every line of the table is an action there, checked by what the boat does.
+The proof is `test/telefono.py`: real fingers (Chrome DevTools touch events, up to three at once), upright and lying down, helm and crew, 29er and 49er. Each command is given with a finger and checked by what the boat does.
 
 Files: `js/ponte.js` (the deck: sums and drawing, no page), `js/tocco.js` (fingers, pads, buttons, gestures), `js/telefono.js` (the phone itself: other apps, screen, sound, lost graphics, back gesture, on-screen keyboard), `tocco.css`. The game receives the same commands the keys give (`body`, `fore`, `sheet`...), so the tape, the race of the day re-sailed by the server and the online protocol know nothing about fingers.
 
@@ -39,7 +39,7 @@ Files: `js/ponte.js` (the deck: sums and drawing, no page), `js/tocco.js` (finge
 | Analysis: a mistake lit on the chart | hover | while pressed | stays lit, the chart stays in view |
 | Rooms, tournaments, shared boat | mouse | worked, small targets | everything at least 44 px |
 
-Buttons, menus, sheets, rooms and replay were measured at 360x640, 375x667, 390x844, 430x932, the same turned, 820x1180 and 1180x820: every control on screen, at least 44 px, not covered, not touching another one, clear of notch and home bar; no word out of its button in eight languages.
+Every control is on screen, at least 44 px, not covered, not touching another one, clear of notch and home bar. Measured on the water, in the menus, in the pause and in «La mia barca» at 360x640, 375x667, 390x844, 430x932, the same turned, 820x1180 and 1180x820; results, analysis, replay and clip at 390x844 and 844x390; rooms at four phone sizes. No word leaves its button in eight languages at four phone sizes. The scoreboard of a tournament was not measured.
 
 ## Real phones
 
