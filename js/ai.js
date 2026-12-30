@@ -736,14 +736,17 @@ export class Race {
     if (e.leg === 'bolina' && e.wp === 0 && a > this.len + 3 && r < 16 && r > (a > this.len + 6 ? 0 : 3)) e.wp = 1; if (e.leg === 'bolina' && e.wp === 1 && (a < this.len + .5 || r < -1)) e.wp = 0; // non l'ha girata: si riprova
     if (e.leg === 'bolina' && e.wp === 1 && side < 0 && Math.abs(b.TWA) > 74 * D) { ai.noGen = true; g.side = -1; g.mode = 'libero'; g.twa = up + 6 * D; return; } // sopra la boa mure a sinistra: prima si orza, poi si vira. Strambando si tornerebbe sotto
     if (e.leg === 'bolina' && e.wp === 0 && a > this.len - 110 && a < this.len + 40 && Math.abs(r) < 120) { this.bolina(e, ai, a, r, up, side, kn, altri); return; }
+    if (e.leg === 'poppa' && e.wp === 1 && r > 14) e.wp = 0; // e' passata sopra la boa di poppa: si torna a sinistra e si riprova
     if (e.leg === 'poppa' && e.wp === 0 && a < -this.low + 2 && r < 9) e.wp = 1; // il punto si sceglie dopo aver deciso a che punto della boa si e': al contrario, passata la boa, per un istante si puntava ancora quello di prima e si virava invece di poggiare
     if (e.leg === 'bolina') A = e.wp === 0 ? [this.len + 6, 8] : [this.len + 9, -14]; else if (e.leg === 'poppa') { const Q = b.K.dueFili ? 4 : 0; A = e.wp === 0 ? [-this.low - 1, 2.5] : [-this.low - 11, 22]; if (e.wp === 0 && r > 13 && a > -this.low + 1 && A[0] + (a - A[0]) * 9.5 / (r - 2.5) < -this.low + 5.5 + Q) A = [-this.low + 6.5 + Q, 9]; g.preciso = Q > 0 && Math.hypot(a + this.low, r - 12) < 60; } // chi arriva da destra attraversa sopra la boa, non addosso
-     else A = [6, 0];
+     else { // l'arrivo si taglia dal basso: chi e' finito sopra senza tagliarlo (passato fuori dai segni, o con un giro ancora da fare) torna sotto, dentro i due segni, e risale
+      if (a > 1.5) e.sopra = true; else if (a < -6 && Math.abs(r) < this.w - 4) e.sopra = false; if (e.sopra) { const da = (b.K.dueFili ? -16 : -10) - a, dr = clamp(r, -this.w + 10, this.w - 10) - r, t = wrap(Math.atan2(-dr, da)); ai.noGen = true; g.mode = 'libero'; g.side = Math.abs(t) > 150 * D ? side : Math.sign(t) || 1; g.twa = clamp(Math.abs(t), up, 150 * D); return; } A = [6, 0]; }
     const da = A[0] - a, dr = A[1] - r, dist = Math.hypot(da, dr);
     // angolo della meta rispetto al vento medio; positivo = vento da dritta (la meta e' a sinistra)
     const shift = wrap((b.ar.twd || b.w.twd) - this.dir), T = wrap(Math.atan2(-dr, da) + shift * .8), aT = Math.abs(T), sT = Math.sign(T) || 1;
     if (ai.prima > 0 && e.leg === 'poppa' && e.wp === 0) { g.mode = 'lasco'; g.twa = null; g.side = -side; return; } // ha gia' deciso di strambare e sta ammainando: non ci ripensa, se no riissa, passa la layline e ricomincia
     const q = b.scheda.marinaio?.giu, vicini = q || this.luogo; ai.noGen = !(e.leg === 'poppa' && e.wp === 0 && dist > (q ? q[0] + b.u * q[1] : 62 + b.u * 3) * (M?.giu ?? 1)) || (e.leg === 'poppa' && a < -this.low + 20) || troppo(b, ai.twsS || b.w.tws) || !!q && e.pen > 0;
+    if (e.wp === 1 && e.leg === 'poppa' && sT !== side && Math.abs(b.TWA) < 95 * D && a > -this.low - 18) { g.side = side; g.mode = 'libero'; g.twa = 150 * D; return; } // appena sotto la boa e al contrario, stretti al vento: virando si risale e le si passa sopra. Prima si poggia, poi si stramba
     if (e.wp === 1) { g.side = sT; g.mode = 'libero'; g.twa = clamp(aT, up, 160 * D); if (g.twa <= up + .03) { g.mode = 'bolina'; g.twa = null; } if (sT !== side && aT > 150 * D) g.side = sT; return; }
     if (aT < 95 * D && (e.leg !== 'poppa')) {
       g.mode = 'bolina'; const lay = up + 4.5 * D;
