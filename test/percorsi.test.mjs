@@ -52,6 +52,11 @@ gruppo('Chi gioca', () => {
   { const S = regata('trapezio', { seed: 3 }), detti = []; const dice = S.dice.bind(S); S.dice = (t, ...a) => { detti.push(t); dice(t, ...a); }; S.pilota(true); corri(S, 600); T('trapezio: quello che si sente dire', ['Ora: Boa 2', 'Ora il cancello: passa fra le due gialle', 'Ora: Boa 3', 'Ora l’arrivo'].every(t => detti.includes(t)), detti.join(' / ')); }
 });
 
+gruppo('Prodiere', () => { // il computer al timone, chi gioca lascia il gennaker su fin sotto la boa: a ogni boa di ogni percorso, il gioco va avanti
+  const no = []; let n = 0; for (const k of [...FATTI, 'staffetta']) for (const barca of BARCHE) { const S = regata(k, { barca, quante: 3, duo: 1, role: 'prodiere', holder: 'crew' }), R = S.race, b = S.b; S.flotta.corri?.(); for (const g of R.gambe) if (g.P && g.leg !== 'via') { n++; try { R.metti(S.me, g.k); S.me.pa = null; const [a, r] = piu(g.P, g.d1, -30), [x, y] = R.pt(a, r), [u, v] = R.pt(a + g.d1[0], r + g.d1[1]); b.x = x; b.y = y; b.psi = Math.atan2(u - x, v - y); b.u = 4; b.v = b.r = b.p = b.phi = 0; b.mode = 'sail'; b.hoist = 1; b.cmd.gen_up = true; S.clock = Math.max(S.clock, 60); S.ai.man = null; for (let t = 0; t < 4; t += DT) { S.step(DT, {}); S.over = null; S.ev.length = S.msgs.length = 0; b.cmd.gen_up = true; } if (![b.x, b.y, b.psi, b.u].every(Number.isFinite)) no.push(`${k} ${barca} gamba ${g.k}: numeri`); } catch (e) { no.push(`${k} ${barca} gamba ${g.k}: ${e.message}`); } } }
+  T('col gennaker ancora su vicino alla boa il gioco va avanti', !no.length && n > 20, no.slice(0, 3).join(' | ') || `${n} boe e arrivi`);
+});
+
 gruppo('Staffetta', () => {
   { const R = fai('staffetta'), { out, e } = cammina(R, giusta(R)); T('una bolina, una poppa, l\'arrivo a destra della partenza guardando il vento', out.join(' ') === 'partito boa arrivo' && e.done && R.gambe.map(g => g.leg).join(' ') === 'via bolina arrivo fine' && R.arrivo.c[1] > R.via.c[1] && R.comitati.length === 1, out.join(' ')); }
   const nuova = (seed, o = {}) => { const S = regata('staffetta', { quante: 2, seed, len: 150, ...o }); S.flotta.corri(); return S; }, S = nuova(7), F = S.flotta, m = F.compagno, R = S.race, [a] = R.ar(S.b.x, S.b.y), c0 = S.clock, x0 = F.tutte.map(q => q.b.x);
