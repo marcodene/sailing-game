@@ -4,7 +4,7 @@
 import { Race, upTWA, dnTWA, senza, troppo, posti, schiera, sale, PASSO } from './ai.js';
 import { incrocio } from './urti.js';
 import { nellAcqua, staLargo } from './stratega.js';
-import { sgombro, inFlotta, annuncia, ripensa } from './scansa.js';
+import { sgombro, inFlotta, annuncia, ripensa, tieni, chiuso } from './scansa.js';
 import { TRACCIATI, misura, per, meno, piu, uno, sinistra, destra } from './tracciati.js';
 export { PERCORSI, percorsoBuono, ventoDi } from './tracciati.js';
 import { clamp, lerp, smooth, wrap, KN } from './wind.js';
@@ -105,7 +105,7 @@ export class Giro extends Race {
   }
   // imposta la meta del computer: gli stessi passi di Race.steer, con ogni gamba guardata per quello che e'
   steer(e, ai, tempo, altri) {
-    const clock = this.ora(e, tempo), v = this.sguardo(e), g = ai.goal, L = !altri ? [] : Array.isArray(altri) ? altri : [altri]; g.frena = false; if (this.corrente) nellAcqua(this, e, ai, clock, L, () => this.meta(e, ai, clock, L)); else this.meta(e, ai, clock, L); if (inFlotta(this, e.b)) e.b.in360 = e.pen > 0 && v.fase === 2; if (e.pen > 0 && v.fase === 2) return; ripensa(this, e, ai, L); if (ai.man) { ai.dA = 0; return; } if (e.leg === 'fine') { ai.dA = 0; this.evita(v, ai, L, 1); return; }
+    const clock = this.ora(e, tempo), v = this.sguardo(e), g = ai.goal, L = !altri ? [] : Array.isArray(altri) ? altri : [altri]; g.frena = false; if (this.corrente) nellAcqua(this, e, ai, clock, L, () => this.meta(e, ai, clock, L)); else this.meta(e, ai, clock, L); if (inFlotta(this, e.b)) e.b.in360 = e.pen > 0 && v.fase === 2; if (e.pen > 0 && v.fase === 2) { tieni(this, v, ai, L); return; } ripensa(this, e, ai, L); if (ai.man) { ai.dA = 0; return; } if (e.leg === 'fine') { ai.dA = 0; this.evita(v, ai, L, 1); return; }
     const G = this.g(e), su = G.tipo === 'su' && G.leg === 'bolina', V = su ? G.V : G.tipo === 'giu' && !G.arrivo ? G.V[v.quale || (G.porta || [G.boa])[0]] : null, s = -(G.lato || -1), [a] = V ? V.ar(e.b.x, e.b.y) : [0]; if (L.length && V) V.aria(v, ai, clock, L); else ai.dA = 0;
     const corta = G.tipo === 'largo' || G.arrivo && G.tipo === 'giu'; // dove si deve strambare adesso o mai piu'
     const sopra = su && e.b.windSide === -s && a > V.len + 1; // sopra la boa di bolina, venendo dalla parte sbagliata: li' si vira appena c'e' un buco
@@ -145,7 +145,7 @@ export class Giro extends Race {
       if (b.hoist > .02 && v.at < 14) return; if (inFlotta(this, b) ? v.at < 45 && !sgombro(b, altri) : v.at < 16 && altri?.some(o => { const I = incrocio(b, o); return Math.hypot(o.x - b.x, o.y - b.y) < 13 || I.t < 7 && I.d < 9; })) { this.evita(v, ai, altri, 1); return; }
       if (!(ai.manT > 3 && ai.upT > 5 && b.u > 2.8 && piatta) && v.at < 40) return; v.passi = su ? ['virata', 'strambata', 'orza'] : ['strambata', 'virata', 'poggia']; v.da = side; v.fase = 2; v.giu = x; v.at = 0; v.vai = false;
     }
-    const P = v.passi[0], via = side !== v.da && !ai.man; if ((v.at += .1) > 40) { v.passi = null; v.fase = 0; return; } const scendi = () => { v.giu = Math.min(138 * D, Math.max(v.giu, x - 3 * D) + 1.6 * D * (1 - smooth(3, 9, -b.heelLee / D))); g.mode = 'libero'; g.twa = v.giu; }; // si poggia al passo con cui rientrano i pesi
+    const P = v.passi[0], via = side !== v.da && !ai.man; if ((v.at += .1) > 40) { v.passi = null; v.fase = 0; return; } if ((P === 'virata' || P === 'strambata') && !v.vai && !via && !ai.man && v.at < 30 && chiuso(this, v, ai, altri, P)) return; // passa qualcuno: si aspetta const scendi = () => { v.giu = Math.min(138 * D, Math.max(v.giu, x - 3 * D) + 1.6 * D * (1 - smooth(3, 9, -b.heelLee / D))); g.mode = 'libero'; g.twa = v.giu; }; // si poggia al passo con cui rientrano i pesi
     if (P === 'virata') { g.mode = 'bolina'; g.twa = null; if (via) { v.passi.shift(); v.da = side; v.giu = x; v.vai = false; } else { if (x < 64 * D && piatta && b.u > 2.4 && ai.manT > 2.2) v.vai = true; g.side = v.vai ? -v.da : v.da; } }
     else if (P === 'strambata') { if (via) { v.passi.shift(); v.da = side; v.vai = false; g.mode = 'bolina'; g.twa = null; } else { scendi(); if (x > 120 * D && piatta && ai.manT > 2.2) v.vai = true; g.side = v.vai ? -v.da : v.da; } }
     else if (P === 'orza') { g.mode = 'bolina'; g.twa = null; this.piano(v, ai); } else scendi();
