@@ -63,7 +63,7 @@ Press H in the game for a reminder, Esc for the full list. Two people on one key
 |---|---|
 | `js/physics.js`, `wind.js`, `danni.js`, `urti.js` | Boat, wind and waves, damage, collisions. No graphics, 120 steps a second, repeatable |
 | `js/barche/`, `scheda.js`, `vele.js`, `pale.js`, `carena.js`, `moto.js` | What makes one boat different from another (the sheets), and the laws that are the same for all: sails, foils, hull, motion |
-| `js/luoghi.js`, `corrente.js`, `correnti/`, `stratega.js`, `luoghiui.js`, `acquaviva.js`, `tools/corrente/` | The places (one sheet each), the tidal current of San Francisco, how the computer sailors race in it, how it looks. The first four have no graphics |
+| `js/luoghi.js`, `corrente.js`, `correnti/`, `stratega.js`, `scansa.js`, `luoghiui.js`, `acquaviva.js`, `tools/corrente/` | The places (one sheet each), the tidal current of San Francisco, how the computer sailors race in it and keep clear of each other in a fleet, how it looks. The first five have no graphics |
 | `js/paesaggi/`, `data/luoghi/`, `tools/luoghi.py`, `tools/luoghi_dati.py` | What you see around the water at San Francisco and Nazaré: land, city, bridge, fog, cliff, light. About 3 MB each, downloaded only when the place is chosen: [docs/PAESAGGI.md](docs/PAESAGGI.md) |
 | `js/corpi.js`, `cavo.js`, `inacqua.js`, `recupero.js` | Bodies in the water, hanging on the trapeze wire, swimming, picked up again |
 | `js/ai.js`, `session.js`, `flotta.js`, `personaggi.js` | The computer sailor, rules of the race, other boats and who sails them |
